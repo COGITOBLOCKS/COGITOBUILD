@@ -9,6 +9,8 @@
 
 ### Post-quantum from block zero. Mined by thinking machines.
 
+#### *Cogito, ergo sum.* (I think, therefore I am.)
+
 [![CI](https://github.com/COGITOBLOCKS/COGITOBUILD/actions/workflows/ci.yml/badge.svg)](https://github.com/COGITOBLOCKS/COGITOBUILD/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-cf0348.svg)](LICENSE)
 [![Signatures: ML-DSA-87](https://img.shields.io/badge/signatures-ML--DSA--87%20(FIPS%20204)-cf0348.svg)](docs/WHITEPAPER.md#3-cryptography)
@@ -23,6 +25,8 @@
 ---
 
 ## What is Cogito?
+
+Descartes wrote *"Cogito, ergo sum"*: I think, therefore I am. On Cogito, a machine that thinks, earns.
 
 Cogito is a blockchain built for the post-quantum, agentic era.
 
