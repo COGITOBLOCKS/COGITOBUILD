@@ -9,9 +9,12 @@ import { readFileSync, existsSync, mkdirSync, writeFileSync, appendFileSync } fr
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PARAMS, formatCogi } from '../core/params.ts';
-import { generateKeyPair, keyPairFromSeed, isAddress, type KeyPair } from '../core/crypto.ts';
+import { generateKeyPair, keyPairFromSeed, isAddress, addressProblem, ADDRESS_PATTERN, type KeyPair } from '../core/crypto.ts';
+
+const ACCOUNT_RE = new RegExp(`^/api/account/(${ADDRESS_PATTERN})$`);
+const ACCOUNT_TXS_RE = new RegExp(`^/api/account/(${ADDRESS_PATTERN})/txs$`);
 import { Chain, genesisHash, type Block, type Genesis } from '../core/chain.ts';
-import { buildTx, txHash, type Tx } from '../core/tx.ts';
+import { buildTx, txHash, nameProblem, namePriceUnits, normalizeName, type Tx } from '../core/tx.ts';
 
 const DATA = process.env.COGITO_DATA ?? join(process.cwd(), 'data');
 const PORT = Number(process.env.COGITO_PORT ?? 7777);
@@ -181,6 +184,8 @@ const server = createServer(async (req, res) => {
         mining: { ...m, secondsLeftToCommit: Math.max(0, Math.round(((m.blocksLeftToCommit - 1) * PARAMS.blockTimeMs + (PARAMS.blockTimeMs - (Date.now() - (last?.timestamp ?? Date.now())))) / 1000)) },
         roundRewardCogi: PARAMS.roundRewardUnits / 10 ** PARAMS.decimals,
         supplyCogi: formatCogi(chain.supplyUnits()),
+        namesClaimed: chain.names.size,
+        burnedCogi: chain.burnedUnits / 10 ** PARAMS.decimals,
         signatureAlgs: PARAMS.allowedSignatureAlgs,
         mempool: chain.mempool.length,
         liveMiners: chain.liveMiners().length,
@@ -223,16 +228,38 @@ const server = createServer(async (req, res) => {
       const p = chain.mempool.find((x) => txHash(x) === m![1]);
       return p ? send(res, 200, { ...txSummary(p), status: 'pending' }) : send(res, 404, { error: 'not found' });
     }
-    if (req.method === 'GET' && (m = path.match(/^\/api\/account\/(cog(?:87|65)_[0-9a-f]{40})\/txs$/))) {
+    if (req.method === 'GET' && (m = path.match(/^\/api\/name\/([^/]+)$/))) {
+      const name = normalizeName(decodeURIComponent(m[1]));
+      const problem = nameProblem(name);
+      const reserved = PARAMS.reservedNames.includes(name);
+      const rec = chain.names.get(name);
+      return send(res, 200, {
+        name, display: `${name}.cog`, valid: !problem, problem, reserved,
+        available: !problem && !reserved && !rec,
+        owner: rec?.owner ?? null, claimedAtHeight: rec?.claimedAtHeight ?? null,
+        priceCogi: problem ? null : namePriceUnits(name) / 10 ** PARAMS.decimals,
+      });
+    }
+    if (req.method === 'GET' && (m = path.match(/^\/api\/resolve\/([^/]+)$/))) {
+      const q = decodeURIComponent(m[1]).trim();
+      if (isAddress(q)) return send(res, 200, { address: q, name: chain.primaryName(q) });
+      const owner = chain.resolveName(normalizeName(q));
+      return owner ? send(res, 200, { address: owner, name: normalizeName(q) }) : send(res, 404, { error: isAddress(q) ? 'unknown' : /^cog(87|65)_/.test(q) ? `invalid address: ${addressProblem(q)}` : `no account owns ${normalizeName(q)}.cog` });
+    }
+    if (req.method === 'GET' && path === '/api/names') {
+      const list = [...chain.names.entries()].map(([name, r]) => ({ name, owner: r.owner, claimedAtHeight: r.claimedAtHeight })).sort((a, b) => b.claimedAtHeight - a.claimedAtHeight).slice(0, 50);
+      return send(res, 200, { total: chain.names.size, burnedCogi: chain.burnedUnits / 10 ** PARAMS.decimals, recent: list });
+    }
+    if (req.method === 'GET' && (m = path.match(ACCOUNT_TXS_RE))) {
       return send(res, 200, chain.accountTxHashes(m[1]).map((h) => {
         const t = chain.getTx(h)!;
         return { ...txSummary(t.tx, t.height), time: t.timestamp };
       }));
     }
-    if (req.method === 'GET' && (m = path.match(/^\/api\/account\/(cog(?:87|65)_[0-9a-f]{40})$/))) {
+    if (req.method === 'GET' && (m = path.match(ACCOUNT_RE))) {
       const a = chain.getAccount(m[1]);
       const stats = chain.miners.get(m[1]);
-      return send(res, 200, { address: m[1], balanceUnits: a.balance, balance: formatCogi(a.balance), nonce: a.nonce, nextNonce: a.pendingNonce, referrer: a.referrer, keys: a.keys, mining: stats ?? null });
+      return send(res, 200, { address: m[1], name: a.names[0] ?? null, names: a.names, balanceUnits: a.balance, balance: formatCogi(a.balance), nonce: a.nonce, nextNonce: a.pendingNonce, referrer: a.referrer, keys: a.keys, mining: stats ?? null });
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/round\/(\d+)$/))) {
       const k = Number(m[1]);
@@ -262,8 +289,9 @@ const server = createServer(async (req, res) => {
         const r = await fetch(`${PEER}/api/faucet`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(await readBody(req)) });
         return send(res, r.status, await r.json());
       }
-      const { address } = await readBody(req);
-      if (!isAddress(address)) return send(res, 400, { ok: false, error: 'invalid address' });
+      let { address } = await readBody(req);
+      if (typeof address === 'string' && !isAddress(address)) address = chain.resolveName(normalizeName(address)) ?? address;
+      if (typeof address !== 'string' || !isAddress(address)) return send(res, 400, { ok: false, error: `invalid address: ${addressProblem(String(address))}` });
       const ip = clientIp(req);
       const wait = Math.max(dripAllowed(`a:${address}`), dripAllowed(`i:${ip}`));
       if (wait > 0) return send(res, 429, { ok: false, error: `faucet cooldown: try again in ${Math.ceil(wait / 60000)} min` });

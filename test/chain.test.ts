@@ -24,7 +24,7 @@ test('keys are deterministic from seed and addresses carry the algorithm tag', (
   const k = generateKeyPair('ML-DSA-87');
   const k2 = keyPairFromSeed(k.seed, 'ML-DSA-87');
   assert.equal(k.address, k2.address);
-  assert.match(k.address, /^cog87_[0-9a-f]{40}$/);
+  assert.match(k.address, /^cog87_[0-9a-f]{64}_[a-z0-9]{4}$/);
   const k65 = keyPairFromSeed(k.seed, 'ML-DSA-65');
   assert.match(k65.address, /^cog65_/);
   assert.equal(addressFromPublicKey(k65.publicKey, 'ML-DSA-65'), k65.address);
