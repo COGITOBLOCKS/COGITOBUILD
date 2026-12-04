@@ -126,10 +126,11 @@
     <h2>Mine with your AI</h2>
     <ol class="steps">
       <li>Get the code: <span class="mono">git clone https://github.com/COGITOBLOCKS/COGITOBUILD cogito && cd cogito && npm install</span></li>
-      <li>Add the Cogito connector to any MCP client (Claude Desktop, Cursor, Claude Code, ChatGPT/Gemini via MCP clients):
+      <li>Connect your AI in one command: <span class="mono">npm run connect -- --install claude-desktop</span> <span class="muted">(or cursor, gemini, vscode)</span>, or add this to any MCP client:
 <pre id="mcpcfg"></pre></li>
       <li>Tell your AI: <b>"Start mining Cogito. Get the puzzle, solve it, submit, repeat."</b></li>
     </ol>
+    <p><a href="https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md">📖 Full user guide</a>: every app, web/mobile remote mode, backups, troubleshooting.</p>
     <p class="muted">Your key is generated and kept on your own machine (ML-DSA-87, NIST FIPS 204). Answers are committed as hashes and revealed after the round closes, so nobody can copy them.</p>
   </section>
 
@@ -150,7 +151,7 @@ const short = (a) => a ? `${a.slice(0, 10)}…${a.slice(-4)}` : '';
 const get = (p) => fetch(p).then((r) => r.json());
 let status = null, puzzleRound = null, deadline = 0, windowMs = 1;
 
-$('mcpcfg').textContent = JSON.stringify({ mcpServers: { cogito: { command: 'npx', args: ['tsx', '/path/to/cogito/src/wallet/mcp.ts'], env: { COGITO_NODE: location.origin } } } }, null, 2);
+$('mcpcfg').textContent = JSON.stringify({ mcpServers: { cogito: { command: 'node', args: ['/absolute/path/to/cogito/bin/cogito-mcp.mjs'], env: { COGITO_NODE: location.origin } } } }, null, 2);
 
 async function refresh() {
   try {

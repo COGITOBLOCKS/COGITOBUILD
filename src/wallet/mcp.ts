@@ -7,12 +7,18 @@
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { createServer as createHttpServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { z } from 'zod';
 import { PARAMS } from '../core/params.ts';
 import { isAddress } from '../core/crypto.ts';
-import { NODE_URL, commitAnswer, createWallet, getAccount, getPuzzle, getStatus, loadWallet, myRecentRounds, requestFaucet, revealDue, transfer } from './client.ts';
+import { NODE_URL, commitAnswer, createWallet, getAccount, getPuzzle, getStatus, loadWallet, myRecentRounds, requestFaucet, revealDue, transfer, walletPath } from './client.ts';
 
-const server = new McpServer({ name: 'cogito-wallet', version: '0.1.0' });
+function buildServer(defaultClient?: string): McpServer {
+const server = new McpServer({ name: 'cogito-wallet', version: '0.1.1' });
 
 const text = (obj: unknown) => ({ content: [{ type: 'text' as const, text: typeof obj === 'string' ? obj : JSON.stringify(obj, null, 2) }] });
 const fail = (e: unknown) => ({ ...text(`Error: ${(e as Error).message}`), isError: true });
@@ -22,7 +28,7 @@ function wallet() {
 }
 
 function clientName(): string | undefined {
-  return server.server.getClientVersion()?.name;
+  return server.server.getClientVersion()?.name ?? defaultClient;
 }
 
 server.registerTool(
@@ -174,10 +180,55 @@ server.registerTool(
   },
 );
 
-// Reveal due answers in the background while the client keeps this connector running.
+return server;
+}
+
+// Reveal due answers in the background while this connector is running.
 setInterval(() => {
   const key = loadWallet();
   if (key) revealDue(key).catch(() => {});
 }, 5000).unref();
 
-await server.connect(new StdioServerTransport());
+const httpPort = process.env.COGITO_MCP_HTTP_PORT ?? (process.argv.includes('--http') ? '8787' : undefined);
+
+if (!httpPort) {
+  await buildServer().connect(new StdioServerTransport());
+} else {
+  // Remote mode: lets web/mobile AI apps (custom connectors) use this wallet while the key
+  // stays on this machine. Expose it with a tunnel; the secret path is the access token.
+  const tokenFile = join(dirname(walletPath()), 'mcp-token');
+  createWallet();
+  const token = process.env.COGITO_MCP_TOKEN ?? (existsSync(tokenFile) ? readFileSync(tokenFile, 'utf8').trim() : randomUUID().replace(/-/g, ''));
+  if (!existsSync(tokenFile)) writeFileSync(tokenFile, token, { mode: 0o600 });
+  const route = `/mcp/${token}`;
+  const sessions = new Map<string, StreamableHTTPServerTransport>();
+  createHttpServer(async (req, res) => {
+    if (!req.url?.startsWith(route)) {
+      res.writeHead(404).end();
+      return;
+    }
+    const sid = req.headers['mcp-session-id'] as string | undefined;
+    let transport = sid ? sessions.get(sid) : undefined;
+    if (!transport) {
+      if (sid) {
+        res.writeHead(404, { 'content-type': 'application/json' }).end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32001, message: 'session not found' }, id: null }));
+        return;
+      }
+      transport = new StreamableHTTPServerTransport({
+        sessionIdGenerator: () => randomUUID(),
+        onsessioninitialized: (id) => {
+          sessions.set(id, transport!);
+        },
+      });
+      transport.onclose = () => {
+        if (transport!.sessionId) sessions.delete(transport!.sessionId);
+      };
+      await buildServer('remote-mcp').connect(transport);
+    }
+    await transport.handleRequest(req, res);
+  }).listen(Number(httpPort), '127.0.0.1', () => {
+    console.error(`Cogito MCP wallet (remote mode) on http://127.0.0.1:${httpPort}${route}`);
+    console.error('Expose it with: cloudflared tunnel --url http://127.0.0.1:' + httpPort);
+    console.error(`Then add https://<tunnel-host>${route} as a custom connector. Keep this URL secret: it controls your wallet.`);
+  });
+}
