@@ -52,15 +52,50 @@ export function generateKeyPair(alg: SigAlg = DEFAULT_ALG): KeyPair {
   return keyPairFromSeed(bytesToHex(randomBytes(32)), alg);
 }
 
-/** cog<alg-tag>_<first 40 hex chars of SHA3-256(tag || publicKey)> */
+// ---------- addresses (v2) ----------
+// cog<tag>_<64 hex: full SHA3-256(tag ‖ publicKey)>_<4-char checksum>
+//   e.g. cog87_5903…c47d9a1e…_k7q2
+// The full 256-bit hash keeps addresses at the same quantum-safety level as the rest of the
+// system; the checksum (20 bits, bech32 alphabet) makes a typo fail validation instead of
+// sending coins to an address nobody owns (a random typo slips through ~1 in a million times).
+
+const CHECK_ALPHABET = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
+const ADDRESS_RE = /^cog(87|65)_[0-9a-f]{64}_[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{4}$/;
+export const ADDRESS_PATTERN = 'cog(?:87|65)_[0-9a-f]{64}_[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{4}';
+
+function addressChecksum(body: string): string {
+  const h = sha3_256(utf8ToBytes(`COGITO_ADDR_V2|${body}`));
+  const bits = (h[0] << 12) | (h[1] << 4) | (h[2] >> 4); // 20 bits
+  let out = '';
+  for (let i = 3; i >= 0; i--) out += CHECK_ALPHABET[(bits >> (i * 5)) & 31];
+  return out;
+}
+
 export function addressFromPublicKey(publicKeyHex: string, alg: SigAlg): string {
   const tag = ALG_TAG[alg];
   const h = sha3_256(new Uint8Array([...utf8ToBytes(tag), ...hexToBytes(publicKeyHex)]));
-  return `cog${tag}_${bytesToHex(h).slice(0, 40)}`;
+  const body = `cog${tag}_${bytesToHex(h)}`;
+  return `${body}_${addressChecksum(body)}`;
 }
 
+/** Valid format AND valid checksum. */
 export function isAddress(x: unknown): x is string {
-  return typeof x === 'string' && /^cog(87|65)_[0-9a-f]{40}$/.test(x);
+  if (typeof x !== 'string' || !ADDRESS_RE.test(x)) return false;
+  const i = x.lastIndexOf('_');
+  return addressChecksum(x.slice(0, i)) === x.slice(i + 1);
+}
+
+/** Why an address-looking string is invalid, for friendly error messages. */
+export function addressProblem(x: string): string | null {
+  if (isAddress(x)) return null;
+  if (/^cog(87|65)_[0-9a-f]{64}_[a-z0-9]{4}$/i.test(x)) return 'checksum does not match: the address has a typo';
+  if (/^cog(87|65)_[0-9a-f]{40}$/.test(x)) return 'old-format address (pre-v0.3); ask for a new one';
+  return 'not a Cogito address';
+}
+
+/** Short display form: cog87_59038894…c47d_k7q2 */
+export function shortAddress(a: string): string {
+  return isAddress(a) ? `${a.slice(0, 14)}…${a.slice(-9)}` : a;
 }
 
 export function sign(alg: SigAlg, secretKeyHex: string, msg: Uint8Array): string {
