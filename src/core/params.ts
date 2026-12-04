@@ -29,6 +29,18 @@ export const PARAMS = {
   referralActivationDays: 3,
   /** A referrer earns only if they solved a puzzle themselves within this window. */
   referrerActiveWindowMs: 7 * 24 * 60 * 60 * 1000,
+  // ---- Cogito names (name.cog) ----
+  nameMinLength: 3,
+  nameMaxLength: 20,
+  maxNamesPerAccount: 3,
+  /** COGI burned to claim a name, by length (shorter = scarcer = dearer). Discourages squatting. */
+  namePriceUnits: { 3: 200_000_000, 4: 50_000_000, default: 10_000_000 } as Record<string, number>,
+  reservedNames: [
+    'cogito', 'cogitos', 'cog', 'cogi', 'admin', 'administrator', 'root', 'system', 'support', 'help', 'official', 'team', 'staff',
+    'mod', 'moderator', 'security', 'faucet', 'validator', 'treasury', 'foundation', 'wallet', 'explorer', 'node', 'mainnet',
+    'testnet', 'devnet', 'airdrop', 'rewards', 'points', 'referral', 'claude', 'anthropic', 'openai', 'chatgpt', 'gemini', 'google',
+    'nsa', 'nist', 'null', 'undefined', 'test', 'www', 'api', 'mail', 'dev',
+  ] as string[],
   // ---- keys ----
   maxKeysPerAccount: 16,
   /** Block timestamps may run at most this far ahead of a node's clock. */

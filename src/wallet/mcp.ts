@@ -16,13 +16,12 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { PARAMS } from '../core/params.ts';
-import { isAddress } from '../core/crypto.ts';
 import {
-  NODE_URL, accountAddress, commitAnswer, getAccount, getPuzzle, getStatus, miningReadiness, myRecentRounds, requestApproval, requestFaucet,
+  NODE_URL, accountAddress, checkName, resolveRecipient, commitAnswer, getAccount, getPuzzle, getStatus, miningReadiness, myRecentRounds, requestApproval, requestFaucet,
   revealDue, walletHome,
 } from './client.ts';
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const ROUND_SECONDS = (PARAMS.blockTimeMs * PARAMS.roundBlocks) / 1000;
 
 function buildServer(defaultClient?: string): McpServer {
@@ -50,6 +49,7 @@ function buildServer(defaultClient?: string): McpServer {
         const m = acct.mining;
         return text({
           account,
+          name: acct.name ? `${acct.name}.cog` : 'none yet (check one with cogito_check_name)',
           balance: `${acct.balance} ${PARAMS.ticker}`,
           points: m ? { total: m.points, mining: m.miningPoints, referral: m.referralPoints, streak: m.streak, genesisMiner: m.genesisMiner } : 'no mining yet',
           referredBy: acct.referrer,
@@ -161,8 +161,8 @@ function buildServer(defaultClient?: string): McpServer {
         const account = needAccount();
         const acct = await getAccount(account);
         return text({
-          yourReferralCode: account,
-          howOthersUseIt: `npm run wallet -- refer ${account}`,
+          yourReferralCode: acct.name ? `${acct.name}.cog` : account,
+          howOthersUseIt: `npm run wallet -- refer ${acct.name ? `${acct.name}.cog` : account}`,
           referredBy: acct.referrer,
           directReferrals: acct.mining?.directReferrals ?? 0,
           referralPoints: acct.mining?.referralPoints ?? 0,
@@ -180,7 +180,7 @@ function buildServer(defaultClient?: string): McpServer {
       title: 'Request a COGI transfer (needs user approval)',
       description: 'Ask to send COGI. Only use when the user explicitly asks. This does NOT send: it creates a request the user approves in their terminal with their password. Confirm address and amount with the user first.',
       inputSchema: {
-        to: z.string().describe('Recipient address, starts with cog87_ or cog65_'),
+        to: z.string().describe('Recipient: a Cogito address (cog87_…) or a name like usman.cog'),
         amount: z.number().positive().describe(`Amount in ${PARAMS.ticker}`),
         memo: z.string().max(140).optional(),
       },
@@ -188,9 +188,9 @@ function buildServer(defaultClient?: string): McpServer {
     async ({ to, amount, memo }) => {
       try {
         needAccount();
-        if (!isAddress(to)) throw new Error('invalid Cogito address');
-        const a = requestApproval({ kind: 'send', to, amount, memo, requestedBy: clientName() ?? 'AI' });
-        return text({ status: 'waiting for the user', requestId: a.id, tellTheUser: `To approve, run in a terminal: npm run wallet -- approve ${a.id}   (or reject ${a.id})` });
+        const r = await resolveRecipient(to);
+        const a = requestApproval({ kind: 'send', to: r.address, toName: r.name ?? undefined, amount, memo, requestedBy: clientName() ?? 'AI' });
+        return text({ status: 'waiting for the user', requestId: a.id, recipient: r.name ? `${r.name}.cog = ${r.address}` : r.address, tellTheUser: `To approve, run in a terminal: npm run wallet -- approve ${a.id}   (or reject ${a.id})` });
       } catch (e) {
         return fail(e);
       }
@@ -202,14 +202,46 @@ function buildServer(defaultClient?: string): McpServer {
     {
       title: 'Set who referred this account (needs user approval)',
       description: 'Record the referral code (address) of the person who invited the user. Only before their first correct solve. Creates a request the user approves in their terminal.',
-      inputSchema: { referrer: z.string().describe('Referrer address (cog87_…)') },
+      inputSchema: { referrer: z.string().describe('Referrer address (cog87_…) or name (e.g. usman.cog)') },
     },
     async ({ referrer }) => {
       try {
         needAccount();
-        if (!isAddress(referrer)) throw new Error('invalid Cogito address');
-        const a = requestApproval({ kind: 'referrer', referrer, requestedBy: clientName() ?? 'AI' });
+        const r = await resolveRecipient(referrer);
+        const a = requestApproval({ kind: 'referrer', referrer: r.address, requestedBy: clientName() ?? 'AI' });
         return text({ status: 'waiting for the user', requestId: a.id, tellTheUser: `To approve, run in a terminal: npm run wallet -- approve ${a.id}` });
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    'cogito_check_name',
+    { title: 'Check a Cogito name', description: 'Check whether a Cogito name (like usman.cog) is available, who owns it, and what it costs to claim.', inputSchema: { name: z.string().describe('Name, with or without .cog') } },
+    async ({ name }) => {
+      try {
+        return text(await checkName(name));
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    'cogito_request_name_claim',
+    {
+      title: 'Claim a Cogito name (needs user approval)',
+      description: 'Ask to claim a name like usman.cog for this account. Check availability first. Claiming burns COGI (shorter names cost more). Creates a request the user approves in their terminal.',
+      inputSchema: { name: z.string().describe('Name, with or without .cog') },
+    },
+    async ({ name }) => {
+      try {
+        needAccount();
+        const r = await checkName(name);
+        if (!r.available) throw new Error(r.problem ? `invalid name: ${r.problem}` : r.reserved ? 'that name is reserved' : 'that name is already taken');
+        const a = requestApproval({ kind: 'name', name: r.name, requestedBy: clientName() ?? 'AI' });
+        return text({ status: 'waiting for the user', requestId: a.id, cost: `${r.priceCogi} ${PARAMS.ticker} (burned)`, tellTheUser: `To claim ${r.name}.cog, run in a terminal: npm run wallet -- approve ${a.id}` });
       } catch (e) {
         return fail(e);
       }

@@ -17,6 +17,7 @@
 6. [Send and receive COGI](#6-send-and-receive-cogi)
 7. [Back up and restore](#7-back-up-and-restore)
 8. [Security: how your keys work](#8-security-how-your-keys-work)
+   - [Addresses and .cog names](#addresses-and-cog-names)
 9. [Points and referrals (Season 1)](#9-points-and-referrals-season-1)
 10. [Troubleshooting](#10-troubleshooting)
 11. [FAQ](#11-faq)
@@ -201,12 +202,12 @@ or `npm run wallet -- status`. You can also watch the live dashboard on the test
 
 ## 6. Send and receive COGI
 
-Receiving: share your address (`npm run wallet -- address`). It starts with `cog87_`.
+Receiving: share your address (`npm run wallet -- address`, starts with `cog87_`) or your [name](#addresses-and-cog-names) like `usman.cog`.
 
 Sending yourself:
 
 ```bash
-npm run wallet -- send cog87_<recipient> 10 "thanks!"
+npm run wallet -- send usman.cog 10 "thanks!"        # or a full cog87_… address
 ```
 
 Sending through your AI: say *"Send 10 COGI to cog87_…"*. The AI **cannot send by itself**. It creates a request, and you approve it:
@@ -254,6 +255,22 @@ Your account has several keys, each with one job:
 - Every signature is **ML-DSA-87** (NIST FIPS 204).
 - Every network call times out after 15 s, and every AI tool answers instantly, so nothing ever hangs waiting for you.
 
+### Addresses and .cog names
+
+Your address looks like `cog87_5b88…d831_94xg`: `cog`, the signature scheme (`87`), the full fingerprint of your key, and a **4-character checksum**. If anyone mistypes it, wallets reject it instead of sending coins into the void.
+
+Claim a short name instead of sharing the long address:
+
+```bash
+npm run wallet -- name check usman      # available? price?
+npm run wallet -- name claim usman      # burns 10 COGI (4 letters: 50, 3 letters: 200)
+npm run wallet -- names                 # your names
+```
+
+Then anyone can use `usman.cog` wherever an address works: `send usman.cog 5`, `refer usman.cog`, the faucet, or the explorer. Up to 3 names per account; the first is your primary name. Names can be transferred (`name transfer usman <to>`) or released. Your AI can check names and request a claim, which you approve.
+
+> Testnet names live on the testnet. Whether they carry over to a future mainnet hasn't been decided.
+
 ## 9. Points and referrals (Season 1)
 
 | What | Points |
@@ -286,6 +303,7 @@ All points are on-chain and public. Testnet points have **no monetary value** an
 | "faucet cooldown" | One drip per address (and per network) per hour. |
 | "Your mining key is not authorised yet or has expired" | Run `npm run wallet -- authorize-mining`. |
 | "a password is needed" | Run the command in a terminal, or set `COGITO_PASSWORD`. |
+| "checksum does not match: the address has a typo" | Copy the address again; one character is wrong. |
 | "wrong password" | The password for this wallet (or for that backup) is different. Restore from the 24 words if you forgot it. |
 
 ## 11. FAQ

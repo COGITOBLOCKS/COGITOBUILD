@@ -1,11 +1,12 @@
 // Cogito wallet CLI:  npm run wallet -- <command>   (or: node bin/cogito.mjs <command>)
 
 import { PARAMS } from '../core/params.ts';
-import { isAddress } from '../core/crypto.ts';
+import { isAddress, shortAddress } from '../core/crypto.ts';
+import { normalizeName, nameProblem } from '../core/tx.ts';
 import { isBackupString, isValidMnemonic } from '../core/keys.ts';
 import {
   NODE_URL, accountAddress, approve, authorizeMining, backupString, commitAnswer, createAccount, getAccount, getAccountTxs, getPuzzle, getStatus,
-  hasWallet, importAccount, listApprovals, miningReadiness, miningSigner, myRecentRounds, reject, requestFaucet, revealDue, revealWords, revokeKey,
+  hasWallet, importAccount, checkName, claimName, transferName, releaseName, resolveRecipient, listApprovals, miningReadiness, miningSigner, myRecentRounds, reject, requestFaucet, revealDue, revealWords, revokeKey,
   setReferrer, transfer, waitForTx, walletHome,
 } from './client.ts';
 import { banner, crimson, muted, ok, bad, bold } from './brand.ts';
@@ -57,14 +58,16 @@ const CMDS: [string, string][] = [
   ['words', 'show your 24 recovery words (keep them offline)'],
   ['address · balance · history', 'your account'],
   ['faucet', `claim free testnet ${PARAMS.ticker} (hourly)`],
-  ['send <to> <amount> [memo]', `send ${PARAMS.ticker} and wait for confirmation`],
+  ['send <address | name.cog> <amount> [memo]', `send ${PARAMS.ticker} and wait for confirmation`],
+  ['name check | claim | release <name>', 'Cogito names, e.g. usman.cog'],
+  ['name transfer <name> <to>', 'give a name to another account'],
   ['authorize-mining [days]', 'let your AI mine for N days (default 30)'],
   ['keys · revoke <key>', 'list or remove authorised keys'],
   ['refer <address> · referral', 'set who referred you · your referral stats'],
   ['approvals · approve <id> · reject <id>', 'requests your AI made that need you'],
   ['puzzle · answer "<answer>" · status', 'mine by hand'],
 ];
-const HELP = () => `${banner()}\n\n${CMDS.map(([c, d]) => `  ${bold(c.padEnd(40))}${d}`).join('\n')}\n\n  ${muted(`node: ${NODE_URL}   wallet: ${walletHome()}`)}`;
+const HELP = () => `${banner()}\n\n${CMDS.map(([c, d]) => `  ${bold(c.padEnd(44))}${d}`).join('\n')}\n\n  ${muted(`node: ${NODE_URL}   wallet: ${walletHome()}`)}`;
 
 function needAccount(): string {
   const a = accountAddress();
@@ -136,6 +139,7 @@ try {
       const r = miningReadiness();
       console.log(banner());
       line('account', crimson(addr));
+      if (a.name) line('name', bold(`${a.name}.cog`));
       line('balance', bold(`${a.balance} ${PARAMS.ticker}`));
       line('points', `${m?.points ?? 0}  ${muted(`(mining ${m?.miningPoints ?? 0} · referral ${m?.referralPoints ?? 0})`)}${m?.genesisMiner ? crimson('  ★ GENESIS MINER') : ''}`);
       line('solves', `${m?.solves ?? 0} / ${m?.attempts ?? 0}   streak ${m?.streak ?? 0} (best ${m?.bestStreak ?? 0})`);
@@ -152,7 +156,10 @@ try {
         const what =
           p.type === 'transfer' ? (t.from === me ? `sent ${p.amount / 1e6} → ${p.to.slice(0, 12)}…` : `received ${p.amount / 1e6} ← ${t.from.slice(0, 12)}…`)
           : p.type === 'set_referrer' ? (t.from === me ? `referred by ${p.referrer.slice(0, 12)}…` : `new referral: ${t.from.slice(0, 12)}…`)
-          : p.type === 'key_add' ? `authorised ${p.role} key` : p.type === 'key_remove' ? 'removed a key' : `mining ${p.type} (round ${p.round})`;
+          : p.type === 'key_add' ? `authorised ${p.role} key` : p.type === 'key_remove' ? 'removed a key'
+          : p.type === 'name_claim' ? `claimed ${p.name}.cog` : p.type === 'name_release' ? `released ${p.name}.cog`
+          : p.type === 'name_transfer' ? (t.from === me ? `gave ${p.name}.cog away` : `received ${p.name}.cog`)
+          : `mining ${p.type} (round ${p.round})`;
         console.log(`  ${muted(`#${t.height}`.padEnd(8))} ${what}`);
       }
       break;
@@ -163,10 +170,49 @@ try {
       break;
     }
     case 'send': {
-      const [to, amount, ...memo] = args;
-      if (!isAddress(to) || !(Number(amount) > 0)) throw new Error('usage: send <cog87_address> <amount> [memo]');
-      const r = await transfer(await password(), to, Number(amount), memo.join(' ') || undefined);
-      await confirmTx(r.hash, `Sent ${amount} ${PARAMS.ticker} → ${to.slice(0, 14)}…`);
+      const [toInput, amount, ...memo] = args;
+      if (!toInput || !(Number(amount) > 0)) throw new Error('usage: send <address | name.cog> <amount> [memo]');
+      const to = await resolveRecipient(toInput);
+      if (to.name) console.log(muted(`  ${to.name}.cog → ${to.address}`));
+      const r = await transfer(await password(), to.address, Number(amount), memo.join(' ') || undefined);
+      await confirmTx(r.hash, `Sent ${amount} ${PARAMS.ticker} → ${to.name ? `${to.name}.cog` : shortAddress(to.address)}`);
+      break;
+    }
+    case 'name':
+    case 'names': {
+      const [sub, nameArg, toArg] = cmd === 'names' ? ['mine'] : args;
+      if (sub === 'mine' || !sub) {
+        const a = await getAccount(needAccount());
+        console.log(banner('names'));
+        if (!a.names?.length) console.log(muted('  No names yet. Check one with: name check <name>'));
+        a.names?.forEach((n: string, i: number) => console.log(`  ${crimson(`${n}.cog`)}${i === 0 ? muted('  (primary)') : ''}`));
+        break;
+      }
+      const name = normalizeName(nameArg ?? '');
+      if (sub === 'check') {
+        const r = await checkName(name);
+        console.log(banner('names'));
+        line('name', bold(`${r.name}.cog`));
+        if (!r.valid) line('status', bad(`invalid: ${r.problem}`));
+        else if (r.reserved) line('status', bad('reserved'));
+        else if (r.owner) line('status', `${bad('taken')} by ${shortAddress(r.owner)}`);
+        else line('status', ok('available'));
+        if (r.valid && !r.reserved) line('price', `${r.priceCogi} ${PARAMS.ticker} ${muted('(burned)')}`);
+        break;
+      }
+      if (nameProblem(name)) throw new Error(`invalid name: ${nameProblem(name)}`);
+      if (sub === 'claim') {
+        const r = await checkName(name);
+        if (!r.available) throw new Error(r.reserved ? `${name}.cog is reserved` : r.owner ? `${name}.cog is already taken` : `${name}.cog: ${r.problem}`);
+        console.log(muted(`  Claiming ${name}.cog burns ${r.priceCogi} ${PARAMS.ticker}.`));
+        await confirmTx((await claimName(await password(), name)).hash, `${name}.cog is yours`);
+      } else if (sub === 'transfer') {
+        if (!toArg) throw new Error('usage: name transfer <name> <address | name.cog>');
+        const to = await resolveRecipient(toArg);
+        await confirmTx((await transferName(await password(), name, to.address)).hash, `${name}.cog transferred to ${to.name ? `${to.name}.cog` : shortAddress(to.address)}`);
+      } else if (sub === 'release') {
+        await confirmTx((await releaseName(await password(), name)).hash, `${name}.cog released`);
+      } else throw new Error('usage: name check | claim | release <name>   or   name transfer <name> <to>');
       break;
     }
     case 'authorize-mining': {
@@ -190,8 +236,9 @@ try {
       break;
     }
     case 'refer': {
-      if (!isAddress(args[0])) throw new Error('usage: refer <address of the person who referred you>');
-      await confirmTx((await setReferrer(await password(), args[0])).hash, 'Referrer saved');
+      if (!args[0]) throw new Error('usage: refer <address or name.cog of the person who referred you>');
+      const ref = await resolveRecipient(args[0]);
+      await confirmTx((await setReferrer(await password(), ref.address)).hash, `Referrer saved: ${ref.name ? `${ref.name}.cog` : shortAddress(ref.address)}`);
       break;
     }
     case 'referral': {
@@ -199,11 +246,11 @@ try {
       const a = await getAccount(addr);
       const m = a.mining;
       console.log(banner('referrals'));
-      line('your code', crimson(addr));
+      line('your code', crimson(a.name ? `${a.name}.cog` : addr));
       line('referred by', a.referrer ?? muted('nobody'));
       line('direct', String(m?.directReferrals ?? 0));
       line('ref. points', String(m?.referralPoints ?? 0));
-      console.log(muted(`\n  Share your address. New miners run: npm run wallet -- refer ${addr}`));
+      console.log(muted(`\n  Share it. New miners run: npm run wallet -- refer ${a.name ? `${a.name}.cog` : addr}`));
       console.log(muted(`  You earn ${PARAMS.referralPercents.join('% / ')}% of the mining points of 3 layers of referrals, once each has`));
       console.log(muted(`  ${PARAMS.referralActivationSolves} correct solves over ${PARAMS.referralActivationDays} days, while you mine yourself. Max ${PARAMS.referralDailyCap}/day.`));
       break;
@@ -213,7 +260,7 @@ try {
       console.log(banner('approvals'));
       if (!list.length) console.log(muted('  Nothing waiting.'));
       for (const a of list)
-        console.log(`  ${crimson(a.id)}  ${a.kind === 'send' ? `send ${a.amount} ${PARAMS.ticker} → ${a.to}${a.memo ? ` "${a.memo}"` : ''}` : `set referrer ${a.referrer}`}  ${muted(`asked by ${a.requestedBy}`)}`);
+        console.log(`  ${crimson(a.id)}  ${a.kind === 'send' ? `send ${a.amount} ${PARAMS.ticker} → ${a.toName ? `${a.toName}.cog (${shortAddress(a.to!)})` : a.to}${a.memo ? ` "${a.memo}"` : ''}` : a.kind === 'name' ? `claim ${a.name}.cog` : `set referrer ${a.referrer}`}  ${muted(`asked by ${a.requestedBy}`)}`);
       if (list.length) console.log(muted('\n  approve <id>  or  reject <id>'));
       break;
     }

@@ -14,7 +14,7 @@
 
 import { PARAMS } from './params.ts';
 import { addressFromPublicKey, canonicalJson, isAddress, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type SigAlg } from './crypto.ts';
-import { checkTxStateless, makeCommitment, normalizeAnswer, signerAddress, txHash, type AgentInfo, type Tx } from './tx.ts';
+import { checkTxStateless, makeCommitment, namePriceUnits, normalizeAnswer, signerAddress, txHash, type AgentInfo, type Tx } from './tx.ts';
 import { generatePuzzle, generatePuzzleWithAnswer, type Puzzle } from './puzzle.ts';
 
 export interface GenesisValidator {
@@ -61,6 +61,8 @@ interface Account {
   nonce: number;
   keys: Map<string, KeyRecord>;
   referrer?: string;
+  /** Cogito names owned, in claim order; the first is the primary name. */
+  names: string[];
 }
 
 interface CommitRecord {
@@ -148,6 +150,9 @@ export class Chain {
   readonly agents = new Map<string, AgentStats & { minerSet: Set<string> }>();
   private txIndex = new Map<string, { height: number; index: number }>();
   private accountTxs = new Map<string, string[]>();
+  /** name → owner */
+  readonly names = new Map<string, { owner: string; claimedAtHeight: number }>();
+  burnedUnits = 0;
   mempool: Tx[] = [];
 
   constructor(genesis: Genesis) {
@@ -174,7 +179,7 @@ export class Chain {
   private account(address: string): Account {
     let a = this.accounts.get(address);
     if (!a) {
-      a = { balance: 0, nonce: 0, keys: new Map() };
+      a = { balance: 0, nonce: 0, keys: new Map(), names: [] };
       this.accounts.set(address, a);
     }
     return a;
@@ -188,6 +193,7 @@ export class Chain {
       nonce: a?.nonce ?? 0,
       pendingNonce: (a?.nonce ?? 0) + pending,
       referrer: a?.referrer ?? null,
+      names: a?.names ?? [],
       keys: [...(a?.keys.values() ?? [])].map(({ spentDay: _d, spentUnits: _u, ...k }) => k),
     };
   }
@@ -251,13 +257,13 @@ export class Chain {
     if (err) return err;
     const auth = this.authorize(tx, timestamp);
     if (typeof auth === 'string') return auth;
-    const acct = this.accounts.get(tx.from) ?? { balance: 0, nonce: 0, keys: new Map<string, KeyRecord>() };
+    const acct = this.accounts.get(tx.from) ?? { balance: 0, nonce: 0, keys: new Map<string, KeyRecord>(), names: [] as string[] };
     if (tx.nonce !== acct.nonce) return `bad nonce: expected ${acct.nonce}, got ${tx.nonce}`;
     const p = tx.payload;
     const hash = txHash(tx);
     const allowed: Record<string, string[]> = {
-      root: ['transfer', 'commit', 'reveal', 'key_add', 'key_remove', 'set_referrer'],
-      device: ['transfer', 'commit', 'reveal', 'key_remove', 'set_referrer'],
+      root: ['transfer', 'commit', 'reveal', 'key_add', 'key_remove', 'set_referrer', 'name_claim', 'name_transfer', 'name_release'],
+      device: ['transfer', 'commit', 'reveal', 'key_remove', 'set_referrer', 'name_claim', 'name_transfer', 'name_release'],
       mining: ['commit', 'reveal', 'key_remove'],
     };
     if (!allowed[auth.role].includes(p.type)) return `a ${auth.role} key cannot sign ${p.type} transactions`;
@@ -337,10 +343,46 @@ export class Chain {
       this.account(tx.from).referrer = p.referrer;
       this.minerStats(p.referrer).directReferrals++;
       this.indexAccountTx(p.referrer, hash);
+    } else if (p.type === 'name_claim') {
+      if (PARAMS.reservedNames.includes(p.name)) return 'this name is reserved';
+      if (this.names.has(p.name)) return 'name already taken';
+      if (acct.names.length >= PARAMS.maxNamesPerAccount) return `an account can hold at most ${PARAMS.maxNamesPerAccount} names`;
+      const price = namePriceUnits(p.name);
+      if (acct.balance < price) return `claiming this name burns ${price / 10 ** PARAMS.decimals} ${PARAMS.ticker}; balance too low`;
+      if (!apply) return null;
+      const a = this.account(tx.from);
+      a.balance -= price;
+      this.burnedUnits += price;
+      a.names.push(p.name);
+      this.names.set(p.name, { owner: tx.from, claimedAtHeight: height });
+    } else if (p.type === 'name_transfer') {
+      if (this.names.get(p.name)?.owner !== tx.from) return 'you do not own this name';
+      if (p.to === tx.from) return 'already yours';
+      if ((this.accounts.get(p.to)?.names.length ?? 0) >= PARAMS.maxNamesPerAccount) return 'recipient already holds the maximum number of names';
+      if (!apply) return null;
+      const a = this.account(tx.from);
+      a.names = a.names.filter((n) => n !== p.name);
+      this.account(p.to).names.push(p.name);
+      this.names.set(p.name, { owner: p.to, claimedAtHeight: this.names.get(p.name)!.claimedAtHeight });
+      this.indexAccountTx(p.to, hash);
+    } else if (p.type === 'name_release') {
+      if (this.names.get(p.name)?.owner !== tx.from) return 'you do not own this name';
+      if (!apply) return null;
+      const a = this.account(tx.from);
+      a.names = a.names.filter((n) => n !== p.name);
+      this.names.delete(p.name);
     }
     this.account(tx.from).nonce++;
     this.indexAccountTx(tx.from, hash);
     return null;
+  }
+
+  resolveName(name: string): string | null {
+    return this.names.get(name)?.owner ?? null;
+  }
+
+  primaryName(address: string): string | null {
+    return this.accounts.get(address)?.names[0] ?? null;
   }
 
   private indexAccountTx(address: string, hash: string) {
@@ -479,9 +521,9 @@ export class Chain {
   /** Commits to balances, nonces, referrers and registered keys. */
   stateRoot(): string {
     const entries = [...this.accounts.entries()]
-      .filter(([, a]) => a.balance !== 0 || a.nonce !== 0 || a.keys.size > 0 || a.referrer)
+      .filter(([, a]) => a.balance !== 0 || a.nonce !== 0 || a.keys.size > 0 || a.referrer || a.names.length)
       .sort(([a], [b]) => (a < b ? -1 : 1))
-      .map(([addr, a]) => [addr, a.balance, a.nonce, a.referrer ?? null, [...a.keys.values()].sort((x, y) => (x.address < y.address ? -1 : 1))]);
+      .map(([addr, a]) => [addr, a.balance, a.nonce, a.referrer ?? null, [...a.keys.values()].sort((x, y) => (x.address < y.address ? -1 : 1)), a.names]);
     return sha3Hex(canonicalJson(entries));
   }
 
@@ -548,17 +590,18 @@ export class Chain {
     return { tx: b.txs[loc.index], height: loc.height, timestamp: b.timestamp };
   }
 
-  liveMiners(rounds = 3): MinerStats[] {
+  liveMiners(rounds = 3) {
     const since = this.height - rounds * PARAMS.roundBlocks;
-    return [...this.miners.values()].filter((m) => m.lastActiveHeight > since).sort((a, b) => b.lastActiveHeight - a.lastActiveHeight);
+    return [...this.miners.values()].filter((m) => m.lastActiveHeight > since).sort((a, b) => b.lastActiveHeight - a.lastActiveHeight).map((m) => ({ ...m, name: this.primaryName(m.address) }));
   }
 
   leaderboard() {
     const agents = [...this.agents.values()]
       .map(({ minerSet: _m, ...a }) => ({ ...a, solveRate: a.attempts ? a.solves / a.attempts : 0 }))
       .sort((a, b) => b.solves - a.solves || b.solveRate - a.solveRate);
-    const miners = [...this.miners.values()].sort((a, b) => b.points - a.points || b.solves - a.solves).slice(0, 100);
-    const referrers = [...this.miners.values()].filter((m) => m.directReferrals > 0).sort((a, b) => b.referralPoints - a.referralPoints || b.directReferrals - a.directReferrals).slice(0, 50);
+    const withName = <T extends { address: string }>(m: T) => ({ ...m, name: this.primaryName(m.address) });
+    const miners = [...this.miners.values()].sort((a, b) => b.points - a.points || b.solves - a.solves).slice(0, 100).map(withName);
+    const referrers = [...this.miners.values()].filter((m) => m.directReferrals > 0).sort((a, b) => b.referralPoints - a.referralPoints || b.directReferrals - a.directReferrals).slice(0, 50).map(withName);
     return { agents, miners, referrers };
   }
 

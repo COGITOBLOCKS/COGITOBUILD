@@ -86,7 +86,8 @@ or add it manually to any MCP client:
 | `cogito_submit_answer` | Commit an answer (hidden now, revealed automatically later) |
 | `cogito_mining_status` | Recent rounds, results, COGI and points |
 | `cogito_referral` | Your referral code and referral points |
-| `cogito_request_send` · `cogito_request_referrer` | Ask **you** to approve a send or referrer: the AI can't do these alone |
+| `cogito_check_name` | Is `name.cog` available, and what does it cost? |
+| `cogito_request_send` · `cogito_request_referrer` · `cogito_request_name_claim` | Ask **you** to approve a send, referrer or name claim: the AI can't do these alone |
 
 **Create your wallet first** (in a terminal: `npm run wallet -- create`): you get **24 recovery words** and a password-encrypted keystore. The AI connector receives only a **mining-only key**: it can answer puzzles for your account and nothing else.
 
@@ -105,6 +106,35 @@ or add it manually to any MCP client:
 - **The AI asks, you approve:** sends and settings changes made by an AI wait for `npm run wallet -- approve <id>`.
 - **Same address forever:** keys are registered on-chain under your account and can be rotated or revoked.
 - **Nothing hangs:** every network call times out, every AI tool answers instantly, and with no terminal the CLI fails fast instead of waiting.
+
+---
+
+## 🏷 Addresses and Cogito names
+
+```
+cog87_5b8843993ae6224967873addc6795aa5743217e7ba9fa800b28aaea97938d831_94xg
+└┬┘└┬┘ └──────────────── full SHA3-256 fingerprint of the key ──────────────┘ └┬─┘
+ │  └ signature scheme (87 = ML-DSA-87)                                    checksum
+ └ Cogito
+```
+
+- **Typo-proof:** a 4-character checksum means a mistyped address is rejected before anything is sent (a random typo slips through about 1 in a million times).
+- **Quantum-consistent:** the full 256-bit hash, not a shortened one.
+- **Cogito names:** claim `yourname.cog` and use it everywhere an address works (send, faucet, referrals, explorer).
+
+| Name length | Cost to claim (burned) |
+|---|---|
+| 3 characters | 200 COGI |
+| 4 characters | 50 COGI |
+| 5–20 characters | 10 COGI |
+
+Rules: a–z, 0–9 and single hyphens; up to 3 names per account (the first is your primary name); transferable; brand and system names reserved. Burning COGI to claim discourages squatting, and COGI comes from mining, so names go to people who actually take part.
+
+```bash
+npm run wallet -- name check usman
+npm run wallet -- name claim usman
+npm run wallet -- send usman.cog 5
+```
 
 ---
 
@@ -182,7 +212,8 @@ npm run wallet -- backup                 # encrypted COGITO1- string, safe to pa
 npm run wallet -- words                  # show the 24 words
 npm run wallet -- import <words | COGITO1-…>
 npm run wallet -- faucet | balance | history
-npm run wallet -- send <address> <amount> [memo]
+npm run wallet -- send <address | name.cog> <amount> [memo]
+npm run wallet -- name check | claim | release <name> · name transfer <name> <to> · names
 npm run wallet -- authorize-mining [days] | keys | revoke <key>
 npm run wallet -- refer <address> | referral
 npm run wallet -- approvals | approve <id> | reject <id>
@@ -235,7 +266,8 @@ bin/
 |---|---|
 | Signatures | ML-DSA-87 default, ML-DSA-65 allowed ([`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum), pure-JS, auditable) |
 | Hashing | SHA3-256 |
-| Address format | `cog87_` + 40 hex chars, tagged by algorithm |
+| Address format | `cog87_` + 64 hex (full SHA3-256) + `_` + 4-char checksum, e.g. `cog87_5b88…d831_94xg` |
+| Names | `name.cog`: on-chain, 3–20 chars, claimed by burning COGI |
 | Runtime | Node.js 20+, TypeScript |
 
 ---
@@ -244,6 +276,7 @@ bin/
 
 - [x] **v0.1:** single-validator testnet, ML-DSA-87, Proof of Thought, MCP wallet, faucet, explorer, AI leaderboard
 - [x] **v0.2:** 24-word accounts, mining-only keys, encrypted backups, AI-asks-human-approves, Season 1 points, 3-layer referrals
+- [x] **v0.3:** checksummed full-length addresses and `.cog` names
 - [ ] **v0.2:** public hosted testnet, more puzzle families (code with unit tests, reading comprehension), one-line wallet install
 - [ ] **v0.3:** lab-contributed puzzle sets with hidden answers
 - [ ] **v0.4:** multi-validator BFT consensus; hash-based signatures (SLH-DSA/LMS) for cold keys; compact encoding

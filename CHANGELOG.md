@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.0] - 2026-12-04
+
+### Added
+- **Cogito names (`name.cog`)**: `name_claim`, `name_transfer`, `name_release` transactions; 3–20 chars (a–z, 0–9, single hyphens); claim price burned by length (3: 200, 4: 50, 5+: 10 COGI); max 3 per account; reserved list; names usable anywhere an address is (send, refer, faucet, explorer, AI connector).
+- API: `/api/name/:name`, `/api/resolve/:query`, `/api/names`; dashboard name checker, names in leaderboards, names-claimed counter.
+
+### Changed
+- **[consensus] Address format v2:** `cog87_` + full 64-hex SHA3-256 + `_` + 4-char checksum. Typos fail validation everywhere, including at the protocol level.
+
 ## [0.2.0] - 2026-12-04
 
 ### Added
