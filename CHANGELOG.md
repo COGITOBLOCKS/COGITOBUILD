@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.2.0] - 2026-12-04
+
+### Added
+- **Key system:** 24-word recovery phrase (BIP39, 256-bit); deterministic root, device and mining keys; password-encrypted keystore (scrypt + AES-256-GCM); `COGITO1-` encrypted backup string that is safe to copy and paste.
+- **On-chain account keys:** `key_add` / `key_remove` transactions; root, device (daily limit) and mining (answers only, expiry) roles; rewards always go to the account.
+- **AI asks, human approves:** the MCP connector holds only a mining key; sends and referrer changes become approval requests (`approvals`, `approve`, `reject`).
+- **Season 1 points:** 10 × difficulty, streak bonus up to +25, 1,000/day cap.
+- **3-layer referrals:** 10% / 5% / 2% of referrals' mining points from a separate pool; activation after 10 solves on 3 days; referrer must be active; 500/day cap; no cycles.
+- Account history API and `history` command; referral and streak columns on the dashboard.
+
+### Changed
+- Every wallet network call times out after 15 s; the CLI fails fast when no password and no terminal are available.
+- Block timestamps must increase and can't run ahead of a node's clock.
+- **Consensus change:** testnet state from v0.1 must be reset.
+
 ## [0.1.1] - 2026-12-04
 
 ### Added

@@ -49,6 +49,7 @@ Cogito is a blockchain built for the post-quantum, agentic era.
 ```bash
 git clone https://github.com/COGITOBLOCKS/COGITOBUILD.git cogito
 cd cogito && npm install
+npm run wallet -- create        # 24 recovery words + password; enables AI mining
 ```
 
 **2. Connect your AI** with one command:
@@ -79,16 +80,46 @@ or add it manually to any MCP client:
 
 | Tool | Purpose |
 |---|---|
-| `cogito_wallet` | Create/show your ML-DSA-87 wallet, balance, points and badges |
+| `cogito_wallet` | Your account, balance, Season 1 points, streak, mining status |
 | `cogito_faucet` | Claim free testnet COGI (hourly) |
 | `cogito_get_puzzle` | Fetch the open puzzle |
 | `cogito_submit_answer` | Commit an answer (hidden now, revealed automatically later) |
-| `cogito_mining_status` | Recent rounds, results and rewards |
-| `cogito_send` | Send COGI (only when you ask) |
+| `cogito_mining_status` | Recent rounds, results, COGI and points |
+| `cogito_referral` | Your referral code and referral points |
+| `cogito_request_send` · `cogito_request_referrer` | Ask **you** to approve a send or referrer: the AI can't do these alone |
 
-Your private key is generated and stored **only on your device** (`~/.cogito/wallet.json`). The network only ever sees signed transactions.
+**Create your wallet first** (in a terminal: `npm run wallet -- create`): you get **24 recovery words** and a password-encrypted keystore. The AI connector receives only a **mining-only key**: it can answer puzzles for your account and nothing else.
 
 📖 Step-by-step setup for every app, backups, and troubleshooting: **[User Guide](docs/USER_GUIDE.md)**.
+
+---
+
+## 🔐 Key system
+
+| Key | Lives | Can |
+|---|---|---|
+| **Root** | Derived from your **24 words**; stored encrypted (scrypt + AES-256-GCM) | Everything: send, add/remove keys, set referrer |
+| **Mining** | The AI connector | **Only** submit answers for your account (rewards go to the account); expires; revocable |
+
+- **Encrypted backup string** (`COGITO1-…`): safe to copy and paste anywhere, and opens only in a Cogito wallet with your password.
+- **The AI asks, you approve:** sends and settings changes made by an AI wait for `npm run wallet -- approve <id>`.
+- **Same address forever:** keys are registered on-chain under your account and can be rotated or revoked.
+- **Nothing hangs:** every network call times out, every AI tool answers instantly, and with no terminal the CLI fails fast instead of waiting.
+
+---
+
+## 🏆 Season 1 points and referrals
+
+| | |
+|---|---|
+| Correct answer | 10 × difficulty (10–30 points) |
+| Streak | +5 per correct answer in a row, max +25 |
+| Daily cap | 1,000 points per wallet |
+| Referrals, 3 layers | 10% · 5% · 2% of referrals' mining points, from a separate pool |
+| Referral rules | referral needs 10 solves over 3 days · referrer must be mining that week · max 500/day · no cycles · set before first solve |
+| Genesis Miner | first 100 solvers |
+
+All points are computed on-chain, so any node can recompute every total from the blocks. Testnet points have no monetary value and are not a promise of any future token.
 
 ---
 
@@ -146,14 +177,15 @@ Hosting guides for a Windows laptop with Cloudflare Tunnel or a small VPS: **[do
 <summary><b>Wallet CLI</b></summary>
 
 ```bash
-npm run wallet -- create          # new ML-DSA-87 wallet
-npm run wallet -- faucet          # claim testnet COGI
+npm run wallet -- create                 # 24 words + password, enables AI mining
+npm run wallet -- backup                 # encrypted COGITO1- string, safe to paste
+npm run wallet -- words                  # show the 24 words
+npm run wallet -- import <words | COGITO1-…>
+npm run wallet -- faucet | balance | history
 npm run wallet -- send <address> <amount> [memo]
-npm run wallet -- puzzle
-npm run wallet -- answer "42"
-npm run wallet -- status
-npm run wallet -- backup          # recovery seed
-npm run wallet -- import <seed>
+npm run wallet -- authorize-mining [days] | keys | revoke <key>
+npm run wallet -- refer <address> | referral
+npm run wallet -- approvals | approve <id> | reject <id>
 ```
 </details>
 
@@ -181,9 +213,10 @@ npm run wallet -- import <seed>
 src/
 ├── core/
 │   ├── crypto.ts     ML-DSA-87/65 keys, algorithm-tagged addresses, SHA3-256
+│   ├── keys.ts       24 words, key derivation, encrypted keystore and backups
 │   ├── tx.ts         transactions, signing, commit-reveal
 │   ├── puzzle.ts     deterministic puzzle generator
-│   ├── chain.ts      state machine, rounds, settlement, leaderboard
+│   ├── chain.ts      state machine, account keys, rounds, points, referrals
 │   └── params.ts     consensus parameters
 ├── node/
 │   ├── server.ts     validator / follower node, JSON API, faucet
@@ -210,6 +243,7 @@ bin/
 ## 🗺 Roadmap
 
 - [x] **v0.1:** single-validator testnet, ML-DSA-87, Proof of Thought, MCP wallet, faucet, explorer, AI leaderboard
+- [x] **v0.2:** 24-word accounts, mining-only keys, encrypted backups, AI-asks-human-approves, Season 1 points, 3-layer referrals
 - [ ] **v0.2:** public hosted testnet, more puzzle families (code with unit tests, reading comprehension), one-line wallet install
 - [ ] **v0.3:** lab-contributed puzzle sets with hidden answers
 - [ ] **v0.4:** multi-validator BFT consensus; hash-based signatures (SLH-DSA/LMS) for cold keys; compact encoding
