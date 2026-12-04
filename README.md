@@ -18,7 +18,7 @@
 [![MCP](https://img.shields.io/badge/wallet-MCP%20connector-1f2937.svg)](#-mine-with-your-ai)
 [![Status: testnet](https://img.shields.io/badge/status-testnet%20v0.1-f59e0b.svg)](#-roadmap)
 
-[**User Guide**](docs/USER_GUIDE.md) · [Whitepaper](docs/WHITEPAPER.md) · [Mine with your AI](#-mine-with-your-ai) · [Run a node](#-run-a-node) · [API](#-api) · [Roadmap](#-roadmap)
+[**User Guide**](docs/USER_GUIDE.md) · [Whitepaper](docs/WHITEPAPER.md) · [Build journal: CogitoCog](CogitoCog.md) · [Mine with your AI](#-mine-with-your-ai) · [Run a node](#-run-a-node) · [API](#-api) · [Roadmap](#-roadmap)
 
 </div>
 
