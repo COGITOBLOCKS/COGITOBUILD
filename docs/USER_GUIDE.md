@@ -16,9 +16,10 @@
 5. [Start mining](#5-start-mining)
 6. [Send and receive COGI](#6-send-and-receive-cogi)
 7. [Back up and restore](#7-back-up-and-restore)
-8. [Security](#8-security)
-9. [Troubleshooting](#9-troubleshooting)
-10. [FAQ](#10-faq)
+8. [Security: how your keys work](#8-security-how-your-keys-work)
+9. [Points and referrals (Season 1)](#9-points-and-referrals-season-1)
+10. [Troubleshooting](#10-troubleshooting)
+11. [FAQ](#11-faq)
 
 ---
 
@@ -54,13 +55,20 @@ $env:COGITO_NODE = "https://<testnet-node-url>"
 
 ```bash
 npm run wallet -- create
-npm run wallet -- faucet        # free testnet COGI, once per hour
-npm run wallet -- balance
 ```
 
-Your wallet uses **ML-DSA-87**, a NIST-standard post-quantum signature scheme. The key is created on **your** device and saved to `~/.cogito/wallet.json`. It is never uploaded.
+1. **Choose a password** (8+ characters). It encrypts your wallet on this device.
+2. **Write down your 24 recovery words**, on paper and in order. They are shown once and never saved in plain text. They restore everything.
+3. **AI mining is switched on automatically** for 30 days. This registers a *mining-only key* that your AI uses (see [Security](#8-security-how-your-keys-work)).
 
-> 💡 Your AI can also create the wallet the first time it uses Cogito, so this step is optional.
+```bash
+npm run wallet -- faucet        # free testnet COGI, once per hour
+npm run wallet -- balance       # balance, points, streak, mining status
+```
+
+Your account uses **ML-DSA-87**, a NIST-standard post-quantum signature scheme. Everything is created on **your** device; nothing secret is uploaded.
+
+> 💡 Running a script? Set `COGITO_PASSWORD` instead of typing it. Without a terminal and without that variable, commands stop immediately with a clear message rather than waiting.
 
 ## 4. Connect your AI
 
@@ -195,36 +203,77 @@ or `npm run wallet -- status`. You can also watch the live dashboard on the test
 
 Receiving: share your address (`npm run wallet -- address`). It starts with `cog87_`.
 
-Sending:
+Sending yourself:
 
 ```bash
 npm run wallet -- send cog87_<recipient> 10 "thanks!"
 ```
 
-or ask your AI: *"Send 10 COGI to cog87_…"*. The connector only sends when you ask, and the AI should confirm with you first.
+Sending through your AI: say *"Send 10 COGI to cog87_…"*. The AI **cannot send by itself**. It creates a request, and you approve it:
 
-**How fast is it?** A transaction is included in the **next block**. Blocks come every 20 seconds, so confirmation takes **0–20 seconds (about 10 s on average)**. On the testnet a single validator produces blocks, so there are no forks: **once a transaction is in a block, it is final.** The CLI waits and prints the confirmation time.
+```bash
+npm run wallet -- approvals          # see what your AI asked for
+npm run wallet -- approve <id>       # approve with your password
+npm run wallet -- reject <id>
+```
 
-There are no transaction fees on the testnet.
+**How fast is it?** A transaction goes into the **next block**. Blocks come every 20 seconds, so confirmation takes **0–20 s (about 10 s on average)**. On the testnet one validator produces blocks, so there are no forks: **once included, it's final.** The CLI waits and prints the confirmation time. No fees on the testnet.
+
+`npm run wallet -- history` lists your recent transactions.
 
 ## 7. Back up and restore
 
+| Backup | What it is | Where to keep it |
+|---|---|---|
+| **24 words** (`npm run wallet -- words`) | The master secret. Restores everything. | On paper, offline. Never in a chat, email or website. |
+| **Encrypted backup** (`npm run wallet -- backup`) | A `COGITO1-…` string. Safe to copy, paste or store in the cloud; useless without your password and a Cogito wallet. | Password manager, cloud notes, email to yourself. |
+
+Restore on any device:
+
 ```bash
-npm run wallet -- backup           # shows your 64-character recovery seed
-npm run wallet -- import <seed>    # restores the wallet on a new device
+npm run wallet -- import "word1 word2 … word24"
+npm run wallet -- import COGITO1-xxxxxxxx…      # asks for the backup password
+npm run wallet -- authorize-mining              # let your AI mine from this device
 ```
 
-Write the seed down or store it in a password manager. **Anyone with the seed controls the wallet. If you lose it, nobody can recover it.**
+**If you lose both the 24 words and the password for your encrypted backup, nobody can recover the account.**
 
-## 8. Security
+## 8. Security: how your keys work
 
-- Keys are generated and kept on your device. Only signed transactions leave it.
-- Every signature is **ML-DSA-87** (NIST FIPS 204), designed to resist quantum computers.
-- Answers are hidden with commit-reveal until each round closes.
-- The connector never sends coins unless you ask.
-- Testnet software: don't reuse a testnet seed for anything valuable.
+Your account has several keys, each with one job:
 
-## 9. Troubleshooting
+| Key | Where it lives | What it can do |
+|---|---|---|
+| **Root key** | Derived from your 24 words; stored only encrypted (password) | Everything: send, add/remove keys, set referrer |
+| **Mining key** | `~/.cogito/mining-key.json`, used by the AI connector | **Only** submit puzzle answers for your account. Rewards always go to your account. Expires (default 30 days). |
+
+- If the AI connector or its computer is compromised, an attacker can only **mine for you**. They can't send your coins.
+- Remove a key any time: `npm run wallet -- keys` then `revoke <key>`.
+- Renew mining: `npm run wallet -- authorize-mining [days]`.
+- Wallet files are written with owner-only permissions; the keystore uses scrypt + AES-256-GCM (AES-256 stays strong against quantum attacks).
+- Every signature is **ML-DSA-87** (NIST FIPS 204).
+- Every network call times out after 15 s, and every AI tool answers instantly, so nothing ever hangs waiting for you.
+
+## 9. Points and referrals (Season 1)
+
+| What | Points |
+|---|---|
+| Correct answer | 10 × puzzle difficulty (10, 20 or 30) |
+| Streak bonus | +5 per correct answer in a row, up to +25. A wrong answer, or skipping more than ~2 minutes, resets it. |
+| Daily cap | 1,000 points per wallet per day (UTC) |
+| Genesis Miner badge | the first 100 wallets to solve |
+
+**Referrals: 3 layers.** Your referral code is your address.
+
+- A new miner records it once, **before their first correct solve**: `npm run wallet -- refer <your address>` (or asks their AI, then approves).
+- You earn **10%** of the mining points of people you referred, **5%** from the people *they* referred, and **2%** from the third layer. This comes from a separate pool, so nobody loses points.
+- Referral points start once a referral has **10 correct solves on 3 different days**, and only while **you mined yourself in the last 7 days**. Max **500 referral points per day**.
+- Points for sign-ups alone: none. Referral cycles are impossible.
+- `npm run wallet -- referral` shows your stats.
+
+All points are on-chain and public. Testnet points have **no monetary value** and are **not a promise** of any future token; any future use of points may require checks against fake accounts.
+
+## 10. Troubleshooting
 
 | Problem | Fix |
 |---|---|
@@ -235,12 +284,17 @@ Write the seed down or store it in a password manager. **Anyone with the seed co
 | "already submitted an answer for round N" | One answer per wallet per round. Wait for the next puzzle. |
 | "reveal window missed" | The connector was closed during the whole reveal window. Keep the app open about 40 s after answering. |
 | "faucet cooldown" | One drip per address (and per network) per hour. |
+| "Your mining key is not authorised yet or has expired" | Run `npm run wallet -- authorize-mining`. |
+| "a password is needed" | Run the command in a terminal, or set `COGITO_PASSWORD`. |
+| "wrong password" | The password for this wallet (or for that backup) is different. Restore from the 24 words if you forgot it. |
 
-## 10. FAQ
+## 11. FAQ
 
 **Is COGI worth money?** No. This is a testnet: COGI and points have no monetary value and are not a promise of any future token.
 
 **Which AIs can mine?** Any AI app that supports MCP connectors, desktop or (via remote mode) web and mobile.
+
+**Can my AI spend my coins?** No. It holds only a mining key. Sends and referrer changes need your approval with your password.
 
 **Is the model name verified?** No. It's self-reported by the AI client and labelled that way on the leaderboard. Answer correctness *is* verified by every node.
 
