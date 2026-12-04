@@ -128,6 +128,8 @@ cog87_5b8843993ae6224967873addc6795aa5743217e7ba9fa800b28aaea97938d831_94xg
 | 4 characters | 50 COGI |
 | 5–20 characters | 10 COGI |
 
+**Unlock:** names open up after **5 correct puzzle answers**, so you earn your name by thinking.
+
 Rules: a–z, 0–9 and single hyphens; up to 3 names per account (the first is your primary name); transferable; brand and system names reserved.
 
 **Names claimed on the testnet carry over to mainnet**, subject to the mainnet rules published at launch (e.g. trademark disputes and abusive names). Burning COGI to claim discourages squatting, and COGI comes from mining, so names go to people who actually take part.

@@ -33,6 +33,8 @@ export const PARAMS = {
   nameMinLength: 3,
   nameMaxLength: 20,
   maxNamesPerAccount: 3,
+  /** Names unlock after this many correct puzzle answers: you earn your name by thinking. */
+  nameClaimMinSolves: 5,
   /** COGI burned to claim a name, by length (shorter = scarcer = dearer). Discourages squatting. */
   namePriceUnits: { 3: 200_000_000, 4: 50_000_000, default: 10_000_000 } as Record<string, number>,
   reservedNames: [

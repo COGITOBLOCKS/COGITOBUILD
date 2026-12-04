@@ -238,6 +238,7 @@ const server = createServer(async (req, res) => {
         available: !problem && !reserved && !rec,
         owner: rec?.owner ?? null, claimedAtHeight: rec?.claimedAtHeight ?? null,
         priceCogi: problem ? null : namePriceUnits(name) / 10 ** PARAMS.decimals,
+        unlockRequirement: `${PARAMS.nameClaimMinSolves} correct puzzle answers`,
       });
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/resolve\/([^/]+)$/))) {
@@ -259,7 +260,7 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && (m = path.match(ACCOUNT_RE))) {
       const a = chain.getAccount(m[1]);
       const stats = chain.miners.get(m[1]);
-      return send(res, 200, { address: m[1], name: a.names[0] ?? null, names: a.names, balanceUnits: a.balance, balance: formatCogi(a.balance), nonce: a.nonce, nextNonce: a.pendingNonce, referrer: a.referrer, keys: a.keys, mining: stats ?? null });
+      return send(res, 200, { address: m[1], name: a.names[0] ?? null, names: a.names, namesUnlocked: (stats?.solves ?? 0) >= PARAMS.nameClaimMinSolves, balanceUnits: a.balance, balance: formatCogi(a.balance), nonce: a.nonce, nextNonce: a.pendingNonce, referrer: a.referrer, keys: a.keys, mining: stats ?? null });
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/round\/(\d+)$/))) {
       const k = Number(m[1]);

@@ -140,6 +140,7 @@ try {
       console.log(banner());
       line('account', crimson(addr));
       if (a.name) line('name', bold(`${a.name}.cog`));
+      else line('names', a.namesUnlocked ? ok('unlocked: claim one with `name claim <name>`') : muted(`unlock after ${PARAMS.nameClaimMinSolves} correct answers (${m?.solves ?? 0}/${PARAMS.nameClaimMinSolves})`));
       line('balance', bold(`${a.balance} ${PARAMS.ticker}`));
       line('points', `${m?.points ?? 0}  ${muted(`(mining ${m?.miningPoints ?? 0} · referral ${m?.referralPoints ?? 0})`)}${m?.genesisMiner ? crimson('  ★ GENESIS MINER') : ''}`);
       line('solves', `${m?.solves ?? 0} / ${m?.attempts ?? 0}   streak ${m?.streak ?? 0} (best ${m?.bestStreak ?? 0})`);
@@ -202,6 +203,10 @@ try {
       }
       if (nameProblem(name)) throw new Error(`invalid name: ${nameProblem(name)}`);
       if (sub === 'claim') {
+        const me = await getAccount(needAccount());
+        const solved = me.mining?.solves ?? 0;
+        if (solved < PARAMS.nameClaimMinSolves)
+          throw new Error(`names unlock after ${PARAMS.nameClaimMinSolves} correct puzzle answers; you have ${solved}. Keep mining: you earn your name by thinking.`);
         const r = await checkName(name);
         if (!r.available) throw new Error(r.reserved ? `${name}.cog is reserved` : r.owner ? `${name}.cog is already taken` : `${name}.cog: ${r.problem}`);
         console.log(muted(`  Claiming ${name}.cog burns ${r.priceCogi} ${PARAMS.ticker}.`));
