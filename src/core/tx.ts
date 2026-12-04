@@ -19,7 +19,11 @@ export type TxPayload =
   /** Root key, or a key removing itself. */
   | { type: 'key_remove'; key: string }
   /** Once per account, before its first correct solve. */
-  | { type: 'set_referrer'; referrer: string };
+  | { type: 'set_referrer'; referrer: string }
+  /** Claim a Cogito name (burns COGI by length). Root or device key. */
+  | { type: 'name_claim'; name: string }
+  | { type: 'name_transfer'; name: string; to: string }
+  | { type: 'name_release'; name: string };
 
 export interface Tx {
   chainId: string;
@@ -55,6 +59,24 @@ export function buildTx(key: KeyPair, nonce: number, payload: TxPayload): Tx {
     payload,
   };
   return { ...unsigned, signature: sign(key.alg, key.secretKey, signingBytes(unsigned)) };
+}
+
+/** Cogito names: 3–20 of a-z, 0-9 and single hyphens inside; shown as name.cog. */
+export function normalizeName(input: string): string {
+  return String(input).trim().toLowerCase().replace(/\.cog$/, '');
+}
+
+export function nameProblem(name: unknown): string | null {
+  if (typeof name !== 'string') return 'not a string';
+  if (name !== normalizeName(name)) return 'use lowercase, without ".cog"';
+  if (name.length < PARAMS.nameMinLength || name.length > PARAMS.nameMaxLength) return `must be ${PARAMS.nameMinLength}–${PARAMS.nameMaxLength} characters`;
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name)) return 'only a–z, 0–9 and single hyphens between them';
+  if (/^cog(87|65)/.test(name)) return 'cannot look like an address';
+  return null;
+}
+
+export function namePriceUnits(name: string): number {
+  return PARAMS.namePriceUnits[String(name.length)] ?? PARAMS.namePriceUnits.default;
 }
 
 /** Normalise an answer so "1,024." and " 1024" compare equal. */
@@ -121,6 +143,14 @@ export function checkTxStateless(tx: Tx): string | null {
     case 'set_referrer':
       if (!isAddress(p.referrer)) return 'bad referrer address';
       if (p.referrer === tx.from) return 'cannot refer yourself';
+      break;
+    case 'name_claim':
+    case 'name_release':
+      if (nameProblem(p.name)) return `bad name: ${nameProblem(p.name)}`;
+      break;
+    case 'name_transfer':
+      if (nameProblem(p.name)) return `bad name: ${nameProblem(p.name)}`;
+      if (!isAddress(p.to)) return 'bad recipient';
       break;
     default:
       return 'unknown tx type';

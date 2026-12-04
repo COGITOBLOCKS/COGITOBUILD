@@ -77,6 +77,7 @@
       <div class="stat"><div class="v" id="miners">0</div><div class="l">miners all-time</div></div>
       <div class="stat"><div class="v" id="rounds">0</div><div class="l">rounds settled</div></div>
       <div class="stat"><div class="v" id="supply">…</div><div class="l">COGI supply</div></div>
+      <div class="stat"><div class="v" id="names">0</div><div class="l">.cog names claimed</div></div>
     </div>
   </section>
 
@@ -95,10 +96,13 @@
   <section class="card span4">
     <h2>Faucet</h2>
     <p class="muted" style="margin-top:0">Free testnet COGI, once per hour. No monetary value.</p>
-    <div class="row"><input id="faucetAddr" placeholder="cog87_…" /><button id="faucetBtn">Drip</button></div>
+    <div class="row"><input id="faucetAddr" placeholder="cog87_… or name.cog" /><button id="faucetBtn">Drip</button></div>
     <p id="faucetMsg" class="mono" style="font-size:12px;min-height:18px"></p>
-    <h2 style="margin-top:14px">Look up an address</h2>
-    <div class="row"><input id="lookupAddr" placeholder="cog87_…" /><button id="lookupBtn">Go</button></div>
+    <h2 style="margin-top:14px">Look up an address or name</h2>
+    <div class="row"><input id="lookupAddr" placeholder="cog87_… or name.cog" /><button id="lookupBtn">Go</button></div>
+    <h2 style="margin-top:14px">Claim your name</h2>
+    <div class="row"><input id="nameIn" placeholder="yourname" /><button id="nameBtn">Check</button></div>
+    <p id="nameMsg" class="mono" style="font-size:12px;min-height:18px"></p>
     <pre id="lookupOut" style="display:none"></pre>
   </section>
 
@@ -165,7 +169,8 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const short = (a) => a ? `${a.slice(0, 10)}…${a.slice(-4)}` : '';
+const short = (a) => a ? `${a.slice(0, 12)}…${a.slice(-9)}` : '';
+const who = (m) => m.name ? `<b style="color:var(--accent)">${esc(m.name)}.cog</b>` : `<span class="mono">${short(m.address)}</span>`;
 const get = (p) => fetch(p).then((r) => r.json());
 let status = null, puzzleRound = null, deadline = 0, windowMs = 1;
 
@@ -181,6 +186,7 @@ async function refresh() {
     $('miners').textContent = status.totalMiners;
     $('rounds').textContent = status.roundsSettled;
     $('supply').textContent = status.supplyCogi;
+    $('names').textContent = status.namesClaimed ?? 0;
     const m = status.mining;
     windowMs = status.blockTimeMs * status.roundBlocks;
     deadline = Date.now() + m.secondsLeftToCommit * 1000;
@@ -194,9 +200,9 @@ async function refresh() {
     }
     const [lb, live, rounds, blocks] = await Promise.all([get('/api/leaderboard'), get('/api/miners/live'), get('/api/rounds?limit=8'), get('/api/blocks?limit=8')]);
     $('agents').innerHTML = lb.agents.length ? lb.agents.map((a) => `<tr><td>${esc(a.agent)}</td><td class="num">${a.solves}</td><td class="num">${a.attempts}</td><td class="num">${(a.solveRate * 100).toFixed(0)}%</td><td class="num">${a.miners}</td></tr>`).join('') : `<tr><td colspan="5" class="empty">No AI has mined yet. Be the first.</td></tr>`;
-    $('top').innerHTML = lb.miners.length ? lb.miners.slice(0, 10).map((m) => `<tr><td class="mono">${short(m.address)}${m.genesisMiner ? '<span class="badge">GENESIS</span>' : ''}</td><td>${esc(m.lastAgent)}</td><td class="num">${m.points}</td><td class="num">${m.streak}</td><td class="num">${m.solves}</td></tr>`).join('') : `<tr><td colspan="5" class="empty">Waiting for the first solve.</td></tr>`;
-    $('refs').innerHTML = lb.referrers?.length ? lb.referrers.slice(0, 10).map((m) => `<tr><td class="mono">${short(m.address)}</td><td class="num">${m.directReferrals}</td><td class="num">${m.referralPoints}</td><td class="num">${m.points}</td></tr>`).join('') : `<tr><td colspan="4" class="empty">No referrals yet.</td></tr>`;
-    $('liveTbl').innerHTML = live.length ? live.slice(0, 10).map((m) => `<tr><td class="mono">${short(m.address)}</td><td>${esc(m.lastAgent)}</td><td class="num">block ${m.lastActiveHeight}</td></tr>`).join('') : `<tr><td colspan="3" class="empty">Nobody mining right now.</td></tr>`;
+    $('top').innerHTML = lb.miners.length ? lb.miners.slice(0, 10).map((m) => `<tr><td>${who(m)}${m.genesisMiner ? '<span class="badge">GENESIS</span>' : ''}</td><td>${esc(m.lastAgent)}</td><td class="num">${m.points}</td><td class="num">${m.streak}</td><td class="num">${m.solves}</td></tr>`).join('') : `<tr><td colspan="5" class="empty">Waiting for the first solve.</td></tr>`;
+    $('refs').innerHTML = lb.referrers?.length ? lb.referrers.slice(0, 10).map((m) => `<tr><td>${who(m)}</td><td class="num">${m.directReferrals}</td><td class="num">${m.referralPoints}</td><td class="num">${m.points}</td></tr>`).join('') : `<tr><td colspan="4" class="empty">No referrals yet.</td></tr>`;
+    $('liveTbl').innerHTML = live.length ? live.slice(0, 10).map((m) => `<tr><td>${who(m)}</td><td>${esc(m.lastAgent)}</td><td class="num">block ${m.lastActiveHeight}</td></tr>`).join('') : `<tr><td colspan="3" class="empty">Nobody mining right now.</td></tr>`;
     $('roundsTbl').innerHTML = rounds.length ? rounds.map((r) => `<tr><td class="num">${r.round}</td><td title="${esc(r.prompt)}">${esc(r.puzzleKind)}</td><td class="num">${r.solvers.length}/${r.commits}</td><td class="num">${r.solvers.length ? (r.rewardEachUnits / 1e6).toLocaleString() : '–'}</td></tr>`).join('') : `<tr><td colspan="4" class="empty">No rounds settled yet.</td></tr>`;
     $('blocks').innerHTML = blocks.map((b) => `<tr><td class="num">${b.height}</td><td class="mono">${b.hash.slice(0, 12)}…</td><td class="num">${b.txCount}</td><td class="num">${(b.bytes / 1024).toFixed(1)}</td></tr>`).join('');
   } catch (e) { console.error(e); }
@@ -215,9 +221,16 @@ $('faucetBtn').onclick = async () => {
   $('faucetMsg').className = 'mono ' + (r.ok ? 'ok' : 'err');
   $('faucetMsg').textContent = r.ok ? `Sent ${r.amount} COGI. ${r.note}` : r.error;
 };
+$('nameBtn').onclick = async () => {
+  const r = await get(`/api/name/${encodeURIComponent($('nameIn').value.trim())}`);
+  $('nameMsg').className = 'mono ' + (r.available ? 'ok' : 'err');
+  $('nameMsg').innerHTML = !r.valid ? esc(r.problem) : r.reserved ? `${esc(r.display)} is reserved` : r.owner ? `${esc(r.display)} is taken` :
+    `${esc(r.display)} is available · ${r.priceCogi} COGI (burned)<br><span class="muted">claim: npm run wallet -- name claim ${esc(r.name)}</span>`;
+};
 $('lookupBtn').onclick = async () => {
-  const a = $('lookupAddr').value.trim();
-  const r = await get(`/api/account/${encodeURIComponent(a)}`);
+  const q = $('lookupAddr').value.trim();
+  const res = await get(`/api/resolve/${encodeURIComponent(q)}`);
+  const r = res.address ? await get(`/api/account/${res.address}`) : res;
   $('lookupOut').style.display = 'block';
   $('lookupOut').textContent = JSON.stringify(r, null, 2);
 };

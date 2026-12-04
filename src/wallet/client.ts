@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from '
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { keyPairFromSeed, randomHex, type KeyPair, type SigAlg } from '../core/crypto.ts';
-import { buildTxFor, makeCommitment, type AgentInfo, type TxPayload } from '../core/tx.ts';
+import { buildTxFor, makeCommitment, normalizeName, type AgentInfo, type TxPayload } from '../core/tx.ts';
 import { PARAMS } from '../core/params.ts';
 import { decryptSecret, deriveKey, encryptSecret, entropyToWords, isBackupString, makeBackupString, mnemonicToEntropyHex, newMnemonic, openBackupString, type EncryptedBlob } from '../core/keys.ts';
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
@@ -70,6 +70,13 @@ export const getPuzzle = () => api('/api/puzzle');
 export const getAccount = (address: string) => api(`/api/account/${address}`);
 export const getAccountTxs = (address: string) => api(`/api/account/${address}/txs`);
 export const getRound = (round: number) => api(`/api/round/${round}`);
+export const checkName = (name: string) => api(`/api/name/${encodeURIComponent(normalizeName(name))}`);
+
+/** Accepts an address or a name (with or without .cog). Returns the address and its name. */
+export async function resolveRecipient(input: string): Promise<{ address: string; name: string | null }> {
+  return api(`/api/resolve/${encodeURIComponent(input.trim())}`);
+}
+
 export const requestFaucet = (address: string) => api('/api/faucet', { method: 'POST', body: JSON.stringify({ address }) });
 
 /** Poll until a tx is in a block. Single-validator testnet: included = final. */
@@ -212,12 +219,30 @@ export async function transfer(password: string, to: string, cogi: number, memo?
   return send(account, key, { type: 'transfer', to, amount: Math.round(cogi * 10 ** PARAMS.decimals), memo });
 }
 
+export async function claimName(password: string, name: string) {
+  const { account, key } = unlockRoot(password);
+  return send(account, key, { type: 'name_claim', name: normalizeName(name) });
+}
+
+export async function transferName(password: string, name: string, to: string) {
+  const { account, key } = unlockRoot(password);
+  return send(account, key, { type: 'name_transfer', name: normalizeName(name), to });
+}
+
+export async function releaseName(password: string, name: string) {
+  const { account, key } = unlockRoot(password);
+  return send(account, key, { type: 'name_release', name: normalizeName(name) });
+}
+
 // ---------- approvals (the AI asks, the human approves) ----------
 
 export interface Approval {
   id: string;
-  kind: 'send' | 'referrer';
+  kind: 'send' | 'referrer' | 'name';
   to?: string;
+  /** The name the user/AI typed, if the recipient was given as a name (resolved to `to` at request time). */
+  toName?: string;
+  name?: string;
   amount?: number;
   memo?: string;
   referrer?: string;
@@ -239,7 +264,10 @@ export async function approve(password: string, id: string) {
   const all = listApprovals();
   const a = all.find((x) => x.id === id);
   if (!a) throw new Error(`no pending request ${id}`);
-  const r = a.kind === 'send' ? await transfer(password, a.to!, a.amount!, a.memo) : await setReferrer(password, a.referrer!);
+  const r =
+    a.kind === 'send' ? await transfer(password, a.to!, a.amount!, a.memo)
+    : a.kind === 'name' ? await claimName(password, a.name!)
+    : await setReferrer(password, a.referrer!);
   writeSecret(F.approvals, all.filter((x) => x.id !== id));
   return { ...r, approval: a };
 }
