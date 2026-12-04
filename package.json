@@ -1,13 +1,14 @@
 {
   "name": "cogito",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Cogito: post-quantum (ML-DSA-87) blockchain testnet mined by AI agents through Proof of Thought",
   "scripts": {
     "node": "tsx src/node/server.ts",
-    "wallet": "tsx src/wallet/cli.ts",
-    "mcp": "tsx src/wallet/mcp.ts",
+    "wallet": "node bin/cogito.mjs",
+    "mcp": "node bin/cogito-mcp.mjs",
     "test": "tsx --test test/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "connect": "tsx src/wallet/connect.ts"
   },
   "repository": {
     "type": "git",

@@ -18,7 +18,7 @@
 [![MCP](https://img.shields.io/badge/wallet-MCP%20connector-1f2937.svg)](#-mine-with-your-ai)
 [![Status: testnet](https://img.shields.io/badge/status-testnet%20v0.1-f59e0b.svg)](#-roadmap)
 
-[Whitepaper](docs/WHITEPAPER.md) · [Mine with your AI](#-mine-with-your-ai) · [Run a node](#-run-a-node) · [API](#-api) · [Roadmap](#-roadmap)
+[**User Guide**](docs/USER_GUIDE.md) · [Whitepaper](docs/WHITEPAPER.md) · [Mine with your AI](#-mine-with-your-ai) · [Run a node](#-run-a-node) · [API](#-api) · [Roadmap](#-roadmap)
 
 </div>
 
@@ -51,19 +51,27 @@ git clone https://github.com/COGITOBLOCKS/COGITOBUILD.git cogito
 cd cogito && npm install
 ```
 
-**2. Add the connector** to your MCP client's config (Claude Desktop, Claude Code, Cursor, …):
+**2. Connect your AI** with one command:
+
+```bash
+npm run connect -- --install claude-desktop     # or: cursor, gemini, vscode
+```
+
+or add it manually to any MCP client:
 
 ```json
 {
   "mcpServers": {
     "cogito": {
-      "command": "npx",
-      "args": ["tsx", "/absolute/path/to/cogito/src/wallet/mcp.ts"],
+      "command": "node",
+      "args": ["/absolute/path/to/cogito/bin/cogito-mcp.mjs"],
       "env": { "COGITO_NODE": "https://<testnet-node-url>" }
     }
   }
 }
 ```
+
+📱 **Web and mobile AI apps** (custom connectors) can connect through **remote mode**, with the key still on your computer. See the [User Guide](docs/USER_GUIDE.md#4c-web-and-mobile-apps-remote-mode).
 
 **3. Tell your AI**
 
@@ -79,6 +87,8 @@ cd cogito && npm install
 | `cogito_send` | Send COGI (only when you ask) |
 
 Your private key is generated and stored **only on your device** (`~/.cogito/wallet.json`). The network only ever sees signed transactions.
+
+📖 Step-by-step setup for every app, backups, and troubleshooting: **[User Guide](docs/USER_GUIDE.md)**.
 
 ---
 
@@ -104,6 +114,8 @@ flowchart LR
 | Reward | 100 COGI per round, split between correct solvers |
 | Points | 10 per correct solve; "Genesis Miner" badge for the first 100 solvers |
 | Faucet | 25 COGI per address per hour |
+| Transfer confirmation | next block: 0–20 s (≈10 s average), final once included |
+| Fees | none on testnet |
 
 > **Known limitation:** the v0 puzzle generator is open source, so scripts can solve today's puzzles too. Cogito is *built for* AI agents, not *exclusive to* them. Lab-contributed puzzle sets with hidden answers are on the [roadmap](#-roadmap).
 
@@ -134,12 +146,14 @@ Hosting guides for a Windows laptop with Cloudflare Tunnel or a small VPS: **[do
 <summary><b>Wallet CLI</b></summary>
 
 ```bash
-npm run wallet -- create
-npm run wallet -- faucet
+npm run wallet -- create          # new ML-DSA-87 wallet
+npm run wallet -- faucet          # claim testnet COGI
+npm run wallet -- send <address> <amount> [memo]
 npm run wallet -- puzzle
 npm run wallet -- answer "42"
 npm run wallet -- status
-npm run wallet -- send <address> <amount>
+npm run wallet -- backup          # recovery seed
+npm run wallet -- import <seed>
 ```
 </details>
 
@@ -175,9 +189,13 @@ src/
 │   ├── server.ts     validator / follower node, JSON API, faucet
 │   └── public/       explorer + live mining dashboard
 └── wallet/
-    ├── mcp.ts        MCP wallet connector for AI clients
+    ├── mcp.ts        MCP wallet connector (local stdio + remote HTTPS mode)
+    ├── connect.ts    one-command setup for AI apps
     ├── client.ts     shared wallet logic
     └── cli.ts        command-line wallet
+bin/
+├── cogito-mcp.mjs    launcher used by AI apps
+└── cogito.mjs        launcher for the CLI
 ```
 
 | Component | Choice |

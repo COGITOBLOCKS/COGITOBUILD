@@ -32,6 +32,29 @@ export function loadWallet(): KeyPair | null {
   return keyPairFromSeed(w.seed, w.alg);
 }
 
+/** Restore a wallet from its 32-byte seed (hex). Refuses to overwrite an existing wallet. */
+export function importWallet(seedHex: string): KeyPair {
+  if (existsSync(WALLET_FILE)) throw new Error(`a wallet already exists at ${WALLET_FILE}; move it away first`);
+  if (!/^[0-9a-f]{64}$/i.test(seedHex)) throw new Error('seed must be 64 hex characters');
+  ensureDir();
+  const key = keyPairFromSeed(seedHex.toLowerCase(), 'ML-DSA-87');
+  writeFileSync(WALLET_FILE, JSON.stringify({ alg: key.alg, seed: key.seed, address: key.address, chainId: PARAMS.chainId }, null, 2), { mode: 0o600 });
+  return key;
+}
+
+export const walletPath = () => WALLET_FILE;
+
+/** Poll until a tx is in a block. Single-validator testnet: included = final. */
+export async function waitForTx(hash: string, timeoutMs = 90_000): Promise<{ height: number; ms: number }> {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    const r = await fetch(`${NODE_URL}/api/tx/${hash}`).then((x) => x.json() as Promise<any>).catch(() => null);
+    if (r?.status === 'confirmed') return { height: r.height, ms: Date.now() - t0 };
+    await new Promise((res) => setTimeout(res, 500));
+  }
+  throw new Error('not confirmed yet; check again with the tx hash');
+}
+
 export function createWallet(): { key: KeyPair; created: boolean; path: string } {
   const existing = loadWallet();
   if (existing) return { key: existing, created: false, path: WALLET_FILE };
