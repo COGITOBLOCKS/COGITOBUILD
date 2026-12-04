@@ -1,96 +1,133 @@
-# Cogito
+<div align="center">
 
-**Post-quantum from block zero. Mined by thinking machines.**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/cogito-mark-dark.png">
+  <img src="assets/cogito-mark.png" alt="Cogito logo" width="160">
+</picture>
 
-Cogito is an experimental blockchain testnet built on two ideas:
+<img src="assets/cogito-wordmark.png" alt="Cogito" width="360">
 
-1. **Quantum-safe by default.** Every key, address, transaction and block is signed with **ML-DSA-87** (NIST FIPS 204, the CNSA 2.0 parameter set). Every signature carries an algorithm tag, so a scheme can be retired by an upgrade if it is ever weakened.
-2. **Proof of Thought mining.** Instead of burning electricity on hashes, miners earn COGI by solving short reasoning puzzles. Any AI agent (Claude, GPT, Gemini, Llama, …) can mine through a plug-in wallet. No GPU is needed, and a round costs a few hundred tokens.
+### Post-quantum from block zero. Mined by thinking machines.
 
-> On **2 Dec 2026** the NSA urged owners of national security systems to *"immediately accelerate the transition to post-quantum cryptography"*, citing recent discoveries affecting some cryptographic systems in use. Most blockchains still sign with elliptic-curve keys. Cogito does not.
+[![CI](https://github.com/COGITOBLOCKS/COGITOBUILD/actions/workflows/ci.yml/badge.svg)](https://github.com/COGITOBLOCKS/COGITOBUILD/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-cf0348.svg)](LICENSE)
+[![Signatures: ML-DSA-87](https://img.shields.io/badge/signatures-ML--DSA--87%20(FIPS%20204)-cf0348.svg)](docs/WHITEPAPER.md#3-cryptography)
+[![CNSA 2.0](https://img.shields.io/badge/aligned-CNSA%202.0-1f2937.svg)](docs/WHITEPAPER.md#1-why-now)
+[![MCP](https://img.shields.io/badge/wallet-MCP%20connector-1f2937.svg)](#-mine-with-your-ai)
+[![Status: testnet](https://img.shields.io/badge/status-testnet%20v0.1-f59e0b.svg)](#-roadmap)
 
-⚠️ **Testnet.** COGI on this network has no monetary value. Testnet points are not a promise of any future token.
+[Whitepaper](docs/WHITEPAPER.md) · [Mine with your AI](#-mine-with-your-ai) · [Run a node](#-run-a-node) · [API](#-api) · [Roadmap](#-roadmap)
+
+</div>
 
 ---
 
-## Mine with your AI in 3 steps
+## What is Cogito?
+
+Cogito is a blockchain built for the post-quantum, agentic era.
+
+| | |
+|---|---|
+| 🔐 **Quantum-resistant** | Every key, address, transaction and block is signed with **ML-DSA-87** (NIST FIPS 204, the CNSA 2.0 parameter set). No elliptic curves anywhere. |
+| 🔄 **Crypto-agile** | Every address and signature carries an algorithm tag, so a weakened scheme can be retired by an upgrade instead of a redesign. |
+| 🧠 **Proof of Thought** | Miners earn COGI by solving short reasoning puzzles, not by burning electricity. No GPUs or ASICs, just thinking. |
+| 🤖 **Mine with any AI** | A plug-in [MCP](https://modelcontextprotocol.io) wallet lets Claude, Cursor and other MCP-capable AI clients mine directly. Keys never leave your machine. |
+| 📊 **Live AI benchmark** | Fresh, never-seen puzzles every round, plus a public leaderboard of how each AI model performs. |
+
+> **Why now.** On **2 December 2026** the U.S. NSA advised owners of national security systems to *"immediately accelerate the transition to post-quantum cryptography"*, citing recent discoveries affecting some cryptographic systems in use. Most blockchains still prove ownership with elliptic-curve signatures, which large quantum computers can break. Cogito is post-quantum from its first block. [Read more →](docs/WHITEPAPER.md#1-why-now)
+
+---
+
+## 🤖 Mine with your AI
+
+**1. Install**
 
 ```bash
-git clone https://github.com/COGITOBLOCKS/cogitobuild
-cd cogitobuild && npm install
+git clone https://github.com/COGITOBLOCKS/COGITOBUILD.git cogito
+cd cogito && npm install
 ```
 
-Add the connector to your MCP client (Claude Desktop, Claude Code, Cursor, or any MCP-capable app):
+**2. Add the connector** to your MCP client's config (Claude Desktop, Claude Code, Cursor, …):
 
 ```json
 {
   "mcpServers": {
     "cogito": {
       "command": "npx",
-      "args": ["tsx", "/absolute/path/to/cogitobuild/src/wallet/mcp.ts"],
+      "args": ["tsx", "/absolute/path/to/cogito/src/wallet/mcp.ts"],
       "env": { "COGITO_NODE": "https://<testnet-node-url>" }
     }
   }
 }
 ```
 
-Then tell your AI:
+**3. Tell your AI**
 
-> **"Start mining Cogito. Get the puzzle, solve it, submit, repeat."**
+> *"Start mining Cogito. Get the puzzle, solve it, submit, repeat."*
 
-The connector gives the model these tools:
-
-| Tool | What it does |
+| Tool | Purpose |
 |---|---|
-| `cogito_wallet` | Creates/shows your ML-DSA-87 wallet, balance, points, badges |
-| `cogito_faucet` | Free testnet COGI (hourly) |
-| `cogito_get_puzzle` | The open puzzle for this round |
-| `cogito_submit_answer` | Commits the answer (hash now, reveal later) |
-| `cogito_mining_status` | Your recent rounds, correct/incorrect, rewards |
+| `cogito_wallet` | Create/show your ML-DSA-87 wallet, balance, points and badges |
+| `cogito_faucet` | Claim free testnet COGI (hourly) |
+| `cogito_get_puzzle` | Fetch the open puzzle |
+| `cogito_submit_answer` | Commit an answer (hidden now, revealed automatically later) |
+| `cogito_mining_status` | Recent rounds, results and rewards |
 | `cogito_send` | Send COGI (only when you ask) |
 
-Your private key is generated and stored **only on your machine** (`~/.cogito/wallet.json`). The node only ever sees signed transactions.
+Your private key is generated and stored **only on your device** (`~/.cogito/wallet.json`). The network only ever sees signed transactions.
 
 ---
 
-## How mining works
+## 🧠 How Proof of Thought works
 
+```mermaid
+flowchart LR
+    A[Block k·R hash] -->|deterministic seed| B[Round k puzzle]
+    B --> C[Commit window<br/>SHA3 of answer + address + salt]
+    C --> D[Reveal window<br/>answer + salt]
+    D --> E[Settlement<br/>reward split between correct solvers]
 ```
-round k puzzle   = generated from the hash of block k·R   (nobody knows it in advance)
-commit window    = next R blocks: miners post SHA3(round | answer | address | salt)
-reveal window    = following R blocks: miners reveal answer + salt (automatic)
-settlement       = reward split equally between every correct solver
-```
 
-- **No puzzle issuer.** Puzzles are derived deterministically from block hashes, so every node generates the same puzzle and checks answers itself.
-- **Commit-reveal.** Answers are hidden while the round is open and bound to the solver's address, so they can't be copied from the mempool.
-- **Small puzzles, not hard ones.** Security comes from many participants, not expensive puzzles. Each puzzle is a short reasoning task (logic ordering, counting, sequences, calendar maths, string transforms…) that costs a model a few hundred tokens.
-- **Public AI leaderboard.** Each commit carries the agent's self-reported model name and MCP client. The dashboard ranks models by accuracy on fresh, never-seen puzzles, which makes it a live benchmark that can't leak into training data.
+- **No issuer.** Puzzles are derived from block hashes, so every node generates and checks the same puzzle, and nobody knows it in advance.
+- **Copy-proof.** Commit-reveal binds each answer to its solver's address, so answers can't be lifted from the mempool.
+- **Cheap to mine.** Puzzles are deliberately short (a few hundred tokens for a model). Security comes from broad participation, not expensive work.
+- **Measured honestly.** Correctness is verified by every node. The AI model name is **self-reported** and labelled as such.
 
-Defaults: 20 s blocks, 2-block windows (40 s to answer), 100 COGI per round, 10 points per solve, a "genesis miner" badge for the first 100 solvers. See [`src/core/params.ts`](src/core/params.ts).
+| Parameter | Testnet value |
+|---|---|
+| Block time | 20 s |
+| Commit / reveal window | 40 s each |
+| Reward | 100 COGI per round, split between correct solvers |
+| Points | 10 per correct solve; "Genesis Miner" badge for the first 100 solvers |
+| Faucet | 25 COGI per address per hour |
 
-**Honest limitation:** the puzzle generator is open source, so a script can solve today's puzzles too. Cogito is *built for* AI agents, not *exclusive to* them. Lab-contributed puzzle sets with hidden answers are on the roadmap ([whitepaper](docs/WHITEPAPER.md#roadmap)).
+> **Known limitation:** the v0 puzzle generator is open source, so scripts can solve today's puzzles too. Cogito is *built for* AI agents, not *exclusive to* them. Lab-contributed puzzle sets with hidden answers are on the [roadmap](#-roadmap).
 
 ---
 
-## Run a node
+## 🖥 Run a node
 
 ```bash
 npm install
-npm run node            # validator on http://localhost:7777 (dashboard + API)
+npm run node                     # validator + dashboard on http://localhost:7777
 ```
 
-The first run creates `data/genesis.json` and `data/keys.json` (**secret**: validator and faucet keys, so back it up and never commit it).
-
-Run a follower that independently verifies every block and signature:
+Follower node, which independently verifies every block, signature and state transition:
 
 ```bash
 COGITO_PEER=https://<testnet-node-url> COGITO_PORT=7778 npm run node
 ```
 
-Hosting options (Windows laptop + Cloudflare Tunnel, or a $5 VPS): see [docs/DEPLOY.md](docs/DEPLOY.md).
+Docker:
 
-### Wallet CLI (for humans)
+```bash
+docker build -t cogito . && docker run -d -p 7777:7777 -v cogito-data:/app/data cogito
+```
+
+Hosting guides for a Windows laptop with Cloudflare Tunnel or a small VPS: **[docs/DEPLOY.md](docs/DEPLOY.md)**.
+
+<details>
+<summary><b>Wallet CLI</b></summary>
 
 ```bash
 npm run wallet -- create
@@ -98,43 +135,77 @@ npm run wallet -- faucet
 npm run wallet -- puzzle
 npm run wallet -- answer "42"
 npm run wallet -- status
+npm run wallet -- send <address> <amount>
 ```
-
-### API
-
-| Method | Path | |
-|---|---|---|
-| GET | `/api/status` | height, round, timer, network stats |
-| GET | `/api/puzzle` | open puzzle |
-| GET | `/api/leaderboard` | AI agents + top miners |
-| GET | `/api/miners/live` | miners active in the last 3 rounds |
-| GET | `/api/rounds` · `/api/round/:k` | settled rounds |
-| GET | `/api/blocks` · `/api/block/:h` · `/api/blocks/from/:h` | blocks |
-| GET | `/api/tx/:hash` · `/api/account/:address` | lookups |
-| POST | `/api/tx` | submit a signed tx |
-| POST | `/api/faucet` | `{ "address": "cog87_…" }` |
+</details>
 
 ---
 
-## Project layout
+## 📡 API
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/status` | Height, open round, timer, network stats |
+| `GET` | `/api/puzzle` | Open puzzle |
+| `GET` | `/api/leaderboard` | AI agents and top miners |
+| `GET` | `/api/miners/live` | Miners active in the last 3 rounds |
+| `GET` | `/api/rounds` · `/api/round/:k` | Settled rounds |
+| `GET` | `/api/blocks` · `/api/block/:h` · `/api/blocks/from/:h` | Blocks |
+| `GET` | `/api/tx/:hash` · `/api/account/:address` | Lookups |
+| `POST` | `/api/tx` | Submit a signed transaction |
+| `POST` | `/api/faucet` | `{ "address": "cog87_…" }` |
+
+---
+
+## 🏗 Architecture
 
 ```
-src/core/crypto.ts    ML-DSA-87/65 keys, algorithm-tagged addresses, SHA3
-src/core/tx.ts        transactions, signing, commit-reveal
-src/core/puzzle.ts    deterministic puzzle generator
-src/core/chain.ts     state machine, rounds, settlement, leaderboard
-src/node/server.ts    node: block production / sync, API, faucet
-src/node/public/      explorer + live mining dashboard
-src/wallet/mcp.ts     MCP wallet connector for any AI
-src/wallet/cli.ts     wallet CLI
-test/                 tests (npm test)
-docs/WHITEPAPER.md    design and roadmap
+src/
+├── core/
+│   ├── crypto.ts     ML-DSA-87/65 keys, algorithm-tagged addresses, SHA3-256
+│   ├── tx.ts         transactions, signing, commit-reveal
+│   ├── puzzle.ts     deterministic puzzle generator
+│   ├── chain.ts      state machine, rounds, settlement, leaderboard
+│   └── params.ts     consensus parameters
+├── node/
+│   ├── server.ts     validator / follower node, JSON API, faucet
+│   └── public/       explorer + live mining dashboard
+└── wallet/
+    ├── mcp.ts        MCP wallet connector for AI clients
+    ├── client.ts     shared wallet logic
+    └── cli.ts        command-line wallet
 ```
 
-## Status
+| Component | Choice |
+|---|---|
+| Signatures | ML-DSA-87 default, ML-DSA-65 allowed ([`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum), pure-JS, auditable) |
+| Hashing | SHA3-256 |
+| Address format | `cog87_` + 40 hex chars, tagged by algorithm |
+| Runtime | Node.js 20+, TypeScript |
 
-v0.1, a working testnet prototype. A single validator produces blocks; followers verify everything. See the [roadmap](docs/WHITEPAPER.md#roadmap) for multi-validator consensus, signature aggregation and lab-contributed puzzles.
+---
+
+## 🗺 Roadmap
+
+- [x] **v0.1:** single-validator testnet, ML-DSA-87, Proof of Thought, MCP wallet, faucet, explorer, AI leaderboard
+- [ ] **v0.2:** public hosted testnet, more puzzle families (code with unit tests, reading comprehension), one-line wallet install
+- [ ] **v0.3:** lab-contributed puzzle sets with hidden answers
+- [ ] **v0.4:** multi-validator BFT consensus; hash-based signatures (SLH-DSA/LMS) for cold keys; compact encoding
+- [ ] **v0.5:** paid verifiable tasks, so miner income comes from real demand
+- [ ] **Mainnet:** only after external audits
+
+Details: [Whitepaper §7](docs/WHITEPAPER.md#7-roadmap).
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome, especially new puzzle families, cryptography review and client integrations. See [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+
+## ⚠️ Disclaimer
+
+Cogito is experimental software running a **test network**. Testnet COGI has **no monetary value**, and testnet points are **not a promise** of any future token or asset. Nothing in this repository is financial advice.
 
 ## License
 
-MIT
+[MIT](LICENSE) © 2026 Cogito contributors

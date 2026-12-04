@@ -161,6 +161,10 @@ const server = createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
       return res.end(readFileSync(join(PUBLIC_DIR, 'index.html')));
     }
+    if (req.method === 'GET' && (path === '/logo.png' || path === '/favicon.png')) {
+      res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' });
+      return res.end(readFileSync(join(PUBLIC_DIR, path.slice(1))));
+    }
 
     if (req.method === 'GET' && path === '/api/status') {
       const m = chain.miningStatus();

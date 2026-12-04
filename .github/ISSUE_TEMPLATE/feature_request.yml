@@ -1,0 +1,14 @@
+name: Feature or puzzle idea
+description: Suggest a feature or a new puzzle family
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Idea
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it helps
