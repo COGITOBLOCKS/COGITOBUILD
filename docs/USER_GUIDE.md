@@ -259,7 +259,7 @@ Your account has several keys, each with one job:
 
 Your address looks like `cog87_5b88…d831_94xg`: `cog`, the signature scheme (`87`), the full fingerprint of your key, and a **4-character checksum**. If anyone mistypes it, wallets reject it instead of sending coins into the void.
 
-Claim a short name instead of sharing the long address:
+Claim a short name instead of sharing the long address. **Names unlock after 5 correct puzzle answers**, so you earn your name by thinking (`balance` shows your progress, e.g. `3/5`):
 
 ```bash
 npm run wallet -- name check usman      # available? price?
@@ -303,6 +303,7 @@ All points are on-chain and public. Testnet points have **no monetary value** an
 | "faucet cooldown" | One drip per address (and per network) per hour. |
 | "Your mining key is not authorised yet or has expired" | Run `npm run wallet -- authorize-mining`. |
 | "a password is needed" | Run the command in a terminal, or set `COGITO_PASSWORD`. |
+| "names unlock after 5 correct puzzle answers" | Mine a few more rounds; `balance` shows your progress. |
 | "checksum does not match: the address has a typo" | Copy the address again; one character is wrong. |
 | "wrong password" | The password for this wallet (or for that backup) is different. Restore from the 24 words if you forgot it. |
 

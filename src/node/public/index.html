@@ -103,7 +103,7 @@
     <h2 style="margin-top:14px">Claim your name</h2>
     <div class="row"><input id="nameIn" placeholder="yourname" /><button id="nameBtn">Check</button></div>
     <p id="nameMsg" class="mono" style="font-size:12px;min-height:18px"></p>
-    <p class="muted" style="font-size:12px;margin:0">.cog names claimed now carry over to mainnet.</p>
+    <p class="muted" style="font-size:12px;margin:0">Earn your name: unlocks after 5 correct answers. Names carry over to mainnet.</p>
     <pre id="lookupOut" style="display:none"></pre>
   </section>
 
@@ -226,7 +226,7 @@ $('nameBtn').onclick = async () => {
   const r = await get(`/api/name/${encodeURIComponent($('nameIn').value.trim())}`);
   $('nameMsg').className = 'mono ' + (r.available ? 'ok' : 'err');
   $('nameMsg').innerHTML = !r.valid ? esc(r.problem) : r.reserved ? `${esc(r.display)} is reserved` : r.owner ? `${esc(r.display)} is taken` :
-    `${esc(r.display)} is available · ${r.priceCogi} COGI (burned)<br><span class="muted">claim: npm run wallet -- name claim ${esc(r.name)}</span>`;
+    `${esc(r.display)} is available · ${r.priceCogi} COGI (burned)<br><span class="muted">unlocks after ${esc(r.unlockRequirement)} · claim: npm run wallet -- name claim ${esc(r.name)}</span>`;
 };
 $('lookupBtn').onclick = async () => {
   const q = $('lookupAddr').value.trim();

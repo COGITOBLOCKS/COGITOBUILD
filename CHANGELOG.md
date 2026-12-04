@@ -4,6 +4,7 @@
 
 ### Added
 - **Cogito names (`name.cog`)**: `name_claim`, `name_transfer`, `name_release` transactions; 3–20 chars (a–z, 0–9, single hyphens); claim price burned by length (3: 200, 4: 50, 5+: 10 COGI); max 3 per account; reserved list; names usable anywhere an address is (send, refer, faucet, explorer, AI connector).
+- **[consensus] Earn your name:** claiming unlocks after 5 correct puzzle answers (anti-squatting); receiving a transferred name is always allowed.
 - **Policy:** names claimed on the testnet carry over to mainnet, subject to mainnet rules published at launch.
 - API: `/api/name/:name`, `/api/resolve/:query`, `/api/names`; dashboard name checker, names in leaderboards, names-claimed counter.
 

@@ -49,7 +49,7 @@ function buildServer(defaultClient?: string): McpServer {
         const m = acct.mining;
         return text({
           account,
-          name: acct.name ? `${acct.name}.cog` : 'none yet (check one with cogito_check_name)',
+          name: acct.name ? `${acct.name}.cog` : acct.namesUnlocked ? 'none yet: names are unlocked (check one with cogito_check_name)' : `locked: names unlock after ${PARAMS.nameClaimMinSolves} correct answers (${m?.solves ?? 0}/${PARAMS.nameClaimMinSolves})`,
           balance: `${acct.balance} ${PARAMS.ticker}`,
           points: m ? { total: m.points, mining: m.miningPoints, referral: m.referralPoints, streak: m.streak, genesisMiner: m.genesisMiner } : 'no mining yet',
           referredBy: acct.referrer,
@@ -232,12 +232,14 @@ function buildServer(defaultClient?: string): McpServer {
     'cogito_request_name_claim',
     {
       title: 'Claim a Cogito name (needs user approval)',
-      description: 'Ask to claim a name like usman.cog for this account. Check availability first. Claiming burns COGI (shorter names cost more). Creates a request the user approves in their terminal.',
+      description: 'Ask to claim a name like usman.cog for this account (names unlock after 5 correct puzzle answers). Check availability first. Claiming burns COGI (shorter names cost more). Creates a request the user approves in their terminal.',
       inputSchema: { name: z.string().describe('Name, with or without .cog') },
     },
     async ({ name }) => {
       try {
-        needAccount();
+        const me = await getAccount(needAccount());
+        const solved = me.mining?.solves ?? 0;
+        if (solved < PARAMS.nameClaimMinSolves) throw new Error(`Names unlock after ${PARAMS.nameClaimMinSolves} correct puzzle answers; this account has ${solved}. Keep mining.`);
         const r = await checkName(name);
         if (!r.available) throw new Error(r.problem ? `invalid name: ${r.problem}` : r.reserved ? 'that name is reserved' : 'that name is already taken');
         const a = requestApproval({ kind: 'name', name: r.name, requestedBy: clientName() ?? 'AI' });

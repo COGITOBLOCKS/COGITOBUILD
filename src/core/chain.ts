@@ -344,6 +344,8 @@ export class Chain {
       this.minerStats(p.referrer).directReferrals++;
       this.indexAccountTx(p.referrer, hash);
     } else if (p.type === 'name_claim') {
+      const solved = this.miners.get(tx.from)?.solves ?? 0;
+      if (solved < PARAMS.nameClaimMinSolves) return `names unlock after ${PARAMS.nameClaimMinSolves} correct puzzle answers (you have ${solved})`;
       if (PARAMS.reservedNames.includes(p.name)) return 'this name is reserved';
       if (this.names.has(p.name)) return 'name already taken';
       if (acct.names.length >= PARAMS.maxNamesPerAccount) return `an account can hold at most ${PARAMS.maxNamesPerAccount} names`;

@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPair, isAddress, addressProblem, type KeyPair } from '../src/core/crypto.ts';
-import { buildTx, buildTxFor, nameProblem, namePriceUnits, type TxPayload } from '../src/core/tx.ts';
-import { Chain, type Genesis } from '../src/core/chain.ts';
+import { buildTx, nameProblem, namePriceUnits, type TxPayload } from '../src/core/tx.ts';
+import { Net, newAccount } from './helpers.ts';
+import { Chain } from '../src/core/chain.ts';
 import { PARAMS } from '../src/core/params.ts';
 
 test('addresses: full 256-bit hash plus a checksum that catches typos', () => {
@@ -31,58 +32,75 @@ test('name rules', () => {
   assert.equal(namePriceUnits('abcdefg'), PARAMS.namePriceUnits.default);
 });
 
+test('names unlock after 5 correct answers', () => {
+  const n = new Net();
+  const u = newAccount();
+  const me = { account: u.root.address, key: u.root };
+  n.fund(me.account);
+  n.block();
+  for (let i = 0; i < PARAMS.nameClaimMinSolves; i++) {
+    const r = n.submit(me.account, me.key, { type: 'name_claim', name: 'thinker' });
+    assert.equal(r.ok, false);
+    assert.match((r as any).error, new RegExp(`after ${PARAMS.nameClaimMinSolves} correct puzzle answers \\(you have ${i}\\)`));
+    n.round([me]);
+  }
+  assert.ok(n.submit(me.account, me.key, { type: 'name_claim', name: 'thinker' }).ok);
+  n.block();
+  assert.equal(n.chain.resolveName('thinker'), me.account);
+});
+
 test('claiming, transferring and releasing names', () => {
-  const v = generateKeyPair();
-  const [alice, bob, carol] = [generateKeyPair(), generateKeyPair(), generateKeyPair()];
-  let t = Date.UTC(2026, 11, 5);
-  const genesis: Genesis = {
-    chainId: PARAMS.chainId, timestamp: t, message: 't',
-    validators: [{ address: v.address, alg: v.alg, publicKey: v.publicKey }],
-    allocations: [{ address: alice.address, units: 1_000_000_000 }, { address: bob.address, units: 5_000_000 }],
-  };
-  const chain = new Chain(genesis);
-  const block = () => chain.produceBlock(v, (t += 10_000));
-  const submit = (k: KeyPair, p: TxPayload) => chain.submitTx(buildTxFor(k.address, k, chain.getAccount(k.address).pendingNonce, p));
+  const n = new Net();
+  const [A, B] = [newAccount(), newAccount()];
+  const alice = A.root, bob = B.root, carol = generateKeyPair();
+  const submit = (k: KeyPair, p: TxPayload) => n.submit(k.address, k, p);
+  n.fund(alice.address, 1_000_000_000);
+  n.block();
+  for (let i = 0; i < PARAMS.nameClaimMinSolves; i++) n.round([{ account: alice.address, key: alice }, { account: bob.address, key: bob }]);
+  const startBal = n.chain.getAccount(alice.address).balance;
 
   // Claim burns the price.
   assert.ok(submit(alice, { type: 'name_claim', name: 'alice' }).ok);
-  block();
-  assert.equal(chain.resolveName('alice'), alice.address);
-  assert.equal(chain.getAccount(alice.address).balance, 1_000_000_000 - namePriceUnits('alice'));
-  assert.equal(chain.burnedUnits, namePriceUnits('alice'));
+  n.block();
+  assert.equal(n.chain.resolveName('alice'), alice.address);
+  assert.equal(n.chain.getAccount(alice.address).balance, startBal - namePriceUnits('alice'));
+  assert.equal(n.chain.burnedUnits, namePriceUnits('alice'));
   // Taken, reserved, too poor.
   assert.match((submit(bob, { type: 'name_claim', name: 'alice' }) as any).error, /taken/);
   assert.match((submit(bob, { type: 'name_claim', name: 'cogito' }) as any).error, /reserved/);
+  const bobBal = n.chain.getAccount(bob.address).balance;
+  assert.ok(submit(bob, { type: 'transfer', to: alice.address, amount: bobBal - 1_000_000 }).ok);
+  n.block();
   assert.match((submit(bob, { type: 'name_claim', name: 'bob' }) as any).error, /burns 200/);
   // Max names per account.
   assert.ok(submit(alice, { type: 'name_claim', name: 'alice-two' }).ok);
   assert.ok(submit(alice, { type: 'name_claim', name: 'alice-three' }).ok);
-  block();
+  n.block();
   assert.match((submit(alice, { type: 'name_claim', name: 'alice-four' }) as any).error, /at most 3/);
-  assert.equal(chain.primaryName(alice.address), 'alice');
-  // Transfer to carol (who has no balance: receiving is free).
+  assert.equal(n.chain.primaryName(alice.address), 'alice');
+  // Transfer to carol (no solves, no balance: receiving is still allowed).
   assert.ok(submit(alice, { type: 'name_transfer', name: 'alice-two', to: carol.address }).ok);
-  block();
-  assert.equal(chain.resolveName('alice-two'), carol.address);
-  assert.equal(chain.primaryName(carol.address), 'alice-two');
+  n.block();
+  assert.equal(n.chain.resolveName('alice-two'), carol.address);
+  assert.equal(n.chain.primaryName(carol.address), 'alice-two');
   assert.match((submit(bob, { type: 'name_release', name: 'alice-two' }) as any).error, /do not own/);
-  // Release frees it for others.
+  // Release frees it.
   assert.ok(submit(alice, { type: 'name_release', name: 'alice-three' }).ok);
-  block();
-  assert.equal(chain.resolveName('alice-three'), null);
+  n.block();
+  assert.equal(n.chain.resolveName('alice-three'), null);
   // A mining key cannot claim names.
   const mk = generateKeyPair();
   assert.ok(submit(alice, { type: 'key_add', role: 'mining', alg: mk.alg, publicKey: mk.publicKey }).ok);
-  block();
-  const r = chain.submitTx(buildTxFor(alice.address, mk, chain.getAccount(alice.address).pendingNonce, { type: 'name_claim', name: 'sneaky' }));
+  n.block();
+  const r = n.submit(alice.address, mk, { type: 'name_claim', name: 'sneaky' });
   assert.match((r as any).error, /mining key cannot sign name_claim/);
   // Sending to a typo'd address is refused at the protocol level.
   const typo = bob.address.slice(0, 20) + (bob.address[20] === 'a' ? 'b' : 'a') + bob.address.slice(21);
-  assert.equal(chain.submitTx(buildTx(alice, chain.getAccount(alice.address).pendingNonce, { type: 'transfer', to: typo, amount: 1 })).ok, false);
+  assert.equal(n.chain.submitTx(buildTx(alice, n.chain.getAccount(alice.address).pendingNonce, { type: 'transfer', to: typo, amount: 1 })).ok, false);
   // Replay agrees, names included.
-  const replica = new Chain(genesis);
-  for (const b of chain.blocks) replica.applyBlock(b, Number.MAX_SAFE_INTEGER);
-  assert.equal(replica.stateRoot(), chain.stateRoot());
+  const replica = new Chain(n.genesis);
+  for (const b of n.chain.blocks) replica.applyBlock(b, Number.MAX_SAFE_INTEGER);
+  assert.equal(replica.stateRoot(), n.chain.stateRoot());
   assert.equal(replica.resolveName('alice-two'), carol.address);
-  assert.equal(replica.burnedUnits, chain.burnedUnits);
+  assert.equal(replica.burnedUnits, n.chain.burnedUnits);
 });
