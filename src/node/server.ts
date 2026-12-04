@@ -219,14 +219,20 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/tx\/([0-9a-f]{64})$/))) {
       const t = chain.getTx(m[1]);
-      if (t) return send(res, 200, { ...txSummary(t.tx, t.height), status: 'confirmed' });
+      if (t) return send(res, 200, { ...txSummary(t.tx, t.height), time: t.timestamp, status: 'confirmed' });
       const p = chain.mempool.find((x) => txHash(x) === m![1]);
       return p ? send(res, 200, { ...txSummary(p), status: 'pending' }) : send(res, 404, { error: 'not found' });
+    }
+    if (req.method === 'GET' && (m = path.match(/^\/api\/account\/(cog(?:87|65)_[0-9a-f]{40})\/txs$/))) {
+      return send(res, 200, chain.accountTxHashes(m[1]).map((h) => {
+        const t = chain.getTx(h)!;
+        return { ...txSummary(t.tx, t.height), time: t.timestamp };
+      }));
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/account\/(cog(?:87|65)_[0-9a-f]{40})$/))) {
       const a = chain.getAccount(m[1]);
       const stats = chain.miners.get(m[1]);
-      return send(res, 200, { address: m[1], balanceUnits: a.balance, balance: formatCogi(a.balance), nonce: a.nonce, nextNonce: a.pendingNonce, mining: stats ?? null });
+      return send(res, 200, { address: m[1], balanceUnits: a.balance, balance: formatCogi(a.balance), nonce: a.nonce, nextNonce: a.pendingNonce, referrer: a.referrer, keys: a.keys, mining: stats ?? null });
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/round\/(\d+)$/))) {
       const k = Number(m[1]);

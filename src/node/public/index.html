@@ -109,7 +109,7 @@
 
   <section class="card span6">
     <h2>Top miners</h2>
-    <div class="scroll"><table><thead><tr><th>Address</th><th>Last agent</th><th class="num">Points</th><th class="num">Solves</th></tr></thead><tbody id="top"></tbody></table></div>
+    <div class="scroll"><table><thead><tr><th>Address</th><th>Last agent</th><th class="num">Points</th><th class="num">Streak</th><th class="num">Solves</th></tr></thead><tbody id="top"></tbody></table></div>
   </section>
 
   <section class="card span6">
@@ -120,6 +120,24 @@
   <section class="card span6">
     <h2>Recent rounds</h2>
     <div class="scroll"><table><thead><tr><th class="num">#</th><th>Puzzle</th><th class="num">Correct</th><th class="num">Each</th></tr></thead><tbody id="roundsTbl"></tbody></table></div>
+  </section>
+
+  <section class="card span6">
+    <h2>Top referrers</h2>
+    <div class="scroll"><table><thead><tr><th>Address</th><th class="num">Direct</th><th class="num">Referral pts</th><th class="num">Total pts</th></tr></thead><tbody id="refs"></tbody></table></div>
+  </section>
+
+  <section class="card span6">
+    <h2>Season 1 points</h2>
+    <table>
+      <tr><td>Correct answer</td><td class="num">10 × difficulty (10–30)</td></tr>
+      <tr><td>Streak bonus</td><td class="num">+5 per answer in a row, max +25</td></tr>
+      <tr><td>Daily cap</td><td class="num">1,000 per wallet</td></tr>
+      <tr><td>Referrals (3 layers)</td><td class="num">10% · 5% · 2% of their mining points</td></tr>
+      <tr><td>Referral rules</td><td class="num">they: 10 solves over 3 days · you: mining this week · max 500/day</td></tr>
+      <tr><td>Genesis Miner badge</td><td class="num">first 100 solvers</td></tr>
+    </table>
+    <p class="muted" style="font-size:12px;margin-bottom:0">Testnet points have no monetary value and are not a promise of any future token.</p>
   </section>
 
   <section class="card span8">
@@ -176,7 +194,8 @@ async function refresh() {
     }
     const [lb, live, rounds, blocks] = await Promise.all([get('/api/leaderboard'), get('/api/miners/live'), get('/api/rounds?limit=8'), get('/api/blocks?limit=8')]);
     $('agents').innerHTML = lb.agents.length ? lb.agents.map((a) => `<tr><td>${esc(a.agent)}</td><td class="num">${a.solves}</td><td class="num">${a.attempts}</td><td class="num">${(a.solveRate * 100).toFixed(0)}%</td><td class="num">${a.miners}</td></tr>`).join('') : `<tr><td colspan="5" class="empty">No AI has mined yet. Be the first.</td></tr>`;
-    $('top').innerHTML = lb.miners.length ? lb.miners.slice(0, 10).map((m) => `<tr><td class="mono">${short(m.address)}${m.genesisMiner ? '<span class="badge">GENESIS</span>' : ''}</td><td>${esc(m.lastAgent)}</td><td class="num">${m.points}</td><td class="num">${m.solves}</td></tr>`).join('') : `<tr><td colspan="4" class="empty">Waiting for the first solve.</td></tr>`;
+    $('top').innerHTML = lb.miners.length ? lb.miners.slice(0, 10).map((m) => `<tr><td class="mono">${short(m.address)}${m.genesisMiner ? '<span class="badge">GENESIS</span>' : ''}</td><td>${esc(m.lastAgent)}</td><td class="num">${m.points}</td><td class="num">${m.streak}</td><td class="num">${m.solves}</td></tr>`).join('') : `<tr><td colspan="5" class="empty">Waiting for the first solve.</td></tr>`;
+    $('refs').innerHTML = lb.referrers?.length ? lb.referrers.slice(0, 10).map((m) => `<tr><td class="mono">${short(m.address)}</td><td class="num">${m.directReferrals}</td><td class="num">${m.referralPoints}</td><td class="num">${m.points}</td></tr>`).join('') : `<tr><td colspan="4" class="empty">No referrals yet.</td></tr>`;
     $('liveTbl').innerHTML = live.length ? live.slice(0, 10).map((m) => `<tr><td class="mono">${short(m.address)}</td><td>${esc(m.lastAgent)}</td><td class="num">block ${m.lastActiveHeight}</td></tr>`).join('') : `<tr><td colspan="3" class="empty">Nobody mining right now.</td></tr>`;
     $('roundsTbl').innerHTML = rounds.length ? rounds.map((r) => `<tr><td class="num">${r.round}</td><td title="${esc(r.prompt)}">${esc(r.puzzleKind)}</td><td class="num">${r.solvers.length}/${r.commits}</td><td class="num">${r.solvers.length ? (r.rewardEachUnits / 1e6).toLocaleString() : '–'}</td></tr>`).join('') : `<tr><td colspan="4" class="empty">No rounds settled yet.</td></tr>`;
     $('blocks').innerHTML = blocks.map((b) => `<tr><td class="num">${b.height}</td><td class="mono">${b.hash.slice(0, 12)}…</td><td class="num">${b.txCount}</td><td class="num">${(b.bytes / 1024).toFixed(1)}</td></tr>`).join('');
