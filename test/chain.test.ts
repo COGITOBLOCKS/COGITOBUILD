@@ -38,7 +38,7 @@ test('signed transactions verify, tampered ones do not', () => {
   const tampered = { ...tx, payload: { type: 'transfer' as const, to: b.address, amount: 5000 } };
   assert.equal(checkTxStateless(tampered), 'invalid signature');
   const wrongKey = { ...tx, publicKey: b.publicKey };
-  assert.equal(checkTxStateless(wrongKey), 'public key does not match address');
+  assert.equal(checkTxStateless(wrongKey), 'invalid signature');
 });
 
 test('puzzles are deterministic and checkable', () => {

@@ -13,10 +13,17 @@ export interface AgentInfo {
 export type TxPayload =
   | { type: 'transfer'; to: string; amount: number; memo?: string }
   | { type: 'commit'; round: number; commitment: string; agent?: AgentInfo }
-  | { type: 'reveal'; round: number; answer: string; salt: string };
+  | { type: 'reveal'; round: number; answer: string; salt: string }
+  /** Root key only: authorise a device key (sending, with optional daily limit) or a mining key (answers only). */
+  | { type: 'key_add'; role: 'device' | 'mining'; alg: SigAlg; publicKey: string; expiresAt?: number; dailyLimitUnits?: number; label?: string }
+  /** Root key, or a key removing itself. */
+  | { type: 'key_remove'; key: string }
+  /** Once per account, before its first correct solve. */
+  | { type: 'set_referrer'; referrer: string };
 
 export interface Tx {
   chainId: string;
+  /** The account. Signed either by its root key (whose address IS the account) or by a key registered to it. */
   from: string;
   alg: SigAlg;
   publicKey: string;
@@ -73,7 +80,7 @@ export function checkTxStateless(tx: Tx): string | null {
   if (tx.chainId !== PARAMS.chainId) return 'wrong chainId';
   if (!isSigAlg(tx.alg) || !PARAMS.allowedSignatureAlgs.includes(tx.alg)) return `signature algorithm not allowed: ${tx.alg}`;
   if (!isAddress(tx.from)) return 'bad from address';
-  if (typeof tx.publicKey !== 'string' || addressFromPublicKey(tx.publicKey, tx.alg) !== tx.from) return 'public key does not match address';
+  if (typeof tx.publicKey !== 'string' || !/^[0-9a-f]+$/.test(tx.publicKey)) return 'bad public key';
   if (!Number.isSafeInteger(tx.nonce) || tx.nonce < 0) return 'bad nonce';
   if (!Number.isSafeInteger(tx.timestamp)) return 'bad timestamp';
   const p = tx.payload;
@@ -100,9 +107,35 @@ export function checkTxStateless(tx: Tx): string | null {
       if (typeof p.answer !== 'string' || p.answer.length > 200) return 'bad answer';
       if (typeof p.salt !== 'string' || !/^[0-9a-f]{64}$/.test(p.salt)) return 'bad salt';
       break;
+    case 'key_add':
+      if (p.role !== 'device' && p.role !== 'mining') return 'bad key role';
+      if (!isSigAlg(p.alg) || !PARAMS.allowedSignatureAlgs.includes(p.alg)) return 'key algorithm not allowed';
+      if (typeof p.publicKey !== 'string' || !/^[0-9a-f]+$/.test(p.publicKey)) return 'bad key public key';
+      if (p.expiresAt !== undefined && !Number.isSafeInteger(p.expiresAt)) return 'bad expiresAt';
+      if (p.dailyLimitUnits !== undefined && (!Number.isSafeInteger(p.dailyLimitUnits) || p.dailyLimitUnits < 0)) return 'bad dailyLimitUnits';
+      if (p.label !== undefined && (typeof p.label !== 'string' || p.label.length > 40)) return 'label too long';
+      break;
+    case 'key_remove':
+      if (!isAddress(p.key)) return 'bad key address';
+      break;
+    case 'set_referrer':
+      if (!isAddress(p.referrer)) return 'bad referrer address';
+      if (p.referrer === tx.from) return 'cannot refer yourself';
+      break;
     default:
       return 'unknown tx type';
   }
   if (!verify(tx.alg, tx.publicKey, signingBytes(tx), tx.signature)) return 'invalid signature';
   return null;
+}
+
+/** Address of the key that signed this tx (equals tx.from when the root key signed). */
+export function signerAddress(tx: Tx): string {
+  return addressFromPublicKey(tx.publicKey, tx.alg);
+}
+
+/** Build a tx for `account` signed by any key (root, device or mining). */
+export function buildTxFor(account: string, key: KeyPair, nonce: number, payload: TxPayload): Tx {
+  const unsigned: UnsignedTx = { chainId: PARAMS.chainId, from: account, alg: key.alg, publicKey: key.publicKey, nonce, timestamp: Date.now(), payload };
+  return { ...unsigned, signature: sign(key.alg, key.secretKey, signingBytes(unsigned)) };
 }

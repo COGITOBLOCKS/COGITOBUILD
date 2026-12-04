@@ -1,16 +1,20 @@
-// The Cogito state machine: blocks, accounts, mining rounds and settlement.
+// The Cogito state machine: blocks, accounts and keys, mining rounds, settlement,
+// Season 1 points and referrals.
 //
-// Mining ("proof of thought") works in rounds of PARAMS.roundBlocks blocks:
+// Mining ("Proof of Thought") works in rounds of PARAMS.roundBlocks blocks:
 //   round k puzzle  = generated from the hash of block k*R (nobody knows it earlier)
-//   commit window   = blocks k*R+1 .. (k+1)*R   miners post SHA3(answer|address|salt)
-//   reveal window   = blocks (k+1)*R+1 .. (k+2)*R   miners reveal answer + salt
+//   commit window   = blocks k*R+1 .. (k+1)*R        miners post SHA3(answer|account|salt)
+//   reveal window   = blocks (k+1)*R+1 .. (k+2)*R    miners reveal answer + salt
 //   settlement      = end of block (k+2)*R: the round reward is split equally
-//                     between every address whose revealed answer is correct.
-// Commit-reveal means nobody can copy an answer they see in the mempool.
+//                     between every account whose revealed answer is correct.
+//
+// Accounts and keys: an account's address is its root key's address. The root key can
+// register device keys (send, with an optional daily limit) and mining keys (commit/reveal
+// only, optional expiry). Rewards always go to the account, never to the key.
 
 import { PARAMS } from './params.ts';
-import { canonicalJson, isAddress, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type SigAlg } from './crypto.ts';
-import { checkTxStateless, makeCommitment, normalizeAnswer, txHash, type AgentInfo, type Tx } from './tx.ts';
+import { addressFromPublicKey, canonicalJson, isAddress, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type SigAlg } from './crypto.ts';
+import { checkTxStateless, makeCommitment, normalizeAnswer, signerAddress, txHash, type AgentInfo, type Tx } from './tx.ts';
 import { generatePuzzle, generatePuzzleWithAnswer, type Puzzle } from './puzzle.ts';
 
 export interface GenesisValidator {
@@ -39,9 +43,24 @@ export interface Block {
   signature: string;
 }
 
+export interface KeyRecord {
+  address: string;
+  role: 'device' | 'mining';
+  alg: SigAlg;
+  publicKey: string;
+  expiresAt?: number;
+  dailyLimitUnits?: number;
+  label?: string;
+  addedAtHeight: number;
+  spentDay: number;
+  spentUnits: number;
+}
+
 interface Account {
   balance: number;
   nonce: number;
+  keys: Map<string, KeyRecord>;
+  referrer?: string;
 }
 
 interface CommitRecord {
@@ -57,7 +76,7 @@ export interface RoundResult {
   difficulty: number;
   commits: number;
   reveals: number;
-  solvers: { address: string; agent: string }[];
+  solvers: { address: string; agent: string; points: number }[];
   rewardEachUnits: number;
   settledAtHeight: number;
 }
@@ -66,7 +85,22 @@ export interface MinerStats {
   address: string;
   solves: number;
   attempts: number;
+  /** Total Season 1 points = miningPoints + referralPoints. */
   points: number;
+  miningPoints: number;
+  referralPoints: number;
+  streak: number;
+  bestStreak: number;
+  lastSolvedRound: number | null;
+  lastSolveTs: number;
+  solveDays: number;
+  lastSolveDay: number;
+  pointsDay: number;
+  pointsToday: number;
+  referralDay: number;
+  referralToday: number;
+  directReferrals: number;
+  activated: boolean;
   lastAgent: string;
   genesisMiner: boolean;
   firstSolveRound: number | null;
@@ -79,6 +113,8 @@ export interface AgentStats {
   attempts: number;
   miners: number;
 }
+
+const DAY_MS = 86_400_000;
 
 export function agentLabel(agent?: AgentInfo): string {
   const model = agent?.model?.trim();
@@ -111,6 +147,7 @@ export class Chain {
   readonly miners = new Map<string, MinerStats>();
   readonly agents = new Map<string, AgentStats & { minerSet: Set<string> }>();
   private txIndex = new Map<string, { height: number; index: number }>();
+  private accountTxs = new Map<string, string[]>();
   mempool: Tx[] = [];
 
   constructor(genesis: Genesis) {
@@ -130,19 +167,33 @@ export class Chain {
     return this.hashes[this.hashes.length - 1];
   }
 
-  account(address: string): Account {
+  get tipTimestamp(): number {
+    return this.blocks.length ? this.blocks[this.blocks.length - 1].timestamp : this.genesis.timestamp;
+  }
+
+  private account(address: string): Account {
     let a = this.accounts.get(address);
     if (!a) {
-      a = { balance: 0, nonce: 0 };
+      a = { balance: 0, nonce: 0, keys: new Map() };
       this.accounts.set(address, a);
     }
     return a;
   }
 
-  getAccount(address: string): Account & { pendingNonce: number } {
-    const a = this.accounts.get(address) ?? { balance: 0, nonce: 0 };
+  getAccount(address: string) {
+    const a = this.accounts.get(address);
     const pending = this.mempool.filter((t) => t.from === address).length;
-    return { balance: a.balance, nonce: a.nonce, pendingNonce: a.nonce + pending };
+    return {
+      balance: a?.balance ?? 0,
+      nonce: a?.nonce ?? 0,
+      pendingNonce: (a?.nonce ?? 0) + pending,
+      referrer: a?.referrer ?? null,
+      keys: [...(a?.keys.values() ?? [])].map(({ spentDay: _d, spentUnits: _u, ...k }) => k),
+    };
+  }
+
+  accountTxHashes(address: string, limit = 50): string[] {
+    return (this.accountTxs.get(address) ?? []).slice(-limit).reverse();
   }
 
   /** Round whose commit window contains block `height`. */
@@ -165,7 +216,6 @@ export class Chain {
     return seed ? generatePuzzle(seed) : null;
   }
 
-  /** Mining status as seen by a miner about to submit into the next block. */
   miningStatus() {
     const next = this.height + 1;
     const R = PARAMS.roundBlocks;
@@ -185,20 +235,51 @@ export class Chain {
 
   // ---------- transactions ----------
 
-  /** Full validation of `tx` for inclusion in block `height`. Mutates state only if valid and `apply` is set. */
-  private processTx(tx: Tx, height: number, apply: boolean): string | null {
+  /** Which key signed `tx` and with what role, or an error. */
+  private authorize(tx: Tx, timestamp: number): { role: 'root' | 'device' | 'mining'; key?: KeyRecord } | string {
+    const signer = signerAddress(tx);
+    if (signer === tx.from) return { role: 'root' };
+    const key = this.accounts.get(tx.from)?.keys.get(signer);
+    if (!key) return 'signing key is not authorised for this account';
+    if (key.expiresAt !== undefined && timestamp > key.expiresAt) return 'signing key has expired';
+    return { role: key.role, key };
+  }
+
+  /** Full validation of `tx` for block `height` at `timestamp`. Mutates state only if valid and `apply` is set. */
+  private processTx(tx: Tx, height: number, timestamp: number, apply: boolean): string | null {
     const err = checkTxStateless(tx);
     if (err) return err;
-    const acct = this.accounts.get(tx.from) ?? { balance: 0, nonce: 0 };
+    const auth = this.authorize(tx, timestamp);
+    if (typeof auth === 'string') return auth;
+    const acct = this.accounts.get(tx.from) ?? { balance: 0, nonce: 0, keys: new Map<string, KeyRecord>() };
     if (tx.nonce !== acct.nonce) return `bad nonce: expected ${acct.nonce}, got ${tx.nonce}`;
     const p = tx.payload;
     const hash = txHash(tx);
+    const allowed: Record<string, string[]> = {
+      root: ['transfer', 'commit', 'reveal', 'key_add', 'key_remove', 'set_referrer'],
+      device: ['transfer', 'commit', 'reveal', 'key_remove', 'set_referrer'],
+      mining: ['commit', 'reveal', 'key_remove'],
+    };
+    if (!allowed[auth.role].includes(p.type)) return `a ${auth.role} key cannot sign ${p.type} transactions`;
 
     if (p.type === 'transfer') {
       if (acct.balance < p.amount) return 'insufficient balance';
+      const day = Math.floor(timestamp / DAY_MS);
+      if (auth.key?.dailyLimitUnits !== undefined) {
+        const spent = auth.key.spentDay === day ? auth.key.spentUnits : 0;
+        if (spent + p.amount > auth.key.dailyLimitUnits) return 'device key daily limit reached';
+      }
       if (!apply) return null;
       this.account(tx.from).balance -= p.amount;
       this.account(p.to).balance += p.amount;
+      if (auth.key) {
+        if (auth.key.spentDay !== day) {
+          auth.key.spentDay = day;
+          auth.key.spentUnits = 0;
+        }
+        auth.key.spentUnits += p.amount;
+      }
+      this.indexAccountTx(p.to, hash);
     } else if (p.type === 'commit') {
       if (p.round !== Chain.commitRound(height)) return `commit window for round ${p.round} is not open (open round: ${Chain.commitRound(height)})`;
       if (this.commits.get(p.round)?.has(tx.from)) return 'already committed this round';
@@ -225,9 +306,48 @@ export class Chain {
       if (!this.reveals.has(p.round)) this.reveals.set(p.round, new Map());
       this.reveals.get(p.round)!.set(tx.from, { correct });
       this.minerStats(tx.from).lastActiveHeight = height;
+    } else if (p.type === 'key_add') {
+      const keyAddr = addressFromPublicKey(p.publicKey, p.alg);
+      if (keyAddr === tx.from) return 'the root key is already the account key';
+      if (acct.keys.has(keyAddr)) return 'key already registered';
+      if (acct.keys.size >= PARAMS.maxKeysPerAccount) return 'too many keys on this account';
+      if (p.expiresAt !== undefined && p.expiresAt <= timestamp) return 'expiry is in the past';
+      if (!apply) return null;
+      this.account(tx.from).keys.set(keyAddr, {
+        address: keyAddr, role: p.role, alg: p.alg, publicKey: p.publicKey, expiresAt: p.expiresAt,
+        dailyLimitUnits: p.dailyLimitUnits, label: p.label, addedAtHeight: height, spentDay: 0, spentUnits: 0,
+      });
+    } else if (p.type === 'key_remove') {
+      if (!acct.keys.has(p.key)) return 'key not registered on this account';
+      if (auth.role !== 'root' && p.key !== signerAddress(tx)) return 'only the root key can remove other keys';
+      if (!apply) return null;
+      this.account(tx.from).keys.delete(p.key);
+    } else if (p.type === 'set_referrer') {
+      if (acct.referrer) return 'referrer already set';
+      if ((this.miners.get(tx.from)?.solves ?? 0) > 0) return 'referrer must be set before your first correct solve';
+      const ref = this.accounts.get(p.referrer);
+      if (!ref || ref.nonce === 0) return 'referrer account has no activity yet';
+      // No cycles of any length: tx.from must not appear anywhere in the referrer's upline.
+      let up: string | undefined = p.referrer;
+      for (let i = 0; i < 10_000 && up; i++) {
+        if (up === tx.from) return 'referral cycle not allowed';
+        up = this.accounts.get(up)?.referrer;
+      }
+      if (!apply) return null;
+      this.account(tx.from).referrer = p.referrer;
+      this.minerStats(p.referrer).directReferrals++;
+      this.indexAccountTx(p.referrer, hash);
     }
     this.account(tx.from).nonce++;
+    this.indexAccountTx(tx.from, hash);
     return null;
+  }
+
+  private indexAccountTx(address: string, hash: string) {
+    let l = this.accountTxs.get(address);
+    if (!l) this.accountTxs.set(address, (l = []));
+    if (l[l.length - 1] !== hash) l.push(hash);
+    if (l.length > 500) l.splice(0, l.length - 500);
   }
 
   /** Mempool admission. Validates against the next block. */
@@ -238,23 +358,27 @@ export class Chain {
     if (err) return { ok: false, error: err };
     const pendingFromSender = this.mempool.filter((t) => t.from === tx.from);
     if (pendingFromSender.length >= PARAMS.maxPendingPerAccount) return { ok: false, error: 'too many pending txs from this account' };
-    // Check against state as if the sender's pending txs were already applied (nonce ordering).
     const acct = this.getAccount(tx.from);
     if (tx.nonce !== acct.pendingNonce) return { ok: false, error: `bad nonce: expected ${acct.pendingNonce}` };
+    const now = Math.max(Date.now(), this.tipTimestamp + 1);
     if (pendingFromSender.length === 0) {
-      const e = this.processTx(tx, this.height + 1, false);
+      const e = this.processTx(tx, this.height + 1, now, false);
       if (e) return { ok: false, error: e };
-    } else if (tx.payload.type === 'transfer') {
-      const spent = pendingFromSender.reduce((s, t) => s + (t.payload.type === 'transfer' ? t.payload.amount : 0), 0);
-      if (acct.balance - spent < tx.payload.amount) return { ok: false, error: 'insufficient balance' };
+    } else {
+      const auth = this.authorize(tx, now);
+      if (typeof auth === 'string') return { ok: false, error: auth };
+      if (tx.payload.type === 'transfer') {
+        const spent = pendingFromSender.reduce((s, t) => s + (t.payload.type === 'transfer' ? t.payload.amount : 0), 0);
+        if (acct.balance - spent < tx.payload.amount) return { ok: false, error: 'insufficient balance' };
+      }
     }
     this.mempool.push(tx);
     return { ok: true, hash };
   }
 
-  // ---------- settlement ----------
+  // ---------- settlement, points and referrals ----------
 
-  private settleIfDue(height: number): void {
+  private settleIfDue(height: number, timestamp: number): void {
     const R = PARAMS.roundBlocks;
     if (height % R !== 0 || height / R < 2) return;
     const round = height / R - 2;
@@ -262,42 +386,82 @@ export class Chain {
     const reveals = this.reveals.get(round) ?? new Map<string, { correct: boolean }>();
     const solverAddrs = [...reveals.entries()].filter(([, r]) => r.correct).map(([a]) => a).sort();
     const rewardEach = solverAddrs.length ? Math.floor(PARAMS.roundRewardUnits / solverAddrs.length) : 0;
-    const seed = this.puzzleSeed(round)!;
-    const pz = generatePuzzle(seed);
+    const pz = generatePuzzle(this.puzzleSeed(round)!);
+    const day = Math.floor(timestamp / DAY_MS);
     const solvers: RoundResult['solvers'] = [];
+
     for (const addr of solverAddrs) {
       this.account(addr).balance += rewardEach;
       const agent = agentLabel(commits.get(addr)?.agent);
-      solvers.push({ address: addr, agent });
       const m = this.minerStats(addr);
       m.solves++;
-      m.points += PARAMS.pointsPerSolve;
+      m.streak = m.lastSolvedRound !== null && round - m.lastSolvedRound <= PARAMS.streakMaxGapRounds ? m.streak + 1 : 1;
+      m.bestStreak = Math.max(m.bestStreak, m.streak);
+      m.lastSolvedRound = round;
+      m.lastSolveTs = timestamp;
+      if (m.lastSolveDay !== day) {
+        m.solveDays++;
+        m.lastSolveDay = day;
+      }
+      if (m.pointsDay !== day) {
+        m.pointsDay = day;
+        m.pointsToday = 0;
+      }
+      const raw = PARAMS.pointsPerDifficulty * pz.difficulty + Math.min(PARAMS.streakBonusMax, PARAMS.streakBonus * (m.streak - 1));
+      const earned = Math.max(0, Math.min(raw, PARAMS.dailyPointsCap - m.pointsToday));
+      m.pointsToday += earned;
+      m.miningPoints += earned;
+      m.points += earned;
       if (m.firstSolveRound === null) {
         m.firstSolveRound = round;
-        const solvedBefore = [...this.miners.values()].filter((x) => x.firstSolveRound !== null).length;
-        m.genesisMiner = solvedBefore <= PARAMS.genesisMinerSlots;
+        const solvedSoFar = [...this.miners.values()].filter((x) => x.firstSolveRound !== null).length;
+        m.genesisMiner = solvedSoFar <= PARAMS.genesisMinerSlots;
       }
+      if (!m.activated && m.solves >= PARAMS.referralActivationSolves && m.solveDays >= PARAMS.referralActivationDays) m.activated = true;
       this.agentStats(agent).solves++;
+      solvers.push({ address: addr, agent, points: earned });
     }
-    this.rounds.set(round, {
-      round,
-      puzzleKind: pz.kind,
-      difficulty: pz.difficulty,
-      commits: commits.size,
-      reveals: reveals.size,
-      solvers,
-      rewardEachUnits: rewardEach,
-      settledAtHeight: height,
-    });
-    // Free memory for settled rounds.
+    // Second pass, after every solver's activity is recorded, so the result never depends on ordering.
+    for (const s of solvers) if (s.points > 0 && this.miners.get(s.address)!.activated) this.payReferrals(s.address, s.points, timestamp, day);
+    // A wrong reveal breaks the streak.
+    for (const [addr, r] of reveals) if (!r.correct) this.minerStats(addr).streak = 0;
+
+    this.rounds.set(round, { round, puzzleKind: pz.kind, difficulty: pz.difficulty, commits: commits.size, reveals: reveals.size, solvers, rewardEachUnits: rewardEach, settledAtHeight: height });
     this.commits.delete(round);
     this.reveals.delete(round);
+  }
+
+  /** Referral points come from a separate pool; the referee's own points are never reduced. */
+  private payReferrals(referee: string, earned: number, timestamp: number, day: number) {
+    let up = this.accounts.get(referee)?.referrer;
+    for (let level = 0; level < PARAMS.referralPercents.length && up; level++) {
+      const r = this.minerStats(up);
+      const active = r.lastSolveTs > 0 && timestamp - r.lastSolveTs <= PARAMS.referrerActiveWindowMs;
+      if (active) {
+        if (r.referralDay !== day) {
+          r.referralDay = day;
+          r.referralToday = 0;
+        }
+        const amt = Math.min(Math.floor((earned * PARAMS.referralPercents[level]) / 100), PARAMS.referralDailyCap - r.referralToday);
+        if (amt > 0) {
+          r.referralToday += amt;
+          r.referralPoints += amt;
+          r.points += amt;
+        }
+      }
+      up = this.accounts.get(up)?.referrer;
+    }
   }
 
   private minerStats(address: string): MinerStats {
     let m = this.miners.get(address);
     if (!m) {
-      m = { address, solves: 0, attempts: 0, points: 0, lastAgent: 'unknown agent', genesisMiner: false, firstSolveRound: null, lastActiveHeight: 0 };
+      m = {
+        address, solves: 0, attempts: 0, points: 0, miningPoints: 0, referralPoints: 0, streak: 0, bestStreak: 0,
+        lastSolvedRound: null, lastSolveTs: 0, solveDays: 0, lastSolveDay: -1, pointsDay: -1, pointsToday: 0,
+        referralDay: -1, referralToday: 0, directReferrals: 0, activated: false, lastAgent: 'unknown agent',
+        genesisMiner: false, firstSolveRound: null, lastActiveHeight: 0,
+      };
       this.miners.set(address, m);
     }
     return m;
@@ -312,28 +476,31 @@ export class Chain {
     return a;
   }
 
+  /** Commits to balances, nonces, referrers and registered keys. */
   stateRoot(): string {
-    const entries = [...this.accounts.entries()].filter(([, a]) => a.balance !== 0 || a.nonce !== 0).sort(([a], [b]) => (a < b ? -1 : 1));
+    const entries = [...this.accounts.entries()]
+      .filter(([, a]) => a.balance !== 0 || a.nonce !== 0 || a.keys.size > 0 || a.referrer)
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([addr, a]) => [addr, a.balance, a.nonce, a.referrer ?? null, [...a.keys.values()].sort((x, y) => (x.address < y.address ? -1 : 1))]);
     return sha3Hex(canonicalJson(entries));
   }
 
   // ---------- blocks ----------
 
-  /** Validator: build, sign and apply the next block from the mempool. */
   produceBlock(validator: KeyPair, timestamp = Date.now()): Block {
+    timestamp = Math.max(timestamp, this.tipTimestamp + 1);
     const height = this.height + 1;
     const included: Tx[] = [];
     const skippedSenders = new Set<string>();
     for (const tx of this.mempool) {
       if (included.length >= PARAMS.maxTxPerBlock) break;
-      if (skippedSenders.has(tx.from)) continue; // later nonces would fail anyway
-      if (this.processTx(tx, height, true) === null) included.push(tx);
+      if (skippedSenders.has(tx.from)) continue;
+      if (this.processTx(tx, height, timestamp, true) === null) included.push(tx);
       else skippedSenders.add(tx.from);
     }
-    // Drop included txs and txs from senders whose earlier tx failed (they must resubmit).
     const includedHashes = new Set(included.map(txHash));
     this.mempool = this.mempool.filter((t) => !includedHashes.has(txHash(t)) && !skippedSenders.has(t.from));
-    this.settleIfDue(height);
+    this.settleIfDue(height, timestamp);
     const header = { height, prevHash: this.tipHash, timestamp, proposer: validator.address, txRoot: computeTxRoot(included), stateRoot: this.stateRoot() };
     const bytes = headerBytes(header);
     const block: Block = { ...header, txs: included, hash: sha3Hex(bytes), signature: sign(validator.alg, validator.secretKey, bytes) };
@@ -341,11 +508,12 @@ export class Chain {
     return block;
   }
 
-  /** Full node: verify and apply a block produced elsewhere (or replayed from disk). */
-  applyBlock(block: Block): void {
+  applyBlock(block: Block, now = Date.now()): void {
     const height = this.height + 1;
     if (block.height !== height) throw new Error(`expected height ${height}, got ${block.height}`);
     if (block.prevHash !== this.tipHash) throw new Error('prevHash mismatch');
+    if (block.timestamp <= this.tipTimestamp) throw new Error('block timestamp must increase');
+    if (block.timestamp > now + PARAMS.maxClockDriftMs) throw new Error('block timestamp is in the future');
     const v = this.genesis.validators.find((x) => x.address === block.proposer);
     if (!v) throw new Error('unknown proposer');
     const bytes = headerBytes(block);
@@ -353,10 +521,10 @@ export class Chain {
     if (!verify(v.alg, v.publicKey, bytes, block.signature)) throw new Error('bad block signature');
     if (computeTxRoot(block.txs) !== block.txRoot) throw new Error('bad txRoot');
     for (const tx of block.txs) {
-      const err = this.processTx(tx, height, true);
+      const err = this.processTx(tx, height, block.timestamp, true);
       if (err) throw new Error(`invalid tx in block ${height}: ${err}`);
     }
-    this.settleIfDue(height);
+    this.settleIfDue(height, block.timestamp);
     if (this.stateRoot() !== block.stateRoot) throw new Error(`stateRoot mismatch at ${height}`);
     const included = new Set(block.txs.map(txHash));
     this.mempool = this.mempool.filter((t) => !included.has(txHash(t)));
@@ -373,16 +541,15 @@ export class Chain {
     return this.blocks[height - 1];
   }
 
-  getTx(hash: string): { tx: Tx; height: number } | null {
+  getTx(hash: string): { tx: Tx; height: number; timestamp: number } | null {
     const loc = this.txIndex.get(hash);
     if (!loc) return null;
-    return { tx: this.blocks[loc.height - 1].txs[loc.index], height: loc.height };
+    const b = this.blocks[loc.height - 1];
+    return { tx: b.txs[loc.index], height: loc.height, timestamp: b.timestamp };
   }
 
-  /** Addresses that committed in the last `rounds` rounds. */
   liveMiners(rounds = 3): MinerStats[] {
-    const R = PARAMS.roundBlocks;
-    const since = this.height - rounds * R;
+    const since = this.height - rounds * PARAMS.roundBlocks;
     return [...this.miners.values()].filter((m) => m.lastActiveHeight > since).sort((a, b) => b.lastActiveHeight - a.lastActiveHeight);
   }
 
@@ -391,7 +558,8 @@ export class Chain {
       .map(({ minerSet: _m, ...a }) => ({ ...a, solveRate: a.attempts ? a.solves / a.attempts : 0 }))
       .sort((a, b) => b.solves - a.solves || b.solveRate - a.solveRate);
     const miners = [...this.miners.values()].sort((a, b) => b.points - a.points || b.solves - a.solves).slice(0, 100);
-    return { agents, miners };
+    const referrers = [...this.miners.values()].filter((m) => m.directReferrals > 0).sort((a, b) => b.referralPoints - a.referralPoints || b.directReferrals - a.directReferrals).slice(0, 50);
+    return { agents, miners, referrers };
   }
 
   supplyUnits(): number {

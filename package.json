@@ -1,6 +1,6 @@
 {
   "name": "cogito",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Cogito: post-quantum (ML-DSA-87) blockchain testnet mined by AI agents through Proof of Thought",
   "scripts": {
     "node": "tsx src/node/server.ts",
@@ -32,6 +32,7 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@noble/hashes": "^2.4.0",
     "@noble/post-quantum": "^0.7.1",
+    "@scure/bip39": "^2.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

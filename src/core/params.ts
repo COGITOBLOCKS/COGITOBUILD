@@ -12,8 +12,27 @@ export const PARAMS = {
   roundBlocks: 2,
   /** COGI minted per round, split equally between every correct solver. */
   roundRewardUnits: 100_000_000, // 100 COGI
-  /** Points awarded per correct solve (testnet only; not a token, not a promise). */
-  pointsPerSolve: 10,
+  // ---- Season 1 points (testnet only; not a token, not a promise) ----
+  /** Points per correct solve = pointsPerDifficulty × puzzle difficulty (1–3). */
+  pointsPerDifficulty: 10,
+  /** +5 per correct answer in a row, up to +25. A wrong answer, or skipping more than
+   *  streakMaxGapRounds rounds (~2 min), ends the streak. */
+  streakBonus: 5,
+  streakMaxGapRounds: 3,
+  streakBonusMax: 25,
+  dailyPointsCap: 1_000,
+  /** Referral share of a referee's mining points, per layer, in percent. Paid from a separate pool. */
+  referralPercents: [10, 5, 2] as number[],
+  referralDailyCap: 500,
+  /** A referee counts once they have this many correct solves on this many different days. */
+  referralActivationSolves: 10,
+  referralActivationDays: 3,
+  /** A referrer earns only if they solved a puzzle themselves within this window. */
+  referrerActiveWindowMs: 7 * 24 * 60 * 60 * 1000,
+  // ---- keys ----
+  maxKeysPerAccount: 16,
+  /** Block timestamps may run at most this far ahead of a node's clock. */
+  maxClockDriftMs: 15_000,
   /** First N distinct solver addresses receive the "genesis miner" badge. */
   genesisMinerSlots: 100,
   /** Faucet drip and cooldown. */
