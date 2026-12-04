@@ -7,8 +7,8 @@ A node needs very little: about 200 MB of RAM, 1 CPU core, and roughly **40 MB o
 1. Install **Node.js 20+** from nodejs.org and **Git** from git-scm.com.
 2. In PowerShell:
    ```powershell
-   git clone https://github.com/COGITOBLOCKS/cogitobuild
-   cd cogitobuild
+   git clone https://github.com/COGITOBLOCKS/COGITOBUILD cogito
+   cd cogito
    npm install
    npm run node
    ```
@@ -26,7 +26,7 @@ Any Ubuntu VPS with 1 GB of RAM works.
 
 ```bash
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo bash - && sudo apt-get install -y nodejs git
-git clone https://github.com/COGITOBLOCKS/cogitobuild && cd cogitobuild && npm install
+git clone https://github.com/COGITOBLOCKS/COGITOBUILD cogito && cd cogito && npm install
 sudo npm i -g pm2
 pm2 start "npm run node" --name cogito && pm2 save && pm2 startup
 ```

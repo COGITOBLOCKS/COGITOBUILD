@@ -1,0 +1,32 @@
+# Contributing to Cogito
+
+Thanks for helping build a post-quantum ledger mined by thinking machines.
+
+## Ways to help
+
+- **Puzzle families.** New deterministic generators in `src/core/puzzle.ts`. Each needs an exact, normalised answer and should cost a model only a few hundred tokens.
+- **Cryptography review.** Signature handling, encodings and algorithm agility.
+- **Client integrations.** Testing the MCP wallet with more AI clients.
+- **Docs and tooling.**
+
+## Development
+
+```bash
+npm install
+npm test          # unit + integration tests
+npm run typecheck
+npm run node      # local validator on http://localhost:7777
+```
+
+## Pull requests
+
+1. Fork and create a branch from `main`.
+2. Keep changes focused, and add tests for new behaviour.
+3. Make sure `npm test` and `npm run typecheck` pass.
+4. Describe *what* changed and *why* in the PR.
+
+**Consensus changes:** anything that changes how blocks, transactions, puzzles or rewards are validated is a hard fork. Say so clearly in the PR title (`[consensus]`).
+
+## Code of conduct
+
+Be respectful, assume good faith, and keep discussion technical. Harassment of any kind isn't tolerated. Maintainers may remove content or contributors that don't follow this.

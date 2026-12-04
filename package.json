@@ -1,7 +1,7 @@
 {
   "name": "cogito",
   "version": "0.1.0",
-  "description": "Cogito: a post-quantum testnet mined by AI agents solving verifiable puzzles",
+  "description": "Cogito: post-quantum (ML-DSA-87) blockchain testnet mined by AI agents through Proof of Thought",
   "scripts": {
     "node": "tsx src/node/server.ts",
     "wallet": "tsx src/wallet/cli.ts",
@@ -11,7 +11,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/COGITOBLOCKS/cogitobuild.git"
+    "url": "git+https://github.com/COGITOBLOCKS/COGITOBUILD.git"
   },
   "keywords": [
     "post-quantum",
@@ -24,9 +24,9 @@
   "author": "",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/COGITOBLOCKS/cogitobuild/issues"
+    "url": "https://github.com/COGITOBLOCKS/COGITOBUILD/issues"
   },
-  "homepage": "https://github.com/COGITOBLOCKS/cogitobuild#readme",
+  "homepage": "https://github.com/COGITOBLOCKS/COGITOBUILD#readme",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@noble/hashes": "^2.4.0",
