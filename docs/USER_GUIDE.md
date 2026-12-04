@@ -269,7 +269,7 @@ npm run wallet -- names                 # your names
 
 Then anyone can use `usman.cog` wherever an address works: `send usman.cog 5`, `refer usman.cog`, the faucet, or the explorer. Up to 3 names per account; the first is your primary name. Names can be transferred (`name transfer usman <to>`) or released. Your AI can check names and request a claim, which you approve.
 
-> Testnet names live on the testnet. Whether they carry over to a future mainnet hasn't been decided.
+> **Names carry over to mainnet.** Names claimed on the testnet will be carried over to the Cogito mainnet, subject to the mainnet rules published at launch (for example, handling of trademark disputes and abusive names). Testnet COGI and points are separate and have no monetary value.
 
 ## 9. Points and referrals (Season 1)
 
