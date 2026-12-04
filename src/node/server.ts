@@ -1,0 +1,274 @@
+// Cogito node: block production (validator mode) or sync (follower mode), JSON API,
+// faucet, and the explorer/leaderboard dashboard.
+//
+//   Validator: npm run node
+//   Follower:  COGITO_PEER=https://your-testnet-host npm run node
+
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { readFileSync, existsSync, mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PARAMS, formatCogi } from '../core/params.ts';
+import { generateKeyPair, keyPairFromSeed, isAddress, type KeyPair } from '../core/crypto.ts';
+import { Chain, genesisHash, type Block, type Genesis } from '../core/chain.ts';
+import { buildTx, txHash, type Tx } from '../core/tx.ts';
+
+const DATA = process.env.COGITO_DATA ?? join(process.cwd(), 'data');
+const PORT = Number(process.env.COGITO_PORT ?? 7777);
+const HOST = process.env.COGITO_HOST ?? '0.0.0.0';
+const PEER = process.env.COGITO_PEER?.replace(/\/$/, '');
+const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), 'public');
+
+mkdirSync(DATA, { recursive: true });
+const BLOCKS_FILE = join(DATA, 'blocks.jsonl');
+
+function log(...a: unknown[]) {
+  console.log(new Date().toISOString(), ...a);
+}
+
+// ---------- bootstrap ----------
+
+async function loadGenesis(): Promise<{ genesis: Genesis; validator?: KeyPair; faucet?: KeyPair }> {
+  const gPath = join(DATA, 'genesis.json');
+  if (PEER) {
+    if (!existsSync(gPath)) {
+      const g = (await (await fetch(`${PEER}/api/genesis`)).json()) as Genesis;
+      writeFileSync(gPath, JSON.stringify(g, null, 2));
+    }
+    return { genesis: JSON.parse(readFileSync(gPath, 'utf8')) };
+  }
+  const keysPath = join(DATA, 'keys.json'); // SECRET: validator + faucet seeds
+  if (!existsSync(gPath)) {
+    const validator = generateKeyPair();
+    const faucet = generateKeyPair();
+    const genesis: Genesis = {
+      chainId: PARAMS.chainId,
+      timestamp: Date.now(),
+      message: 'NSA, Dec 2 2026: "immediately accelerate the transition to post-quantum cryptography". Cogito: post-quantum from block zero, mined by thinking machines.',
+      validators: [{ address: validator.address, alg: validator.alg, publicKey: validator.publicKey }],
+      allocations: [{ address: faucet.address, units: PARAMS.faucetGenesisUnits, label: 'testnet faucet' }],
+    };
+    writeFileSync(keysPath, JSON.stringify({ validator: { alg: validator.alg, seed: validator.seed }, faucet: { alg: faucet.alg, seed: faucet.seed } }, null, 2), { mode: 0o600 });
+    writeFileSync(gPath, JSON.stringify(genesis, null, 2));
+    log('created new genesis', genesisHash(genesis));
+  }
+  const genesis = JSON.parse(readFileSync(gPath, 'utf8')) as Genesis;
+  const keys = JSON.parse(readFileSync(keysPath, 'utf8'));
+  return { genesis, validator: keyPairFromSeed(keys.validator.seed, keys.validator.alg), faucet: keyPairFromSeed(keys.faucet.seed, keys.faucet.alg) };
+}
+
+const { genesis, validator, faucet } = await loadGenesis();
+const chain = new Chain(genesis);
+
+if (existsSync(BLOCKS_FILE)) {
+  const lines = readFileSync(BLOCKS_FILE, 'utf8').split('\n').filter(Boolean);
+  for (const line of lines) chain.applyBlock(JSON.parse(line) as Block);
+  log(`replayed and verified ${lines.length} blocks`);
+}
+
+function persist(block: Block) {
+  appendFileSync(BLOCKS_FILE, JSON.stringify(block) + '\n');
+}
+
+// ---------- block production / sync ----------
+
+if (!PEER && validator) {
+  const tick = () => {
+    try {
+      const b = chain.produceBlock(validator);
+      persist(b);
+      const r = chain.rounds.get(b.height / PARAMS.roundBlocks - 2);
+      if (r && r.settledAtHeight === b.height) log(`block ${b.height} | round ${r.round} settled: ${r.solvers.length}/${r.reveals} correct`);
+      else if (b.txs.length) log(`block ${b.height} | ${b.txs.length} txs`);
+    } catch (e) {
+      log('block production failed', e);
+    }
+  };
+  // Align to wall-clock slots so block times stay regular after restarts.
+  setTimeout(() => {
+    tick();
+    setInterval(tick, PARAMS.blockTimeMs);
+  }, PARAMS.blockTimeMs - (Date.now() % PARAMS.blockTimeMs));
+  log(`validator ${validator.address}`);
+} else if (PEER) {
+  const sync = async () => {
+    try {
+      for (;;) {
+        const res = await fetch(`${PEER}/api/blocks/from/${chain.height + 1}?limit=200`);
+        const blocks = (await res.json()) as Block[];
+        if (!blocks.length) break;
+        for (const b of blocks) {
+          chain.applyBlock(b);
+          persist(b);
+        }
+      }
+    } catch (e) {
+      log('sync error', (e as Error).message);
+    }
+    setTimeout(sync, 3000);
+  };
+  sync();
+  log(`follower of ${PEER}`);
+}
+
+// ---------- faucet ----------
+
+const lastDrip = new Map<string, number>();
+function dripAllowed(key: string): number {
+  const last = lastDrip.get(key) ?? 0;
+  return Math.max(0, last + PARAMS.faucetCooldownMs - Date.now());
+}
+
+// ---------- HTTP ----------
+
+function send(res: ServerResponse, status: number, body: unknown) {
+  res.writeHead(status, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' });
+  res.end(JSON.stringify(body));
+}
+
+async function readBody(req: IncomingMessage, limit = 64 * 1024): Promise<any> {
+  let size = 0;
+  const chunks: Buffer[] = [];
+  for await (const c of req) {
+    size += c.length;
+    if (size > limit) throw new Error('body too large');
+    chunks.push(c);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+}
+
+function clientIp(req: IncomingMessage): string {
+  const fwd = req.headers['cf-connecting-ip'] ?? req.headers['x-forwarded-for'];
+  return (Array.isArray(fwd) ? fwd[0] : fwd)?.split(',')[0].trim() ?? req.socket.remoteAddress ?? 'unknown';
+}
+
+function blockSummary(b: Block) {
+  return { height: b.height, hash: b.hash, prevHash: b.prevHash, timestamp: b.timestamp, txCount: b.txs.length, proposer: b.proposer, stateRoot: b.stateRoot, bytes: JSON.stringify(b).length };
+}
+
+function txSummary(tx: Tx, height?: number) {
+  const p = tx.payload;
+  return { hash: txHash(tx), height, from: tx.from, type: p.type, nonce: tx.nonce, alg: tx.alg, timestamp: tx.timestamp, payload: p, bytes: JSON.stringify(tx).length };
+}
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url ?? '/', 'http://x');
+  const path = url.pathname;
+  try {
+    if (req.method === 'OPTIONS') return send(res, 204, {});
+
+    if (req.method === 'GET' && (path === '/' || path === '/index.html')) {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      return res.end(readFileSync(join(PUBLIC_DIR, 'index.html')));
+    }
+
+    if (req.method === 'GET' && path === '/api/status') {
+      const m = chain.miningStatus();
+      const last = chain.blocks[chain.blocks.length - 1];
+      return send(res, 200, {
+        chainId: PARAMS.chainId,
+        ticker: PARAMS.ticker,
+        mode: PEER ? 'follower' : 'validator',
+        height: chain.height,
+        tipHash: chain.tipHash,
+        lastBlockTime: last?.timestamp ?? genesis.timestamp,
+        blockTimeMs: PARAMS.blockTimeMs,
+        roundBlocks: PARAMS.roundBlocks,
+        mining: { ...m, secondsLeftToCommit: Math.max(0, Math.round(((m.blocksLeftToCommit - 1) * PARAMS.blockTimeMs + (PARAMS.blockTimeMs - (Date.now() - (last?.timestamp ?? Date.now())))) / 1000)) },
+        roundRewardCogi: PARAMS.roundRewardUnits / 10 ** PARAMS.decimals,
+        supplyCogi: formatCogi(chain.supplyUnits()),
+        signatureAlgs: PARAMS.allowedSignatureAlgs,
+        mempool: chain.mempool.length,
+        liveMiners: chain.liveMiners().length,
+        totalMiners: chain.miners.size,
+        roundsSettled: chain.rounds.size,
+      });
+    }
+
+    if (req.method === 'GET' && path === '/api/genesis') return send(res, 200, genesis);
+
+    if (req.method === 'GET' && path === '/api/puzzle') {
+      const m = chain.miningStatus();
+      return send(res, 200, {
+        round: m.commitRound,
+        puzzle: m.puzzle,
+        commitClosesAfterHeight: m.commitClosesAfterHeight,
+        height: chain.height,
+        howToAnswer: 'Answer in the requested format. Submit a commit tx now (SHA3 of round|answer|address|salt), then reveal after the commit window closes.',
+      });
+    }
+
+    if (req.method === 'GET' && path === '/api/blocks') {
+      const limit = Math.min(100, Number(url.searchParams.get('limit') ?? 20));
+      return send(res, 200, chain.blocks.slice(-limit).reverse().map(blockSummary));
+    }
+
+    let m: RegExpMatchArray | null;
+    if (req.method === 'GET' && (m = path.match(/^\/api\/blocks\/from\/(\d+)$/))) {
+      const from = Number(m[1]);
+      const limit = Math.min(500, Number(url.searchParams.get('limit') ?? 100));
+      return send(res, 200, chain.blocks.slice(from - 1, from - 1 + limit));
+    }
+    if (req.method === 'GET' && (m = path.match(/^\/api\/block\/(\d+)$/))) {
+      const b = chain.getBlock(Number(m[1]));
+      return b ? send(res, 200, { ...blockSummary(b), signature: b.signature, txs: b.txs.map((t) => txSummary(t, b.height)) }) : send(res, 404, { error: 'not found' });
+    }
+    if (req.method === 'GET' && (m = path.match(/^\/api\/tx\/([0-9a-f]{64})$/))) {
+      const t = chain.getTx(m[1]);
+      if (t) return send(res, 200, { ...txSummary(t.tx, t.height), status: 'confirmed' });
+      const p = chain.mempool.find((x) => txHash(x) === m![1]);
+      return p ? send(res, 200, { ...txSummary(p), status: 'pending' }) : send(res, 404, { error: 'not found' });
+    }
+    if (req.method === 'GET' && (m = path.match(/^\/api\/account\/(cog(?:87|65)_[0-9a-f]{40})$/))) {
+      const a = chain.getAccount(m[1]);
+      const stats = chain.miners.get(m[1]);
+      return send(res, 200, { address: m[1], balanceUnits: a.balance, balance: formatCogi(a.balance), nonce: a.nonce, nextNonce: a.pendingNonce, mining: stats ?? null });
+    }
+    if (req.method === 'GET' && (m = path.match(/^\/api\/round\/(\d+)$/))) {
+      const k = Number(m[1]);
+      const r = chain.rounds.get(k);
+      return send(res, 200, { round: k, puzzle: chain.puzzle(k), result: r ?? null });
+    }
+    if (req.method === 'GET' && path === '/api/rounds') {
+      const limit = Math.min(50, Number(url.searchParams.get('limit') ?? 10));
+      const rs = [...chain.rounds.values()].slice(-limit).reverse();
+      return send(res, 200, rs.map((r) => ({ ...r, prompt: chain.puzzle(r.round)?.prompt })));
+    }
+    if (req.method === 'GET' && path === '/api/leaderboard') return send(res, 200, chain.leaderboard());
+    if (req.method === 'GET' && path === '/api/miners/live') return send(res, 200, chain.liveMiners());
+
+    if (req.method === 'POST' && path === '/api/tx') {
+      const tx = (await readBody(req)) as Tx;
+      if (PEER) {
+        const r = await fetch(`${PEER}/api/tx`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(tx) });
+        return send(res, r.status, await r.json());
+      }
+      const r = chain.submitTx(tx);
+      return send(res, r.ok ? 200 : 400, r);
+    }
+
+    if (req.method === 'POST' && path === '/api/faucet') {
+      if (PEER) {
+        const r = await fetch(`${PEER}/api/faucet`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(await readBody(req)) });
+        return send(res, r.status, await r.json());
+      }
+      const { address } = await readBody(req);
+      if (!isAddress(address)) return send(res, 400, { ok: false, error: 'invalid address' });
+      const ip = clientIp(req);
+      const wait = Math.max(dripAllowed(`a:${address}`), dripAllowed(`i:${ip}`));
+      if (wait > 0) return send(res, 429, { ok: false, error: `faucet cooldown: try again in ${Math.ceil(wait / 60000)} min` });
+      const nonce = chain.getAccount(faucet!.address).pendingNonce;
+      const r = chain.submitTx(buildTx(faucet!, nonce, { type: 'transfer', to: address, amount: PARAMS.faucetDripUnits, memo: 'testnet faucet' }));
+      if (!r.ok) return send(res, 500, r);
+      lastDrip.set(`a:${address}`, Date.now());
+      lastDrip.set(`i:${ip}`, Date.now());
+      return send(res, 200, { ok: true, hash: r.hash, amount: formatCogi(PARAMS.faucetDripUnits), note: `arrives in the next block (~${PARAMS.blockTimeMs / 1000}s)` });
+    }
+
+    send(res, 404, { error: 'not found' });
+  } catch (e) {
+    send(res, 400, { ok: false, error: (e as Error).message });
+  }
+});
+
+server.listen(PORT, HOST, () => log(`Cogito ${PEER ? 'follower' : 'validator'} node on http://${HOST}:${PORT}  chain=${PARAMS.chainId} height=${chain.height}`));
