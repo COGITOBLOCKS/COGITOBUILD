@@ -1,16 +1,256 @@
-// Wallet logic shared by the MCP connector and the CLI.
-// Keys never leave this machine: only signed transactions are sent to the node.
+// Wallet logic shared by the CLI and the MCP connector.
+//
+// Files in ~/.cogito (override with COGITO_HOME):
+//   keystore.json     the 24-word secret, encrypted with your password (scrypt + AES-256-GCM)
+//   mining-key.json   a mining-only key: can submit puzzle answers for your account, nothing else
+//   pending-*.json    commit secrets and requests waiting for your approval
+//
+// The AI connector only ever uses the mining key. Sending coins or changing settings needs
+// the root key, which only you unlock, in the CLI, with your password.
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { generateKeyPair, keyPairFromSeed, randomHex, type KeyPair, type SigAlg } from '../core/crypto.ts';
-import { buildTx, makeCommitment, type AgentInfo, type TxPayload } from '../core/tx.ts';
+import { join } from 'node:path';
+import { keyPairFromSeed, randomHex, type KeyPair, type SigAlg } from '../core/crypto.ts';
+import { buildTxFor, makeCommitment, type AgentInfo, type TxPayload } from '../core/tx.ts';
 import { PARAMS } from '../core/params.ts';
+import { decryptSecret, deriveKey, encryptSecret, entropyToWords, isBackupString, makeBackupString, mnemonicToEntropyHex, newMnemonic, openBackupString, type EncryptedBlob } from '../core/keys.ts';
+import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
 
 export const NODE_URL = (process.env.COGITO_NODE ?? 'http://localhost:7777').replace(/\/$/, '');
-const WALLET_FILE = process.env.COGITO_WALLET ?? join(homedir(), '.cogito', 'wallet.json');
-const PENDING_FILE = join(dirname(WALLET_FILE), 'pending-commits.json');
+const HOME = process.env.COGITO_HOME ?? (process.env.COGITO_WALLET ? join(process.env.COGITO_WALLET, '..') : join(homedir(), '.cogito'));
+const F = {
+  keystore: join(HOME, 'keystore.json'),
+  legacy: join(HOME, 'wallet.json'),
+  mining: join(HOME, 'mining-key.json'),
+  commits: join(HOME, 'pending-commits.json'),
+  approvals: join(HOME, 'pending-approvals.json'),
+};
+export const walletHome = () => HOME;
+
+const MINING_KEY_DAYS = 30;
+
+function ensureDir() {
+  mkdirSync(HOME, { recursive: true, mode: 0o700 });
+}
+
+function writeSecret(path: string, data: unknown) {
+  ensureDir();
+  const tmp = `${path}.tmp`;
+  writeFileSync(tmp, JSON.stringify(data, null, 2), { mode: 0o600 });
+  renameSync(tmp, path);
+}
+
+function readJson<T>(path: string, fallback: T): T {
+  if (!existsSync(path)) return fallback;
+  try {
+    return JSON.parse(readFileSync(path, 'utf8')) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+// ---------- node API (every call times out: nothing can hang) ----------
+
+async function api<T = any>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${NODE_URL}${path}`, { ...init, signal: AbortSignal.timeout(15_000), headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) } });
+  } catch (e) {
+    const err = e as Error;
+    throw new Error(err.name === 'TimeoutError' ? `node at ${NODE_URL} did not respond within 15s` : `cannot reach node at ${NODE_URL} (${err.message})`);
+  }
+  const body = (await res.json().catch(() => ({}))) as any;
+  if (!res.ok) throw new Error(body?.error ?? `node returned ${res.status}`);
+  return body as T;
+}
+
+export const getStatus = () => api('/api/status');
+export const getPuzzle = () => api('/api/puzzle');
+export const getAccount = (address: string) => api(`/api/account/${address}`);
+export const getAccountTxs = (address: string) => api(`/api/account/${address}/txs`);
+export const getRound = (round: number) => api(`/api/round/${round}`);
+export const requestFaucet = (address: string) => api('/api/faucet', { method: 'POST', body: JSON.stringify({ address }) });
+
+/** Poll until a tx is in a block. Single-validator testnet: included = final. */
+export async function waitForTx(hash: string, timeoutMs = 90_000): Promise<{ height: number; ms: number }> {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    const r = await api(`/api/tx/${hash}`).catch(() => null);
+    if (r?.status === 'confirmed') return { height: r.height, ms: Date.now() - t0 };
+    await new Promise((res) => setTimeout(res, 500));
+  }
+  throw new Error('not confirmed yet; check later with the tx hash');
+}
+
+async function send(account: string, key: KeyPair, payload: TxPayload) {
+  const acct = await getAccount(account);
+  const tx = buildTxFor(account, key, acct.nextNonce, payload);
+  return api<{ ok: boolean; hash: string }>('/api/tx', { method: 'POST', body: JSON.stringify(tx) });
+}
+
+// ---------- keystore ----------
+
+interface Keystore {
+  version: 2;
+  chainId: string;
+  account: string;
+  createdAt: number;
+  secret: EncryptedBlob; // 32-byte entropy behind the 24 words
+}
+
+interface MiningKeyFile {
+  account: string;
+  alg: SigAlg;
+  seed: string;
+  address: string;
+  expiresAt: number;
+}
+
+export function hasWallet(): boolean {
+  return existsSync(F.keystore) || existsSync(F.legacy);
+}
+
+/** The account address, without needing the password. */
+export function accountAddress(): string | null {
+  if (existsSync(F.keystore)) return readJson<Keystore | null>(F.keystore, null)?.account ?? null;
+  const legacy = readJson<{ seed: string; alg: SigAlg } | null>(F.legacy, null);
+  return legacy ? keyPairFromSeed(legacy.seed, legacy.alg).address : null;
+}
+
+function saveAccount(entropyHex: string, password: string): { account: string } {
+  const root = deriveKey(entropyHex, 'root');
+  const ks: Keystore = { version: 2, chainId: PARAMS.chainId, account: root.address, createdAt: Date.now(), secret: encryptSecret(hexToBytes(entropyHex), password) };
+  writeSecret(F.keystore, ks);
+  const mining = deriveKey(entropyHex, 'mining', 0);
+  writeSecret(F.mining, { account: root.address, alg: mining.alg, seed: mining.seed, address: mining.address, expiresAt: 0 } satisfies MiningKeyFile);
+  return { account: root.address };
+}
+
+/** New account. Returns the 24 words: show them to the user once; they are never stored in plain text. */
+export function createAccount(password: string): { words: string; account: string } {
+  if (hasWallet()) throw new Error(`a wallet already exists in ${HOME}`);
+  const words = newMnemonic();
+  const { account } = saveAccount(mnemonicToEntropyHex(words), password);
+  return { words, account };
+}
+
+/** Restore from 24 words or from an encrypted COGITO1- backup string. */
+export function importAccount(input: string, password: string, backupPassword?: string): { account: string } {
+  if (hasWallet()) throw new Error(`a wallet already exists in ${HOME}; move it away first`);
+  const entropy = isBackupString(input) ? openBackupString(input, backupPassword ?? password) : mnemonicToEntropyHex(input);
+  return saveAccount(entropy, password);
+}
+
+function unlockEntropy(password: string): string {
+  const ks = readJson<Keystore | null>(F.keystore, null);
+  if (!ks) throw new Error('this wallet has no 24-word recovery phrase (created before v0.2); create a new wallet and send your coins to it');
+  return bytesToHex(decryptSecret(ks.secret, password));
+}
+
+/** Root key: needed for sending, keys and referrals. */
+export function unlockRoot(password: string): { account: string; key: KeyPair } {
+  if (!existsSync(F.keystore) && existsSync(F.legacy)) {
+    const l = readJson<{ seed: string; alg: SigAlg }>(F.legacy, null as any);
+    const key = keyPairFromSeed(l.seed, l.alg);
+    return { account: key.address, key };
+  }
+  const key = deriveKey(unlockEntropy(password), 'root');
+  return { account: key.address, key };
+}
+
+export function revealWords(password: string): string {
+  return entropyToWords(unlockEntropy(password));
+}
+
+/** Encrypted copy/paste backup: useless without a Cogito wallet and the password. */
+export function backupString(password: string, backupPassword?: string): string {
+  return makeBackupString(unlockEntropy(password), backupPassword ?? password);
+}
+
+/** Mining-only signer used by the AI connector. Legacy wallets fall back to their single key. */
+export function miningSigner(): { account: string; key: KeyPair; expiresAt: number; legacy: boolean } | null {
+  const m = readJson<MiningKeyFile | null>(F.mining, null);
+  if (m) return { account: m.account, key: keyPairFromSeed(m.seed, m.alg), expiresAt: m.expiresAt, legacy: false };
+  const l = readJson<{ seed: string; alg: SigAlg } | null>(F.legacy, null);
+  if (l) {
+    const key = keyPairFromSeed(l.seed, l.alg);
+    return { account: key.address, key, expiresAt: Number.MAX_SAFE_INTEGER, legacy: true };
+  }
+  return null;
+}
+
+/** Register (or renew) the mining key on-chain for `days` days. Signed by the root key. */
+export async function authorizeMining(password: string, days = MINING_KEY_DAYS) {
+  const { account, key } = unlockRoot(password);
+  const m = readJson<MiningKeyFile | null>(F.mining, null);
+  if (!m) throw new Error('no mining key on this computer');
+  const acct = await getAccount(account);
+  const expiresAt = Date.now() + days * 86_400_000;
+  if (acct.keys?.some((k: any) => k.address === m.address)) {
+    const r = await send(account, key, { type: 'key_remove', key: m.address });
+    await waitForTx(r.hash);
+  }
+  const mk = keyPairFromSeed(m.seed, m.alg);
+  const r = await send(account, key, { type: 'key_add', role: 'mining', alg: mk.alg, publicKey: mk.publicKey, expiresAt, label: 'AI mining key' });
+  writeSecret(F.mining, { ...m, expiresAt });
+  return { hash: r.hash, expiresAt, miningKey: m.address };
+}
+
+export async function revokeKey(password: string, keyAddress: string) {
+  const { account, key } = unlockRoot(password);
+  return send(account, key, { type: 'key_remove', key: keyAddress });
+}
+
+export async function setReferrer(password: string, referrer: string) {
+  const { account, key } = unlockRoot(password);
+  return send(account, key, { type: 'set_referrer', referrer });
+}
+
+export async function transfer(password: string, to: string, cogi: number, memo?: string) {
+  const { account, key } = unlockRoot(password);
+  return send(account, key, { type: 'transfer', to, amount: Math.round(cogi * 10 ** PARAMS.decimals), memo });
+}
+
+// ---------- approvals (the AI asks, the human approves) ----------
+
+export interface Approval {
+  id: string;
+  kind: 'send' | 'referrer';
+  to?: string;
+  amount?: number;
+  memo?: string;
+  referrer?: string;
+  requestedBy: string;
+  createdAt: number;
+}
+
+export function listApprovals(): Approval[] {
+  return readJson<Approval[]>(F.approvals, []);
+}
+
+export function requestApproval(a: Omit<Approval, 'id' | 'createdAt'>): Approval {
+  const item: Approval = { ...a, id: randomHex(3), createdAt: Date.now() };
+  writeSecret(F.approvals, [...listApprovals(), item].slice(-20));
+  return item;
+}
+
+export async function approve(password: string, id: string) {
+  const all = listApprovals();
+  const a = all.find((x) => x.id === id);
+  if (!a) throw new Error(`no pending request ${id}`);
+  const r = a.kind === 'send' ? await transfer(password, a.to!, a.amount!, a.memo) : await setReferrer(password, a.referrer!);
+  writeSecret(F.approvals, all.filter((x) => x.id !== id));
+  return { ...r, approval: a };
+}
+
+export function reject(id: string) {
+  const all = listApprovals();
+  if (!all.some((x) => x.id === id)) throw new Error(`no pending request ${id}`);
+  writeSecret(F.approvals, all.filter((x) => x.id !== id));
+}
+
+// ---------- mining ----------
 
 interface PendingCommit {
   round: number;
@@ -22,119 +262,53 @@ interface PendingCommit {
   revealError?: string;
 }
 
-function ensureDir() {
-  mkdirSync(dirname(WALLET_FILE), { recursive: true });
+export function miningReadiness(): { ready: true; account: string; expiresAt: number } | { ready: false; reason: string; fix: string } {
+  const s = miningSigner();
+  if (!s) return { ready: false, reason: 'No Cogito wallet on this computer yet.', fix: 'In a terminal, run: npm run wallet -- create' };
+  if (!s.legacy && s.expiresAt < Date.now() + 60_000)
+    return { ready: false, reason: s.expiresAt ? 'Your mining key has expired.' : 'Your mining key is not authorised yet.', fix: 'In a terminal, run: npm run wallet -- authorize-mining' };
+  return { ready: true, account: s.account, expiresAt: s.expiresAt };
 }
 
-export function loadWallet(): KeyPair | null {
-  if (!existsSync(WALLET_FILE)) return null;
-  const w = JSON.parse(readFileSync(WALLET_FILE, 'utf8')) as { alg: SigAlg; seed: string };
-  return keyPairFromSeed(w.seed, w.alg);
+function needMiner() {
+  const r = miningReadiness();
+  if (!r.ready) throw new Error(`${r.reason} ${r.fix}`);
+  return miningSigner()!;
 }
 
-/** Restore a wallet from its 32-byte seed (hex). Refuses to overwrite an existing wallet. */
-export function importWallet(seedHex: string): KeyPair {
-  if (existsSync(WALLET_FILE)) throw new Error(`a wallet already exists at ${WALLET_FILE}; move it away first`);
-  if (!/^[0-9a-f]{64}$/i.test(seedHex)) throw new Error('seed must be 64 hex characters');
-  ensureDir();
-  const key = keyPairFromSeed(seedHex.toLowerCase(), 'ML-DSA-87');
-  writeFileSync(WALLET_FILE, JSON.stringify({ alg: key.alg, seed: key.seed, address: key.address, chainId: PARAMS.chainId }, null, 2), { mode: 0o600 });
-  return key;
-}
-
-export const walletPath = () => WALLET_FILE;
-
-/** Poll until a tx is in a block. Single-validator testnet: included = final. */
-export async function waitForTx(hash: string, timeoutMs = 90_000): Promise<{ height: number; ms: number }> {
-  const t0 = Date.now();
-  while (Date.now() - t0 < timeoutMs) {
-    const r = await fetch(`${NODE_URL}/api/tx/${hash}`).then((x) => x.json() as Promise<any>).catch(() => null);
-    if (r?.status === 'confirmed') return { height: r.height, ms: Date.now() - t0 };
-    await new Promise((res) => setTimeout(res, 500));
-  }
-  throw new Error('not confirmed yet; check again with the tx hash');
-}
-
-export function createWallet(): { key: KeyPair; created: boolean; path: string } {
-  const existing = loadWallet();
-  if (existing) return { key: existing, created: false, path: WALLET_FILE };
-  ensureDir();
-  const key = generateKeyPair('ML-DSA-87');
-  writeFileSync(WALLET_FILE, JSON.stringify({ alg: key.alg, seed: key.seed, address: key.address, chainId: PARAMS.chainId }, null, 2), { mode: 0o600 });
-  return { key, created: true, path: WALLET_FILE };
-}
-
-function loadPending(): PendingCommit[] {
-  if (!existsSync(PENDING_FILE)) return [];
-  try {
-    return JSON.parse(readFileSync(PENDING_FILE, 'utf8'));
-  } catch {
-    return [];
-  }
-}
-
-function savePending(p: PendingCommit[]) {
-  ensureDir();
-  // Keep the file small: drop rounds older than ~50.
-  const newest = p.reduce((m, x) => Math.max(m, x.round), 0);
-  writeFileSync(PENDING_FILE, JSON.stringify(p.filter((x) => x.round > newest - 50), null, 2), { mode: 0o600 });
-}
-
-async function api<T = any>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${NODE_URL}${path}`, { ...init, headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) } });
-  const body = (await res.json()) as any;
-  if (!res.ok) throw new Error(body?.error ?? `node returned ${res.status}`);
-  return body as T;
-}
-
-export const getStatus = () => api('/api/status');
-export const getPuzzle = () => api('/api/puzzle');
-export const getAccount = (address: string) => api(`/api/account/${address}`);
-export const getRound = (round: number) => api(`/api/round/${round}`);
-export const requestFaucet = (address: string) => api('/api/faucet', { method: 'POST', body: JSON.stringify({ address }) });
-
-async function sendPayload(key: KeyPair, payload: TxPayload) {
-  const acct = await getAccount(key.address);
-  const tx = buildTx(key, acct.nextNonce, payload);
-  return api<{ ok: boolean; hash: string }>('/api/tx', { method: 'POST', body: JSON.stringify(tx) });
-}
-
-export async function transfer(key: KeyPair, to: string, cogi: number, memo?: string) {
-  const amount = Math.round(cogi * 10 ** PARAMS.decimals);
-  return sendPayload(key, { type: 'transfer', to, amount, memo });
-}
-
-/** Commit an answer for the currently open round. The answer stays local until the reveal window. */
-export async function commitAnswer(key: KeyPair, answer: string, agent: AgentInfo) {
+export async function commitAnswer(answer: string, agent: AgentInfo) {
+  const s = needMiner();
   const { round, puzzle } = await getPuzzle();
   if (!puzzle) throw new Error('no puzzle open yet; try again in a few seconds');
-  const pending = loadPending();
-  if (pending.some((p) => p.round === round && p.address === key.address)) throw new Error(`already submitted an answer for round ${round}; wait for the next round`);
+  const pending = readJson<PendingCommit[]>(F.commits, []);
+  if (pending.some((p) => p.round === round && p.address === s.account)) throw new Error(`already answered round ${round}; wait for the next puzzle`);
   const salt = randomHex(32);
-  const commitment = makeCommitment(round, answer, key.address, salt);
-  const res = await sendPayload(key, { type: 'commit', round, commitment, agent });
-  pending.push({ round, answer, salt, address: key.address, committedAt: Date.now() });
-  savePending(pending);
+  const res = await send(s.account, s.key, { type: 'commit', round, commitment: makeCommitment(round, answer, s.account, salt), agent });
+  pending.push({ round, answer, salt, address: s.account, committedAt: Date.now() });
+  const newest = pending.reduce((m, x) => Math.max(m, x.round), 0);
+  writeSecret(F.commits, pending.filter((x) => x.round > newest - 50));
   return { round, txHash: res.hash };
 }
 
 /** Reveal every committed answer whose reveal window is open. Safe to call often. */
-export async function revealDue(key: KeyPair): Promise<{ round: number; ok: boolean; error?: string }[]> {
-  const pending = loadPending();
-  const todo = pending.filter((p) => p.address === key.address && !p.revealed && !p.revealError);
+export async function revealDue(): Promise<{ round: number; ok: boolean; error?: string }[]> {
+  const s = miningSigner();
+  if (!s) return [];
+  const pending = readJson<PendingCommit[]>(F.commits, []);
+  const todo = pending.filter((p) => p.address === s.account && !p.revealed && !p.revealError);
   if (!todo.length) return [];
   const status = await getStatus();
   const revealRound: number | null = status.mining.revealRound;
   const out: { round: number; ok: boolean; error?: string }[] = [];
   for (const p of todo) {
-    if (revealRound === null || p.round > revealRound) continue; // not yet
+    if (revealRound === null || p.round > revealRound) continue;
     if (p.round < revealRound) {
       p.revealError = 'reveal window missed';
       out.push({ round: p.round, ok: false, error: p.revealError });
       continue;
     }
     try {
-      await sendPayload(key, { type: 'reveal', round: p.round, answer: p.answer, salt: p.salt });
+      await send(s.account, s.key, { type: 'reveal', round: p.round, answer: p.answer, salt: p.salt });
       p.revealed = true;
       out.push({ round: p.round, ok: true });
     } catch (e) {
@@ -142,25 +316,28 @@ export async function revealDue(key: KeyPair): Promise<{ round: number; ok: bool
       out.push({ round: p.round, ok: false, error: p.revealError });
     }
   }
-  savePending(pending);
+  writeSecret(F.commits, pending);
   return out;
 }
 
-/** Recent rounds this wallet took part in, with results where settled. */
-export async function myRecentRounds(key: KeyPair, n = 5) {
-  const mine = loadPending().filter((p) => p.address === key.address).slice(-n).reverse();
+export async function myRecentRounds(n = 5) {
+  const s = miningSigner();
+  if (!s) return [];
+  const mine = readJson<PendingCommit[]>(F.commits, []).filter((p) => p.address === s.account).slice(-n).reverse();
   return Promise.all(
     mine.map(async (p) => {
       const r = await getRound(p.round).catch(() => null);
-      const result = r?.result;
+      const res = r?.result;
+      const me = res?.solvers.find((x: any) => x.address === s.account);
       return {
         round: p.round,
         yourAnswer: p.answer,
         revealed: !!p.revealed,
         revealError: p.revealError,
-        settled: !!result,
-        correct: result ? result.solvers.some((s: any) => s.address === key.address) : null,
-        rewardCogi: result && result.solvers.some((s: any) => s.address === key.address) ? result.rewardEachUnits / 10 ** PARAMS.decimals : 0,
+        settled: !!res,
+        correct: res ? !!me : null,
+        rewardCogi: me ? res.rewardEachUnits / 10 ** PARAMS.decimals : 0,
+        points: me?.points ?? 0,
       };
     }),
   );
