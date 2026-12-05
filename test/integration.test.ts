@@ -114,13 +114,13 @@ test('transfer: A sends 7.5 COGI to B and both balances update', async () => {
   assert.ok(txs.some((t: any) => t.type === 'transfer' && t.payload.to === addrB && t.payload.amount === 7_500_000));
 });
 
-test('explorer: block by height and by hash, and the dashboard serves the explorer', async () => {
+test('explorer: block by height and by hash, and /scan serves the explorer', async () => {
   const byHeight = (await api('/api/block/1')).body;
   const byHash = await api(`/api/block/${byHeight.hash}`);
   assert.equal(byHash.status, 200);
   assert.equal(byHash.body.height, 1);
   assert.equal((await api(`/api/block/${'f'.repeat(64)}`)).status, 404);
-  const html = await (await fetch(`${NODE}/`)).text();
+  const html = await (await fetch(`${NODE}/scan`)).text();
   assert.match(html, /id="searchForm"/);
   assert.match(html, /#\/tx\//);
 });
@@ -176,4 +176,28 @@ test('mining: a full Proof of Thought round through the MCP wallet', { timeout: 
   } finally {
     await mcp.close();
   }
+});
+
+test('website, scan and points pages are served, and the points API checks out', async () => {
+  for (const [path, marker] of [['/', 'by thinking'], ['/scan', 'Cogito Scan'], ['/points', 'Season 1 points']]) {
+    const r = await fetch(`${NODE}${path}`);
+    assert.equal(r.status, 200, path);
+    assert.match(r.headers.get('content-type') ?? '', /text\/html/);
+    const html = await r.text();
+    assert.ok(html.includes(marker), `${path} should contain "${marker}"`);
+    assert.ok(html.includes('brand.js') && html.includes('links.js') && html.includes('cg-header'), `${path} uses the shared header`);
+  }
+  for (const asset of ['/brand.js', '/links.js', '/brand.css', '/logo-160.png', '/wordmark.png', '/favicon.png']) assert.equal((await fetch(`${NODE}${asset}`)).status, 200, asset);
+  assert.equal((await fetch(`${NODE}/scan/`, { redirect: 'manual' })).status, 301);
+
+  // A has mined one round (previous test): the report and its ledger agree.
+  const p = (await api(`/api/points/${addrA}`)).body;
+  assert.equal(p.address, addrA);
+  assert.ok(p.totals.points >= 10);
+  assert.equal(p.check.ok, true);
+  assert.equal(p.ledger.entries.filter((e: any) => e.kind === 'mining').reduce((s: number, e: any) => s + e.points, 0), p.totals.miningPoints);
+  assert.deepEqual(p.downline.map((l: any) => l.layer), [1, 2, 3]);
+  const missing = await api('/api/points/nobody-here');
+  assert.equal(missing.status, 404);
+  assert.match(missing.body.error, /nobody-here\.cog/);
 });

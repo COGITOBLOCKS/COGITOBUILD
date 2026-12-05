@@ -3,6 +3,11 @@
 ## [Unreleased]
 
 ### Added
+- **Website (`/`), Cogito Scan (`/scan`) and points page (`/points`)**: three separate pages with the Cogito logo and name, a shared header (Home, Scan, Points, Whitepaper, Docs, GitHub, Start mining) and footer (network, learn and developer links; X, Telegram, Discord, YouTube, blog, Reddit, Farcaster, email and GitHub icons). All links live in `src/node/public/links.js`; empty social links show a dimmed "coming soon" icon. Pages can be hosted apart from the node by setting `api` there. Old `/#/…` explorer links redirect to `/scan`.
+- **Points page:** totals and rank; today's mining and referral points against the daily caps, with reset time; what the next correct answer is worth (with streak bonus); referral tree by layer (10% · 5% · 2%) with each person shown as earning, waiting to start (answers x/10, days y/3) or not started, and the points each produced for you; whether you're earning or paused as a referrer, and points missed while inactive; whether you count for your own referrer yet; a copyable invite command; the full points ledger with the working for every line; the rules.
+- **Points ledger and checks:** the chain records every points credit with its inputs (difficulty, streak, bonus, cap room; referral layer, percent, source points, carry). `verifyPoints` re-adds it independently; the points page recomputes every line in the browser from the published rules and confirms the total.
+- `GET /api/points/:address-or-name`.
+- `test/points.test.ts`: hand-worked cases plus an independent reference model of the Season 1 rules, compared for every account; a replica node rebuilds identical reports. Integration test for the pages and the points API. 29 tests.
 - **One-command Windows laptop hosting** (`scripts/windows/setup.ps1`): installs Node.js, Git and cloudflared via winget, sets up the code and a separate data folder for keys and chain, keeps the laptop awake on mains power (lid closed too), and starts the node plus a Cloudflare tunnel now and at every log-in. A supervisor restarts the node or tunnel if they stop, and records the public address. `status.ps1` and `stop.ps1` handle day-to-day checks; re-running setup updates. The node binds to `127.0.0.1` only, so no ports are opened.
 
 ### Changed
@@ -23,6 +28,8 @@
 - 2 new tests (18 total).
 
 ### Fixed
+- **Referral points lost to rounding:** each credit was rounded down on its own, so 2% of a typical 30-point solve (0.6) paid 0 every time and the 5% layer lost most of its share. Fractions now carry forward per referrer (hundredths of a point). Points are derived state (not in the state root), so every node recomputes the corrected totals from the existing blocks.
+- Streaks shown on the leaderboard and address pages now drop to 0 once they can no longer continue (more than 3 rounds since the last correct answer), matching how points are awarded.
 - Dashboard no longer scrolls sideways on phones (long setup command now wraps).
 - CLI `answer` shows the real reveal delay instead of a fixed "~40s".
 

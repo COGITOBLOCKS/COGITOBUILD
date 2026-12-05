@@ -12,7 +12,7 @@ irm https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/scripts/wind
 
 It installs Node.js, Git and cloudflared (via winget), downloads Cogito to `%USERPROFILE%\cogito`, stops the laptop sleeping while plugged in (lid closed included), and starts the testnet now and at every log-in. At the end it prints:
 
-- the dashboard on the laptop: http://127.0.0.1:7777
+- the website on the laptop: http://127.0.0.1:7777 (explorer at `/scan`, points at `/points`)
 - the **public testnet address** (`https://….trycloudflare.com`) to share with miners
 
 Everyday commands (in PowerShell):
@@ -96,3 +96,17 @@ npm run node                      # creates a fresh genesis, validator and fauce
 
 - **Followers** do the same (their saved `genesis.json` belongs to the old chain).
 - **Users** run `git pull && npm install`, then `npm run wallet -- authorize-mining` to register their mining key on the new chain. Addresses and the 24 words don't change; balances, names and points start over.
+
+## Website, Cogito Scan and points page
+
+Every node serves three separate pages from `src/node/public/`:
+
+| Page | Path | What |
+|---|---|---|
+| Website | `/` | Project site: how it works, Season 1, start mining, faucet, names, roadmap, FAQ |
+| Cogito Scan | `/scan` | Explorer: blocks, txs, addresses, names, rounds, leaderboards (`/scan#/address/…` etc.) |
+| Points | `/points` | Points, today's caps, next-answer value, referral tree, ledger (`/points#name.cog`) |
+
+**Links and social media:** edit `src/node/public/links.js`. It holds the X, Telegram, Discord, YouTube, blog, Reddit, Farcaster and email links (empty ones show a dimmed "coming soon" icon) plus the GitHub, whitepaper and docs links used by every page's header and footer.
+
+**Hosting the pages on their own** (Vercel, Netlify, Cloudflare Pages, GitHub Pages): copy the files in `src/node/public/` and, in `links.js`, set `api` to the public node URL (for example `https://testnet.example.com`). The node already sends `access-control-allow-origin: *`. On hosts without clean URLs (GitHub Pages), set `pages` to `/scan.html` and `/points.html`.
