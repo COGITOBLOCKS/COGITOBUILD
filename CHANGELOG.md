@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- **One-command Windows laptop hosting** (`scripts/windows/setup.ps1`): installs Node.js, Git and cloudflared via winget, sets up the code and a separate data folder for keys and chain, keeps the laptop awake on mains power (lid closed too), and starts the node plus a Cloudflare tunnel now and at every log-in. A supervisor restarts the node or tunnel if they stop, and records the public address. `status.ps1` and `stop.ps1` handle day-to-day checks; re-running setup updates. The node binds to `127.0.0.1` only, so no ports are opened.
+
 ### Changed
 - **[consensus] Public key sent once:** a key's first transaction carries its public key; the chain then remembers it (root keys in account state and `stateRoot`, device/mining keys from registration) and later transactions name the key with `signer` (or nothing, for the root key) instead. Typical transfers drop from 14.8 KB to 9.6 KB in JSON. The wallet, AI connector and faucet do this automatically; `/api/account` reports `rootKeyKnown`. 2 new tests (30 total).
 - Node start-up explains how to reset when saved chain data predates a consensus change; `docs/DEPLOY.md` has reset steps.

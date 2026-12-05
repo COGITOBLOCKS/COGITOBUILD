@@ -14,6 +14,23 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 ---
 
+## Cog #13 · 5 Dec 2026 · A home for the testnet: Usman's laptop
+
+**Decision (Usman):** the first public testnet runs on his laptop, which stays on.
+
+**What:** one PowerShell command sets everything up. It installs the tools, downloads Cogito, keeps the laptop from sleeping on mains power, and starts the node plus a free Cloudflare tunnel (a public `https://…trycloudflare.com` address) now and after every restart. A small supervisor restarts the node or tunnel if either stops, and writes the public address to a file. `status.ps1` shows whether it's up and reachable; `stop.ps1` stops it; running setup again updates it.
+
+**Why these choices:**
+- **Tunnel, not open ports:** the node listens only on the laptop itself, and Cloudflare carries public traffic in. Nothing on the home router changes, and the laptop isn't exposed to the local Wi-Fi.
+- **Keys outside the code folder** (`cogito-data`): updates and re-downloads can never touch the validator keys or the chain.
+- **Self-restarting:** a testnet nobody is watching must recover on its own.
+
+**Known limit:** the free tunnel's address changes when the laptop restarts. A permanent address needs a domain on Cloudflare, and setup accepts a tunnel token for that.
+
+**Tested:** the scripts were reviewed line by line (plain ASCII, so built-in Windows PowerShell reads them correctly), but they couldn't be run here: this build machine is Linux, and running a downloaded PowerShell was blocked. The first real run is on Usman's laptop. The node side (listening on 127.0.0.1, data folder outside the repo) was tested on Linux.
+
+---
+
 ## Cog #12 · 5 Dec 2026 · Send your public key once
 
 **What:** a key's first transaction carries its full public key (2.6 KB). After that the chain remembers it, and later transactions just name the key. A typical transfer shrank from **14.8 KB to 9.6 KB** (35% smaller), measured on a live node. The wallet, the AI connector and the faucet all do this automatically. `[consensus]`

@@ -206,7 +206,13 @@ Docker:
 docker build -t cogito . && docker run -d -p 7777:7777 -v cogito-data:/app/data cogito
 ```
 
-Hosting guides for a Windows laptop with Cloudflare Tunnel or a small VPS: **[docs/DEPLOY.md](docs/DEPLOY.md)**.
+**Host the testnet on a Windows laptop with one command** (installs everything, opens a free public HTTPS address via Cloudflare Tunnel, keeps running across restarts):
+
+```powershell
+irm https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/scripts/windows/setup.ps1 | iex
+```
+
+Details, a VPS option and Docker: **[docs/DEPLOY.md](docs/DEPLOY.md)**.
 
 <details>
 <summary><b>Wallet CLI</b></summary>
