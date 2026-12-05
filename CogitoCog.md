@@ -14,6 +14,33 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 ---
 
+## Cog #10 · 5 Dec 2026 · A fast devnet, real end-to-end tests, and an explorer
+
+*Commits:* `337d90a`, `3dbef53`.
+
+**1. A dev-only fast chain**
+- **What:** `COGITO_DEV_FAST=1` starts `cogito-devnet`: 1-second blocks (testnet: 20 s) and a 2-second faucet cooldown. A full mining round takes ~4 s instead of 80.
+- **Why a separate chainId:** every transaction signs its chainId, so devnet coins can never be replayed on the testnet. A devnet node also refuses to start on testnet data. Testnet rules are untouched.
+
+**2. Integration tests**
+- **What:** the test boots a real node and drives the real wallet CLI and AI connector, like a user and an AI would: faucet → cooldown and typo refusals → send A→B → junk tx refused → a full mining round over MCP (commit, auto-reveal, 100 COGI, points, leaderboard).
+- **Why:** until now, only the chain logic was tested. The server, wallet and connector are where users actually hit bugs.
+- **Result:** 26 tests pass (8 new). The whole flow takes ~10 s and passed 4 runs in a row.
+
+**3. Explorer**
+- **What:** one search box on the dashboard for addresses, `name.cog`, tx hashes, block heights and hashes. Each opens its own page: transaction, address (balance, points, names, keys, history), block (prev/next), and round (puzzle, seed, who solved it).
+- **Why:** people share links. "Here's my tx" or "here's my address" now opens a real page instead of raw JSON.
+- **Checked:** live on a devnet with real sends and a mined round, at phone and desktop width.
+
+**Learned:**
+- The AI connector revealed answers every 5 s. On a fast chain the reveal window is only 2 s, so it could miss it. It now checks at least twice per block.
+- On the devnet, a send was confirmed and final in **~0.5 s** from the CLI. That's with plain 1 s blocks, before any event-driven block work.
+- Found and fixed a phone bug: the long setup command made the dashboard scroll sideways.
+
+**Next:** event-driven blocks on the devnet to measure true sub-second finality, then new puzzle families.
+
+---
+
 ## Cog #9 · 5 Dec 2026 · Shields up: rate limits and a mempool cap
 
 **What:** the node now limits how many transactions each connection can send (30 a minute, bursts of 20) and stops accepting new ones when 5,000 are already waiting. Refusals come back fast with a clear message and a "try again in N s" hint. All of it is configurable and documented in the deploy guide.
