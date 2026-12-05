@@ -134,9 +134,12 @@ cog87_5903889423d1…(64 hex)…c47d_k7q2
 
 ```
 24 words (BIP39, 256-bit entropy)
- ├─ root key    = ML-DSA-87( SHA3("COGITO_KEY_V1|root|"      ‖ entropy) )   the account itself
- ├─ device key  = ML-DSA-87( SHA3("COGITO_KEY_V1|device|i|"  ‖ entropy) )   everyday sending, daily limit
- └─ mining key  = ML-DSA-87( SHA3("COGITO_KEY_V1|mining|i|"  ‖ entropy) )   puzzle answers only, expires
+ ├─ root key   = ML-DSA-87(SHA3("COGITO_KEY_V1|root|" ‖ entropy))
+ │                the account itself
+ ├─ device key = ML-DSA-87(SHA3("COGITO_KEY_V1|device|i|" ‖ entropy))
+ │                everyday sending, daily limit
+ └─ mining key = ML-DSA-87(SHA3("COGITO_KEY_V1|mining|i|" ‖ entropy))
+                  puzzle answers only, expires
 ```
 
 - **Why 24 words.** 24 BIP39 words encode 256 bits of entropy plus an 8-bit checksum [5]. Against Grover, 256 bits leaves about 128 bits of security, matching the rest of the system; 12 words (128 bits) would not. BIP39 is the format users already know, and its checksum catches a misspelt word on restore.
