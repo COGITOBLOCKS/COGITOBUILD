@@ -1,0 +1,24 @@
+# Cogito testnet: is it running, what is the public address, and recent log lines.
+$DataDir = Join-Path $env:USERPROFILE 'cogito-data'
+$settingsFile = Join-Path $DataDir 'laptop-settings.json'
+if (Test-Path $settingsFile) { $s = Get-Content $settingsFile -Raw | ConvertFrom-Json; if ($s.DataDir) { $DataDir = $s.DataDir } }
+
+Write-Host "`n<Cogito> testnet status" -ForegroundColor Magenta
+try {
+  $st = Invoke-RestMethod -Uri 'http://127.0.0.1:7777/api/status' -TimeoutSec 3
+  Write-Host "  Node:     running | chain $($st.chainId) | height $($st.height) | miners live $($st.liveMiners) | mempool $($st.mempool)" -ForegroundColor Green
+} catch { Write-Host '  Node:     NOT answering on http://127.0.0.1:7777' -ForegroundColor Red }
+
+$urlFile = Join-Path $DataDir 'public-url.txt'
+if (Test-Path $urlFile) {
+  $url = (Get-Content $urlFile -Raw).Trim()
+  try { Invoke-RestMethod -Uri "$url/api/status" -TimeoutSec 8 | Out-Null; Write-Host "  Public:   $url (reachable)" -ForegroundColor Green }
+  catch { Write-Host "  Public:   $url (not reachable yet; a new tunnel can take ~30 s)" -ForegroundColor Yellow }
+} elseif ($s -and $s.TunnelToken) { Write-Host '  Public:   named Cloudflare tunnel (your own domain)' }
+else { Write-Host '  Public:   no address yet (see tunnel.log)' -ForegroundColor Yellow }
+
+foreach ($f in 'node.err.log', 'node.log', 'supervisor.log') {
+  $p = Join-Path $DataDir $f
+  if ((Test-Path $p) -and (Get-Item $p).Length -gt 0) { Write-Host "`n  --- last lines of $f ---"; Get-Content $p -Tail 5 | ForEach-Object { Write-Host "  $_" } }
+}
+Write-Host "`n  Keys to back up: $DataDir\keys.json`n"

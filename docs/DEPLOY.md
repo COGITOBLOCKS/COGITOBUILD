@@ -2,23 +2,42 @@
 
 A node needs very little: about 200 MB of RAM, 1 CPU core, and roughly **40 MB of disk per day** of chain at the default 20-second blocks (post-quantum signatures are large; see the whitepaper).
 
-## Option A: your Windows laptop + Cloudflare Tunnel (free, for demos)
+## Option A: your Windows laptop (one command)
 
-1. Install **Node.js 20+** from nodejs.org and **Git** from git-scm.com.
-2. In PowerShell:
-   ```powershell
-   git clone https://github.com/COGITOBLOCKS/COGITOBUILD cogito
-   cd cogito
-   npm install
-   npm run node
-   ```
-   Open http://localhost:7777 to see the dashboard.
-3. Make it public without opening router ports: install `cloudflared` (`winget install Cloudflare.cloudflared`), then in a second window:
-   ```powershell
-   cloudflared tunnel --url http://localhost:7777
-   ```
-   It prints a public `https://….trycloudflare.com` URL. Share that as the testnet node URL. For a stable URL on your own domain, create a named tunnel in the Cloudflare dashboard.
-4. Keep it up: set Windows power settings so the laptop **never sleeps when plugged in**, and set closing the lid to "Do nothing". If the laptop sleeps or loses Wi-Fi, the testnet stops producing blocks. It resumes when the node restarts, with no data lost.
+Open **PowerShell** (Start menu, type "PowerShell") and paste:
+
+```powershell
+irm https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/scripts/windows/setup.ps1 | iex
+```
+
+It installs Node.js, Git and cloudflared (via winget), downloads Cogito to `%USERPROFILE%\cogito`, stops the laptop sleeping while plugged in (lid closed included), and starts the testnet now and at every log-in. At the end it prints:
+
+- the dashboard on the laptop: http://127.0.0.1:7777
+- the **public testnet address** (`https://….trycloudflare.com`) to share with miners
+
+Everyday commands (in PowerShell):
+
+| What | Command |
+|---|---|
+| Is it running? Public address? | `powershell -File $HOME\cogito\scripts\windows\status.ps1` |
+| Stop | `powershell -File $HOME\cogito\scripts\windows\stop.ps1` |
+| Update to the latest code | run the setup command again |
+
+Good to know:
+- **Back up `%USERPROFILE%\cogito-data\keys.json`** offline. It holds the validator and faucet keys. Chain data and logs live in the same folder, outside the code.
+- The node listens only on the laptop (`127.0.0.1`); the public reaches it through the Cloudflare tunnel, so no router ports are opened.
+- If the node or tunnel stops, it restarts within ~10 s (`supervisor.log` records this).
+- **The free address changes whenever the laptop restarts.** For a permanent address you need a domain on Cloudflare: create a named tunnel in the Cloudflare dashboard (Zero Trust → Networks → Tunnels), point it at `http://127.0.0.1:7777`, copy its token, and run:
+  ```powershell
+  & ([scriptblock]::Create((irm https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/scripts/windows/setup.ps1))) -TunnelToken <token>
+  ```
+
+<details><summary>Manual steps (if you prefer)</summary>
+
+1. Install **Node.js 20+** and **Git**, then: `git clone https://github.com/COGITOBLOCKS/COGITOBUILD cogito; cd cogito; npm install; npm run node`
+2. In a second window: `winget install Cloudflare.cloudflared`, then `cloudflared tunnel --url http://localhost:7777`. Share the printed `https://….trycloudflare.com` address.
+3. Set Windows to never sleep when plugged in, and closing the lid to "Do nothing".
+</details>
 
 ## Option B: a small VPS (about $5–10 a month, recommended for a public testnet)
 

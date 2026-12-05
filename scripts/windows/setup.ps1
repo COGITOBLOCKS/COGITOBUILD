@@ -1,0 +1,131 @@
+# Cogito testnet: one-time setup on a Windows laptop.
+#
+# Run in PowerShell (no admin needed for most steps):
+#   irm https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/scripts/windows/setup.ps1 | iex
+#
+# What it does:
+#   1. Installs Node.js LTS, Git and cloudflared with winget (skips what you already have).
+#   2. Downloads Cogito to %USERPROFILE%\cogito (or updates it) and installs packages.
+#   3. Keeps the chain data and SECRET validator keys in %USERPROFILE%\cogito-data (outside the code folder).
+#   4. Stops the laptop sleeping while plugged in, including with the lid closed.
+#   5. Starts the testnet now and at every log-in (Task Scheduler task "Cogito Testnet").
+#
+# Optional: for a permanent public address, create a named tunnel in the Cloudflare dashboard and run
+#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/scripts/windows/setup.ps1))) -TunnelToken <token>
+# Without it you get a free https://<random>.trycloudflare.com address that changes on every restart.
+
+param(
+  [string]$TunnelToken = '',
+  [string]$Dir = (Join-Path $env:USERPROFILE 'cogito'),
+  [string]$DataDir = (Join-Path $env:USERPROFILE 'cogito-data')
+)
+
+$ErrorActionPreference = 'Stop'
+function Say($msg) { Write-Host "`n<Cogito> $msg" -ForegroundColor Magenta }
+function Ok($msg) { Write-Host "  OK  $msg" -ForegroundColor Green }
+function Warn($msg) { Write-Host "  !   $msg" -ForegroundColor Yellow }
+function Refresh-Path {
+  $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+}
+function Have($cmd) { [bool](Get-Command $cmd -ErrorAction SilentlyContinue) }
+
+Say 'Cogito testnet setup'
+
+# ---- 1. tools ----
+if (-not (Have 'winget')) {
+  throw 'winget is missing. Install "App Installer" from the Microsoft Store, then run this again.'
+}
+$tools = @(
+  @{ cmd = 'node'; id = 'OpenJS.NodeJS.LTS'; name = 'Node.js' },
+  @{ cmd = 'git'; id = 'Git.Git'; name = 'Git' },
+  @{ cmd = 'cloudflared'; id = 'Cloudflare.cloudflared'; name = 'cloudflared' }
+)
+foreach ($t in $tools) {
+  Refresh-Path
+  if (Have $t.cmd) { Ok "$($t.name) already installed"; continue }
+  Say "Installing $($t.name)..."
+  winget install --id $t.id -e --silent --accept-package-agreements --accept-source-agreements | Out-Host
+  Refresh-Path
+  if (-not (Have $t.cmd)) {
+    # cloudflared's winget package does not always update PATH: look in the usual place.
+    $guess = Join-Path ${env:ProgramFiles(x86)} 'cloudflared\cloudflared.exe'
+    if ($t.cmd -eq 'cloudflared' -and (Test-Path $guess)) { $env:Path += ";$(Split-Path $guess)" }
+    elseif (-not (Have $t.cmd)) { throw "$($t.name) did not install. Close this window, open a new PowerShell and run setup again." }
+  }
+  Ok "$($t.name) installed"
+}
+$nodeMajor = [int]((node --version).TrimStart('v').Split('.')[0])
+if ($nodeMajor -lt 20) { throw "Node.js $nodeMajor is too old; Cogito needs 20 or newer. Run: winget upgrade OpenJS.NodeJS.LTS" }
+
+# ---- 2. code ----
+if (Test-Path (Join-Path $Dir '.git')) {
+  Say "Updating Cogito in $Dir"
+  git -C $Dir pull --ff-only | Out-Host
+} else {
+  Say "Downloading Cogito to $Dir"
+  git clone https://github.com/COGITOBLOCKS/COGITOBUILD $Dir | Out-Host
+}
+Push-Location $Dir
+try { npm install --no-fund --no-audit | Out-Host } finally { Pop-Location }
+Ok 'Cogito code ready'
+
+# ---- 3. data folder (holds SECRET validator + faucet keys) ----
+New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
+Ok "Chain data and keys will live in $DataDir"
+$settings = @{ TunnelToken = $TunnelToken; Dir = $Dir; DataDir = $DataDir } | ConvertTo-Json
+Set-Content -Path (Join-Path $DataDir 'laptop-settings.json') -Value $settings -Encoding UTF8
+
+# ---- 4. never sleep on mains power ----
+Say 'Keeping the laptop awake while plugged in'
+try {
+  powercfg /change standby-timeout-ac 0 | Out-Null
+  powercfg /change hibernate-timeout-ac 0 | Out-Null
+  # Lid closed on mains power: do nothing (0).
+  powercfg /setacvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 0 | Out-Null
+  powercfg /setactive SCHEME_CURRENT | Out-Null
+  Ok 'Sleep and hibernate off on mains power; closing the lid does nothing'
+} catch { Warn "Could not change power settings ($($_.Exception.Message)). Set 'never sleep when plugged in' by hand." }
+
+# ---- 5. start now and at every log-in ----
+$start = Join-Path $Dir 'scripts\windows\start.ps1'
+# Re-running setup is also how you update: stop the old copy so the new code starts.
+& (Join-Path $Dir 'scripts\windows\stop.ps1') | Out-Null
+$taskName = 'Cogito Testnet'
+try {
+  $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$start`""
+  $trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
+  $opts = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
+  Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Settings $opts -Force | Out-Null
+  Ok "Auto-start registered (Task Scheduler: '$taskName')"
+  Start-ScheduledTask -TaskName $taskName
+} catch {
+  # Some Windows setups need admin rights for Task Scheduler: use the Startup folder instead.
+  $startup = [Environment]::GetFolderPath('Startup')
+  $cmd = "@echo off`r`npowershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$start`"`r`n"
+  Set-Content -Path (Join-Path $startup 'Cogito Testnet.cmd') -Value $cmd -Encoding ASCII
+  Ok "Auto-start added to your Startup folder"
+  Start-Process powershell.exe -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$start`""
+}
+
+# ---- wait for the node and the public address ----
+Say 'Starting the node and the public tunnel (up to 60 s)...'
+$urlFile = Join-Path $DataDir 'public-url.txt'
+$deadline = (Get-Date).AddSeconds(60)
+$up = $false
+while ((Get-Date) -lt $deadline) {
+  try { $s = Invoke-RestMethod -Uri 'http://127.0.0.1:7777/api/status' -TimeoutSec 3; $up = $true } catch { }
+  if ($up -and ((Test-Path $urlFile) -or $TunnelToken)) { break }
+  Start-Sleep -Seconds 2
+}
+if (-not $up) { Warn "The node did not answer yet. Check $DataDir\node.log, or run: powershell -File `"$Dir\scripts\windows\status.ps1`""; return }
+Ok "Node running: chain $($s.chainId), height $($s.height)"
+Write-Host ''
+Write-Host '  Dashboard on this laptop:  http://127.0.0.1:7777' -ForegroundColor Cyan
+if (Test-Path $urlFile) {
+  $url = (Get-Content $urlFile -Raw).Trim()
+  Write-Host "  Public testnet address:    $url" -ForegroundColor Cyan
+  if (-not $TunnelToken) { Warn 'This free address changes when the laptop restarts. For a permanent one, use -TunnelToken (see the top of this script).' }
+}
+Write-Host ''
+Warn "BACK UP $DataDir\keys.json somewhere offline. It holds the validator and faucet keys."
+Write-Host '  Check any time:  powershell -File' "`"$Dir\scripts\windows\status.ps1`""
