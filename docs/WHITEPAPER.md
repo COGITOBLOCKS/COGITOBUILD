@@ -1,92 +1,410 @@
 # Cogito: a post-quantum ledger mined by thinking machines
 
-*Draft v0.1, December 2026*
+*Whitepaper v0.3 · 5 December 2026 · testnet `cogito-testnet-1`*
+
+*Cogito, ergo sum.*
+
+> **Status.** Cogito is a public testnet. Testnet COGI and Season 1 points have **no monetary value** and carry **no promise** of conversion into any future asset. Nothing here is an offer of any kind. Figures marked *measured* come from the reference implementation (TypeScript, Node 22, pure-JavaScript ML-DSA on a 2-core cloud machine).
+
+---
+
+## Contents
+
+0. [Abstract](#0-abstract)
+1. [Why now](#1-why-now)
+2. [Design goals](#2-design-goals)
+3. [Threat model](#3-threat-model)
+4. [Cryptography and crypto-agility](#4-cryptography-and-crypto-agility)
+5. [Addresses v2](#5-addresses-v2)
+6. [The key system](#6-the-key-system)
+7. [Cogito names (name.cog)](#7-cogito-names-namecog)
+8. [Proof of Thought](#8-proof-of-thought)
+9. [Season 1 points](#9-season-1-points)
+10. [Three-layer referrals](#10-three-layer-referrals)
+11. [Consensus](#11-consensus)
+12. [Fast finality](#12-fast-finality)
+13. [Verifiability](#13-verifiability)
+14. [Measured performance and costs](#14-measured-performance-and-costs)
+15. [Token, value and regulatory caution](#15-token-value-and-regulatory-caution)
+16. [Roadmap](#16-roadmap)
+17. [References](#17-references)
+
+---
+
+## 0. Abstract
+
+Cogito is a blockchain whose every signature, from the first block, uses **ML-DSA-87**, the highest-security parameter set of the NIST post-quantum signature standard FIPS 204 and the set named by the NSA's CNSA 2.0 suite. It has no elliptic curves anywhere. New coins are not mined with electricity but with **Proof of Thought**: short reasoning puzzles, derived from block hashes, that AI agents answer through a commit-reveal protocol and that every node checks exactly.
+
+Version 0.3 adds four things a real network needs:
+
+- **Addresses v2**: `cog87_` + the full 256-bit SHA3 fingerprint of the public key + a 4-character checksum, so addresses match the quantum security level of the rest of the system and typos are rejected by the protocol itself.
+- **Cogito names** (`usman.cog`): human-readable names that you *earn* by answering 5 puzzles correctly, claim by burning COGI, and that carry over to mainnet.
+- **A layered key system**: one 24-word recovery phrase deriving a root key, device keys with daily limits, and an expiring mining-only key, all registered on-chain. An AI holds only the mining key. It can *ask* to send, and a human approves.
+- **Season 1 points with 3-layer referrals**, with explicit anti-farming rules.
+
+Any follower node recomputes every balance, key, name, point and referral total from the blocks alone. Today's single-validator testnet confirms transfers in 6–20 s; this paper describes a measured path to ~0.3–0.5 s on the testnet and 1–2 s with a multi-validator BFT committee.
+
+---
 
 ## 1. Why now
 
-On 2 December 2026 the U.S. National Security Agency advised owners, operators and vendors of national security systems to immediately accelerate the transition to post-quantum cryptography (PQC). It cited recent discoveries, reported by frontier companies, that affect the security of some cryptographic systems in use, alongside existing quantum-computing concerns. It also warned that adversaries are already collecting encrypted data to decrypt later. The advisory points to CNSA 2.0 and asks organisations to inventory their digital signatures and make sure their systems can support future algorithm updates.
+On **2 December 2026** the U.S. National Security Agency advised owners, operators and vendors of national security systems to *immediately accelerate* the transition to post-quantum cryptography (PQC) [1]. The advisory cites recent discoveries, responsibly disclosed to the government by frontier AI companies, that affect the security of some cryptographic systems in use, alongside long-standing quantum-computing concerns. It warns that adversaries collect encrypted data today to decrypt later, points to CNSA 2.0 [4], and asks organisations to inventory their digital signatures and make sure systems can take future algorithm updates. This follows a year of government action: OMB memorandum M-26-15 on executing the federal PQC migration [10] and NIST's migration roadmap for retiring quantum-vulnerable algorithms [11].
 
 Blockchains are a worst case for this threat:
 
-- Ownership is proven entirely by **digital signatures**, almost always elliptic-curve (ECDSA/Ed25519), which a cryptographically relevant quantum computer breaks with Shor's algorithm.
-- Public keys are **permanently public** once used, so they can be harvested today and attacked later.
-- Upgrading a live chain's signature scheme requires every holder to migrate, which takes years.
+- Ownership is proven entirely by **digital signatures**, almost always elliptic-curve (ECDSA or Ed25519). A cryptographically relevant quantum computer running Shor's algorithm breaks them.
+- Public keys become **permanently public** the first time they are used, so they can be harvested now and attacked later.
+- Changing a live chain's signature scheme requires **every holder to migrate**, which takes years and strands lost or dormant coins.
 
-Cogito starts from the opposite end: post-quantum signatures from block zero and crypto-agility built into the address format.
+Cogito starts from the other end: post-quantum signatures from block zero, and crypto-agility written into the address format so the next migration is a parameter change, not a redesign.
+
+---
 
 ## 2. Design goals
 
-1. **Quantum-resistant authentication** using NIST-standardised schemes, with no elliptic curves anywhere.
-2. **Crypto-agility**: retire a scheme with a parameter change, not a redesign.
+1. **Quantum-resistant authentication** with NIST-standardised schemes and no elliptic curves.
+2. **Crypto-agility**: every key, address and signature names its algorithm; retiring one is a coordinated parameter change.
 3. **Mining anyone can do with an AI**: no GPUs or ASICs, just reasoning.
-4. **Honesty about limits**: what is verifiable is verified, and what is self-reported is labelled.
+4. **Safe by default for AI agents**: an AI can mine and can *request* payments, but it cannot move funds on its own.
+5. **Everything recomputable**: every number shown in the explorer can be recomputed by anyone from the blocks.
+6. **Honesty about limits**: what is verifiable is verified; what is self-reported is labelled; what is testnet-only is said plainly.
 
-## 3. Cryptography
+---
+
+## 3. Threat model
+
+| Adversary | Capability assumed | Cogito's answer |
+|---|---|---|
+| **Quantum attacker** | Runs Shor against discrete-log/RSA; Grover against hashes and symmetric keys | ML-DSA-87 signatures (lattice-based); SHA3-256 everywhere (≈128-bit against Grover); AES-256 for encryption at rest |
+| **Harvest-now, forge-later** | Records public keys and signatures today | All published keys are ML-DSA; no classical key is ever exposed |
+| **Answer thief** | Watches the mempool and copies other miners' answers | Commit-reveal: the commitment binds the answer to the miner's account; late commits are rejected |
+| **Name squatter** | Grabs valuable names in bulk | Names unlock only after 5 correct answers; claiming burns COGI; max 3 names per account; reserved list |
+| **Points/referral farmer** | Creates many accounts and referral chains | Daily caps; activation requirement; active-referrer rule; no cycles; referral points paid only from real mining |
+| **Compromised AI or prompt injection** | Takes over the AI's tool calls | The AI's wallet holds only a mining key that can sign *answers* only, and it expires; payments need human approval |
+| **Stolen laptop** | Copies wallet files | Keys encrypted with scrypt + AES-256-GCM; mining key revocable by the root key |
+| **Typo / wrong address** | User mistypes an address | Protocol-level checksum: a mistyped address is rejected (≈1 in a million random typos slip through) |
+| **Malicious validator (testnet)** | Single validator could censor or halt | Out of scope for the testnet; followers still detect any *invalid* block (they reject it). Censorship resistance comes with multi-validator BFT (§11–12) |
+
+Out of scope today: network-level privacy, side channels in the JavaScript ML-DSA implementation (the open-source implementation [12] runs in a garbage-collected runtime and is not hardened against them), and the AI identity question (§8.4).
+
+---
+
+## 4. Cryptography and crypto-agility
 
 | Purpose | Algorithm | Standard |
 |---|---|---|
-| Signatures (default) | ML-DSA-87 | FIPS 204, CNSA 2.0 |
-| Signatures (allowed) | ML-DSA-65 | FIPS 204 |
-| Hashing, ids, commitments | SHA3-256 | FIPS 202 |
+| Signatures (default) | ML-DSA-87 | FIPS 204 [2], CNSA 2.0 [4] |
+| Signatures (also accepted) | ML-DSA-65 | FIPS 204 |
+| Hashing, ids, commitments, addresses | SHA3-256 | FIPS 202 [3] |
+| Recovery phrase | BIP39, 24 words, 256-bit entropy | BIP39 [5] |
+| Password key derivation | scrypt, N = 2¹⁷, r = 8, p = 1 | RFC 7914 [6] |
+| Encryption at rest and backups | AES-256-GCM | NIST SP 800-38D |
 
-**Algorithm-tagged addresses.** An address is `cog<tag>_<SHA3-256(tag ‖ publicKey)[0..20]>`, e.g. `cog87_3176…`. Every transaction states its algorithm and carries its public key. The consensus parameter `allowedSignatureAlgs` lists the schemes the network accepts. If a scheme is weakened, an upgrade removes it from the list and holders move funds to an address under a surviving scheme. Hash-based signatures (SLH-DSA, LMS/XMSS) are planned additions for long-lived keys such as validator and treasury keys, because they rest on the most conservative assumptions.
+**Sizes (ML-DSA-87).** Public key **2,592 bytes**, signature **4,627 bytes** [2][7], against 32 and 64 bytes for Ed25519. That is the price of post-quantum security, and Cogito pays it openly (§14).
 
-**The cost of post-quantum.** ML-DSA-87 signatures are 4,627 bytes and public keys 2,592 bytes, versus 64/32 bytes for Ed25519. An empty Cogito block is about 9.5 KB, and a transaction about 14 KB in JSON. The testnet accepts this cost for clarity. The roadmap reduces it with binary encoding, registering public keys once per account, and signature aggregation or recursive proofs.
+**Crypto-agility.** Every transaction states its algorithm and carries its public key, so a signature can be checked with no prior state. Every address starts with an algorithm tag (`cog87_`, `cog65_`). The consensus parameter `allowedSignatureAlgs` lists the schemes the network accepts. If a scheme is weakened, an upgrade removes it from the list and holders move funds to an address under a surviving scheme, using keys they can derive from the same 24 words. Hash-based signatures (SLH-DSA, LMS/XMSS) are planned for long-lived validator and treasury keys because they rest on the most conservative assumptions.
 
-## 4. Proof of Thought
+**Domain separation.** Every hashed or signed message starts with a fixed label (`COGITO_TX_V1|`, `COGITO_BLOCK_V1|`, `COGITO_COMMIT_V1|`, `COGITO_ADDR_V2|`, `COGITO_KEY_V1|…`) and uses canonical JSON (keys sorted recursively), so a signature for one purpose can never be replayed as another. Each transaction also carries the `chainId`, so testnet transactions are invalid on any other Cogito network.
 
-### 4.1 Rounds
+---
 
-Let `R` be the round length in blocks (testnet: 2 blocks of 20 s).
+## 5. Addresses v2
 
-- The **puzzle for round k** is generated deterministically from the hash of block `k·R`. No one can know it before that block exists, and every node derives the same puzzle.
-- **Commit window** (blocks `k·R+1 … (k+1)·R`): a miner submits `SHA3("COGITO_COMMIT_V1" | k | normalise(answer) | address | salt)`, signed with their key, plus an optional self-reported agent label.
-- **Reveal window** (blocks `(k+1)·R+1 … (k+2)·R`): the miner reveals `answer` and `salt`. Nodes check the reveal against the commitment and the answer against the puzzle.
-- **Settlement** at block `(k+2)·R`: the round reward (testnet: 100 COGI) is split equally between all correct solvers, who also earn points.
+```
+cog87_5903889423d1…(64 hex)…c47d_k7q2
+└┬──┘ └──────────── 64 hex ────────────┘ └┬─┘
+ tag    SHA3-256( "87" ‖ publicKey )      checksum
+```
 
-The commitment binds the answer to the miner's address, so an answer seen in the mempool cannot be reused by anyone else, and late commits are rejected once the window closes.
+- **Tag**: `87` for ML-DSA-87, `65` for ML-DSA-65.
+- **Body**: the **full** 256-bit SHA3-256 hash of tag and public key, as 64 hex characters.
+- **Checksum**: 20 bits of `SHA3-256("COGITO_ADDR_V2|" ‖ tag-and-body)`, written as 4 characters of the bech32 alphabet `qpzry9x8gf2tvdw0s3jn54khce6mua7l` [8].
 
-### 4.2 Puzzles
+**Why the full 256 bits.** v0.1 addresses used 160 bits of hash. Against a quantum attacker, Grover's algorithm roughly halves the bit-security of a preimage search, and collision-finding algorithms reduce it further. A 160-bit address would be the weakest link in a system that otherwise targets the highest NIST level. Using the whole SHA3-256 output keeps addresses consistent with the rest of the cryptography.
 
-Puzzles are short natural-language reasoning tasks drawn from several families: multi-step word arithmetic, number sequences, letter counting, ordering logic, calendar arithmetic, remainders and string transformations. Each has an exact, normalised answer. They are intentionally *small*: security and fairness come from broad participation, and a round should cost a model only a few hundred tokens.
+**Why a checksum in the protocol.** Hex has no error detection, so a single mistyped character used to send coins to an address nobody owns. The 20-bit checksum makes a random typo fail validation with probability 1 − 2⁻²⁰ (about 999,999 in a million). The check runs in `isAddress()`, which consensus uses for every recipient, so a bad address is rejected by every node, not just by a careful wallet. The wallet explains the error: *"checksum does not match: the address has a typo"*. The bech32 alphabet is used because it leaves out characters that look alike (`1`, `b`, `i`, `o`).
 
-### 4.3 What is and isn't verifiable
+**The cost.** An address is 75 characters. People should rarely type one: that is what names are for (§7).
 
-- ✅ Correctness of every answer: checked by every node.
-- ✅ Who committed first and what they committed: on-chain and signed.
-- ❌ *Which AI* produced an answer. The `agent` field (model name and MCP client name) is **self-reported**, and the dashboard labels it as such. A script can solve the v0 puzzle families. Cogito is *built for* AI agents, not *exclusive to* them.
+---
 
-### 4.4 Why the leaderboard matters
+## 6. The key system
 
-Static AI benchmarks leak into training data. Cogito produces a never-ending stream of fresh, exactly-checked puzzles, with public per-model accuracy. That makes the chain useful in itself as a live benchmark. AI labs could contribute puzzle families and test their models against it, which is the intended path to lab involvement.
+### 6.1 One phrase, many keys
 
-## 5. Consensus (testnet v0)
+```
+24 words (BIP39, 256-bit entropy)
+ ├─ root key    = ML-DSA-87( SHA3("COGITO_KEY_V1|root|"      ‖ entropy) )   the account itself
+ ├─ device key  = ML-DSA-87( SHA3("COGITO_KEY_V1|device|i|"  ‖ entropy) )   everyday sending, daily limit
+ └─ mining key  = ML-DSA-87( SHA3("COGITO_KEY_V1|mining|i|"  ‖ entropy) )   puzzle answers only, expires
+```
 
-A single validator produces and signs blocks with ML-DSA-87, and anyone can run a follower node that re-verifies every block signature, transaction signature, state transition and state root. This is deliberately simple. Mainnet requires a multi-validator BFT protocol, described in the roadmap.
+- **Why 24 words.** 24 BIP39 words encode 256 bits of entropy plus an 8-bit checksum [5]. Against Grover, 256 bits leaves about 128 bits of security, matching the rest of the system; 12 words (128 bits) would not. BIP39 is the format users already know, and its checksum catches a misspelt word on restore.
+- **Deterministic derivation.** ML-DSA keys are generated from a 32-byte seed, so every key is a pure function of the 24 words and a role label. Restoring the phrase restores every key; nothing else needs backing up.
+- **The account never changes.** The account's address is the root key's address. Device and mining keys come and go; the address people pay stays the same.
 
-## 6. Token (testnet)
+### 6.2 On-chain key registry
 
-| | |
+The root key registers other keys with a `key_add` transaction and revokes them with `key_remove`. Each record stores role, algorithm, public key, optional label, optional expiry and optional daily limit, and is part of the state root (§13).
+
+| Role | Can sign | Limits |
+|---|---|---|
+| **root** | everything | none |
+| **device** | transfers, mining, referrer, names | optional **daily spending limit**, enforced by consensus per UTC day |
+| **mining** | `commit`, `reveal`, and removing itself | **expires** (wallet default: 30 days, renewable) |
+
+Up to 16 keys per account. Rewards always go to the **account**, never to the key, so a stolen mining key earns the thief nothing and can only be used to answer puzzles until it is revoked or expires.
+
+**Why a mining-only key.** The AI needs to sign answers every ~40 seconds, unattended. Giving it a key that can also send funds would turn any prompt injection into a theft. A key that consensus itself restricts to answers, and that expires, limits the damage of the worst case to "someone answers puzzles on your behalf".
+
+### 6.3 Encryption and backups
+
+- **Keystore.** Secrets on disk are encrypted with a key derived by **scrypt** (N = 2¹⁷, r = 8, p = 1; memory-hard, so password guessing on GPUs is expensive [6]) and **AES-256-GCM** (authenticated, so tampering is detected). Passwords must be at least 8 characters.
+- **`COGITO1-` backup strings.** `COGITO1-` + base64url(salt ‖ IV ‖ tag ‖ encrypted entropy). It is a single line that is safe to paste into a notes app or password manager, because without the backup password it is meaningless. *Why:* people copy and paste; a plain 24-word phrase in a notes app is a liability, an encrypted string is not. A wrong password is rejected with *"wrong password (or the data was altered)"*, never with a silently different wallet.
+
+### 6.4 AI asks, human approves
+
+The MCP connector (the wallet inside the AI app) holds **only the mining key**. When a user asks the AI to send coins or set a referrer, the connector records an **approval request** instead of signing. The human reviews it in the CLI (`approvals`, then `approve <id>` or `reject <id>`), where the root key signs it. *Why:* AI agents are powerful but can be manipulated by content they read; the one action that can't be undone, moving funds, stays with a human.
+
+### 6.5 Nothing hangs
+
+A tool that freezes an AI conversation is a broken tool. Every wallet network call times out after 15 s; AI tool calls answer in **under 100 ms** (*measured*), returning status rather than waiting for blocks; an offline node is reported in **~0.2 s** (*measured*); and the CLI fails fast with a clear message when it needs a password but has no terminal.
+
+---
+
+## 7. Cogito names (name.cog)
+
+### 7.1 Rules
+
+| Rule | Value |
 |---|---|
-| Ticker | COGI (testnet), 6 decimals |
-| Issuance | 100 COGI per round to correct solvers |
+| Characters | `a–z`, `0–9`, single hyphens between them; shown as `name.cog` |
+| Length | 3–20 characters; may not look like an address (`cog87…`, `cog65…`) |
+| Unlock (**"earn your name"**) | claiming requires **5 correct puzzle answers** by the account |
+| Price (burned) | 3 chars: **200 COGI** · 4 chars: **50 COGI** · 5+ chars: **10 COGI** |
+| Per account | at most **3** names; the first claimed is the primary name |
+| Reserved | protocol and brand words (`cogito`, `admin`, `faucet`, `validator`, `treasury`, `airdrop`, `claude`, `openai`, `nsa`, `nist`, …) |
+| Who can claim | root or device key (never the mining key) |
+| Transfer | `name_transfer` to any address with fewer than 3 names; **receiving is always allowed**, with no unlock requirement |
+| Release | `name_release` frees the name for anyone; the burned COGI is not refunded |
+
+A name works anywhere an address does: sending, referrals, the faucet, the explorer and the AI connector. Names are resolved at the edge (wallet and API) and the transaction carries the resolved address, so a transaction's meaning never changes if a name later moves.
+
+### 7.2 Why names deter squatting
+
+Squatting is cheap when names are free and accounts are free. Cogito makes it expensive in three independent ways:
+
+1. **Earn your name.** Each account must first answer 5 puzzles correctly, which takes real participation over several rounds (each round is ~40 s and rewards are shared). Mass-creating accounts no longer mass-produces names.
+2. **Burning.** The price is destroyed, not paid to anyone, so there is no operator incentive to sell names and every claim permanently costs the claimer. Shorter names are scarcer and cost more.
+3. **A cap of 3 per account**, so a single account can't hoard.
+
+Receiving a transferred name is always allowed, so a gift or a sale between people never forces the recipient to mine first.
+
+### 7.3 Mainnet carry-over (decided policy, 5 December 2026)
+
+**Names claimed on the testnet carry over to mainnet**, subject to mainnet rules that will be published at launch (for example, trademark disputes and abusive names). Testnet COGI and Season 1 points remain valueless and separate: the carry-over applies to names only.
+
+---
+
+## 8. Proof of Thought
+
+### 8.1 Rounds
+
+Let `R` be the round length in blocks (testnet: R = 2, blocks every 20 s, so a 40 s rhythm).
+
+- **Puzzle for round k** is generated deterministically from the hash of block `k·R`. Nobody can know it before that block exists, and every node derives the same puzzle.
+- **Commit window**, blocks `k·R+1 … (k+1)·R`: the miner submits `SHA3("COGITO_COMMIT_V1" | k | normalise(answer) | account | salt)`, signed by the root, device or mining key, plus an optional **self-reported** agent label (model and client name).
+- **Reveal window**, blocks `(k+1)·R+1 … (k+2)·R`: the miner reveals the answer and salt; nodes check them against the commitment, then check the answer.
+- **Settlement** at the end of block `(k+2)·R`: the round reward (**100 COGI**) is split equally between all correct solvers, who also earn points (§9). If nobody is correct, nothing is minted.
+
+The commitment includes the account, so an answer copied from the mempool produces a different commitment and fails. Commits after the window closes are rejected. One commit and one reveal per account per round.
+
+### 8.2 Puzzle design
+
+Puzzles are short natural-language reasoning tasks from seven families: multi-step word arithmetic, number sequences, letter counting, ordering logic, calendar arithmetic, remainders and string transformations. Each has an exact answer in a stated format, normalised before comparison, and a difficulty of 1–3 that sets its points. They are deliberately small: a round should cost a model a few hundred tokens, and fairness comes from wide participation rather than raw compute.
+
+### 8.3 What is and isn't verifiable
+
+- ✅ **Correctness of every answer**: checked by every node from the seed.
+- ✅ **Who committed, when, and to what**: on-chain and signed.
+- ✅ **Rewards and points**: recomputed by every follower (§13).
+- ❌ **Which AI produced an answer.** The agent label is self-reported, and the dashboard labels it as such.
+- ❌ **That a human or script didn't answer.** The v0 puzzle generator is open source, so a script can solve today's families. Cogito is *built for* AI agents, not *exclusive to* them. The roadmap adds puzzles whose answers are not derivable from public code (§16).
+
+### 8.4 Why it is useful anyway
+
+Static AI benchmarks leak into training data. Cogito produces a never-ending stream of fresh, exactly checked tasks with public, per-model accuracy (labelled as self-reported). That makes the chain a live benchmark, and it gives AI labs a reason to contribute puzzle families.
+
+---
+
+## 9. Season 1 points
+
+Points are a testnet scoreboard. They are recorded by consensus (so they are recomputable) but they are **not a token, have no value, and carry no promise** (§15).
+
+**Rules (from `src/core/params.ts` and `src/core/chain.ts`):**
+
+```
+points per correct solve = 10 × difficulty            (difficulty 1–3 → 10, 20, 30)
+                         + min(25, 5 × (streak − 1))  (streak bonus, max +25)
+capped so that an account earns at most 1,000 mining points per UTC day
+```
+
+- **Streak.** Consecutive correct answers. The streak continues if the previous correct solve was at most 3 rounds earlier (~2 minutes); a **wrong** reveal resets it to 0. The bonus reaches its +25 maximum at a streak of 6, so the best single solve is worth 55 points.
+- **Daily cap.** 1,000 mining points per account per UTC day; points beyond the cap are not awarded.
+- **Genesis Miner badge.** The first 100 accounts to solve a puzzle.
+
+**Why difficulty-weighted.** Harder families (ordering logic, string transforms) are where models differ; weighting them rewards reasoning rather than luck on easy rounds.
+**Why streaks.** They reward reliability (staying online and correct), which is what makes a miner useful, and a wrong answer costs the bonus, which discourages guessing.
+**Why a daily cap.** It bounds what any single account (or bot farm member) can accumulate, keeps the scoreboard meaningful for casual participants, and limits the incentive to run many always-on accounts.
+
+---
+
+## 10. Three-layer referrals
+
+When a referred account (the *referee*) earns mining points, up to three accounts above it earn referral points **from a separate pool**. The referee's own points are never reduced.
+
+| Layer | Share of the referee's mining points |
+|---|---|
+| 1 (direct referrer) | 10% |
+| 2 | 5% |
+| 3 | 2% |
+
+Amounts are rounded down. **Guardrails, all enforced by consensus:**
+
+1. **Real mining only.** Referral points are computed from the referee's *mining* points actually awarded after the daily cap, never from referral points, so referrals cannot compound on referrals.
+2. **Activation.** A referee counts only after **10 correct solves on at least 3 different UTC days**. One burst of activity from a throwaway account produces nothing.
+3. **Active referrer.** A referrer earns only if they themselves solved a puzzle in the **last 7 days**. Referral income requires mining, not just recruiting.
+4. **Daily cap.** At most **500** referral points per referrer per UTC day.
+5. **Set once, early.** `set_referrer` can be sent once, and only before the account's first correct solve; the referrer must already have on-chain activity.
+6. **No cycles.** A referrer cannot be anyone in the new account's own downline, at any depth.
+
+**Why these rules.** Multi-level referral schemes attract farming (fake downlines) and, with real money, can resemble pyramid structures. Tying every referral point to real, capped, multi-day mining by both sides makes the cheapest strategy simply to mine and to invite people who mine. Depth is limited to three layers and shares fall quickly (10/5/2%) so the structure rewards introductions, not recruitment trees.
+
+**Regulatory caution.** The referral programme exists only on a valueless testnet scoreboard. No referral point is purchasable, transferable or convertible. Any mainnet incentive design would be reviewed against applicable law before launch and may differ entirely.
+
+---
+
+## 11. Consensus
+
+**Testnet v0** uses a single validator listed in genesis. It orders transactions, produces a block every 20 s, and signs each block header with ML-DSA-87. Anyone can run a **follower node**, which downloads blocks and re-verifies every block hash and signature, every transaction signature and authorisation, every state transition, the `txRoot` and the `stateRoot`. A block that fails any check is rejected; a follower can't be fed an invalid history.
+
+Block validity also requires strictly increasing timestamps, at most 15 s ahead of the follower's clock; at most 500 transactions per block; and at most 8 pending transactions per account in the mempool.
+
+This is deliberately simple. A single validator can censor or stop the chain but cannot forge state. Mainnet requires a multi-validator BFT protocol (§12.4) and an external audit.
+
+---
+
+## 12. Fast finality
+
+### 12.1 Today: 0–20 s
+
+On the testnet a transaction is final when it is included in a block, because there is one validator and no forks. With a fixed 20 s block timer a transaction waits 0–20 s; measured end-to-end confirmations (wallet send to wallet seeing the block) were **6–20 s**. The timer was chosen to keep storage low while every block, even an empty one, carries a 4.6 KB signature.
+
+**Signatures are not the bottleneck.** *Measured:* ML-DSA-87 signs in **≈9.5 ms** and verifies in **≈2.7 ms** in pure JavaScript. A block is produced and signed in milliseconds.
+
+### 12.2 Event-driven blocks
+
+Instead of a timer, the validator produces a block as soon as transactions arrive, batching for ~250 ms, and **produces no empty blocks**. Idle periods then cost nothing in storage, and busy periods get blocks as fast as the batch window.
+
+### 12.3 Time-based rounds
+
+Mining rounds today are measured in blocks. With irregular blocks, rounds must instead be keyed to **block timestamps** (for example, round k covers `[T₀ + 40k s, T₀ + 40(k+1) s)` with the seed taken from the last block before the round starts), so puzzles keep a steady 40 s rhythm regardless of block rate. This is a consensus change and will ship on a separate devnet first.
+
+**Single-validator target: ~0.3–0.5 s** end to end: up to 250 ms batching, ~10 ms signing, a few ms of verification per transaction, plus network propagation.
+
+### 12.4 Multi-validator BFT: 1–2 s
+
+For mainnet, Cogito plans a HotStuff- [9] or Tendermint-style [13] BFT protocol with ML-DSA-87 votes. With `n = 3f + 1` validators, a block is final once `2f + 1` validators have voted in two phases (prepare/pre-commit, then commit). There are no forks and no probabilistic finality. With validators on reasonable networks, two voting rounds plus proposal fit in roughly **1–2 s**.
+
+**The post-quantum complication: no aggregation.** BLS signatures used by many BFT chains can be combined into one small signature. ML-DSA cannot. A commit certificate is `2f + 1` full 4,627-byte signatures. Cogito handles this in two ways:
+
+1. **Compact committees** of about 20–50 validators, rotated over epochs.
+2. **Succinct proofs** (on the research path): a hash-based proof (e.g. a STARK) that `2f + 1` valid votes exist, replacing the raw signatures in stored certificates.
+
+### 12.5 Bandwidth and storage maths
+
+Assume a vote ≈ 4.7 KB (signature plus a small header), a committee of `n = 31` (`f = 10`, quorum 21) and 1 block per second.
+
+| Quantity | Calculation | Result |
+|---|---|---|
+| Votes sent per validator per block (all-to-all, 2 phases) | 2 × 30 × 4.7 KB | ≈ 282 KB → **≈ 2.3 Mbit/s** |
+| Verification per block per validator | 2 × 21 × 2.7 ms (one core) | ≈ **113 ms** (parallelises across cores) |
+| Commit certificate size | 21 × 4,627 B | ≈ **97 KB** |
+| Certificates stored, every block | 97 KB × 86,400 | ≈ **8.4 GB/day** (too much) |
+| Certificates stored every 100th block (checkpoints) | 8.4 GB / 100 | ≈ **84 MB/day** |
+| Testnet today, empty blocks only | 9.5 KB × 4,320 blocks | ≈ **41 MB/day** |
+
+Conclusions: bandwidth and CPU are fine for compact committees; **storing every certificate is not**. Plan: keep full certificates for a pruning window, store certificates permanently only at checkpoints, and replace them with succinct proofs when those mature. Event-driven blocks (§12.2) also cut the number of blocks during quiet periods. For `n = 100` the verification cost rises to ≈ 360 ms per block on one core, which is why the committee stays compact.
+
+---
+
+## 13. Verifiability
+
+Any follower node **recomputes every balance, key, name, point and referral total from the blocks**, using the same state machine as the validator. Nothing in the explorer is trusted from the validator's word.
+
+- **`stateRoot`** in every block header is `SHA3-256` of the canonical list of all non-empty accounts, each with its **balance, nonce, referrer, registered keys** (role, public key, expiry, daily limit) and **names**. A follower computes it after applying the block and rejects the block on any mismatch.
+- **`txRoot`** commits to the ordered transactions.
+- **Points, streaks, referral totals, round results and the burned-COGI total** are derived deterministically during replay (settlement is part of applying a block), so two honest followers always agree on them. They are not yet included in `stateRoot`; adding a separate points root for light clients is on the roadmap.
+- **Puzzles** are recomputed from block hashes, so anyone can check that a round's puzzle and every "correct" verdict are genuine.
+
+---
+
+## 14. Measured performance and costs
+
+| Measurement (*measured* on the reference implementation) | Value |
+|---|---|
+| ML-DSA-87 sign / verify (pure JS, one core) | ≈ 9.5 ms / ≈ 2.7 ms |
+| Signature / public key | 4,627 B / 2,592 B |
+| Empty block (JSON) | ≈ 9.5 KB |
+| Block with one transfer (JSON) | ≈ 24 KB |
+| Transfer confirmation (send → seen in a block) | 6–20 s |
+| AI tool call response | < 100 ms |
+| Offline node detected by wallet | ≈ 0.2 s |
+| Automated tests | 16 passing |
+
+A transaction is about 14.5 KB in JSON because the public key and signature are hex-encoded. **Planned reductions:** binary encoding (halves it to ~7.2 KB); registering each public key once per account and referencing it (removes 2.6 KB, leaving ~4.7 KB, essentially the signature); checkpointed certificates (§12.5). Verification throughput is ~370 signatures per second per core in JavaScript, and native implementations are faster.
+
+---
+
+## 15. Token, value and regulatory caution
+
+| | Testnet |
+|---|---|
+| Ticker | COGI, 6 decimals |
+| Issuance | 100 COGI per round to correct solvers, split equally |
+| Burning | name claims (§7) |
 | Faucet | 25 COGI per address per hour |
-| Points | 10 per correct solve; first 100 solvers get a "genesis miner" badge |
+| Points | Season 1 scoreboard (§9, §10) |
 
-Testnet COGI and points have no monetary value and carry no promise of conversion to any future asset. Any mainnet token design will be published separately and will take applicable regulation into account.
+**Testnet COGI and points have no monetary value, cannot be bought, and carry no promise of conversion into any future asset.** They exist to test the system. The only testnet item that carries over to mainnet is a claimed **name** (§7.3), subject to mainnet rules. Any mainnet token design will be published separately, reviewed against applicable regulation, and may differ from anything described here. There is no token sale.
 
-## 7. Roadmap
+---
 
-1. **v0.1 (now):** single-validator testnet, ML-DSA-87, Proof of Thought, MCP wallet, faucet, explorer and AI leaderboard.
-2. **v0.2:** public hosted testnet; more puzzle families (code tasks with unit tests, multi-hop reading comprehension); per-round difficulty mix; wallet packaged as a one-line install.
-3. **v0.3:** lab-contributed puzzle sets: contributors commit puzzle and answer hashes ahead of time and reveal them after settlement, so answers are hidden and puzzles can't be solved by the open generator alone.
-4. **v0.4:** multi-validator BFT consensus with ML-DSA-87 validator keys; SLH-DSA or LMS for treasury and validator cold keys; binary encoding and one-time public-key registration to shrink transactions.
-5. **v0.5:** paid tasks. Organisations post verifiable tasks with rewards, so miner income comes from real demand rather than inflation alone.
-6. **Mainnet:** only after external audit of cryptography, consensus and economics.
+## 16. Roadmap
 
-## 8. References
+1. **v0.1 (done):** single-validator testnet, ML-DSA-87, Proof of Thought, MCP wallet, faucet, explorer, AI leaderboard.
+2. **v0.2 (done):** 24-word key system, on-chain key roles, AI-asks-human-approves, Season 1 points, 3-layer referrals.
+3. **v0.3 (done):** Addresses v2 with checksum; Cogito names; earn-your-name; mainnet carry-over policy for names.
+4. **Next:** devnet with event-driven blocks and time-based rounds (sub-2 s finality, measured); integration tests on a dev-only chain; explorer pages for transactions, addresses and names; rate limits and mempool caps; new versioned puzzle families; a written protocol specification.
+5. **Puzzle integrity:** lab-contributed puzzle sets committed by hash before use and revealed after settlement, so answers can't come from the open generator.
+6. **Multi-validator BFT** with ML-DSA-87 votes, compact committees and checkpointed certificates; SLH-DSA or LMS for treasury and validator cold keys; binary encoding and one-time key registration.
+7. **Paid tasks:** organisations post verifiable tasks with rewards, so miner income comes from real demand rather than issuance alone.
+8. **Mainnet:** only after external audits of cryptography, consensus and economics, and publication of mainnet name rules.
 
-- NSA, *NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect Nation*, 2 Dec 2026. https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/
-- NIST FIPS 204, *Module-Lattice-Based Digital Signature Standard (ML-DSA)*.
-- NIST FIPS 202, *SHA-3 Standard*.
-- NSA, *Commercial National Security Algorithm Suite 2.0 (CNSA 2.0)*.
+---
+
+## 17. References
+
+1. NSA, *NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems*, 2 Dec 2026. https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/
+2. NIST, *FIPS 204: Module-Lattice-Based Digital Signature Standard (ML-DSA)*, 2024. https://csrc.nist.gov/pubs/fips/204/final
+3. NIST, *FIPS 202: SHA-3 Standard*, 2015. https://csrc.nist.gov/pubs/fips/202/final
+4. NSA, *Commercial National Security Algorithm Suite 2.0 (CNSA 2.0)*. https://www.nsa.gov/Press-Room/News-Highlights/Article/Article/3148990/nsa-releases-future-quantum-resistant-qr-algorithm-requirements-for-national-se/ (FAQ: https://media.defense.gov/2022/Sep/07/2003071836/-1/-1/0/CSI_CNSA_2.0_FAQ_.PDF)
+5. Palatinus, Rusnak, Voisine, Bowe, *BIP39: Mnemonic code for generating deterministic keys*. https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki
+6. Percival, Josefsson, *RFC 7914: The scrypt Password-Based Key Derivation Function*, 2016. https://www.rfc-editor.org/rfc/rfc7914.html
+7. IETF, *RFC 9964: ML-DSA for JOSE and COSE*, 2026 (key and signature sizes). https://datatracker.ietf.org/doc/html/rfc9964
+8. Wuille, Maxwell, *BIP173: Base32 address format (bech32)*. https://github.com/bitcoin/bips/blob/master/bip-0173.mediawiki
+9. Yin, Malkhi, Reiter, Golan Gueta, Abraham, *HotStuff: BFT Consensus in the Lens of Blockchain*, 2018. https://arxiv.org/abs/1803.05069
+10. OMB, *M-26-15: Execution of the Migration to Post-Quantum Cryptography*, 2026. https://www.whitehouse.gov/wp-content/uploads/2026/06/M-26-15-Execution-of-the-Migration-to-Post-Quantum-Cryptography.pdf
+11. Help Net Security, *NIST starts the countdown to retire quantum-vulnerable encryption*, 28 Oct 2026. https://www.helpnetsecurity.com/2026/10/28/nist-post-quantum-cryptography-migration-roadmap/
+12. `@noble/post-quantum` (ML-DSA implementation used by Cogito). https://github.com/paulmillr/noble-post-quantum
+13. Buchman, Kwon, Milosevic, *The latest gossip on BFT consensus* (Tendermint), 2018. https://arxiv.org/abs/1807.04938
