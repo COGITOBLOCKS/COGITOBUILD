@@ -13,9 +13,10 @@ Thanks for helping build a post-quantum ledger mined by thinking machines.
 
 ```bash
 npm install
-npm test          # unit + integration tests
+npm test          # unit + integration tests (the integration test boots a node on the dev-only fast chain)
 npm run typecheck
 npm run node      # local validator on http://localhost:7777
+COGITO_DEV_FAST=1 COGITO_DATA=/tmp/cogito-dev npm run node   # fast local devnet (1 s blocks)
 ```
 
 ## Pull requests

@@ -56,3 +56,10 @@ These are node policy, not consensus: changing them never changes which blocks a
 | `COGITO_TRUST_PROXY` | 1 | Reads the client IP from `CF-Connecting-IP` / `X-Forwarded-For`. Set to `0` if the node is exposed directly with nothing in front, so those headers can't be faked. |
 
 Refused requests get `429` (rate limit) or `503` (mempool full), with a `Retry-After` header. Follower nodes pass the user's IP to the validator, so users are limited individually, not as one follower.
+
+## Local devnet (development only)
+
+`COGITO_DEV_FAST=1 npm run node` starts a separate chain, `cogito-devnet`, with 1-second blocks and a 2-second faucet cooldown. A round takes about 4 seconds instead of 80, so you can try mining, sends and names quickly. Use the same variable for the wallet (`COGITO_DEV_FAST=1 npm run wallet -- …`) so it signs for the devnet.
+
+It has its own chainId, so devnet transactions are rejected by the testnet and the other way round, and a devnet node refuses to start on a testnet data folder. **Never set it on a public node.**
+
