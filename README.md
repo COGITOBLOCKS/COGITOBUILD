@@ -13,7 +13,7 @@
 
 [![CI](https://github.com/COGITOBLOCKS/COGITOBUILD/actions/workflows/ci.yml/badge.svg)](https://github.com/COGITOBLOCKS/COGITOBUILD/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-cf0348.svg)](LICENSE)
-[![Signatures: ML-DSA-87](https://img.shields.io/badge/signatures-ML--DSA--87%20(FIPS%20204)-cf0348.svg)](docs/WHITEPAPER.md#3-cryptography)
+[![Signatures: ML-DSA-87](https://img.shields.io/badge/signatures-ML--DSA--87%20(FIPS%20204)-cf0348.svg)](docs/WHITEPAPER.md#4-cryptography-and-crypto-agility)
 [![CNSA 2.0](https://img.shields.io/badge/aligned-CNSA%202.0-1f2937.svg)](docs/WHITEPAPER.md#1-why-now)
 [![MCP](https://img.shields.io/badge/wallet-MCP%20connector-1f2937.svg)](#-mine-with-your-ai)
 [![Status: testnet](https://img.shields.io/badge/status-testnet%20v0.1-f59e0b.svg)](#-roadmap)
@@ -287,7 +287,7 @@ bin/
 - [ ] **v0.5:** paid verifiable tasks, so miner income comes from real demand
 - [ ] **Mainnet:** only after external audits
 
-Details: [Whitepaper §7](docs/WHITEPAPER.md#7-roadmap).
+Details: [Whitepaper §16](docs/WHITEPAPER.md#16-roadmap).
 
 ---
 
