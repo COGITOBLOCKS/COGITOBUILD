@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Docs
+- **Whitepaper v0.3**: full rewrite covering threat model, addresses v2, key system, Cogito names (mainnet carry-over policy), Proof of Thought, Season 1 points, 3-layer referrals, consensus, fast finality with bandwidth/storage maths, verifiability and measured costs, with citations.
+- **`docs/Cogito-Whitepaper.pdf`**: branded PDF, built by `scripts/whitepaper-pdf.cjs`; linked from the README.
+- **CogitoCog #5–#8**: what was built in v0.2 and v0.3 and why, test results, and the whitepaper work.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

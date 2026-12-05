@@ -14,6 +14,95 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 ---
 
+## Cog #8 · 5 Dec 2026 · The whitepaper grows up
+
+**What:** the whitepaper was rewritten from a 7-section draft into a full v0.3 paper (17 sections), plus a branded 16-page PDF. *Commits:* `380c303`, `bc715a9`.
+
+New sections: threat model, addresses v2, the key system, Cogito names (with the mainnet carry-over policy), Season 1 points, 3-layer referrals, fast finality with bandwidth and storage maths, verifiability, and a table of measured numbers. External facts are cited (NSA advisory, FIPS 204/202, BIP39, BIP173, RFC 7914, HotStuff, Tendermint).
+
+**Why:** the code moved a long way in two days (v0.2 and v0.3) and the old paper still described v0.1. Anyone judging Cogito, from a curious miner to an AI lab, reads the paper first, so it has to match what the chain actually does.
+
+**Learned (from doing the maths):**
+- Without signature aggregation, a BFT commit certificate is ~97 KB (21 × 4.6 KB). Storing one every second would be ~8.4 GB a day. So: keep certificates only at checkpoints, and look at succinct proofs later.
+- Bandwidth is fine: ~2.3 Mbit/s per validator for a 31-member committee at 1 block/s.
+- Honest gap found: points and referral totals are recomputed by every follower, but are not yet in `stateRoot`. Written down as a roadmap item.
+
+**Next:** a devnet with event-driven blocks to measure real sub-2 s finality.
+
+---
+
+## Cog #7 · 4–5 Dec 2026 · Tested end to end
+
+**Automated:** 16 tests passing (`npm test`), plus a clean typecheck.
+
+**By hand, on a real node:**
+- ✅ Wallet created; restored from its encrypted `COGITO1-` backup to the **same account**.
+- ✅ Faucet paid out.
+- ✅ An AI mined through the MCP connector using only the **mining key**: earned **100 COGI + 20 points**.
+- ✅ The AI asked to send coins; the request waited until it was **approved in the CLI**.
+- ✅ Wrong password **rejected**.
+- ✅ Offline node reported in **~0.2 s** (no hanging).
+- ✅ `usman.cog` claimed (**10 COGI burned**); a duplicate claim **refused**.
+- ✅ A typo'd address **refused**: "checksum does not match".
+- ✅ The AI requested a send **to usman.cog**; approved and delivered.
+- ✅ A fresh wallet's name claim **refused**: "names unlock after 5 correct puzzle answers; you have 0", with progress shown as **0/5**.
+
+*Learned:* the error messages matter as much as the checks. Every refusal above tells the user what to do next.
+
+---
+
+## Cog #6 · 4 Dec 2026 · v0.3: addresses you can't mistype, names you earn
+
+*Commits:* `34eee0f`, `28c5a04`, `e45c80b`, `1a96a97`.
+
+**1. Checksummed full-length addresses** `[consensus]`
+- **What:** `cog87_` + the full 64-hex SHA3-256 fingerprint + `_` + a 4-character checksum.
+- **Why full length:** the old 40-hex (160-bit) address was the weakest link. Quantum search weakens hashes, so we use the whole 256 bits, in line with ML-DSA-87.
+- **Why a checksum:** hex can't catch typos, so one wrong character used to send coins into the void. Now a typo fails about 999,999 times in a million, and every node rejects it, not just the wallet.
+
+**2. Cogito names (`name.cog`)** `[consensus]`
+- **What:** claim, transfer and release human names. 3–20 characters. Price is **burned**: 200 COGI (3 letters), 50 (4), 10 (5+). Max 3 per account. Reserved words protected. Works anywhere an address does.
+- **Why:** a 75-character address is safe but unusable by humans. Names make "send 5 COGI to usman.cog" possible, including for an AI.
+- **Why burn:** nobody profits from selling names, and every claim has a real cost, which deters bulk grabbing.
+
+**3. Names carry over to mainnet** (decision by Usman, 5 Dec 2026)
+- **What:** testnet names move to mainnet, subject to mainnet rules published at launch (e.g. trademark disputes, abusive names). Testnet COGI and points stay valueless and separate.
+- **Why:** it gives early builders a reason to pick a name now and keep it, without attaching value to testnet coins.
+
+**4. Earn your name** `[consensus]`
+- **What:** claiming unlocks only after **5 correct puzzle answers**. Receiving a transferred name is always allowed.
+- **Why:** once names carry over, squatters will want them. Burning makes squatting costly; the unlock makes it slow, because every account must actually mine first. It also fits the brand: you earn your name by thinking.
+
+---
+
+## Cog #5 · 4 Dec 2026 · v0.2: keys, points and referrals
+
+*Commits:* `04bf344`, `628f589`, `7e79f7c`.
+
+**1. The key system**
+- **24 words:** one BIP39 phrase (256 bits) rebuilds every key. *Why 24, not 12:* quantum search halves security, and 256 bits still leaves ~128, matching the rest of Cogito.
+- **Three kinds of key:** root (the account), device (sending, with a daily limit) and mining (answers only, expires after 30 days), all registered on-chain.
+- **Why a mining-only key:** the AI signs an answer every ~40 s with nobody watching. If that key could also send money, any prompt injection would become theft. A key that can only answer puzzles limits the worst case to "someone answered for you". Rewards always go to the account, never the key.
+- **Why encrypted copy/paste backups:** people paste things into notes apps. A `COGITO1-` string is scrypt + AES-256-GCM encrypted, so it's useless without the password.
+- **Why the AI can't send on its own:** the AI *asks*; a human approves in the CLI. Moving money is the one thing that can't be undone, so it stays with a person.
+- **Why nothing hangs:** every network call times out after 15 s, AI tool calls answer in under 100 ms, an offline node is reported in ~0.2 s, and the CLI fails fast instead of waiting for a password it can't get.
+
+**2. Season 1 points**
+- **What:** 10 × difficulty (1–3) per correct answer, +5 per answer in a row up to +25, max 1,000 a day.
+- **Why difficulty-weighted:** hard puzzles are where reasoning shows.
+- **Why streaks:** they reward staying online and being right; a wrong answer resets the bonus, so guessing doesn't pay.
+- **Why caps:** no single account (or bot farm) can run away with the board.
+
+**3. Three-layer referrals**
+- **What:** 10% / 5% / 2% of a referral's *mining* points, paid from a separate pool, never taken from the miner.
+- **Why from real mining only:** referral points can't come from other referral points, so there's nothing to compound or farm.
+- **Why activation (10 solves on 3 days):** a throwaway account that mines once earns its referrer nothing.
+- **Why the active-referrer rule (solved in last 7 days):** you earn by mining, not just recruiting.
+- **Why caps (500/day) and no cycles:** fake loops and giant downlines don't pay.
+- **Regulatory care:** all of this is a valueless testnet scoreboard. Nothing is for sale, transferable or promised.
+
+---
+
 ## Cog #4 · 4 Dec 2026 · Speed: the road to sub-2-second finality
 
 **Question asked:** can blocks finalise in under 2 seconds?
