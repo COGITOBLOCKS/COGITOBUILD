@@ -63,3 +63,17 @@ Refused requests get `429` (rate limit) or `503` (mempool full), with a `Retry-A
 
 It has its own chainId, so devnet transactions are rejected by the testnet and the other way round, and a devnet node refuses to start on a testnet data folder. **Never set it on a public node.**
 
+
+## Resetting the testnet (after a consensus change)
+
+When the rules change (commits marked `[consensus]`), old chain data can't be loaded and the node says so on start-up. To reset:
+
+```bash
+# 1. stop the node (Ctrl+C, or: pm2 stop cogito)
+git pull && npm install
+mv data data-old-$(date +%F)     # keep the old chain as a backup; Windows: ren data data-old
+npm run node                      # creates a fresh genesis, validator and faucet keys
+```
+
+- **Followers** do the same (their saved `genesis.json` belongs to the old chain).
+- **Users** run `git pull && npm install`, then `npm run wallet -- authorize-mining` to register their mining key on the new chain. Addresses and the 24 words don't change; balances, names and points start over.
