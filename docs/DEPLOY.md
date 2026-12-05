@@ -12,7 +12,7 @@ A node needs very little: about 200 MB of RAM, 1 CPU core, and roughly **40 MB o
    npm install
    npm run node
    ```
-   Open http://localhost:7777 to see the dashboard.
+   Open http://localhost:7777 for the website, http://localhost:7777/scan for the explorer and http://localhost:7777/points for the points page.
 3. Make it public without opening router ports: install `cloudflared` (`winget install Cloudflare.cloudflared`), then in a second window:
    ```powershell
    cloudflared tunnel --url http://localhost:7777
@@ -63,3 +63,17 @@ Refused requests get `429` (rate limit) or `503` (mempool full), with a `Retry-A
 
 It has its own chainId, so devnet transactions are rejected by the testnet and the other way round, and a devnet node refuses to start on a testnet data folder. **Never set it on a public node.**
 
+
+## Website, Cogito Scan and points page
+
+Every node serves three separate pages from `src/node/public/`:
+
+| Page | Path | What |
+|---|---|---|
+| Website | `/` | Project site: how it works, Season 1, start mining, faucet, names, roadmap, FAQ |
+| Cogito Scan | `/scan` | Explorer: blocks, txs, addresses, names, rounds, leaderboards (`/scan#/address/…` etc.) |
+| Points | `/points` | Points, today's caps, next-answer value, referral tree, ledger (`/points#name.cog`) |
+
+**Links and social media:** edit `src/node/public/links.js`. It holds the X, Telegram, Discord, YouTube, blog, Reddit, Farcaster and email links (empty ones show a dimmed "coming soon" icon) plus the GitHub, whitepaper and docs links used by every page's header and footer.
+
+**Hosting the pages on their own** (Vercel, Netlify, Cloudflare Pages, GitHub Pages): copy the files in `src/node/public/` and, in `links.js`, set `api` to the public node URL (for example `https://testnet.example.com`). The node already sends `access-control-allow-origin: *`. On hosts without clean URLs (GitHub Pages), set `pages` to `/scan.html` and `/points.html`.
