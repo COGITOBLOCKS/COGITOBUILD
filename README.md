@@ -191,6 +191,7 @@ flowchart LR
 ```bash
 npm install
 npm run node                     # validator + dashboard on http://localhost:7777
+COGITO_DEV_FAST=1 COGITO_DATA=/tmp/cogito-dev npm run node   # fast local devnet (1 s blocks), for development
 ```
 
 Follower node, which independently verifies every block, signature and state transition:
@@ -255,7 +256,7 @@ src/
 │   └── params.ts     consensus parameters
 ├── node/
 │   ├── server.ts     validator / follower node, JSON API, faucet
-│   └── public/       explorer + live mining dashboard
+│   └── public/       live mining dashboard + explorer (search, tx, address, block, round pages)
 └── wallet/
     ├── mcp.ts        MCP wallet connector (local stdio + remote HTTPS mode)
     ├── connect.ts    one-command setup for AI apps

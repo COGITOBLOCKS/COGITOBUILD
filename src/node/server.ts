@@ -227,8 +227,9 @@ const server = createServer(async (req, res) => {
       const limit = Math.min(500, Number(url.searchParams.get('limit') ?? 100));
       return send(res, 200, chain.blocks.slice(from - 1, from - 1 + limit));
     }
-    if (req.method === 'GET' && (m = path.match(/^\/api\/block\/(\d+)$/))) {
-      const b = chain.getBlock(Number(m[1]));
+    if (req.method === 'GET' && (m = path.match(/^\/api\/block\/(\d+|[0-9a-f]{64})$/))) {
+      // By height or by block hash (the explorer's search box accepts both).
+      const b = chain.getBlock(m[1].length === 64 ? chain.hashes.indexOf(m[1]) : Number(m[1]));
       return b ? send(res, 200, { ...blockSummary(b), signature: b.signature, txs: b.txs.map((t) => txSummary(t, b.height)) }) : send(res, 404, { error: 'not found' });
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/tx\/([0-9a-f]{64})$/))) {

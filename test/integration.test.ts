@@ -114,6 +114,17 @@ test('transfer: A sends 7.5 COGI to B and both balances update', async () => {
   assert.ok(txs.some((t: any) => t.type === 'transfer' && t.payload.to === addrB && t.payload.amount === 7_500_000));
 });
 
+test('explorer: block by height and by hash, and the dashboard serves the explorer', async () => {
+  const byHeight = (await api('/api/block/1')).body;
+  const byHash = await api(`/api/block/${byHeight.hash}`);
+  assert.equal(byHash.status, 200);
+  assert.equal(byHash.body.height, 1);
+  assert.equal((await api(`/api/block/${'f'.repeat(64)}`)).status, 404);
+  const html = await (await fetch(`${NODE}/`)).text();
+  assert.match(html, /id="searchForm"/);
+  assert.match(html, /#\/tx\//);
+});
+
 test('transfer: a garbage transaction is rejected, not crashing the node', async () => {
   const r = await api('/api/tx', { method: 'POST', body: JSON.stringify({ hello: 'world' }) });
   assert.equal(r.status, 400);

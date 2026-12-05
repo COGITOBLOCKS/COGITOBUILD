@@ -293,7 +293,7 @@ try {
     case 'answer': {
       if (!args[0]) throw new Error('usage: answer "<answer>" [model]');
       const r = await commitAnswer(args[0], { client: 'cogito-cli', model: args[1] ?? 'human' });
-      console.log(ok(`✔ Answer locked in for round ${r.round}`), muted('(run `status` in ~40s to reveal)'));
+      console.log(ok(`✔ Answer locked in for round ${r.round}`), muted(`(run \`status\` in ~${(PARAMS.blockTimeMs * PARAMS.roundBlocks) / 1000}s to reveal)`));
       break;
     }
     case 'reveal':
