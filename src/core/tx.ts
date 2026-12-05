@@ -27,6 +27,9 @@ export type TxPayload =
 
 export interface Tx {
   chainId: string;
+  /** Hash of the genesis block this tx was signed for. Binds the signature to one chain, so a tx
+   *  can't be replayed on another chain or on the testnet after a reset (when nonces restart at 0). */
+  genesis: string;
   /** The account. Signed either by its root key (whose address IS the account) or by a key registered to it. */
   from: string;
   alg: SigAlg;
@@ -40,17 +43,18 @@ export interface Tx {
 export type UnsignedTx = Omit<Tx, 'signature'>;
 
 export function signingBytes(tx: UnsignedTx): Uint8Array {
-  const { chainId, from, alg, publicKey, nonce, timestamp, payload } = tx;
-  return utf8ToBytes(`COGITO_TX_V1|${canonicalJson({ chainId, from, alg, publicKey, nonce, timestamp, payload })}`);
+  const { chainId, genesis, from, alg, publicKey, nonce, timestamp, payload } = tx;
+  return utf8ToBytes(`COGITO_TX_V2|${canonicalJson({ chainId, genesis, from, alg, publicKey, nonce, timestamp, payload })}`);
 }
 
 export function txHash(tx: Tx): string {
   return sha3Hex(canonicalJson(tx));
 }
 
-export function buildTx(key: KeyPair, nonce: number, payload: TxPayload): Tx {
+export function buildTx(key: KeyPair, nonce: number, payload: TxPayload, genesis: string): Tx {
   const unsigned: UnsignedTx = {
     chainId: PARAMS.chainId,
+    genesis,
     from: key.address,
     alg: key.alg,
     publicKey: key.publicKey,
@@ -100,6 +104,7 @@ export function makeCommitment(round: number, answer: string, address: string, s
 export function checkTxStateless(tx: Tx): string | null {
   if (!tx || typeof tx !== 'object') return 'malformed tx';
   if (tx.chainId !== PARAMS.chainId) return 'wrong chainId';
+  if (typeof tx.genesis !== 'string' || !/^[0-9a-f]{64}$/.test(tx.genesis)) return 'missing or bad genesis hash (update your wallet)';
   if (!isSigAlg(tx.alg) || !PARAMS.allowedSignatureAlgs.includes(tx.alg)) return `signature algorithm not allowed: ${tx.alg}`;
   if (!isAddress(tx.from)) return 'bad from address';
   if (typeof tx.publicKey !== 'string' || !/^[0-9a-f]+$/.test(tx.publicKey)) return 'bad public key';
@@ -165,7 +170,7 @@ export function signerAddress(tx: Tx): string {
 }
 
 /** Build a tx for `account` signed by any key (root, device or mining). */
-export function buildTxFor(account: string, key: KeyPair, nonce: number, payload: TxPayload): Tx {
-  const unsigned: UnsignedTx = { chainId: PARAMS.chainId, from: account, alg: key.alg, publicKey: key.publicKey, nonce, timestamp: Date.now(), payload };
+export function buildTxFor(account: string, key: KeyPair, nonce: number, payload: TxPayload, genesis: string): Tx {
+  const unsigned: UnsignedTx = { chainId: PARAMS.chainId, genesis, from: account, alg: key.alg, publicKey: key.publicKey, nonce, timestamp: Date.now(), payload };
   return { ...unsigned, signature: sign(key.alg, key.secretKey, signingBytes(unsigned)) };
 }

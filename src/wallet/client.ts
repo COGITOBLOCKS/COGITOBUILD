@@ -91,8 +91,10 @@ export async function waitForTx(hash: string, timeoutMs = 90_000): Promise<{ hei
 }
 
 async function send(account: string, key: KeyPair, payload: TxPayload) {
-  const acct = await getAccount(account);
-  const tx = buildTxFor(account, key, acct.nextNonce, payload);
+  // Sign for the chain this node is actually running, so a tx can never be replayed on another chain.
+  const [acct, status] = await Promise.all([getAccount(account), getStatus()]);
+  if (typeof status?.genesisHash !== 'string') throw new Error('node is too old for this wallet (no genesis hash); update the node');
+  const tx = buildTxFor(account, key, acct.nextNonce, payload, status.genesisHash);
   return api<{ ok: boolean; hash: string }>('/api/tx', { method: 'POST', body: JSON.stringify(tx) });
 }
 

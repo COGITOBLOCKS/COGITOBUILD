@@ -117,6 +117,7 @@ export interface AgentStats {
 }
 
 const DAY_MS = 86_400_000;
+export const GENESIS_MISMATCH = 'transaction was signed for a different Cogito chain (genesis mismatch): an old testnet or another network';
 
 export function agentLabel(agent?: AgentInfo): string {
   const model = agent?.model?.trim();
@@ -166,6 +167,11 @@ export class Chain {
 
   get height(): number {
     return this.hashes.length - 1;
+  }
+
+  /** Hash of this chain's genesis. Every tx must be signed for it. */
+  get genesisHash(): string {
+    return this.hashes[0];
   }
 
   get tipHash(): string {
@@ -255,6 +261,7 @@ export class Chain {
   private processTx(tx: Tx, height: number, timestamp: number, apply: boolean): string | null {
     const err = checkTxStateless(tx);
     if (err) return err;
+    if (tx.genesis !== this.genesisHash) return GENESIS_MISMATCH;
     const auth = this.authorize(tx, timestamp);
     if (typeof auth === 'string') return auth;
     const acct = this.accounts.get(tx.from) ?? { balance: 0, nonce: 0, keys: new Map<string, KeyRecord>(), names: [] as string[] };
@@ -400,6 +407,7 @@ export class Chain {
     if (this.txIndex.has(hash) || this.mempool.some((t) => txHash(t) === hash)) return { ok: false, error: 'duplicate tx' };
     const err = checkTxStateless(tx);
     if (err) return { ok: false, error: err };
+    if (tx.genesis !== this.genesisHash) return { ok: false, error: GENESIS_MISMATCH };
     const pendingFromSender = this.mempool.filter((t) => t.from === tx.from);
     if (pendingFromSender.length >= PARAMS.maxPendingPerAccount) return { ok: false, error: 'too many pending txs from this account' };
     const acct = this.getAccount(tx.from);

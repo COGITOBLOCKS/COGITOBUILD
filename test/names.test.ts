@@ -96,7 +96,7 @@ test('claiming, transferring and releasing names', () => {
   assert.match((r as any).error, /mining key cannot sign name_claim/);
   // Sending to a typo'd address is refused at the protocol level.
   const typo = bob.address.slice(0, 20) + (bob.address[20] === 'a' ? 'b' : 'a') + bob.address.slice(21);
-  assert.equal(n.chain.submitTx(buildTx(alice, n.chain.getAccount(alice.address).pendingNonce, { type: 'transfer', to: typo, amount: 1 })).ok, false);
+  assert.equal(n.chain.submitTx(buildTx(alice, n.chain.getAccount(alice.address).pendingNonce, { type: 'transfer', to: typo, amount: 1 }, n.chain.genesisHash)).ok, false);
   // Replay agrees, names included.
   const replica = new Chain(n.genesis);
   for (const b of n.chain.blocks) replica.applyBlock(b, Number.MAX_SAFE_INTEGER);

@@ -24,11 +24,11 @@ export class Net {
     return this.chain.produceBlock(this.v, this.t);
   }
   submit(account: string, key: KeyPair, payload: TxPayload) {
-    const tx = buildTxFor(account, key, this.chain.getAccount(account).pendingNonce, payload);
+    const tx = buildTxFor(account, key, this.chain.getAccount(account).pendingNonce, payload, this.chain.genesisHash);
     return this.chain.submitTx(tx);
   }
   fund(to: string, units = 1_000_000_000) {
-    const r = this.chain.submitTx(buildTx(this.faucet, this.chain.getAccount(this.faucet.address).pendingNonce, { type: 'transfer', to, amount: units }));
+    const r = this.chain.submitTx(buildTx(this.faucet, this.chain.getAccount(this.faucet.address).pendingNonce, { type: 'transfer', to, amount: units }, this.chain.genesisHash));
     assert.ok(r.ok, JSON.stringify(r));
   }
   /** Close blocks until the next commit window opens at the start. */
