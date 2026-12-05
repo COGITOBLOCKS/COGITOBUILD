@@ -14,6 +14,22 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 ---
 
+## Cog #11 · 5 Dec 2026 · Closing the replay gap
+
+**Question from Usman:** "Have you secured against double transactions?"
+
+**What we already had:** every account has a counter (nonce). Each transaction must use the next number, so the same transaction can't go through twice, and two spends of the same coins can't both land. Balances are re-checked when each block is built. With one validator there are no forks, so confirmed means confirmed.
+
+**The gap we found:** when the testnet was reset for v0.2, every counter went back to 0 but the network name stayed the same. Anyone holding an old signed transaction could have played it again on the new chain. It was harmless on a valueless testnet, but it would be serious on mainnet.
+
+**The fix** `[consensus]`: every transaction now includes the **genesis hash** (the unique fingerprint of the chain's first block), and the signature covers it. A transaction now belongs to exactly one chain, forever. Old or foreign transactions get a clear error: "signed for a different Cogito chain (genesis mismatch)". The cost is 64 characters per transaction, under 0.5% of its size.
+
+**Tested:** 28 automated tests pass (2 new), including replay after a reset and three kinds of double spend. Live: a real signed transfer replayed on a freshly reset node was refused with "genesis mismatch", and on the original node it was refused as a duplicate.
+
+**Also measured, for the next question (can transactions be smaller?):** a transfer is 14.8 KB in JSON. gzip gets it to 8.8 KB, but only by undoing the hex encoding. Post-quantum signatures are random-looking and don't compress, so real savings must come from binary encoding and from not repeating the public key in every transaction.
+
+---
+
 ## Cog #10 · 5 Dec 2026 · A fast devnet, real end-to-end tests, and an explorer
 
 *Commits:* `337d90a`, `3dbef53`.

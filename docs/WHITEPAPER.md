@@ -82,6 +82,7 @@ Cogito starts from the other end: post-quantum signatures from block zero, and c
 | **Points/referral farmer** | Creates many accounts and referral chains | Daily caps; activation requirement; active-referrer rule; no cycles; referral points paid only from real mining |
 | **Compromised AI or prompt injection** | Takes over the AI's tool calls | The AI's wallet holds only a mining key that can sign *answers* only, and it expires; payments need human approval |
 | **Stolen laptop** | Copies wallet files | Keys encrypted with scrypt + AES-256-GCM; mining key revocable by the root key |
+| **Replayer** | Re-submits a signed transaction twice, on another network, or after a testnet reset | Per-account nonces (each used once) and duplicate detection; signatures bind `chainId` and the genesis hash |
 | **Typo / wrong address** | User mistypes an address | Protocol-level checksum: a mistyped address is rejected (≈1 in a million random typos slip through) |
 | **Malicious validator (testnet)** | Single validator could censor or halt | Out of scope for the testnet; followers still detect any *invalid* block (they reject it). Censorship resistance comes with multi-validator BFT (§11–12) |
 
@@ -104,7 +105,7 @@ Out of scope today: network-level privacy, side channels in the JavaScript ML-DS
 
 **Crypto-agility.** Every transaction states its algorithm and carries its public key, so a signature can be checked with no prior state. Every address starts with an algorithm tag (`cog87_`, `cog65_`). The consensus parameter `allowedSignatureAlgs` lists the schemes the network accepts. If a scheme is weakened, an upgrade removes it from the list and holders move funds to an address under a surviving scheme, using keys they can derive from the same 24 words. Hash-based signatures (SLH-DSA, LMS/XMSS) are planned for long-lived validator and treasury keys because they rest on the most conservative assumptions.
 
-**Domain separation.** Every hashed or signed message starts with a fixed label (`COGITO_TX_V1|`, `COGITO_BLOCK_V1|`, `COGITO_COMMIT_V1|`, `COGITO_ADDR_V2|`, `COGITO_KEY_V1|…`) and uses canonical JSON (keys sorted recursively), so a signature for one purpose can never be replayed as another. Each transaction also carries the `chainId`, so testnet transactions are invalid on any other Cogito network.
+**Domain separation.** Every hashed or signed message starts with a fixed label (`COGITO_TX_V1|`, `COGITO_BLOCK_V1|`, `COGITO_COMMIT_V1|`, `COGITO_ADDR_V2|`, `COGITO_KEY_V1|…`) and uses canonical JSON (keys sorted recursively), so a signature for one purpose can never be replayed as another. Each transaction also carries the `chainId` and the **genesis hash** of the chain it was signed for, and the signature covers both. A transaction is therefore valid on exactly one chain: it can't be replayed on another network, or on the testnet after a reset, when every account's nonce starts again at 0.
 
 ---
 
@@ -365,7 +366,7 @@ Any follower node **recomputes every balance, key, name, point and referral tota
 | Offline node detected by wallet | ≈ 0.2 s |
 | Automated tests | 16 passing |
 
-A transaction is about 14.5 KB in JSON because the public key and signature are hex-encoded. **Planned reductions:** binary encoding (halves it to ~7.2 KB); registering each public key once per account and referencing it (removes 2.6 KB, leaving ~4.7 KB, essentially the signature); checkpointed certificates (§12.5). Verification throughput is ~370 signatures per second per core in JavaScript, and native implementations are faster.
+A transaction is about 14.8 KB in JSON because the public key and signature are hex-encoded. *Measured:* gzip shrinks it to ≈8.8 KB, and all of that saving comes from undoing the hex. The raw signature and key are random-looking and do not compress at all (gzip makes them slightly larger). Compression alone can never get below the ~7.2 KB of raw key plus signature. **Planned reductions:** binary encoding (halves it to ~7.2 KB); registering each public key once per account and referencing it (removes 2.6 KB, leaving ~4.7 KB, essentially the signature); checkpointed certificates (§12.5). Verification throughput is ~370 signatures per second per core in JavaScript, and native implementations are faster.
 
 ---
 
