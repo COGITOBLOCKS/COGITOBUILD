@@ -1,0 +1,35 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.cogitoblocks/cogito-wallet",
+  "title": "Cogito wallet",
+  "description": "Mine the post-quantum Cogito testnet with your AI by solving puzzles. Keys stay local.",
+  "repository": {
+    "url": "https://github.com/COGITOBLOCKS/COGITOBUILD",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/COGITOBLOCKS/COGITOBUILD#readme",
+  "version": "0.4.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "cogito-wallet",
+      "version": "0.4.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        {
+          "name": "COGITO_NODE",
+          "description": "URL of a Cogito testnet node, e.g. the public testnet address",
+          "isRequired": true,
+          "format": "string"
+        },
+        {
+          "name": "COGITO_HOME",
+          "description": "Wallet folder (default ~/.cogito)",
+          "isRequired": false,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
