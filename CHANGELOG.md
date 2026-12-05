@@ -4,7 +4,7 @@
 
 ### Security
 - **[consensus] Replay protection across chains and resets:** every transaction now carries the `genesis` hash of the chain it was signed for, and the signature covers it (signing label `COGITO_TX_V2`). A transaction signed on an old testnet (before a reset, when nonces restart at 0) or on another network is refused with "genesis mismatch". Wallets fetch the genesis hash from the node (`/api/status` now includes `genesisHash`). **Testnet must be reset and wallets updated.**
-- Tests for replay after a reset and for double spending (same tx, same nonce, overspend); 20 tests total.
+- Tests for replay after a reset and for double spending (same tx, same nonce, overspend); 28 tests total with the integration tests.
 
 ### Added
 - **Dev-only fast chain:** `COGITO_DEV_FAST=1` runs `cogito-devnet` (own chainId, 1 s blocks, 2 s faucet cooldown). Testnet parameters unchanged; a devnet node refuses testnet data.
@@ -22,7 +22,7 @@
 ### Docs
 - **Whitepaper v0.3**: full rewrite covering threat model, addresses v2, key system, Cogito names (mainnet carry-over policy), Proof of Thought, Season 1 points, 3-layer referrals, consensus, fast finality with bandwidth/storage maths, verifiability and measured costs, with citations.
 - **`docs/Cogito-Whitepaper.pdf`**: branded PDF, built by `scripts/whitepaper-pdf.cjs`; linked from the README.
-- **CogitoCog #10**: devnet, integration tests, explorer.
+- **CogitoCog #5–#11**: v0.2 and v0.3 what-and-why, test results, whitepaper, rate limits, devnet/integration tests/explorer, replay fix.
 - **CogitoCog #5–#8**: what was built in v0.2 and v0.3 and why, test results, and the whitepaper work.
 
 ## [0.3.0] - 2026-12-04
