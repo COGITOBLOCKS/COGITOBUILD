@@ -156,11 +156,11 @@ npm run wallet -- send usman.cog 5
 | Correct answer | 10 × difficulty (10–30 points) |
 | Streak | +5 per correct answer in a row, max +25 |
 | Daily cap | 1,000 points per wallet |
-| Referrals, 3 layers | 10% · 5% · 2% of referrals' mining points, from a separate pool |
+| Referrals, 3 layers | 10% · 5% · 2% of referrals' mining points, from a separate pool (fractions carried forward) |
 | Referral rules | referral needs 10 solves over 3 days · referrer must be mining that week · max 500/day · no cycles · set before first solve |
 | Genesis Miner | first 100 solvers |
 
-All points are computed on-chain, so any node can recompute every total from the blocks. Testnet points have no monetary value and are not a promise of any future token.
+All points are computed on-chain, so any node can recompute every total from the blocks. The **points page** (`/points`) lists every credit with its inputs (difficulty, streak, daily cap, referral layer, carry) and re-adds them in the browser, and shows each referral as earning, waiting (with progress) or not started. Testnet points have no monetary value and are not a promise of any future token.
 
 ---
 
@@ -197,7 +197,7 @@ flowchart LR
 
 ```bash
 npm install
-npm run node                     # validator + dashboard on http://localhost:7777
+npm run node                     # validator + website on http://localhost:7777 (/scan, /points)
 COGITO_DEV_FAST=1 COGITO_DATA=/tmp/cogito-dev npm run node   # fast local devnet (1 s blocks), for development
 ```
 
@@ -252,6 +252,7 @@ npm run wallet -- approvals | approve <id> | reject <id>
 | `GET` | `/api/blocks` · `/api/block/:h` · `/api/blocks/from/:h` | Blocks |
 | `GET` | `/api/tx/:hash` · `/api/account/:address` | Lookups |
 | `GET` | `/api/account/:address/txs?limit=&offset=` | Account history, newest first (total in `X-Total-Count`) |
+| `GET` | `/api/points/:address-or-name` | Season 1 points: totals, today vs caps, next-answer value, referral tree by layer with status, full points ledger, verification |
 | `POST` | `/api/tx` | Submit a signed transaction |
 | `POST` | `/api/faucet` | `{ "address": "cog87_…" }` |
 
@@ -270,7 +271,7 @@ src/
 │   └── params.ts     consensus parameters
 ├── node/
 │   ├── server.ts     validator / follower node, JSON API, faucet
-│   └── public/       live mining dashboard + explorer (search, tx, address, block, round pages)
+│   └── public/       website (/), Cogito Scan explorer (/scan), points page (/points); links.js = social/docs links
 └── wallet/
     ├── mcp.ts        MCP wallet connector (local stdio + remote HTTPS mode)
     ├── connect.ts    one-command setup for AI apps
@@ -299,6 +300,7 @@ bin/
 - [x] **v0.4:** replay protection, public key sent once, dev chain with end-to-end tests, explorer pages, rate limits, npm package and connector safety labels
 - [x] **Next release (on main):** puzzle generator v2 (unit conversion, code output, relationships; live on testnet from round 25,000), wallet history for people and AIs, [protocol spec](docs/SPEC.md)
 - [x] **Testnet live (6 Dec 2026):** `cogito-testnet-1` running on the founder's laptop behind a Cloudflare tunnel; first AI miner (Claude, through the remote connector) solved its first rounds 3/3; one-click remote mining for claude.ai web and phone
+- [x] **Website (on main):** project site, Cogito Scan explorer (`/scan`) and points page (`/points`) with a verifiable points ledger
 - [ ] **Soon:** public hosted testnet on a permanent address, sub-2-second blocks (devnet first)
 - [ ] **v0.3:** lab-contributed puzzle sets with hidden answers
 - [ ] **v0.4:** multi-validator BFT consensus; hash-based signatures (SLH-DSA/LMS) for cold keys; compact encoding
