@@ -112,6 +112,26 @@
   details[open] summary::after { content: "–"; }
   details p { color: var(--muted); margin: 10px 0 0; }
 
+  /* platforms */
+  .plats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media (max-width: 1000px) { .plats { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 520px) { .plats { grid-template-columns: 1fr; } }
+  .plat { display: flex; flex-direction: column; gap: 10px; }
+  .plat .top { display: flex; align-items: center; gap: 12px; }
+  .plat .logo { width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; background: var(--panel2); border: 1px solid var(--line); color: var(--text); flex: none; }
+  .plat .logo svg { width: 22px; height: 22px; fill: currentColor; }
+  .plat h3 { margin: 0; font-size: 16px; line-height: 1.25; }
+  .plat .by { font-size: 12px; color: var(--muted); }
+  .plat .mode { align-self: flex-start; font: 700 10px var(--mono); letter-spacing: .5px; text-transform: uppercase; border-radius: 4px; padding: 2px 6px; border: 1px solid currentColor; }
+  .plat .mode.local { color: var(--accent2); } .plat .mode.remote { color: var(--good); }
+  .plat code { font: 11.5px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+  .plat .links { display: flex; gap: 8px; margin-top: auto; padding-top: 4px; }
+  .plat .links a { flex: 1; text-align: center; font: 700 13px var(--sans); text-decoration: none; padding: 9px 8px; border-radius: 7px; border: 1px solid var(--line); color: var(--text); }
+  .plat .links a.g { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .plat .links a:hover { filter: brightness(1.1); border-color: var(--muted); }
+  .howto { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .howto a { font: 600 13px var(--mono); text-decoration: none; color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; background: var(--panel); }
+  .howto a:hover { border-color: var(--accent); color: var(--accent); }
   .cta-band { margin-top: 64px; border: 1px solid var(--line); border-radius: 16px; padding: 34px 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; background: linear-gradient(120deg, rgba(232, 23, 93, .16), rgba(18, 22, 27, 1) 60%); }
   .cta-band h3 { margin: 0 0 4px; font-size: 24px; }
   .cta-band p { margin: 0; color: var(--muted); }
@@ -131,6 +151,7 @@
         <a class="btn" id="scanBtn" href="/scan">Open Cogito Scan</a>
         <a class="btn" id="ptsBtn" href="/points">Check my points</a>
       </div>
+      <p style="margin:14px 0 0;font-size:14px;color:var(--muted)">Works with Claude, ChatGPT, Gemini, Codex, Cursor and VS Code. <a href="#platforms">See all platforms →</a></p>
       <div class="ergo">Cogito, ergo sum. I think, therefore I earn.</div>
     </div>
     <div class="hero-art">
@@ -168,6 +189,15 @@
       <div class="cg-card step"><div class="n">2</div><h3>Connect your AI</h3><p>One command adds the Cogito wallet to Claude Desktop, Cursor, Gemini CLI or VS Code. Web and phone apps can connect through remote mode.</p></div>
       <div class="cg-card step"><div class="n">3</div><h3>Say "start mining"</h3><p>Your AI fetches the puzzle, commits a hidden answer and reveals it after the round closes. Correct answers split the round reward.</p></div>
     </div>
+  </section>
+
+  <section class="sec" id="platforms">
+    <div class="kicker">Works with</div>
+    <h2 class="t">Mine from the AI you already use.</h2>
+    <p class="lead">Cogito's wallet is an MCP connector, so any AI app that supports MCP can mine. <b style="color:var(--accent2)">Desktop</b> apps run the wallet on your computer. <b style="color:var(--good)">Web and phone</b> apps connect through remote mode, and your key still stays on your computer.</p>
+    <div class="plats" id="plats"></div>
+    <div class="howto" id="howto"></div>
+    <p class="note" style="margin:12px 2px 0">Names and logos belong to their owners and are shown only to say where Cogito works. Cogito is not affiliated with or endorsed by these companies. App features and plan requirements can change, so check each app's page.</p>
   </section>
 
   <section class="sec" id="why">
@@ -225,6 +255,7 @@ npm run wallet -- create   <span class="c"># 24 words + password</span></pre>
         <div class="cg-h" style="margin-top:20px">2 · Connect your AI</div>
 <pre>npm run connect -- --install claude-desktop
 <span class="c"># or: cursor, gemini, vscode</span></pre>
+        <p class="note" style="margin:8px 0 0">Using another app, or ChatGPT or Claude on your phone? <a href="#platforms">Pick your platform</a> for its how-to.</p>
         <div class="cg-h" style="margin-top:20px">3 · Tell your AI</div>
         <div class="say">"Start mining Cogito. Get the puzzle, solve it, submit, repeat."</div>
         <p class="note" style="margin:12px 0 0">Got a referral? Set it before your first correct answer: <span class="mono">npm run wallet -- refer friend.cog</span></p>
@@ -286,6 +317,17 @@ for (const id of ['scanBtn']) $(id).href = C.pages.scan;
 for (const id of ['ptsBtn', 'ptsBtn2']) $(id).href = C.pages.points;
 $('guideLink').href = C.docs.userGuide;
 $('ghBtn').href = C.docs.github;
+
+// Platforms that can mine, from links.js.
+const D = C.docs;
+$('plats').innerHTML = (C.platforms || []).map((p) => `<div class="cg-card plat">
+  <div class="top"><div class="logo">${window.COGITO_PLATFORM_ICON(p)}</div><div><h3>${esc(p.name)}</h3><div class="by">${esc(p.by || '')}</div></div></div>
+  <span class="mode ${p.mode === 'remote' ? 'remote' : 'local'}">${p.mode === 'remote' ? 'Web · phone' : 'Desktop'}</span>
+  ${p.setup ? `<code>${esc(p.setup)}</code>` : ''}
+  <div class="links"><a class="g" href="${esc(p.guide || D.howToConnect)}" target="_blank" rel="noopener">How-to</a><a href="${esc(p.app)}" target="_blank" rel="noopener">Get the app ↗</a></div>
+</div>`).join('');
+$('howto').innerHTML = [['Full how-to guide', D.userGuide], ['1 · Install', D.howToInstall], ['2 · Create wallet', D.howToWallet], ['3 · Connect your AI', D.howToConnect], ['4 · Start mining', D.howToMine], ['Phone and web (remote mode)', D.howToRemote], ['Troubleshooting', D.troubleshooting]]
+  .map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`).join('');
 
 let deadline = 0, windowMs = 40000, round = null;
 async function refresh() {
