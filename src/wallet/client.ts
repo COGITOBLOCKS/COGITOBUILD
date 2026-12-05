@@ -94,7 +94,10 @@ async function send(account: string, key: KeyPair, payload: TxPayload) {
   // Sign for the chain this node is actually running, so a tx can never be replayed on another chain.
   const [acct, status] = await Promise.all([getAccount(account), getStatus()]);
   if (typeof status?.genesisHash !== 'string') throw new Error('node is too old for this wallet (no genesis hash); update the node');
-  const tx = buildTxFor(account, key, acct.nextNonce, payload, status.genesisHash);
+  // Leave out the 2.6 KB public key when the chain already knows it (root key after the first tx,
+  // device and mining keys once registered). Older nodes don't report it, so the key is included.
+  const keyKnown = key.address === account ? acct.rootKeyKnown === true : (acct.keys ?? []).some((k: any) => k.address === key.address);
+  const tx = buildTxFor(account, key, acct.nextNonce, payload, status.genesisHash, { keyKnown });
   return api<{ ok: boolean; hash: string }>('/api/tx', { method: 'POST', body: JSON.stringify(tx) });
 }
 

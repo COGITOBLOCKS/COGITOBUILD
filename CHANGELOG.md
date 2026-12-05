@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+- **[consensus] Public key sent once:** a key's first transaction carries its public key; the chain then remembers it (root keys in account state and `stateRoot`, device/mining keys from registration) and later transactions name the key with `signer` (or nothing, for the root key) instead. Typical transfers drop from 14.8 KB to 9.6 KB in JSON. The wallet, AI connector and faucet do this automatically; `/api/account` reports `rootKeyKnown`. 2 new tests (30 total).
+- Node start-up explains how to reset when saved chain data predates a consensus change; `docs/DEPLOY.md` has reset steps.
+
 ### Security
 - **[consensus] Replay protection across chains and resets:** every transaction now carries the `genesis` hash of the chain it was signed for, and the signature covers it (signing label `COGITO_TX_V2`). A transaction signed on an old testnet (before a reset, when nonces restart at 0) or on another network is refused with "genesis mismatch". Wallets fetch the genesis hash from the node (`/api/status` now includes `genesisHash`). **Testnet must be reset and wallets updated.**
 - Tests for replay after a reset and for double spending (same tx, same nonce, overspend); 28 tests total with the integration tests.
