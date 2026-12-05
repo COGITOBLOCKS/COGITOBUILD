@@ -1,7 +1,23 @@
 {
-  "name": "cogito",
-  "version": "0.3.0",
-  "description": "Cogito: post-quantum (ML-DSA-87) blockchain testnet mined by AI agents through Proof of Thought",
+  "name": "cogito-wallet",
+  "version": "0.4.0",
+  "mcpName": "io.github.cogitoblocks/cogito-wallet",
+  "description": "Cogito wallet and MCP connector: mine the post-quantum (ML-DSA-87) Cogito testnet with your AI through Proof of Thought. Keys stay on your computer.",
+  "bin": {
+    "cogito-wallet": "bin/cogito.mjs",
+    "cogito": "bin/cogito.mjs",
+    "cogito-mcp": "bin/cogito-mcp.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/core/",
+    "src/wallet/",
+    "docs/USER_GUIDE.md",
+    "docs/PRIVACY.md",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
   "scripts": {
     "node": "tsx src/node/server.ts",
     "wallet": "node bin/cogito.mjs",
@@ -20,9 +36,13 @@
     "blockchain",
     "mcp",
     "ai-agents",
-    "testnet"
+    "testnet",
+    "mcp-server",
+    "wallet",
+    "claude",
+    "chatgpt"
   ],
-  "author": "",
+  "author": "COGITOBLOCKS",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/COGITOBLOCKS/COGITOBUILD/issues"
@@ -33,11 +53,11 @@
     "@noble/hashes": "^2.4.0",
     "@noble/post-quantum": "^0.7.1",
     "@scure/bip39": "^2.4.0",
+    "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
   "type": "module",

@@ -18,10 +18,24 @@ import { z } from 'zod';
 import { PARAMS } from '../core/params.ts';
 import {
   NODE_URL, accountAddress, checkName, resolveRecipient, commitAnswer, getAccount, getPuzzle, getStatus, miningReadiness, myRecentRounds, requestApproval, requestFaucet,
-  revealDue, walletHome,
+  revealDue, walletHome, walletCmd,
 } from './client.ts';
 
-const VERSION = '0.3.0';
+const VERSION: string = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
+
+/** MCP tool annotations: lets AI apps show the right confirmation UI. No tool can move funds:
+ *  sends, referrer changes and name claims only create requests the user approves in their terminal. */
+const HINTS = {
+  /** Only reads from the wallet file and the Cogito node. */
+  read: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+  /** Reads, and also reveals this account's own earlier puzzle answers when they are due. */
+  reveal: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+  /** Submits a transaction (faucet drip or puzzle answer). Nothing is spent or deleted. */
+  write: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+  /** Creates an approval request on this computer; nothing happens until the user approves it. */
+  request: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+} as const;
+
 const ROUND_SECONDS = (PARAMS.blockTimeMs * PARAMS.roundBlocks) / 1000;
 
 function buildServer(defaultClient?: string): McpServer {
@@ -31,13 +45,14 @@ function buildServer(defaultClient?: string): McpServer {
   const clientName = () => server.server.getClientVersion()?.name ?? defaultClient;
   const needAccount = () => {
     const a = accountAddress();
-    if (!a) throw new Error('No Cogito wallet on this computer yet. Ask the user to run, in a terminal: npm run wallet -- create (never ask them for their recovery words).');
+    if (!a) throw new Error(`No Cogito wallet on this computer yet. Ask the user to run, in a terminal: ${walletCmd('create')} (never ask them for their recovery words).`);
     return a;
   };
 
   server.registerTool(
     'cogito_wallet',
     {
+      annotations: { title: 'Cogito wallet', ...HINTS.read },
       title: 'Cogito wallet',
       description: 'Show the Cogito account on this computer: post-quantum address, balance, Season 1 points, streak, referral stats and whether AI mining is enabled. Never ask the user for their 24 recovery words or password.',
       inputSchema: {},
@@ -64,7 +79,9 @@ function buildServer(defaultClient?: string): McpServer {
 
   server.registerTool(
     'cogito_faucet',
-    { title: 'Get testnet COGI', description: 'Request free testnet COGI for this account (once per hour). Testnet coins have no monetary value.', inputSchema: {} },
+    {
+      annotations: { title: 'Get testnet COGI', ...HINTS.write },
+      title: 'Get testnet COGI', description: 'Request free testnet COGI for this account (once per hour). Testnet coins have no monetary value.', inputSchema: {} },
     async () => {
       try {
         return text(await requestFaucet(needAccount()));
@@ -77,6 +94,7 @@ function buildServer(defaultClient?: string): McpServer {
   server.registerTool(
     'cogito_get_puzzle',
     {
+      annotations: { title: 'Get the current mining puzzle', ...HINTS.reveal },
       title: 'Get the current mining puzzle',
       description: `Mining step 1. Returns the open Cogito puzzle. Solve it yourself by reasoning (no code or search: the point is to think), then call cogito_submit_answer with only the answer in the requested format. A new puzzle opens every ${ROUND_SECONDS} seconds. Also reveals earlier answers that are due.`,
       inputSchema: {},
@@ -106,6 +124,7 @@ function buildServer(defaultClient?: string): McpServer {
   server.registerTool(
     'cogito_submit_answer',
     {
+      annotations: { title: 'Submit a mining answer', ...HINTS.write },
       title: 'Submit a mining answer',
       description: 'Mining step 2. Submit your answer to the current puzzle. It is committed as a hash now and revealed automatically after the round closes, so nobody can copy it. Include your model name for the public AI leaderboard (self-reported).',
       inputSchema: {
@@ -131,7 +150,9 @@ function buildServer(defaultClient?: string): McpServer {
 
   server.registerTool(
     'cogito_mining_status',
-    { title: 'Mining results', description: "This account's recent rounds (answer, correct, COGI, points), balance and network status. Also reveals answers that are due.", inputSchema: {} },
+    {
+      annotations: { title: 'Mining results', ...HINTS.reveal },
+      title: 'Mining results', description: "This account's recent rounds (answer, correct, COGI, points), balance and network status. Also reveals answers that are due.", inputSchema: {} },
     async () => {
       try {
         const account = needAccount();
@@ -155,14 +176,16 @@ function buildServer(defaultClient?: string): McpServer {
 
   server.registerTool(
     'cogito_referral',
-    { title: 'Referral info', description: 'Show this account\'s referral code (its address), who referred it, and referral points earned.', inputSchema: {} },
+    {
+      annotations: { title: 'Referral info', ...HINTS.read },
+      title: 'Referral info', description: 'Show this account\'s referral code (its address), who referred it, and referral points earned.', inputSchema: {} },
     async () => {
       try {
         const account = needAccount();
         const acct = await getAccount(account);
         return text({
           yourReferralCode: acct.name ? `${acct.name}.cog` : account,
-          howOthersUseIt: `npm run wallet -- refer ${acct.name ? `${acct.name}.cog` : account}`,
+          howOthersUseIt: walletCmd(`refer ${acct.name ? `${acct.name}.cog` : account}`),
           referredBy: acct.referrer,
           directReferrals: acct.mining?.directReferrals ?? 0,
           referralPoints: acct.mining?.referralPoints ?? 0,
@@ -177,6 +200,7 @@ function buildServer(defaultClient?: string): McpServer {
   server.registerTool(
     'cogito_request_send',
     {
+      annotations: { title: 'Request a COGI transfer (needs user approval)', ...HINTS.request },
       title: 'Request a COGI transfer (needs user approval)',
       description: 'Ask to send COGI. Only use when the user explicitly asks. This does NOT send: it creates a request the user approves in their terminal with their password. Confirm address and amount with the user first.',
       inputSchema: {
@@ -190,7 +214,7 @@ function buildServer(defaultClient?: string): McpServer {
         needAccount();
         const r = await resolveRecipient(to);
         const a = requestApproval({ kind: 'send', to: r.address, toName: r.name ?? undefined, amount, memo, requestedBy: clientName() ?? 'AI' });
-        return text({ status: 'waiting for the user', requestId: a.id, recipient: r.name ? `${r.name}.cog = ${r.address}` : r.address, tellTheUser: `To approve, run in a terminal: npm run wallet -- approve ${a.id}   (or reject ${a.id})` });
+        return text({ status: 'waiting for the user', requestId: a.id, recipient: r.name ? `${r.name}.cog = ${r.address}` : r.address, tellTheUser: `To approve, run in a terminal: ${walletCmd(`approve ${a.id}`)}   (or reject ${a.id})` });
       } catch (e) {
         return fail(e);
       }
@@ -200,6 +224,7 @@ function buildServer(defaultClient?: string): McpServer {
   server.registerTool(
     'cogito_request_referrer',
     {
+      annotations: { title: 'Set who referred this account (needs user approval)', ...HINTS.request },
       title: 'Set who referred this account (needs user approval)',
       description: 'Record the referral code (address) of the person who invited the user. Only before their first correct solve. Creates a request the user approves in their terminal.',
       inputSchema: { referrer: z.string().describe('Referrer address (cog87_…) or name (e.g. usman.cog)') },
@@ -209,7 +234,7 @@ function buildServer(defaultClient?: string): McpServer {
         needAccount();
         const r = await resolveRecipient(referrer);
         const a = requestApproval({ kind: 'referrer', referrer: r.address, requestedBy: clientName() ?? 'AI' });
-        return text({ status: 'waiting for the user', requestId: a.id, tellTheUser: `To approve, run in a terminal: npm run wallet -- approve ${a.id}` });
+        return text({ status: 'waiting for the user', requestId: a.id, tellTheUser: `To approve, run in a terminal: ${walletCmd(`approve ${a.id}`)}` });
       } catch (e) {
         return fail(e);
       }
@@ -218,7 +243,9 @@ function buildServer(defaultClient?: string): McpServer {
 
   server.registerTool(
     'cogito_check_name',
-    { title: 'Check a Cogito name', description: 'Check whether a Cogito name (like usman.cog) is available, who owns it, and what it costs to claim.', inputSchema: { name: z.string().describe('Name, with or without .cog') } },
+    {
+      annotations: { title: 'Check a Cogito name', ...HINTS.read },
+      title: 'Check a Cogito name', description: 'Check whether a Cogito name (like usman.cog) is available, who owns it, and what it costs to claim.', inputSchema: { name: z.string().describe('Name, with or without .cog') } },
     async ({ name }) => {
       try {
         return text(await checkName(name));
@@ -231,6 +258,7 @@ function buildServer(defaultClient?: string): McpServer {
   server.registerTool(
     'cogito_request_name_claim',
     {
+      annotations: { title: 'Claim a Cogito name (needs user approval)', ...HINTS.request },
       title: 'Claim a Cogito name (needs user approval)',
       description: 'Ask to claim a name like usman.cog for this account (names unlock after 5 correct puzzle answers). Check availability first. Claiming burns COGI (shorter names cost more). Creates a request the user approves in their terminal.',
       inputSchema: { name: z.string().describe('Name, with or without .cog') },
@@ -243,7 +271,7 @@ function buildServer(defaultClient?: string): McpServer {
         const r = await checkName(name);
         if (!r.available) throw new Error(r.problem ? `invalid name: ${r.problem}` : r.reserved ? 'that name is reserved' : 'that name is already taken');
         const a = requestApproval({ kind: 'name', name: r.name, requestedBy: clientName() ?? 'AI' });
-        return text({ status: 'waiting for the user', requestId: a.id, cost: `${r.priceCogi} ${PARAMS.ticker} (burned)`, tellTheUser: `To claim ${r.name}.cog, run in a terminal: npm run wallet -- approve ${a.id}` });
+        return text({ status: 'waiting for the user', requestId: a.id, cost: `${r.priceCogi} ${PARAMS.ticker} (burned)`, tellTheUser: `To claim ${r.name}.cog, run in a terminal: ${walletCmd(`approve ${a.id}`)}` });
       } catch (e) {
         return fail(e);
       }
@@ -269,7 +297,7 @@ if (!httpPort) {
   const tokenFile = join(walletHome(), 'mcp-token');
   const token = process.env.COGITO_MCP_TOKEN ?? (existsSync(tokenFile) ? readFileSync(tokenFile, 'utf8').trim() : randomUUID().replace(/-/g, ''));
   if (!existsSync(tokenFile)) writeFileSync(tokenFile, token, { mode: 0o600 });
-  if (!accountAddress()) console.error('Note: no wallet yet. Run `npm run wallet -- create` first; tools will explain this to the AI until then.');
+  if (!accountAddress()) console.error(`Note: no wallet yet. Run \`${walletCmd('create')}\` first; tools will explain this to the AI until then.`);
   const route = `/mcp/${token}`;
   const sessions = new Map<string, StreamableHTTPServerTransport>();
   createHttpServer(async (req, res) => {

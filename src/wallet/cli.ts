@@ -7,7 +7,7 @@ import { isBackupString, isValidMnemonic } from '../core/keys.ts';
 import {
   NODE_URL, accountAddress, approve, authorizeMining, backupString, commitAnswer, createAccount, getAccount, getAccountTxs, getPuzzle, getStatus,
   hasWallet, importAccount, checkName, claimName, transferName, releaseName, resolveRecipient, listApprovals, miningReadiness, miningSigner, myRecentRounds, reject, requestFaucet, revealDue, revealWords, revokeKey,
-  setReferrer, transfer, waitForTx, walletHome,
+  setReferrer, transfer, waitForTx, walletHome, walletCmd,
 } from './client.ts';
 import { banner, crimson, muted, ok, bad, bold } from './brand.ts';
 
@@ -119,7 +119,7 @@ try {
       console.log(banner());
       console.log(`\n  ${bold('Encrypted backup')} ${muted('(safe to copy, paste or store in the cloud: it needs your password to open)')}\n`);
       console.log(`  ${crimson(s)}\n`);
-      console.log(muted('  Restore with:  npm run wallet -- import <this string>'));
+      console.log(muted(`  Restore with:  ${walletCmd('import <this string>')}`));
       break;
     }
     case 'words': {
@@ -255,7 +255,7 @@ try {
       line('referred by', a.referrer ?? muted('nobody'));
       line('direct', String(m?.directReferrals ?? 0));
       line('ref. points', String(m?.referralPoints ?? 0));
-      console.log(muted(`\n  Share it. New miners run: npm run wallet -- refer ${a.name ? `${a.name}.cog` : addr}`));
+      console.log(muted(`\n  Share it. New miners run: ${walletCmd(`refer ${a.name ? `${a.name}.cog` : addr}`)}`));
       console.log(muted(`  You earn ${PARAMS.referralPercents.join('% / ')}% of the mining points of 3 layers of referrals, once each has`));
       console.log(muted(`  ${PARAMS.referralActivationSolves} correct solves over ${PARAMS.referralActivationDays} days, while you mine yourself. Max ${PARAMS.referralDailyCap}/day.`));
       break;

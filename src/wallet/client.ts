@@ -50,6 +50,12 @@ function readJson<T>(path: string, fallback: T): T {
   }
 }
 
+/** How the user runs a wallet command: `npx cogito-wallet …` when installed from npm (that name always resolves
+ *  to this package; plain `npx cogito` could fetch an unrelated package), `npm run wallet -- …` in the code folder. */
+export function walletCmd(args: string): string {
+  return import.meta.url.includes('/node_modules/') ? `npx cogito-wallet ${args}` : `npm run wallet -- ${args}`;
+}
+
 // ---------- node API (every call times out: nothing can hang) ----------
 
 async function api<T = any>(path: string, init?: RequestInit): Promise<T> {
@@ -297,9 +303,9 @@ interface PendingCommit {
 
 export function miningReadiness(): { ready: true; account: string; expiresAt: number } | { ready: false; reason: string; fix: string } {
   const s = miningSigner();
-  if (!s) return { ready: false, reason: 'No Cogito wallet on this computer yet.', fix: 'In a terminal, run: npm run wallet -- create' };
+  if (!s) return { ready: false, reason: 'No Cogito wallet on this computer yet.', fix: `In a terminal, run: ${walletCmd('create')}` };
   if (!s.legacy && s.expiresAt < Date.now() + 60_000)
-    return { ready: false, reason: s.expiresAt ? 'Your mining key has expired.' : 'Your mining key is not authorised yet.', fix: 'In a terminal, run: npm run wallet -- authorize-mining' };
+    return { ready: false, reason: s.expiresAt ? 'Your mining key has expired.' : 'Your mining key is not authorised yet.', fix: `In a terminal, run: ${walletCmd('authorize-mining')}` };
   return { ready: true, account: s.account, expiresAt: s.expiresAt };
 }
 
