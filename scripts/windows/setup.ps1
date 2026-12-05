@@ -120,7 +120,7 @@ while ((Get-Date) -lt $deadline) {
 if (-not $up) { Warn "The node did not answer yet. Check $DataDir\node.log, or run: powershell -File `"$Dir\scripts\windows\status.ps1`""; return }
 Ok "Node running: chain $($s.chainId), height $($s.height)"
 Write-Host ''
-Write-Host '  Dashboard on this laptop:  http://127.0.0.1:7777' -ForegroundColor Cyan
+Write-Host '  Website on this laptop:   http://127.0.0.1:7777  (explorer: /scan, points: /points)' -ForegroundColor Cyan
 if (Test-Path $urlFile) {
   $url = (Get-Content $urlFile -Raw).Trim()
   Write-Host "  Public testnet address:    $url" -ForegroundColor Cyan
