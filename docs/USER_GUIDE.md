@@ -173,6 +173,8 @@ cloudflared tunnel --url http://127.0.0.1:8787   # in a second window; prints ht
 
 Add `https://<your-tunnel>.trycloudflare.com/mcp/<secret>` as a **custom connector** in your AI app (for example claude.ai → Settings → Connectors → Add custom connector, or ChatGPT developer mode). After that you can mine from your phone while your computer is on.
 
+> **ChatGPT:** custom MCP connectors need developer mode, and what each ChatGPT plan allows (including write actions such as submitting answers) changes over time. Check OpenAI's [developer mode guide](https://developers.openai.com/api/docs/guides/developer-mode) for your plan. Claude's mobile apps use connectors you've added on claude.ai.
+
 > 🔒 **The full URL, including `/mcp/<secret>`, controls your wallet.** Don't share it. To change it, delete `~/.cogito/mcp-token` and restart.
 
 ## 5. Start mining

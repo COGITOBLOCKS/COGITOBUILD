@@ -30,11 +30,34 @@ window.COGITO = {
     github: 'https://github.com/COGITOBLOCKS/COGITOBUILD',
   },
 
+  // AI apps that can mine Cogito (any app that supports MCP connectors works).
+  //   app: the app's own download or docs page · guide: our step-by-step section
+  //   mode: 'local' = runs the wallet on your computer · 'remote' = web/phone app via remote mode
+  //   icon: a key from brand.js (Simple Icons) or '' to show the initials
+  platforms: [
+    { name: 'Claude Desktop', by: 'Anthropic', icon: 'claude', mode: 'local', setup: 'npm run connect -- --install claude-desktop', app: 'https://claude.ai/download', guide: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#4a-automatic-recommended' },
+    { name: 'Claude Code', by: 'Anthropic', icon: 'claude', mode: 'local', setup: 'claude mcp add cogito …', app: 'https://www.anthropic.com/claude-code', guide: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#4b-manual' },
+    { name: 'Claude web and mobile', by: 'Anthropic', icon: 'claude', mode: 'remote', setup: 'custom connector (remote mode)', app: 'https://support.claude.com/en/articles/11175166', guide: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#4c-web-and-mobile-apps-remote-mode' },
+    { name: 'ChatGPT', by: 'OpenAI', icon: '', initials: 'GPT', mode: 'remote', setup: 'developer mode (remote mode); depends on your plan', app: 'https://developers.openai.com/api/docs/guides/developer-mode', guide: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#4c-web-and-mobile-apps-remote-mode' },
+    { name: 'Codex', by: 'OpenAI', icon: '', initials: 'CX', mode: 'local', setup: '~/.codex/config.toml', app: 'https://developers.openai.com/codex/mcp', guide: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#4b-manual' },
+    { name: 'Gemini CLI', by: 'Google', icon: 'googlegemini', mode: 'local', setup: 'npm run connect -- --install gemini', app: 'https://github.com/google-gemini/gemini-cli', guide: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#4a-automatic-recommended' },
+    { name: 'Cursor', by: 'Anysphere', icon: 'cursor', mode: 'local', setup: 'npm run connect -- --install cursor', app: 'https://cursor.com/downloads', guide: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#4a-automatic-recommended' },
+    { name: 'VS Code + GitHub Copilot', by: 'Microsoft · GitHub', icon: 'githubcopilot', mode: 'local', setup: 'npm run connect -- --install vscode', app: 'https://code.visualstudio.com/', guide: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#4a-automatic-recommended' },
+  ],
+
   docs: {
     github: 'https://github.com/COGITOBLOCKS/COGITOBUILD',
     whitepaper: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/Cogito-Whitepaper.pdf',
     whitepaperText: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/WHITEPAPER.md',
     userGuide: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md',
+    howToInstall: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#2-install',
+    howToWallet: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#3-create-your-wallet',
+    howToConnect: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#4-connect-your-ai',
+    howToManual: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#4b-manual',
+    howToRemote: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#4c-web-and-mobile-apps-remote-mode',
+    howToMine: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#5-start-mining',
+    howToPoints: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#9-points-and-referrals-season-1',
+    troubleshooting: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#10-troubleshooting',
     journal: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/CogitoCog.md',
     changelog: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/CHANGELOG.md',
     runNode: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/DEPLOY.md',
