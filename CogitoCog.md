@@ -14,6 +14,30 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 ---
 
+## Cog #14 · 5 Dec 2026 · Getting the connector ready for the app stores
+
+**Question from Usman:** what does it take to list our connector in Claude and other AI apps?
+
+**What we found (policies read today):**
+- **Claude's Connectors Directory:** *"We do not generally allow cryptocurrency software,"* unless Anthropic agrees in writing. We need to ask first.
+- **ChatGPT's app directory:** "crypto transfers" are prohibited. Very likely a no.
+- **Open routes:** a custom connector (works today), and the official **MCP Registry** (a public list many AI tools read), which only needs an npm package.
+
+**What we built:**
+- **Safety labels on all 10 tools.** Each tool now tells the AI app whether it only reads, changes something, or could cause damage. None can cause damage, because the AI can't move funds without the human. A test makes sure every future tool gets labelled too.
+- **An installable package, `cogito-wallet`**, ready for npm. One command creates a wallet; the connector is `cogito-mcp`.
+- **`server.json`** for the MCP Registry, checked against the registry's own schema.
+- **A privacy policy** in plain words: keys never leave your computer, the chain is public, IP addresses are kept in memory only, and there is no tracking.
+- **A reviewer pack**: tool table, example prompts, test-account steps and a checklist.
+
+**Bug caught by testing it like a stranger:** the connector told npm users to run `npx cogito approve …`. On a computer without our package installed, `npx cogito` would download a *different* package that happens to be called "cogito". Now it says `npx cogito-wallet …`, which always means ours.
+
+**Tested:** 31 automated tests pass. Packed the real package (19 files, 51 KB, no secrets), installed it in an empty folder, created a wallet, used the faucet, and drove the installed connector from an MCP client. The AI mined a round and earned **100 COGI + 20 points**, every tool answered in under 50 ms, and a send request waited for approval with the correct command.
+
+**Waiting on Usman:** an npm account, a project support email, a domain for a permanent testnet address, and contacting Anthropic about the crypto rule.
+
+---
+
 ## Cog #13 · 5 Dec 2026 · A home for the testnet: Usman's laptop
 
 **Decision (Usman):** the first public testnet runs on his laptop, which stays on.
