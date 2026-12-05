@@ -73,7 +73,16 @@ const chain = new Chain(genesis);
 
 if (existsSync(BLOCKS_FILE)) {
   const lines = readFileSync(BLOCKS_FILE, 'utf8').split('\n').filter(Boolean);
-  for (const line of lines) chain.applyBlock(JSON.parse(line) as Block);
+  try {
+    for (const line of lines) chain.applyBlock(JSON.parse(line) as Block);
+  } catch (e) {
+    console.error(`\nCannot load the saved chain in ${DATA}: ${(e as Error).message}
+This data was most likely made by an older Cogito version whose rules have since changed.
+To start a fresh chain (a testnet reset), stop the node, rename that folder
+(for example "data" -> "data-old"), and start the node again.
+Wallets keep their addresses and recovery words; balances, names and points start over.\n`);
+    process.exit(1);
+  }
   log(`replayed and verified ${lines.length} blocks`);
 }
 
