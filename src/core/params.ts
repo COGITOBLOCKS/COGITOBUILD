@@ -1,13 +1,20 @@
 // Consensus parameters for the Cogito testnet.
 // Changing anything here (except ports/paths) is a hard fork.
+//
+// COGITO_DEV_FAST=1 switches to a local development chain ("cogito-devnet") with 1 s blocks
+// and a short faucet cooldown, so integration tests run in seconds. It has its own chainId, so
+// devnet transactions and blocks can never be replayed on (or mixed with) the testnet.
+
+/** True when running the dev-only fast chain. Never set this on a public node. */
+export const DEV_FAST = typeof process !== 'undefined' && process.env?.COGITO_DEV_FAST === '1';
 
 export const PARAMS = {
-  chainId: 'cogito-testnet-1',
+  chainId: DEV_FAST ? 'cogito-devnet' : 'cogito-testnet-1',
   ticker: 'COGI',
   /** 1 COGI = 1_000_000 base units ("thoughts"). */
   decimals: 6,
   /** Target time between blocks. */
-  blockTimeMs: 20_000,
+  blockTimeMs: DEV_FAST ? 1_000 : 20_000,
   /** Blocks per mining round. A round's commit window and reveal window are each this long. */
   roundBlocks: 2,
   /** COGI minted per round, split equally between every correct solver. */
@@ -51,7 +58,7 @@ export const PARAMS = {
   genesisMinerSlots: 100,
   /** Faucet drip and cooldown. */
   faucetDripUnits: 25_000_000, // 25 COGI
-  faucetCooldownMs: 60 * 60 * 1000,
+  faucetCooldownMs: DEV_FAST ? 2_000 : 60 * 60 * 1000,
   /** Initial faucet treasury. */
   faucetGenesisUnits: 1_000_000_000_000, // 1,000,000 COGI
   maxTxPerBlock: 500,

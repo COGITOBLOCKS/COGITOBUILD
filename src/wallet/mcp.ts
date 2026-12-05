@@ -256,7 +256,7 @@ function buildServer(defaultClient?: string): McpServer {
 // Reveal due answers in the background while the connector runs.
 setInterval(() => {
   revealDue().catch(() => {});
-}, 5000).unref();
+}, Math.min(5000, PARAMS.blockTimeMs / 2)).unref();
 
 const httpPort = process.env.COGITO_MCP_HTTP_PORT ?? (process.argv.includes('--http') ? '8787' : undefined);
 
