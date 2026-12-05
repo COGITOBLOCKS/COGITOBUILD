@@ -272,7 +272,7 @@ When a referred account (the *referee*) earns mining points, up to three account
 | 2 | 5% |
 | 3 | 2% |
 
-Amounts are rounded down. **Guardrails, all enforced by consensus:**
+Shares are tracked in hundredths of a point and **fractions carry forward** per referrer: each credit pays `floor((carry + points × percent) / 100)` and keeps the remainder for the next one. (Rounding down every round on its own would almost erase the lower layers: 2% of a typical 30-point solve is 0.6, which would become 0 every time.) Every credit is listed in the account's public points ledger with its inputs. **Guardrails, all enforced by consensus:**
 
 1. **Real mining only.** Referral points are computed from the referee's *mining* points actually awarded after the daily cap, never from referral points, so referrals cannot compound on referrals.
 2. **Activation.** A referee counts only after **10 correct solves on at least 3 different UTC days**. One burst of activity from a throwaway account produces nothing.

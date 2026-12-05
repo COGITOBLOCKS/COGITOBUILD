@@ -116,6 +116,68 @@ export interface AgentStats {
   miners: number;
 }
 
+/**
+ * One line of a miner's Season 1 points ledger. Each entry carries every input of the formula,
+ * so anyone can recompute it by hand. The ledger is derived from the blocks (it is not part of
+ * consensus state), so every follower node builds exactly the same ledger.
+ */
+export type PointsEntry =
+  | {
+      kind: 'mining';
+      round: number; height: number; ts: number;
+      difficulty: number;
+      /** pointsPerDifficulty × difficulty */
+      base: number;
+      /** correct answers in a row, including this one */
+      streak: number;
+      /** min(streakBonusMax, streakBonus × (streak − 1)) */
+      streakBonus: number;
+      /** base + streakBonus, before the daily cap */
+      raw: number;
+      /** what was left of today's cap before this entry */
+      capRoom: number;
+      /** min(raw, capRoom): what was credited */
+      points: number;
+    }
+  | {
+      kind: 'referral';
+      round: number; height: number; ts: number;
+      /** the referee whose mining points produced this credit */
+      from: string;
+      /** 1 = direct referral, 2 = their referral, 3 = the next layer */
+      layer: number;
+      percent: number;
+      /** the referee's credited mining points for that round */
+      sourcePoints: number;
+      /** your leftover fraction from earlier credits, in hundredths of a point */
+      carryIn: number;
+      /** floor((carryIn + sourcePoints × percent) / 100): whole points due */
+      raw: number;
+      /** (carryIn + sourcePoints × percent) mod 100: kept for your next credit */
+      carryOut: number;
+      /** what was left of today's referral cap before this entry */
+      capRoom: number;
+      points: number;
+    }
+  | {
+      kind: 'referral_missed';
+      round: number; height: number; ts: number;
+      from: string; layer: number; percent: number; sourcePoints: number;
+      /** you had not solved a puzzle in the last 7 days when the referee earned */
+      reason: 'referrer_inactive';
+      wouldHaveEarned: number;
+    };
+
+/** Older ledger entries are folded into this so totals still add up when the list is trimmed. */
+export interface LedgerCarry {
+  entries: number;
+  mining: number;
+  referral: number;
+}
+
+export type ReferralStatus = 'earning' | 'waiting' | 'not_started';
+
+const LEDGER_MAX = 1_000;
 const DAY_MS = 86_400_000;
 
 export function agentLabel(agent?: AgentInfo): string {
@@ -152,6 +214,17 @@ export class Chain {
   private accountTxs = new Map<string, string[]>();
   /** name → owner */
   readonly names = new Map<string, { owner: string; claimedAtHeight: number }>();
+  /** Derived (not consensus): every points credit per account, newest last. */
+  private ledgers = new Map<string, { carry: LedgerCarry; entries: PointsEntry[] }>();
+  /** referrer → direct referees, in the order they joined. */
+  private referees = new Map<string, string[]>();
+  /** referrer → referee → referral points that referee has produced for them (all layers). */
+  private referralFrom = new Map<string, Map<string, number>>();
+  /**
+   * referrer → fraction of a point still owed, in hundredths. Without it, 2% of a 30-point solve
+   * (0.6) would round down to 0 every round and the 2% and 5% layers would almost never pay.
+   */
+  private referralCarry = new Map<string, number>();
   burnedUnits = 0;
   mempool: Tx[] = [];
 
@@ -342,6 +415,9 @@ export class Chain {
       if (!apply) return null;
       this.account(tx.from).referrer = p.referrer;
       this.minerStats(p.referrer).directReferrals++;
+      let list = this.referees.get(p.referrer);
+      if (!list) this.referees.set(p.referrer, (list = []));
+      list.push(tx.from);
       this.indexAccountTx(p.referrer, hash);
     } else if (p.type === 'name_claim') {
       const solved = this.miners.get(tx.from)?.solves ?? 0;
@@ -451,8 +527,12 @@ export class Chain {
         m.pointsDay = day;
         m.pointsToday = 0;
       }
-      const raw = PARAMS.pointsPerDifficulty * pz.difficulty + Math.min(PARAMS.streakBonusMax, PARAMS.streakBonus * (m.streak - 1));
-      const earned = Math.max(0, Math.min(raw, PARAMS.dailyPointsCap - m.pointsToday));
+      const base = PARAMS.pointsPerDifficulty * pz.difficulty;
+      const streakBonus = Math.min(PARAMS.streakBonusMax, PARAMS.streakBonus * (m.streak - 1));
+      const raw = base + streakBonus;
+      const capRoom = Math.max(0, PARAMS.dailyPointsCap - m.pointsToday);
+      const earned = Math.min(raw, capRoom);
+      this.record(addr, { kind: 'mining', round, height, ts: timestamp, difficulty: pz.difficulty, base, streak: m.streak, streakBonus, raw, capRoom, points: earned });
       m.pointsToday += earned;
       m.miningPoints += earned;
       m.points += earned;
@@ -466,7 +546,7 @@ export class Chain {
       solvers.push({ address: addr, agent, points: earned });
     }
     // Second pass, after every solver's activity is recorded, so the result never depends on ordering.
-    for (const s of solvers) if (s.points > 0 && this.miners.get(s.address)!.activated) this.payReferrals(s.address, s.points, timestamp, day);
+    for (const s of solvers) if (s.points > 0 && this.miners.get(s.address)!.activated) this.payReferrals(s.address, s.points, round, height, timestamp, day);
     // A wrong reveal breaks the streak.
     for (const [addr, r] of reveals) if (!r.correct) this.minerStats(addr).streak = 0;
 
@@ -476,25 +556,192 @@ export class Chain {
   }
 
   /** Referral points come from a separate pool; the referee's own points are never reduced. */
-  private payReferrals(referee: string, earned: number, timestamp: number, day: number) {
+  private payReferrals(referee: string, earned: number, round: number, height: number, timestamp: number, day: number) {
     let up = this.accounts.get(referee)?.referrer;
     for (let level = 0; level < PARAMS.referralPercents.length && up; level++) {
       const r = this.minerStats(up);
+      const percent = PARAMS.referralPercents[level];
+      const carryIn = this.referralCarry.get(up) ?? 0;
+      const hundredths = carryIn + earned * percent;
+      const raw = Math.floor(hundredths / 100);
       const active = r.lastSolveTs > 0 && timestamp - r.lastSolveTs <= PARAMS.referrerActiveWindowMs;
       if (active) {
         if (r.referralDay !== day) {
           r.referralDay = day;
           r.referralToday = 0;
         }
-        const amt = Math.min(Math.floor((earned * PARAMS.referralPercents[level]) / 100), PARAMS.referralDailyCap - r.referralToday);
-        if (amt > 0) {
+        const capRoom = Math.max(0, PARAMS.referralDailyCap - r.referralToday);
+        const amt = Math.min(raw, capRoom);
+        const carryOut = hundredths % 100;
+        this.referralCarry.set(up, carryOut);
+        // Recorded even when the daily cap leaves 0, so the ledger shows why nothing was credited.
+        if (raw > 0) {
           r.referralToday += amt;
           r.referralPoints += amt;
           r.points += amt;
+          this.record(up, { kind: 'referral', round, height, ts: timestamp, from: referee, layer: level + 1, percent, sourcePoints: earned, carryIn, raw, carryOut, capRoom, points: amt });
+          let from = this.referralFrom.get(up);
+          if (!from) this.referralFrom.set(up, (from = new Map()));
+          from.set(referee, (from.get(referee) ?? 0) + amt);
         }
+      } else if (earned * percent >= 100) {
+        this.record(up, { kind: 'referral_missed', round, height, ts: timestamp, from: referee, layer: level + 1, percent, sourcePoints: earned, reason: 'referrer_inactive', wouldHaveEarned: Math.floor((earned * percent) / 100) });
       }
       up = this.accounts.get(up)?.referrer;
     }
+  }
+
+  private record(address: string, e: PointsEntry) {
+    let l = this.ledgers.get(address);
+    if (!l) this.ledgers.set(address, (l = { carry: { entries: 0, mining: 0, referral: 0 }, entries: [] }));
+    l.entries.push(e);
+    if (l.entries.length > LEDGER_MAX) {
+      for (const old of l.entries.splice(0, l.entries.length - LEDGER_MAX)) {
+        l.carry.entries++;
+        if (old.kind === 'mining') l.carry.mining += old.points;
+        else if (old.kind === 'referral') l.carry.referral += old.points;
+      }
+    }
+  }
+
+  /** Points ledger for an account (newest first), with the carry for trimmed older entries. */
+  pointsLedger(address: string, limit = LEDGER_MAX): { carry: LedgerCarry; total: number; entries: PointsEntry[] } {
+    const l = this.ledgers.get(address);
+    if (!l) return { carry: { entries: 0, mining: 0, referral: 0 }, total: 0, entries: [] };
+    return { carry: { ...l.carry }, total: l.carry.entries + l.entries.length, entries: l.entries.slice(-limit).reverse() };
+  }
+
+  /** Re-adds the ledger independently of the running totals, so a page can show the two agree. */
+  verifyPoints(address: string) {
+    const l = this.ledgers.get(address);
+    const m = this.miners.get(address);
+    let mining = l?.carry.mining ?? 0;
+    let referral = l?.carry.referral ?? 0;
+    for (const e of l?.entries ?? []) {
+      if (e.kind === 'mining') {
+        // Each entry must also be internally consistent with the published formula.
+        const base = PARAMS.pointsPerDifficulty * e.difficulty;
+        const bonus = Math.min(PARAMS.streakBonusMax, PARAMS.streakBonus * (e.streak - 1));
+        if (e.base !== base || e.streakBonus !== bonus || e.points !== Math.min(base + bonus, e.capRoom)) return { ok: false, mining, referral, problem: `round ${e.round}: entry does not match the formula` };
+        mining += e.points;
+      } else if (e.kind === 'referral') {
+        const h = e.carryIn + e.sourcePoints * e.percent;
+        if (e.percent !== PARAMS.referralPercents[e.layer - 1] || e.raw !== Math.floor(h / 100) || e.carryOut !== h % 100 || e.points !== Math.min(e.raw, e.capRoom)) return { ok: false, mining, referral, problem: `round ${e.round}: referral entry does not match the formula` };
+        referral += e.points;
+      }
+    }
+    const ok = mining === (m?.miningPoints ?? 0) && referral === (m?.referralPoints ?? 0) && mining + referral === (m?.points ?? 0);
+    return { ok, mining, referral, problem: ok ? null : 'ledger total differs from the account total' };
+  }
+
+  /** Who referred `address`, up to 3 layers. */
+  upline(address: string): string[] {
+    const out: string[] = [];
+    let up = this.accounts.get(address)?.referrer;
+    while (up && out.length < PARAMS.referralPercents.length) {
+      out.push(up);
+      up = this.accounts.get(up)?.referrer;
+    }
+    return out;
+  }
+
+  /** Everyone below `address`, by layer (1..3), with their activation status. */
+  downline(address: string, perLayerLimit = 200) {
+    const from = this.referralFrom.get(address);
+    const layers: { layer: number; percent: number; count: number; earning: number; waiting: number; notStarted: number; members: any[] }[] = [];
+    let frontier = [address];
+    for (let layer = 1; layer <= PARAMS.referralPercents.length; layer++) {
+      const next: string[] = [];
+      for (const a of frontier) next.push(...(this.referees.get(a) ?? []));
+      const members = next.map((addr) => {
+        const m = this.miners.get(addr);
+        const solves = m?.solves ?? 0;
+        const status: ReferralStatus = m?.activated ? 'earning' : solves > 0 ? 'waiting' : 'not_started';
+        return {
+          address: addr, name: this.primaryName(addr), layer, status,
+          referredBy: this.accounts.get(addr)?.referrer ?? null,
+          solves, solveDays: m?.solveDays ?? 0, miningPoints: m?.miningPoints ?? 0,
+          solvesNeeded: Math.max(0, PARAMS.referralActivationSolves - solves),
+          daysNeeded: Math.max(0, PARAMS.referralActivationDays - (m?.solveDays ?? 0)),
+          pointsToYou: from?.get(addr) ?? 0,
+          lastSolveTs: m?.lastSolveTs ?? 0,
+        };
+      });
+      const order: Record<ReferralStatus, number> = { earning: 0, waiting: 1, not_started: 2 };
+      members.sort((a, b) => order[a.status] - order[b.status] || b.pointsToYou - a.pointsToYou || b.solves - a.solves);
+      layers.push({
+        layer, percent: PARAMS.referralPercents[layer - 1], count: members.length,
+        earning: members.filter((x) => x.status === 'earning').length,
+        waiting: members.filter((x) => x.status === 'waiting').length,
+        notStarted: members.filter((x) => x.status === 'not_started').length,
+        members: members.slice(0, perLayerLimit),
+      });
+      frontier = next;
+    }
+    return layers;
+  }
+
+  /** A streak only counts while it can still continue: no more than streakMaxGapRounds rounds since the last correct answer. */
+  currentStreak(m: MinerStats): number {
+    const open = Chain.commitRound(this.height + 1);
+    return m.streak > 0 && m.lastSolvedRound !== null && open - m.lastSolvedRound <= PARAMS.streakMaxGapRounds ? m.streak : 0;
+  }
+
+  /** Everything the points page needs for one account, as of `now`. */
+  pointsReport(address: string, now = Date.now()) {
+    const m = this.miners.get(address);
+    const day = Math.floor(now / DAY_MS);
+    const continues = !!m && this.currentStreak(m) > 0;
+    const nextStreak = continues ? m!.streak + 1 : 1;
+    const nextBonus = Math.min(PARAMS.streakBonusMax, PARAMS.streakBonus * (nextStreak - 1));
+    const miningToday = m && m.pointsDay === day ? m.pointsToday : 0;
+    const referralToday = m && m.referralDay === day ? m.referralToday : 0;
+    const active = !!m && m.lastSolveTs > 0 && now - m.lastSolveTs <= PARAMS.referrerActiveWindowMs;
+    const ranked = [...this.miners.values()].filter((x) => x.points > 0).sort((a, b) => b.points - a.points || b.solves - a.solves);
+    const rank = m && m.points > 0 ? ranked.indexOf(m) + 1 : null;
+    const ledger = this.pointsLedger(address);
+    const missed = ledger.entries.filter((e) => e.kind === 'referral_missed').reduce((s, e) => s + (e.kind === 'referral_missed' ? e.wouldHaveEarned : 0), 0);
+    return {
+      address,
+      name: this.primaryName(address),
+      known: this.accounts.has(address) || !!m,
+      totals: { points: m?.points ?? 0, miningPoints: m?.miningPoints ?? 0, referralPoints: m?.referralPoints ?? 0, rank, rankedMiners: ranked.length },
+      mining: {
+        solves: m?.solves ?? 0, attempts: m?.attempts ?? 0, accuracy: m?.attempts ? m.solves / m.attempts : null,
+        streak: continues ? m!.streak : 0, bestStreak: m?.bestStreak ?? 0, lastSolvedRound: m?.lastSolvedRound ?? null,
+        lastSolveTs: m?.lastSolveTs || null, solveDays: m?.solveDays ?? 0, genesisMiner: m?.genesisMiner ?? false, lastAgent: m?.lastAgent ?? null,
+        nextSolve: { streak: nextStreak, streakBonus: nextBonus, byDifficulty: [1, 2, 3].map((d) => PARAMS.pointsPerDifficulty * d + nextBonus) },
+      },
+      today: {
+        day: new Date(day * DAY_MS).toISOString().slice(0, 10),
+        resetsAt: (day + 1) * DAY_MS,
+        miningPoints: miningToday, miningCap: PARAMS.dailyPointsCap,
+        referralPoints: referralToday, referralCap: PARAMS.referralDailyCap,
+      },
+      activation: {
+        activated: m?.activated ?? false,
+        solves: m?.solves ?? 0, solvesNeeded: PARAMS.referralActivationSolves,
+        days: m?.solveDays ?? 0, daysNeeded: PARAMS.referralActivationDays,
+      },
+      referrer: {
+        canEarn: active,
+        activeUntil: active ? m!.lastSolveTs + PARAMS.referrerActiveWindowMs : null,
+        directReferrals: m?.directReferrals ?? 0,
+        missedWhileInactive: missed,
+      },
+      upline: this.upline(address).map((a, i) => ({ layer: i + 1, address: a, name: this.primaryName(a) })),
+      canSetReferrer: !this.accounts.get(address)?.referrer && (m?.solves ?? 0) === 0,
+      downline: this.downline(address),
+      ledger: { ...ledger, entries: ledger.entries.map((e) => (e.kind === 'mining' ? e : { ...e, fromName: this.primaryName(e.from) })) },
+      check: this.verifyPoints(address),
+      rules: {
+        pointsPerDifficulty: PARAMS.pointsPerDifficulty, streakBonus: PARAMS.streakBonus, streakBonusMax: PARAMS.streakBonusMax,
+        streakMaxGapRounds: PARAMS.streakMaxGapRounds, dailyPointsCap: PARAMS.dailyPointsCap,
+        referralPercents: PARAMS.referralPercents, referralDailyCap: PARAMS.referralDailyCap,
+        referralActivationSolves: PARAMS.referralActivationSolves, referralActivationDays: PARAMS.referralActivationDays,
+        referrerActiveDays: PARAMS.referrerActiveWindowMs / DAY_MS, genesisMinerSlots: PARAMS.genesisMinerSlots,
+      },
+    };
   }
 
   private minerStats(address: string): MinerStats {
@@ -601,7 +848,7 @@ export class Chain {
     const agents = [...this.agents.values()]
       .map(({ minerSet: _m, ...a }) => ({ ...a, solveRate: a.attempts ? a.solves / a.attempts : 0 }))
       .sort((a, b) => b.solves - a.solves || b.solveRate - a.solveRate);
-    const withName = <T extends { address: string }>(m: T) => ({ ...m, name: this.primaryName(m.address) });
+    const withName = (m: MinerStats) => ({ ...m, streak: this.currentStreak(m), name: this.primaryName(m.address) });
     const miners = [...this.miners.values()].sort((a, b) => b.points - a.points || b.solves - a.solves).slice(0, 100).map(withName);
     const referrers = [...this.miners.values()].filter((m) => m.directReferrals > 0).sort((a, b) => b.referralPoints - a.referralPoints || b.directReferrals - a.directReferrals).slice(0, 50).map(withName);
     return { agents, miners, referrers };
