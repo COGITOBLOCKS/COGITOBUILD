@@ -33,7 +33,12 @@ export interface Tx {
   /** The account. Signed either by its root key (whose address IS the account) or by a key registered to it. */
   from: string;
   alg: SigAlg;
-  publicKey: string;
+  /** The signing key's public key. Needed only the first time a key signs: after that the chain
+   *  already knows it (root keys are remembered after their first transaction; device and mining keys
+   *  are stored when registered), so the tx names the key with `signer` instead and saves 2.6 KB. */
+  publicKey?: string;
+  /** Address of the signing key when `publicKey` is left out. Omitted as well = the account's root key. */
+  signer?: string;
   nonce: number;
   timestamp: number;
   payload: TxPayload;
@@ -43,21 +48,21 @@ export interface Tx {
 export type UnsignedTx = Omit<Tx, 'signature'>;
 
 export function signingBytes(tx: UnsignedTx): Uint8Array {
-  const { chainId, genesis, from, alg, publicKey, nonce, timestamp, payload } = tx;
-  return utf8ToBytes(`COGITO_TX_V2|${canonicalJson({ chainId, genesis, from, alg, publicKey, nonce, timestamp, payload })}`);
+  const { chainId, genesis, from, alg, publicKey, signer, nonce, timestamp, payload } = tx;
+  return utf8ToBytes(`COGITO_TX_V2|${canonicalJson({ chainId, genesis, from, alg, publicKey, signer, nonce, timestamp, payload })}`);
 }
 
 export function txHash(tx: Tx): string {
   return sha3Hex(canonicalJson(tx));
 }
 
-export function buildTx(key: KeyPair, nonce: number, payload: TxPayload, genesis: string): Tx {
+export function buildTx(key: KeyPair, nonce: number, payload: TxPayload, genesis: string, opts: { keyKnown?: boolean } = {}): Tx {
   const unsigned: UnsignedTx = {
     chainId: PARAMS.chainId,
     genesis,
     from: key.address,
     alg: key.alg,
-    publicKey: key.publicKey,
+    publicKey: opts.keyKnown ? undefined : key.publicKey,
     nonce,
     timestamp: Date.now(),
     payload,
@@ -107,7 +112,10 @@ export function checkTxStateless(tx: Tx): string | null {
   if (typeof tx.genesis !== 'string' || !/^[0-9a-f]{64}$/.test(tx.genesis)) return 'missing or bad genesis hash (update your wallet)';
   if (!isSigAlg(tx.alg) || !PARAMS.allowedSignatureAlgs.includes(tx.alg)) return `signature algorithm not allowed: ${tx.alg}`;
   if (!isAddress(tx.from)) return 'bad from address';
-  if (typeof tx.publicKey !== 'string' || !/^[0-9a-f]+$/.test(tx.publicKey)) return 'bad public key';
+  if (tx.publicKey !== undefined) {
+    if (typeof tx.publicKey !== 'string' || !/^[0-9a-f]+$/.test(tx.publicKey)) return 'bad public key';
+    if (tx.signer !== undefined) return 'give either publicKey or signer, not both';
+  } else if (tx.signer !== undefined && !isAddress(tx.signer)) return 'bad signer address';
   if (!Number.isSafeInteger(tx.nonce) || tx.nonce < 0) return 'bad nonce';
   if (!Number.isSafeInteger(tx.timestamp)) return 'bad timestamp';
   const p = tx.payload;
@@ -160,17 +168,24 @@ export function checkTxStateless(tx: Tx): string | null {
     default:
       return 'unknown tx type';
   }
-  if (!verify(tx.alg, tx.publicKey, signingBytes(tx), tx.signature)) return 'invalid signature';
+  // Without a public key the signature is checked against the key stored on-chain (Chain.checkSignature).
+  if (tx.publicKey !== undefined && !verifyTxSignature(tx, tx.publicKey)) return 'invalid signature';
   return null;
+}
+
+export function verifyTxSignature(tx: Tx, publicKey: string): boolean {
+  return typeof tx.signature === 'string' && verify(tx.alg, publicKey, signingBytes(tx), tx.signature);
 }
 
 /** Address of the key that signed this tx (equals tx.from when the root key signed). */
 export function signerAddress(tx: Tx): string {
-  return addressFromPublicKey(tx.publicKey, tx.alg);
+  return tx.publicKey !== undefined ? addressFromPublicKey(tx.publicKey, tx.alg) : (tx.signer ?? tx.from);
 }
 
 /** Build a tx for `account` signed by any key (root, device or mining). */
-export function buildTxFor(account: string, key: KeyPair, nonce: number, payload: TxPayload, genesis: string): Tx {
-  const unsigned: UnsignedTx = { chainId: PARAMS.chainId, genesis, from: account, alg: key.alg, publicKey: key.publicKey, nonce, timestamp: Date.now(), payload };
+export function buildTxFor(account: string, key: KeyPair, nonce: number, payload: TxPayload, genesis: string, opts: { keyKnown?: boolean } = {}): Tx {
+  // When the chain already knows this key, name it instead of attaching its 2.6 KB public key.
+  const keyRef = opts.keyKnown ? { signer: key.address === account ? undefined : key.address } : { publicKey: key.publicKey };
+  const unsigned: UnsignedTx = { chainId: PARAMS.chainId, genesis, from: account, alg: key.alg, ...keyRef, nonce, timestamp: Date.now(), payload };
   return { ...unsigned, signature: sign(key.alg, key.secretKey, signingBytes(unsigned)) };
 }

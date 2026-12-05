@@ -280,7 +280,7 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && (m = path.match(ACCOUNT_RE))) {
       const a = chain.getAccount(m[1]);
       const stats = chain.miners.get(m[1]);
-      return send(res, 200, { address: m[1], name: a.names[0] ?? null, names: a.names, namesUnlocked: (stats?.solves ?? 0) >= PARAMS.nameClaimMinSolves, balanceUnits: a.balance, balance: formatCogi(a.balance), nonce: a.nonce, nextNonce: a.pendingNonce, referrer: a.referrer, keys: a.keys, mining: stats ?? null });
+      return send(res, 200, { address: m[1], name: a.names[0] ?? null, names: a.names, namesUnlocked: (stats?.solves ?? 0) >= PARAMS.nameClaimMinSolves, balanceUnits: a.balance, balance: formatCogi(a.balance), nonce: a.nonce, nextNonce: a.pendingNonce, referrer: a.referrer, rootKeyKnown: a.rootKeyKnown, keys: a.keys, mining: stats ?? null });
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/round\/(\d+)$/))) {
       const k = Number(m[1]);
@@ -327,7 +327,7 @@ const server = createServer(async (req, res) => {
       const wait = Math.max(dripAllowed(`a:${address}`), dripAllowed(`i:${ip}`));
       if (wait > 0) return send(res, 429, { ok: false, error: `faucet cooldown: try again in ${Math.ceil(wait / 60000)} min` });
       const nonce = chain.getAccount(faucet!.address).pendingNonce;
-      const r = chain.submitTx(buildTx(faucet!, nonce, { type: 'transfer', to: address, amount: PARAMS.faucetDripUnits, memo: 'testnet faucet' }, chain.genesisHash));
+      const r = chain.submitTx(buildTx(faucet!, nonce, { type: 'transfer', to: address, amount: PARAMS.faucetDripUnits, memo: 'testnet faucet' }, chain.genesisHash, { keyKnown: chain.getAccount(faucet!.address).rootKeyKnown }));
       if (!r.ok) return send(res, 500, r);
       lastDrip.set(`a:${address}`, Date.now());
       lastDrip.set(`i:${ip}`, Date.now());

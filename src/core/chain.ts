@@ -14,7 +14,7 @@
 
 import { PARAMS } from './params.ts';
 import { addressFromPublicKey, canonicalJson, isAddress, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type SigAlg } from './crypto.ts';
-import { checkTxStateless, makeCommitment, namePriceUnits, normalizeAnswer, signerAddress, txHash, type AgentInfo, type Tx } from './tx.ts';
+import { checkTxStateless, verifyTxSignature, makeCommitment, namePriceUnits, normalizeAnswer, signerAddress, txHash, type AgentInfo, type Tx } from './tx.ts';
 import { generatePuzzle, generatePuzzleWithAnswer, type Puzzle } from './puzzle.ts';
 
 export interface GenesisValidator {
@@ -61,6 +61,8 @@ interface Account {
   nonce: number;
   keys: Map<string, KeyRecord>;
   referrer?: string;
+  /** The root public key, remembered from the account's first root-signed tx, so later txs can leave it out. */
+  rootKey?: { alg: SigAlg; publicKey: string };
   /** Cogito names owned, in claim order; the first is the primary name. */
   names: string[];
 }
@@ -199,6 +201,8 @@ export class Chain {
       nonce: a?.nonce ?? 0,
       pendingNonce: (a?.nonce ?? 0) + pending,
       referrer: a?.referrer ?? null,
+      /** True once the chain knows the root public key: the wallet can then leave it out of txs. */
+      rootKeyKnown: !!a?.rootKey,
       names: a?.names ?? [],
       keys: [...(a?.keys.values() ?? [])].map(({ spentDay: _d, spentUnits: _u, ...k }) => k),
     };
@@ -257,11 +261,24 @@ export class Chain {
     return { role: key.role, key };
   }
 
+  /** Signature check for txs that leave out their public key: verify against the key stored on-chain. */
+  private checkSignature(tx: Tx): string | null {
+    if (tx.publicKey !== undefined) return null; // already verified by checkTxStateless
+    const signer = tx.signer ?? tx.from;
+    const acct = this.accounts.get(tx.from);
+    const stored = signer === tx.from ? acct?.rootKey : acct?.keys.get(signer);
+    if (!stored) return signer === tx.from ? 'the chain does not know this account\'s public key yet: include publicKey in its first transaction' : 'signing key is not authorised for this account';
+    if (stored.alg !== tx.alg) return 'signature algorithm does not match the stored key';
+    return verifyTxSignature(tx, stored.publicKey) ? null : 'invalid signature';
+  }
+
   /** Full validation of `tx` for block `height` at `timestamp`. Mutates state only if valid and `apply` is set. */
   private processTx(tx: Tx, height: number, timestamp: number, apply: boolean): string | null {
     const err = checkTxStateless(tx);
     if (err) return err;
     if (tx.genesis !== this.genesisHash) return GENESIS_MISMATCH;
+    const sigErr = this.checkSignature(tx);
+    if (sigErr) return sigErr;
     const auth = this.authorize(tx, timestamp);
     if (typeof auth === 'string') return auth;
     const acct = this.accounts.get(tx.from) ?? { balance: 0, nonce: 0, keys: new Map<string, KeyRecord>(), names: [] as string[] };
@@ -381,7 +398,9 @@ export class Chain {
       a.names = a.names.filter((n) => n !== p.name);
       this.names.delete(p.name);
     }
-    this.account(tx.from).nonce++;
+    const from = this.account(tx.from);
+    if (auth.role === 'root' && tx.publicKey !== undefined && !from.rootKey) from.rootKey = { alg: tx.alg, publicKey: tx.publicKey };
+    from.nonce++;
     this.indexAccountTx(tx.from, hash);
     return null;
   }
@@ -408,6 +427,8 @@ export class Chain {
     const err = checkTxStateless(tx);
     if (err) return { ok: false, error: err };
     if (tx.genesis !== this.genesisHash) return { ok: false, error: GENESIS_MISMATCH };
+    const sigErr = this.checkSignature(tx);
+    if (sigErr) return { ok: false, error: sigErr };
     const pendingFromSender = this.mempool.filter((t) => t.from === tx.from);
     if (pendingFromSender.length >= PARAMS.maxPendingPerAccount) return { ok: false, error: 'too many pending txs from this account' };
     const acct = this.getAccount(tx.from);
@@ -528,12 +549,12 @@ export class Chain {
     return a;
   }
 
-  /** Commits to balances, nonces, referrers and registered keys. */
+  /** Commits to balances, nonces, referrers, root keys, registered keys and names. */
   stateRoot(): string {
     const entries = [...this.accounts.entries()]
       .filter(([, a]) => a.balance !== 0 || a.nonce !== 0 || a.keys.size > 0 || a.referrer || a.names.length)
       .sort(([a], [b]) => (a < b ? -1 : 1))
-      .map(([addr, a]) => [addr, a.balance, a.nonce, a.referrer ?? null, [...a.keys.values()].sort((x, y) => (x.address < y.address ? -1 : 1)), a.names]);
+      .map(([addr, a]) => [addr, a.balance, a.nonce, a.referrer ?? null, a.rootKey ?? null, [...a.keys.values()].sort((x, y) => (x.address < y.address ? -1 : 1)), a.names]);
     return sha3Hex(canonicalJson(entries));
   }
 
