@@ -1,8 +1,13 @@
 # Changelog
 
-## [Unreleased]
+## [0.4.0] - 2026-12-05
+
+Consensus changes since 0.3.0 (replay protection, public key sent once): a testnet started from 0.3.0 data must be reset.
 
 ### Added
+- **Connector directory readiness:** every MCP tool now has a title and `readOnlyHint` / `destructiveHint` / `idempotentHint` / `openWorldHint` annotations (no tool is destructive: sends, referrers and names are approval requests). An automated test enforces this for all tools, plus names ≤ 64 characters.
+- **npm package `cogito-wallet`** (not yet published): `npx cogito-wallet <command>` for the wallet CLI and `cogito-mcp` for the connector; `mcpName` and a registry-valid `server.json` for the official MCP Registry. The connector's instructions show `npx cogito-wallet …` when installed from npm and `npm run wallet -- …` in the code folder.
+- **Privacy policy** (`docs/PRIVACY.md`) and a **connector submission and reviewer pack** (`docs/CONNECTOR_SUBMISSION.md`): directory status, tool table, example prompts, test-account steps, checklist and publishing steps.
 - **One-command Windows laptop hosting** (`scripts/windows/setup.ps1`): installs Node.js, Git and cloudflared via winget, sets up the code and a separate data folder for keys and chain, keeps the laptop awake on mains power (lid closed too), and starts the node plus a Cloudflare tunnel now and at every log-in. A supervisor restarts the node or tunnel if they stop, and records the public address. `status.ps1` and `stop.ps1` handle day-to-day checks; re-running setup updates. The node binds to `127.0.0.1` only, so no ports are opened.
 
 ### Changed
