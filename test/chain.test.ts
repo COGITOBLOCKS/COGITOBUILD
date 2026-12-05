@@ -30,10 +30,12 @@ test('keys are deterministic from seed and addresses carry the algorithm tag', (
   assert.equal(addressFromPublicKey(k65.publicKey, 'ML-DSA-65'), k65.address);
 });
 
+const G = 'a'.repeat(64);
+
 test('signed transactions verify, tampered ones do not', () => {
   const a = generateKeyPair();
   const b = generateKeyPair();
-  const tx = buildTx(a, 0, { type: 'transfer', to: b.address, amount: 5 });
+  const tx = buildTx(a, 0, { type: 'transfer', to: b.address, amount: 5 }, G);
   assert.equal(checkTxStateless(tx), null);
   const tampered = { ...tx, payload: { type: 'transfer' as const, to: b.address, amount: 5000 } };
   assert.equal(checkTxStateless(tampered), 'invalid signature');
@@ -59,7 +61,7 @@ test('full mining round: commit, reveal, settle, reward split, replay matches', 
   const R = PARAMS.roundBlocks;
 
   // Fund alice from the faucet.
-  assert.deepEqual(chain.submitTx(buildTx(faucet, 0, { type: 'transfer', to: alice.address, amount: 1000 })).ok, true);
+  assert.deepEqual(chain.submitTx(buildTx(faucet, 0, { type: 'transfer', to: alice.address, amount: 1000 }, chain.genesisHash)).ok, true);
   chain.produceBlock(validator); // height 1, commit window of round 0
   assert.equal(chain.getAccount(alice.address).balance, 1000);
 
@@ -67,20 +69,20 @@ test('full mining round: commit, reveal, settle, reward split, replay matches', 
   assert.equal(status.commitRound, 0);
   const answer = generatePuzzleWithAnswer(chain.puzzleSeed(0)!).plainAnswer;
   const salts = { a: randomHex(), b: randomHex(), c: randomHex() };
-  chain.submitTx(buildTx(alice, 0, { type: 'commit', round: 0, commitment: makeCommitment(0, answer, alice.address, salts.a), agent: { model: 'claude-test', client: 'test' } }));
-  chain.submitTx(buildTx(bob, 0, { type: 'commit', round: 0, commitment: makeCommitment(0, answer, bob.address, salts.b), agent: { model: 'gpt-test' } }));
-  chain.submitTx(buildTx(carol, 0, { type: 'commit', round: 0, commitment: makeCommitment(0, 'wrong', carol.address, salts.c) }));
+  chain.submitTx(buildTx(alice, 0, { type: 'commit', round: 0, commitment: makeCommitment(0, answer, alice.address, salts.a), agent: { model: 'claude-test', client: 'test' } }, chain.genesisHash));
+  chain.submitTx(buildTx(bob, 0, { type: 'commit', round: 0, commitment: makeCommitment(0, answer, bob.address, salts.b), agent: { model: 'gpt-test' } }, chain.genesisHash));
+  chain.submitTx(buildTx(carol, 0, { type: 'commit', round: 0, commitment: makeCommitment(0, 'wrong', carol.address, salts.c) }, chain.genesisHash));
   while (chain.height < R) chain.produceBlock(validator); // close commit window
 
   // Reveal window: copying alice's answer into a new commit is impossible now (window closed).
-  const late = chain.submitTx(buildTx(generateKeyPair(), 0, { type: 'commit', round: 0, commitment: randomHex() }));
+  const late = chain.submitTx(buildTx(generateKeyPair(), 0, { type: 'commit', round: 0, commitment: randomHex() }, chain.genesisHash));
   assert.equal(late.ok, false);
 
-  chain.submitTx(buildTx(alice, 1, { type: 'reveal', round: 0, answer, salt: salts.a }));
-  chain.submitTx(buildTx(bob, 1, { type: 'reveal', round: 0, answer, salt: salts.b }));
-  chain.submitTx(buildTx(carol, 1, { type: 'reveal', round: 0, answer: 'wrong', salt: salts.c }));
+  chain.submitTx(buildTx(alice, 1, { type: 'reveal', round: 0, answer, salt: salts.a }, chain.genesisHash));
+  chain.submitTx(buildTx(bob, 1, { type: 'reveal', round: 0, answer, salt: salts.b }, chain.genesisHash));
+  chain.submitTx(buildTx(carol, 1, { type: 'reveal', round: 0, answer: 'wrong', salt: salts.c }, chain.genesisHash));
   // A reveal that doesn't match its commitment is rejected.
-  const bad = chain.submitTx(buildTx(carol, 1, { type: 'reveal', round: 0, answer, salt: salts.c }));
+  const bad = chain.submitTx(buildTx(carol, 1, { type: 'reveal', round: 0, answer, salt: salts.c }, chain.genesisHash));
   assert.equal(bad.ok, false);
   while (chain.height < 2 * R) chain.produceBlock(validator);
 
@@ -109,7 +111,7 @@ test('full mining round: commit, reveal, settle, reward split, replay matches', 
 
 test('retired signature algorithms are rejected', () => {
   const k = generateKeyPair('ML-DSA-65');
-  const tx = buildTx(k, 0, { type: 'transfer', to: k.address, amount: 1 });
+  const tx = buildTx(k, 0, { type: 'transfer', to: k.address, amount: 1 }, G);
   const saved = [...PARAMS.allowedSignatureAlgs];
   PARAMS.allowedSignatureAlgs.splice(0, PARAMS.allowedSignatureAlgs.length, 'ML-DSA-87');
   try {

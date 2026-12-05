@@ -183,6 +183,7 @@ const server = createServer(async (req, res) => {
       const last = chain.blocks[chain.blocks.length - 1];
       return send(res, 200, {
         chainId: PARAMS.chainId,
+        genesisHash: chain.genesisHash,
         ticker: PARAMS.ticker,
         mode: PEER ? 'follower' : 'validator',
         height: chain.height,
@@ -317,7 +318,7 @@ const server = createServer(async (req, res) => {
       const wait = Math.max(dripAllowed(`a:${address}`), dripAllowed(`i:${ip}`));
       if (wait > 0) return send(res, 429, { ok: false, error: `faucet cooldown: try again in ${Math.ceil(wait / 60000)} min` });
       const nonce = chain.getAccount(faucet!.address).pendingNonce;
-      const r = chain.submitTx(buildTx(faucet!, nonce, { type: 'transfer', to: address, amount: PARAMS.faucetDripUnits, memo: 'testnet faucet' }));
+      const r = chain.submitTx(buildTx(faucet!, nonce, { type: 'transfer', to: address, amount: PARAMS.faucetDripUnits, memo: 'testnet faucet' }, chain.genesisHash));
       if (!r.ok) return send(res, 500, r);
       lastDrip.set(`a:${address}`, Date.now());
       lastDrip.set(`i:${ip}`, Date.now());

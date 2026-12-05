@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Security
+- **[consensus] Replay protection across chains and resets:** every transaction now carries the `genesis` hash of the chain it was signed for, and the signature covers it (signing label `COGITO_TX_V2`). A transaction signed on an old testnet (before a reset, when nonces restart at 0) or on another network is refused with "genesis mismatch". Wallets fetch the genesis hash from the node (`/api/status` now includes `genesisHash`). **Testnet must be reset and wallets updated.**
+- Tests for replay after a reset and for double spending (same tx, same nonce, overspend); 20 tests total.
+
 ### Added
 - **Dev-only fast chain:** `COGITO_DEV_FAST=1` runs `cogito-devnet` (own chainId, 1 s blocks, 2 s faucet cooldown). Testnet parameters unchanged; a devnet node refuses testnet data.
 - **Integration tests** (`test/integration.test.ts`): boot a real node on the devnet and drive the wallet CLI and MCP connector end to end: faucet, cooldown and typo refusals, transfer A→B, garbage tx rejection, and a full mining round via MCP (commit, auto-reveal, reward, points, leaderboard). ~10 s.
