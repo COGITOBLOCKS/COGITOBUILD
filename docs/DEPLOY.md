@@ -43,3 +43,16 @@ docker run -d -p 7777:7777 -v cogito-data:/app/data --name cogito cogito
 ## Secrets
 
 `data/keys.json` holds the validator and faucet seeds. Back it up somewhere offline. Anyone with that file can produce blocks and drain the faucet. It is excluded from git by `.gitignore`.
+
+## Spam protection (node settings)
+
+These are node policy, not consensus: changing them never changes which blocks are valid.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `COGITO_TX_RATE_PER_MIN` | 30 | Sustained `POST /api/tx` requests per minute per client IP (an AI miner needs about 3). |
+| `COGITO_TX_RATE_BURST` | 20 | Requests a client can send at once before the per-minute rate applies. |
+| `COGITO_MEMPOOL_MAX` | 5000 | When this many transactions are waiting, new ones get `503` until the next block. Faucet drips are not blocked. |
+| `COGITO_TRUST_PROXY` | 1 | Reads the client IP from `CF-Connecting-IP` / `X-Forwarded-For`. Set to `0` if the node is exposed directly with nothing in front, so those headers can't be faked. |
+
+Refused requests get `429` (rate limit) or `503` (mempool full), with a `Retry-After` header. Follower nodes pass the user's IP to the validator, so users are limited individually, not as one follower.

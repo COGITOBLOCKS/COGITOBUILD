@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+- **Spam protection (node policy, not consensus):** per-IP token-bucket rate limit on `POST /api/tx` (default 30/min, burst 20) and a mempool cap (default 5,000), with `429`/`503` and `Retry-After`. Configurable via `COGITO_TX_RATE_PER_MIN`, `COGITO_TX_RATE_BURST`, `COGITO_MEMPOOL_MAX`, `COGITO_TRUST_PROXY`. Followers forward the client IP and time out after 15 s.
+- 2 new tests (18 total).
+
 ### Docs
 - **Whitepaper v0.3**: full rewrite covering threat model, addresses v2, key system, Cogito names (mainnet carry-over policy), Proof of Thought, Season 1 points, 3-layer referrals, consensus, fast finality with bandwidth/storage maths, verifiability and measured costs, with citations.
 - **`docs/Cogito-Whitepaper.pdf`**: branded PDF, built by `scripts/whitepaper-pdf.cjs`; linked from the README.

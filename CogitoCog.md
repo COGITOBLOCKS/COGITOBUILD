@@ -14,6 +14,22 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 ---
 
+## Cog #9 · 5 Dec 2026 · Shields up: rate limits and a mempool cap
+
+**What:** the node now limits how many transactions each connection can send (30 a minute, bursts of 20) and stops accepting new ones when 5,000 are already waiting. Refusals come back fast with a clear message and a "try again in N s" hint. All of it is configurable and documented in the deploy guide.
+
+**Why:** one script could flood a public node with junk transactions. Every transaction carries a 4.6 KB post-quantum signature that costs ~2.7 ms to check, so floods are more expensive for Cogito than for classical chains. An AI miner needs only about 3 requests a minute, so honest users never notice the limit.
+
+**Why "node policy, not consensus":** these rules decide what a node *accepts*, never which blocks are *valid*. Operators can tune them without a fork.
+
+**Detail that mattered:** follower nodes now pass the user's IP to the validator. Without that, every user of a follower would share one limit and block each other.
+
+**Tested:** 18 automated tests pass (2 new). On a live node: the 4th rapid request got `429` with `Retry-After`; with the cap set to 1, a full mempool returned `503`; a follower still forwarded transactions.
+
+**Next:** integration tests on a dev-only fast chain, so the server's behaviour is tested automatically too.
+
+---
+
 ## Cog #8 · 5 Dec 2026 · The whitepaper grows up
 
 **What:** the whitepaper was rewritten from a 7-section draft into a full v0.3 paper (17 sections), plus a branded 16-page PDF. *Commits:* `380c303`, `bc715a9`.

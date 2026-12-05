@@ -14,12 +14,20 @@ import { generateKeyPair, keyPairFromSeed, isAddress, addressProblem, ADDRESS_PA
 const ACCOUNT_RE = new RegExp(`^/api/account/(${ADDRESS_PATTERN})$`);
 const ACCOUNT_TXS_RE = new RegExp(`^/api/account/(${ADDRESS_PATTERN})/txs$`);
 import { Chain, genesisHash, type Block, type Genesis } from '../core/chain.ts';
+import { RateLimiter, envNumber } from './ratelimit.ts';
 import { buildTx, txHash, nameProblem, namePriceUnits, normalizeName, type Tx } from '../core/tx.ts';
 
 const DATA = process.env.COGITO_DATA ?? join(process.cwd(), 'data');
 const PORT = Number(process.env.COGITO_PORT ?? 7777);
 const HOST = process.env.COGITO_HOST ?? '0.0.0.0';
 const PEER = process.env.COGITO_PEER?.replace(/\/$/, '');
+// Node policy (not consensus): spam protection for POST /api/tx.
+const TX_RATE_PER_MIN = envNumber('COGITO_TX_RATE_PER_MIN', 30);
+const TX_RATE_BURST = envNumber('COGITO_TX_RATE_BURST', 20);
+const MEMPOOL_MAX = envNumber('COGITO_MEMPOOL_MAX', 5_000);
+/** Set COGITO_TRUST_PROXY=0 when the node is exposed directly (no Cloudflare/Caddy in front). */
+const TRUST_PROXY = process.env.COGITO_TRUST_PROXY !== '0';
+const txLimiter = new RateLimiter({ perMinute: TX_RATE_PER_MIN, burst: TX_RATE_BURST });
 const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), 'public');
 
 mkdirSync(DATA, { recursive: true });
@@ -141,6 +149,7 @@ async function readBody(req: IncomingMessage, limit = 64 * 1024): Promise<any> {
 }
 
 function clientIp(req: IncomingMessage): string {
+  if (!TRUST_PROXY) return req.socket.remoteAddress ?? 'unknown';
   const fwd = req.headers['cf-connecting-ip'] ?? req.headers['x-forwarded-for'];
   return (Array.isArray(fwd) ? fwd[0] : fwd)?.split(',')[0].trim() ?? req.socket.remoteAddress ?? 'unknown';
 }
@@ -276,10 +285,20 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && path === '/api/miners/live') return send(res, 200, chain.liveMiners());
 
     if (req.method === 'POST' && path === '/api/tx') {
+      const wait = txLimiter.take(clientIp(req));
+      if (wait > 0) {
+        res.setHeader('retry-after', String(Math.ceil(wait / 1000)));
+        return send(res, 429, { ok: false, error: `too many transactions from your connection; try again in ${Math.ceil(wait / 1000)} s` });
+      }
       const tx = (await readBody(req)) as Tx;
       if (PEER) {
-        const r = await fetch(`${PEER}/api/tx`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(tx) });
+        // Pass the client's IP on so the validator rate-limits the user, not this follower.
+        const r = await fetch(`${PEER}/api/tx`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': clientIp(req) }, body: JSON.stringify(tx), signal: AbortSignal.timeout(15_000) });
         return send(res, r.status, await r.json());
+      }
+      if (chain.mempool.length >= MEMPOOL_MAX) {
+        res.setHeader('retry-after', String(Math.ceil(PARAMS.blockTimeMs / 1000)));
+        return send(res, 503, { ok: false, error: 'the node is busy (mempool full); try again after the next block' });
       }
       const r = chain.submitTx(tx);
       return send(res, r.ok ? 200 : 400, r);
