@@ -14,6 +14,24 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 ---
 
+## Cog #12 · 5 Dec 2026 · Send your public key once
+
+**What:** a key's first transaction carries its full public key (2.6 KB). After that the chain remembers it, and later transactions just name the key. A typical transfer shrank from **14.8 KB to 9.6 KB** (35% smaller), measured on a live node. The wallet, the AI connector and the faucet all do this automatically. `[consensus]`
+
+**Why:** post-quantum signatures are big, and we were sending the same public key in every transaction. Mining is the heaviest user: each miner sends two transactions every 40 s.
+
+**"Isn't a public public key a security risk?"** (Usman's question.) Not for Cogito. The key was already public in every transaction; now it's sent once instead of every time. ML-DSA is built to have published keys, and there is no known attack, quantum or classical, that gets a private key from one. That's exactly what breaks Bitcoin-style keys. As extra margin, an account that has only received coins still reveals only the *hash* of its key.
+
+**Rules kept intact:** a mining key naming itself still can't send money; an unregistered or removed key can't sign; a forged signature fails against the stored key. All are tested.
+
+**Also:** there was no live testnet to reset (nothing is hosted yet), so this rule change cost nothing. And a node started on old data now explains how to reset instead of crashing.
+
+**Tested:** 30 automated tests pass (2 new). Live: wallet create → faucet → two sends. The first transaction carried the key; the next ones were 9,645 bytes and confirmed normally. Faucet drips after the first were 9,670 bytes.
+
+**Next:** binary encoding (~4.75 KB per transaction) and one combined reveal-plus-commit transaction for miners.
+
+---
+
 ## Cog #11 · 5 Dec 2026 · Closing the replay gap
 
 **Question from Usman:** "Have you secured against double transactions?"
