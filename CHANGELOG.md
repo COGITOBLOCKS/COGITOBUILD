@@ -5,9 +5,15 @@
 ### Added
 - **Dev-only fast chain:** `COGITO_DEV_FAST=1` runs `cogito-devnet` (own chainId, 1 s blocks, 2 s faucet cooldown). Testnet parameters unchanged; a devnet node refuses testnet data.
 - **Integration tests** (`test/integration.test.ts`): boot a real node on the devnet and drive the wallet CLI and MCP connector end to end: faucet, cooldown and typo refusals, transfer A→B, garbage tx rejection, and a full mining round via MCP (commit, auto-reveal, reward, points, leaderboard). ~10 s.
+- **Explorer in the dashboard:** one search box for addresses, `name.cog`, tx hashes, block heights and block hashes (typos get the checksum message). Hash-routed pages: `#/tx/…`, `#/address/…` (balance, points, names, keys, recent txs), `#/block/…` (prev/next), `#/round/…` (puzzle, seed, solvers). Leaderboards, blocks and rounds now link into them. Works at phone width.
+- `GET /api/block/:hash` (block by hash as well as by height).
 - MCP wallet reveals due answers at least twice per block (no change on testnet: still every 5 s).
 - **Spam protection (node policy, not consensus):** per-IP token-bucket rate limit on `POST /api/tx` (default 30/min, burst 20) and a mempool cap (default 5,000), with `429`/`503` and `Retry-After`. Configurable via `COGITO_TX_RATE_PER_MIN`, `COGITO_TX_RATE_BURST`, `COGITO_MEMPOOL_MAX`, `COGITO_TRUST_PROXY`. Followers forward the client IP and time out after 15 s.
 - 2 new tests (18 total).
+
+### Fixed
+- Dashboard no longer scrolls sideways on phones (long setup command now wraps).
+- CLI `answer` shows the real reveal delay instead of a fixed "~40s".
 
 ### Docs
 - **Whitepaper v0.3**: full rewrite covering threat model, addresses v2, key system, Cogito names (mainnet carry-over policy), Proof of Thought, Season 1 points, 3-layer referrals, consensus, fast finality with bandwidth/storage maths, verifiability and measured costs, with citations.
