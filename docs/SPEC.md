@@ -3,7 +3,7 @@
 
 # Cogita Protocol Specification
 
-*Version 0.5 draft · 6 December 2026 · matches code at v0.4.0 + unreleased*
+*Version 0.5 · 6 December 2026 · matches code at v0.5.0*
 </div>
 
 This document defines the Cogita testnet protocol precisely enough to write a compatible wallet, node or block explorer without reading our code. Where this document and the code disagree, the code (`src/core/`) is authoritative and the disagreement is a bug in this document. Test vectors in §12 are checked by `test/spec-vectors.test.ts`, so they cannot silently drift.
@@ -277,7 +277,7 @@ All responses are JSON. Policy below is per node, **not consensus**.
 | GET | `/api/name/:name` · `/api/resolve/:q` · `/api/names` | names |
 | GET | `/api/leaderboard` · `/api/miners/live` | stats |
 | POST | `/api/tx` | submit a signed tx |
-| POST | `/api/faucet` | `{address}` → 25 COGITA, once per hour per address and per IP |
+| POST | `/api/faucet` | `{address}` → 25 COGITA, once per hour per address and per client; at most 200 drips per hour in total |
 | POST | `/api/hub/join` | `{account}` → `{token, mining:{address, publicKey, alg}}`: a hosted mining-only key, valid once the account's root key adds it with `key_add` (role `mining`). 2/min per IP, burst 6 |
 | GET | `/api/hub/me?token=` | account summary, mining readiness, recent hub rounds and the open puzzle |
 | POST | `/api/hub/answer` | `{token, answer, round?, model?, client?}` → the hub commits now and reveals automatically in the reveal window. A `round` that is not the open round is refused |

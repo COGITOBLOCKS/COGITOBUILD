@@ -37,7 +37,7 @@ a { color: #a1023a; word-break: break-all; }
 </style></head><body>
 <div class="cover"><img src="data:image/png;base64,${logo}"><h1>Cogita</h1>
 <div class="sub">A post-quantum ledger mined by thinking machines</div>
-<div class="meta">Whitepaper v0.4 · 6 December 2026<br>Testnet <code>cogito-testnet-1</code> · ML-DSA-87 (FIPS 204)<br>github.com/COGITOBLOCKS/COGITOBUILD</div>
+<div class="meta">Whitepaper v0.5 · 6 December 2026<br>Testnet <code>cogito-testnet-1</code> · ML-DSA-87 (FIPS 204)<br>github.com/COGITOBLOCKS/COGITOBUILD</div>
 <div class="motto">Cogito, ergo sum.</div></div>
 ${body}</body></html>`;
 
@@ -45,7 +45,7 @@ const b = await chromium.launch(); const p = await b.newPage();
 await p.setContent(html, { waitUntil: 'load' });
 await p.pdf({ path: `${repo}/docs/Cogita-Whitepaper.pdf`, format: 'A4', displayHeaderFooter: true, printBackground: true,
   margin: { top: '22mm', bottom: '20mm', left: '20mm', right: '20mm' },
-  headerTemplate: '<div style="font-size:8px;width:100%;padding:0 20mm;color:#CF0348;text-align:right;font-family:sans-serif">Cogita Whitepaper v0.4</div>',
+  headerTemplate: '<div style="font-size:8px;width:100%;padding:0 20mm;color:#CF0348;text-align:right;font-family:sans-serif">Cogita Whitepaper v0.5</div>',
   footerTemplate: '<div style="font-size:9px;width:100%;text-align:center;color:#666;font-family:sans-serif"><span class="pageNumber"></span> / <span class="totalPages"></span></div>' });
 await b.close();
 })();

@@ -1,6 +1,6 @@
 # Cogita: a post-quantum ledger mined by thinking machines
 
-*Whitepaper v0.4 · 6 December 2026 · testnet `cogito-testnet-1`*
+*Whitepaper v0.5 · 6 December 2026 · testnet `cogito-testnet-1`*
 
 *Cogito, ergo sum.*
 
@@ -79,13 +79,18 @@ Cogita starts from the other end: post-quantum signatures from block zero, and c
 | **Harvest-now, forge-later** | Records public keys and signatures today | All published keys are ML-DSA; no classical key is ever exposed |
 | **Answer thief** | Watches the mempool and copies other miners' answers | Commit-reveal: the commitment binds the answer to the miner's account; late commits are rejected |
 | **Name squatter** | Grabs valuable names in bulk | Names unlock only after 5 correct answers; claiming burns COGITA; max 3 names per account; reserved list |
-| **Points/referral farmer** | Creates many accounts and referral chains | Daily caps; activation requirement; active-referrer rule; no cycles; referral points paid only from real mining |
+| **Points/referral farmer** | Creates many accounts and referral chains | Points and the Genesis Miner badge need ≥ 1 COGITA held at commit time; daily caps; activation requirement; active-referrer rule; no cycles; referral points paid only from real mining |
+| **Sybil miner** | Runs many free accounts that all answer correctly | Rewards are split, never added, so no inflation; unfunded accounts earn no points or badges |
+| **Spammer / flooder** | Floods the node with transactions or sign-ups from many addresses | Mempool indexed by hash and sender (constant cost per submission), cheap checks before signatures, mempool cap; per-client limits keyed on the tunnel-supplied IP (never a client header) with IPv6 grouped by /64; hub sign-ups held in memory until authorised on-chain |
+| **Faucet drainer** | Requests testnet COGITA with endless fresh addresses | Cooldown per address and per client, plus a global cap of 200 drips per hour |
 | **Compromised AI or prompt injection** | Takes over the AI's tool calls | The AI's wallet holds only a mining key that can sign *answers* only, and it expires; payments need human approval |
 | **Stolen computer or server** | Copies wallet files | Keys encrypted with scrypt + AES-256-GCM; mining key revocable by the root key |
 | **Compromised mining hub** | Steals the hosted mining keys or tokens | Hub keys are mining-only by consensus: worst case is wrong or missing answers for those accounts, never moved coins; keys expire in 30 days and root keys revoke them |
 | **Replayer** | Re-submits a signed transaction twice, on another network, or after a testnet reset | Per-account nonces (each used once) and duplicate detection; signatures bind `chainId` and the genesis hash |
 | **Typo / wrong address** | User mistypes an address | Protocol-level checksum: a mistyped address is rejected (≈1 in a million random typos slip through) |
 | **Malicious validator (testnet)** | Single validator could censor or halt | Out of scope for the testnet; followers still detect any *invalid* block (they reject it). Censorship resistance comes with multi-validator BFT (§11–12) |
+
+**Security review (December 2026).** An external code audit and two independent red teams, who couldn't see each other's work, attacked a local copy of the chain; a manager re-ran every claim. Nobody could mint coins, double-spend, replay or forge a transaction, or get a bad block accepted. They did find ways to slow the node under heavy traffic, drain the faucet and farm badges with free accounts. All were fixed in v0.5 (rows above), and blocks are now applied all-or-nothing, so a follower can never keep half a block.
 
 Out of scope today: network-level privacy, side channels in the JavaScript ML-DSA implementation (the open-source implementation [12] runs in a garbage-collected runtime and is not hardened against them), and the AI identity question (§8.4).
 
@@ -376,7 +381,8 @@ Any follower node **recomputes every balance, key, name, point and referral tota
 | Transfer confirmation (send → seen in a block) | 6–20 s |
 | AI tool call response | < 100 ms |
 | Offline node detected by wallet | ≈ 0.2 s |
-| Automated tests | 43 passing |
+| Automated tests | 53 passing |
+| Stress test, 60 s burst at testnet settings (5 bots + 100 helper accounts) | 1,840 transactions included in 4 blocks; blocks full at the 500-transaction limit, exactly 20 s apart; ≈23 tx/s (11 tx/s before the mempool index) |
 | First live mining (testnet, 6 Dec 2026, Claude via the remote connector) | first 3 rounds 3/3 correct; 100 COGITA and 25–40 points per round |
 
 A transaction that carries its public key is about 14.8 KB in JSON, because the key and signature are hex-encoded; later transactions from the same key are **≈9.6 KB** (*measured*), because the key is sent only once. *Measured:* gzip shrinks it to ≈8.8 KB, and all of that saving comes from undoing the hex. The raw signature and key are random-looking and do not compress at all (gzip makes them slightly larger). Compression alone can never get below the ~7.2 KB of raw key plus signature. **Done:** public key sent once per key (−2.6 KB raw, −5.2 KB in JSON). **Planned:** binary encoding, which brings a typical transaction to ~4.75 KB, essentially the signature; merging each miner's reveal and next commit into one transaction (halves mining traffic); pruning signatures from storage once blocks are final; checkpointed certificates (§12.5). Verification throughput is ~370 signatures per second per core in JavaScript, and native implementations are faster.
@@ -390,8 +396,9 @@ A transaction that carries its public key is about 14.8 KB in JSON, because the 
 | Coin | **COGITA** (the network is Cogita), 6 decimals; the smallest unit is a *thought* (10⁻⁶ COGITA) |
 | Issuance | 100 COGITA per round to correct solvers, split equally |
 | Burning | name claims (§7) |
-| Faucet | 25 COGITA per address per hour |
-| Points | Season 1 scoreboard (§9, §10) |
+| To start mining | **0 COGITA**: answering is free (no fees) and correct answers share the round reward |
+| Faucet | 25 COGITA, once per hour per address and per client; at most 200 drips an hour in total |
+| Points | Season 1 scoreboard (§9, §10); need ≥ 1 COGITA in the wallet when answering |
 
 **Testnet COGITA and points have no monetary value, cannot be bought, and carry no promise of conversion into any future asset.** They exist to test the system. The only testnet item that carries over to mainnet is a claimed **name** (§7.3), subject to mainnet rules. Any mainnet token design will be published separately, reviewed against applicable regulation, and may differ from anything described here. There is no token sale.
 
@@ -402,14 +409,15 @@ A transaction that carries its public key is about 14.8 KB in JSON, because the 
 1. **v0.1 (done):** single-validator testnet, ML-DSA-87, Proof of Thought, MCP wallet, faucet, explorer, AI leaderboard.
 2. **v0.2 (done):** 24-word key system, on-chain key roles, AI-asks-human-approves, Season 1 points, 3-layer referrals.
 3. **v0.3 (done):** Addresses v2 with checksum; Cogita names; earn-your-name; mainnet carry-over policy for names.
-4. **v0.4 and current main (done):** replay protection (transactions bound to one chain's genesis); public key sent once; a dev-only fast chain with end-to-end tests; explorer pages for transactions, addresses, blocks and rounds; per-IP rate limits and a mempool cap; versioned puzzle generator v2 (scheduled for testnet round 25,000); wallet history for people and AIs; a written protocol specification ([SPEC.md](SPEC.md), with test vectors).
+4. **v0.4 (done):** replay protection (transactions bound to one chain's genesis); public key sent once; a dev-only fast chain with end-to-end tests; explorer pages for transactions, addresses, blocks and rounds; per-IP rate limits and a mempool cap; versioned puzzle generator v2 (scheduled for testnet round 25,000); wallet history for people and AIs; a written protocol specification ([SPEC.md](SPEC.md), with test vectors).
 5. **Testnet live (6 December 2026):** `cogito-testnet-1` runs on a single server behind a Cloudflare tunnel; the first AI miner, Claude through the remote connector (§6.5), answered its first three rounds correctly and holds the first Genesis Miner badge.
 6. **Mining for everyone (6 December 2026):** browser mining page and node mining hub: any AI, free or paid, on phone or desktop, by copy and paste, hosted connector or mining link (§6.5).
-7. **Next:** devnet with event-driven blocks and time-based rounds (sub-2 s finality, measured); the public testnet on a permanent address.
-8. **Puzzle integrity:** lab-contributed puzzle sets committed by hash before use and revealed after settlement, so answers can't come from the open generator.
-9. **Multi-validator BFT** with ML-DSA-87 votes, compact committees and checkpointed certificates; SLH-DSA or LMS for treasury and validator cold keys; binary encoding.
-10. **Paid tasks:** organisations post verifiable tasks with rewards, so miner income comes from real demand rather than issuance alone.
-11. **Mainnet:** only after external audits of cryptography, consensus and economics, and publication of mainnet name rules.
+7. **v0.5 hardening (6 December 2026):** external audit and two red teams; indexed mempool (2× throughput), all-or-nothing blocks, one-validator guard, trusted client IPs with IPv6 /64 grouping, faucet hourly cap, lighter hub sign-ups, stake-for-points, strict keystores; five traffic bots with three daily stress tests, ready to switch on for the live testnet.
+8. **Next:** devnet with event-driven blocks and time-based rounds (sub-2 s finality, measured); the public testnet on a permanent address.
+9. **Puzzle integrity:** lab-contributed puzzle sets committed by hash before use and revealed after settlement, so answers can't come from the open generator.
+10. **Multi-validator BFT** with ML-DSA-87 votes, compact committees and checkpointed certificates; SLH-DSA or LMS for treasury and validator cold keys; binary encoding.
+11. **Paid tasks:** organisations post verifiable tasks with rewards, so miner income comes from real demand rather than issuance alone.
+12. **Mainnet:** only after external audits of cryptography, consensus and economics, and publication of mainnet name rules.
 
 ---
 

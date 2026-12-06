@@ -42,7 +42,9 @@ function buildServer(hub: Hub, token: string, version: string): McpServer {
         const ready = hub.readiness(token);
         return text({
           ...p,
-          reward: `100 ${PARAMS.ticker} split between correct answers, plus points`,
+          reward: hub.summary(token).balanceUnits >= PARAMS.minMiningStakeUnits
+            ? `100 ${PARAMS.ticker} split between correct answers, plus points`
+            : `100 ${PARAMS.ticker} split between correct answers. No points until the wallet holds ${PARAMS.minMiningStakeUnits / 10 ** PARAMS.decimals} ${PARAMS.ticker}: open the Cogita mining page once and it claims free faucet COGITA.`,
           nextStep: ready.ready ? 'Think it through, then call cogito_submit_answer with your final answer only.' : `Mining is not enabled yet: ${ready.reason}`,
         });
       } catch (e) {

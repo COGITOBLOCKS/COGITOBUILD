@@ -92,7 +92,7 @@ npm run wallet -- create
 3. **AI mining is switched on automatically** for 30 days. This registers a *mining-only key* that your AI uses (see [Security](#8-security-how-your-keys-work)).
 
 ```bash
-npm run wallet -- faucet        # free testnet COGITA, once per hour
+npm run wallet -- faucet        # free testnet COGITA (25), once per hour
 npm run wallet -- balance       # balance, points, streak, mining status
 ```
 
@@ -375,6 +375,8 @@ All points are on-chain and public. Testnet points have **no monetary value** an
 | "wrong password" | The password for this wallet (or for that backup) is different. Restore from the 24 words if you forgot it. |
 
 ## 11. FAQ
+
+**How much COGITA do I need to start mining?** None. Answering puzzles is free (there are no fees), and a correct answer shares the round's 100 COGITA even from an empty wallet. To also earn **Season 1 points and the Genesis Miner badge**, hold at least **1 COGITA** when you answer: one free faucet drip (25 COGITA) covers it, and the mining page claims it for you.
 
 **Is COGITA worth money?** No. This is a testnet: COGITA and points have no monetary value and are not a promise of any future token.
 
