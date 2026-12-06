@@ -10,12 +10,17 @@
 #   4. Stops the server sleeping while plugged in, including with the lid closed.
 #   5. Starts the testnet now and at every log-in (Task Scheduler task "Cogito Testnet").
 #
-# Optional: for a permanent public address, create a named tunnel in the Cloudflare dashboard and run
-#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/scripts/windows/setup.ps1))) -TunnelToken <token>
-# Without it you get a free https://<random>.trycloudflare.com address that changes on every restart.
+# Permanent address (your own domain), two ways:
+#   a) Cloudflare already runs your named tunnel as a Windows service ("cloudflared service install"):
+#        & ([scriptblock]::Create((irm https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/scripts/windows/setup.ps1))) -PublicUrl https://yourdomain
+#      No free tunnel is opened; the service carries the traffic.
+#   b) Let this script run the named tunnel itself: same command with -TunnelToken <token> (and -PublicUrl).
+# Without either you get a free https://<random>.trycloudflare.com address that changes on every restart.
+# Both settings are remembered, so running setup again later (to update) keeps them.
 
 param(
   [string]$TunnelToken = '',
+  [string]$PublicUrl = '',
   [string]$Dir = (Join-Path $env:USERPROFILE 'cogito'),
   [string]$DataDir = (Join-Path $env:USERPROFILE 'cogito-data')
 )
@@ -75,7 +80,21 @@ Ok 'Cogito code ready'
 # ---- 3. data folder (holds SECRET validator + faucet keys) ----
 New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 Ok "Chain data and keys will live in $DataDir"
-$settings = @{ TunnelToken = $TunnelToken; Dir = $Dir; DataDir = $DataDir } | ConvertTo-Json
+# Keep a token or public address from an earlier run unless new ones are given.
+$old = $null
+foreach ($f in 'server-settings.json', 'laptop-settings.json') {
+  $p = Join-Path $DataDir $f
+  if (-not $old -and (Test-Path $p)) { try { $old = Get-Content $p -Raw | ConvertFrom-Json } catch { } }
+}
+if (-not $TunnelToken -and $old -and $old.TunnelToken) { $TunnelToken = $old.TunnelToken }
+if (-not $PublicUrl -and $old -and $old.PublicUrl) { $PublicUrl = $old.PublicUrl }
+$PublicUrl = $PublicUrl.TrimEnd('/')
+if ($PublicUrl -and $PublicUrl -notmatch '^https?://') { $PublicUrl = "https://$PublicUrl" }
+$cfService = Get-Service -Name 'cloudflared*' -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($cfService -and -not $PublicUrl -and -not $TunnelToken) {
+  Warn "A Cloudflare tunnel service is installed. Run setup with -PublicUrl https://yourdomain so no free tunnel is opened."
+}
+$settings = @{ TunnelToken = $TunnelToken; PublicUrl = $PublicUrl; Dir = $Dir; DataDir = $DataDir } | ConvertTo-Json
 Set-Content -Path (Join-Path $DataDir 'server-settings.json') -Value $settings -Encoding UTF8
 
 # ---- 4. never sleep on mains power ----
@@ -117,17 +136,20 @@ $deadline = (Get-Date).AddSeconds(60)
 $up = $false
 while ((Get-Date) -lt $deadline) {
   try { $s = Invoke-RestMethod -Uri 'http://127.0.0.1:7777/api/status' -TimeoutSec 3; $up = $true } catch { }
-  if ($up -and ((Test-Path $urlFile) -or $TunnelToken)) { break }
+  if ($up -and ((Test-Path $urlFile) -or $TunnelToken -or $PublicUrl)) { break }
   Start-Sleep -Seconds 2
 }
 if (-not $up) { Warn "The node did not answer yet. Check $DataDir\node.log, or run: powershell -ExecutionPolicy Bypass -File `"$Dir\scripts\windows\status.ps1`""; return }
 Ok "Node running: chain $($s.chainId), height $($s.height)"
 Write-Host ''
 Write-Host '  Website on this server:   http://127.0.0.1:7777  (explorer: /scan, points: /points)' -ForegroundColor Cyan
-if (Test-Path $urlFile) {
+if ($PublicUrl) {
+  Write-Host "  Public testnet address:    $PublicUrl  (permanent)" -ForegroundColor Cyan
+  if (-not $TunnelToken -and -not $cfService) { Warn 'No Cloudflare tunnel service found on this machine. Install it from your Cloudflare dashboard (Tunnels -> your tunnel), or run setup with -TunnelToken.' }
+} elseif (Test-Path $urlFile) {
   $url = (Get-Content $urlFile -Raw).Trim()
   Write-Host "  Public testnet address:    $url" -ForegroundColor Cyan
-  if (-not $TunnelToken) { Warn 'This free address changes when the server restarts. For a permanent one, use -TunnelToken (see the top of this script).' }
+  if (-not $TunnelToken) { Warn 'This free address changes when the server restarts. For a permanent one, use -PublicUrl or -TunnelToken (see the top of this script).' }
 }
 Write-Host ''
 Warn "BACK UP $DataDir\keys.json somewhere offline. It holds the validator and faucet keys."
