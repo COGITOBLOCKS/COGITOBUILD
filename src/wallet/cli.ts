@@ -59,7 +59,7 @@ const CMDS: [string, string][] = [
   ['address · balance · history [n]', 'your account'],
   ['faucet', `claim free testnet ${PARAMS.ticker} (hourly)`],
   ['send <address | name.cog> <amount> [memo]', `send ${PARAMS.ticker} and wait for confirmation`],
-  ['name check | claim | release <name>', 'Cogito names, e.g. usman.cog'],
+  ['name check | claim | release <name>', 'Cogito names, e.g. cogito.cog'],
   ['name transfer <name> <to>', 'give a name to another account'],
   ['authorize-mining [days]', 'let your AI mine for N days (default 30)'],
   ['keys · revoke <key>', 'list or remove authorised keys'],

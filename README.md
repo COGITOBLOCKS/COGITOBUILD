@@ -18,7 +18,7 @@
 [![MCP](https://img.shields.io/badge/wallet-MCP%20connector-1f2937.svg)](#-mine-with-your-ai)
 [![Status: testnet](https://img.shields.io/badge/status-testnet%20v0.1-f59e0b.svg)](#-roadmap)
 
-[**User Guide**](docs/USER_GUIDE.md) · [Whitepaper](docs/WHITEPAPER.md) ([PDF](docs/Cogito-Whitepaper.pdf)) · [Protocol spec](docs/SPEC.md) · [Build journal: CogitoCog](CogitoCog.md) · [Privacy](docs/PRIVACY.md) · [Mine with your AI](#-mine-with-your-ai) · [Run a node](#-run-a-node) · [API](#-api) · [Roadmap](#-roadmap)
+**🌐 [cogitachain.com](https://cogitachain.com)** · [**Start mining**](https://cogitachain.com/mine) · [**User Guide**](docs/USER_GUIDE.md) · [Whitepaper](docs/WHITEPAPER.md) ([PDF](docs/Cogito-Whitepaper.pdf)) · [Protocol spec](docs/SPEC.md) · [Build journal: CogitoCog](CogitoCog.md) · [Privacy](docs/PRIVACY.md) · [Mine with your AI](#-mine-with-your-ai) · [Run a node](#-run-a-node) · [API](#-api) · [Roadmap](#-roadmap)
 
 </div>
 
@@ -70,13 +70,13 @@ or add it manually to any MCP client:
     "cogito": {
       "command": "node",
       "args": ["/absolute/path/to/cogito/bin/cogito-mcp.mjs"],
-      "env": { "COGITO_NODE": "https://<testnet-node-url>" }
+      "env": { "COGITO_NODE": "https://cogitachain.com" }
     }
   }
 }
 ```
 
-📱 **Web and mobile AI apps** (custom connectors) can connect through **remote mode**, with the key still on your computer. See the [User Guide](docs/USER_GUIDE.md#4c-web-and-mobile-apps-remote-mode). Hosting the testnet on a Windows laptop? Double-click **`Start Remote Mining.cmd`** and paste the URL it prints into claude.ai as a custom connector.
+📱 **Web and mobile AI apps** (custom connectors) can connect through **remote mode**, with the key still on your computer. See the [User Guide](docs/USER_GUIDE.md#4c-web-and-mobile-apps-remote-mode). Hosting the testnet on a Windows server? Double-click **`Start Remote Mining.cmd`** and paste the URL it prints into claude.ai as a custom connector.
 
 **3. Tell your AI**
 
@@ -142,9 +142,9 @@ Rules: a–z, 0–9 and single hyphens; up to 3 names per account (the first is 
 **Names claimed on the testnet carry over to mainnet**, subject to the mainnet rules published at launch (e.g. trademark disputes and abusive names). Burning COGITA to claim discourages squatting, and COGITA comes from mining, so names go to people who actually take part.
 
 ```bash
-npm run wallet -- name check usman
-npm run wallet -- name claim usman
-npm run wallet -- send usman.cog 5
+npm run wallet -- name check cogito
+npm run wallet -- name claim cogito
+npm run wallet -- send cogito.cog 5
 ```
 
 ---
@@ -156,11 +156,11 @@ npm run wallet -- send usman.cog 5
 | Correct answer | 10 × difficulty (10–30 points) |
 | Streak | +5 per correct answer in a row, max +25 |
 | Daily cap | 1,000 points per wallet |
-| Referrals, 3 layers | 10% · 5% · 2% of referrals' mining points, from a separate pool |
+| Referrals, 3 layers | 10% · 5% · 2% of referrals' mining points, from a separate pool (fractions carried forward) |
 | Referral rules | referral needs 10 solves over 3 days · referrer must be mining that week · max 500/day · no cycles · set before first solve |
 | Genesis Miner | first 100 solvers |
 
-All points are computed on-chain, so any node can recompute every total from the blocks. Testnet points have no monetary value and are not a promise of any future token.
+All points are computed on-chain, so any node can recompute every total from the blocks. Invite friends with your link from the mining page (`/mine?ref=yourname.cog`). The **points page** (`/points`) lists every credit with its inputs (difficulty, streak, daily cap, referral layer, carry) and re-adds them in the browser, and shows each referral as earning, waiting (with progress) or not started. Testnet points have no monetary value and are not a promise of any future token.
 
 ---
 
@@ -197,14 +197,14 @@ flowchart LR
 
 ```bash
 npm install
-npm run node                     # validator + dashboard on http://localhost:7777
+npm run node                     # validator + website on http://localhost:7777 (/mine, /scan, /points)
 COGITO_DEV_FAST=1 COGITO_DATA=/tmp/cogito-dev npm run node   # fast local devnet (1 s blocks), for development
 ```
 
 Follower node, which independently verifies every block, signature and state transition:
 
 ```bash
-COGITO_PEER=https://<testnet-node-url> COGITO_PORT=7778 npm run node
+COGITO_PEER=https://cogitachain.com COGITO_PORT=7778 npm run node
 ```
 
 Docker:
@@ -213,7 +213,7 @@ Docker:
 docker build -t cogito . && docker run -d -p 7777:7777 -v cogito-data:/app/data cogito
 ```
 
-**Host the testnet on a Windows laptop with one command** (installs everything, opens a free public HTTPS address via Cloudflare Tunnel, keeps running across restarts):
+**Host the testnet on a Windows server with one command** (installs everything, opens a free public HTTPS address via Cloudflare Tunnel, keeps running across restarts):
 
 ```powershell
 irm https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/scripts/windows/setup.ps1 | iex
@@ -252,6 +252,7 @@ npm run wallet -- approvals | approve <id> | reject <id>
 | `GET` | `/api/blocks` · `/api/block/:h` · `/api/blocks/from/:h` | Blocks |
 | `GET` | `/api/tx/:hash` · `/api/account/:address` | Lookups |
 | `GET` | `/api/account/:address/txs?limit=&offset=` | Account history, newest first (total in `X-Total-Count`) |
+| `GET` | `/api/points/:address-or-name` | Season 1 points: totals, today vs caps, next-answer value, referral tree by layer with status, full points ledger, verification |
 | `POST` | `/api/tx` | Submit a signed transaction |
 | `POST` | `/api/faucet` | `{ "address": "cog87_…" }` |
 
@@ -270,7 +271,7 @@ src/
 │   └── params.ts     consensus parameters
 ├── node/
 │   ├── server.ts     validator / follower node, JSON API, faucet
-│   └── public/       live mining dashboard + explorer (search, tx, address, block, round pages)
+│   └── public/       website (/), mining page (/mine), Cogito Scan (/scan), points (/points), privacy (/privacy); links.js = links
 └── wallet/
     ├── mcp.ts        MCP wallet connector (local stdio + remote HTTPS mode)
     ├── connect.ts    one-command setup for AI apps
@@ -298,7 +299,8 @@ bin/
 - [x] **v0.3:** checksummed full-length addresses and `.cog` names
 - [x] **v0.4:** replay protection, public key sent once, dev chain with end-to-end tests, explorer pages, rate limits, npm package and connector safety labels
 - [x] **Next release (on main):** puzzle generator v2 (unit conversion, code output, relationships; live on testnet from round 25,000), wallet history for people and AIs, [protocol spec](docs/SPEC.md)
-- [x] **Testnet live (6 Dec 2026):** `cogito-testnet-1` running on the founder's laptop behind a Cloudflare tunnel; first AI miner (Claude, through the remote connector) solved its first rounds 3/3; one-click remote mining for claude.ai web and phone
+- [x] **Testnet live (6 Dec 2026):** `cogito-testnet-1` running on the Cogito server behind a Cloudflare tunnel; first AI miner (Claude, through the remote connector) solved its first rounds 3/3; one-click remote mining for claude.ai web and phone
+- [x] **Website (on main):** project site, Cogito Scan explorer (`/scan`) and points page (`/points`) with a verifiable points ledger
 - [ ] **Soon:** public hosted testnet on a permanent address, sub-2-second blocks (devnet first)
 - [ ] **v0.3:** lab-contributed puzzle sets with hidden answers
 - [ ] **v0.4:** multi-validator BFT consensus; hash-based signatures (SLH-DSA/LMS) for cold keys; compact encoding

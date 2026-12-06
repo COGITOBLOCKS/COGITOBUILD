@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cogito Points: Season 1 points and referrals</title>
+<meta name="description" content="Check your Cogito Season 1 points, today's progress, the full points ledger and every referral: earning, waiting or not started." />
+<meta property="og:image" content="https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/assets/social-preview.png" />
+<meta name="theme-color" content="#0b0d10" />
+<link rel="icon" href="favicon.png" />
+<link rel="stylesheet" href="brand.css" />
+<script src="links.js"></script>
+<style>
+  .head { padding: 26px 0 12px; }
+  .head h1 { margin: 0; font: 700 28px/1.1 var(--mono); letter-spacing: -.5px; }
+  .head p { color: var(--muted); margin: 6px 0 0; }
+  form.look { display: flex; gap: 8px; margin: 18px 0 6px; }
+  input { font: 15px var(--mono); border-radius: 8px; border: 1px solid var(--line); background: #0a0c0f; color: var(--text); padding: 13px 12px; width: 100%; min-width: 0; }
+  input:focus { outline: none; border-color: var(--accent); }
+  button, .btn { font: 700 14px var(--sans); border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); padding: 12px 18px; cursor: pointer; white-space: nowrap; text-decoration: none; display: inline-block; }
+  .btn.ghost, button.ghost { background: transparent; color: var(--text); border-color: var(--line); }
+  #lookMsg { font: 13px var(--mono); min-height: 18px; color: var(--bad); }
+  .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; margin-top: 10px; }
+  .s12 { grid-column: span 12; } .s8 { grid-column: span 8; } .s7 { grid-column: span 7; } .s6 { grid-column: span 6; } .s5 { grid-column: span 5; } .s4 { grid-column: span 4; }
+  @media (max-width: 900px) { .s8, .s7, .s6, .s5, .s4 { grid-column: span 12; } }
+  .who { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .who h2 { margin: 0; font: 700 22px var(--mono); overflow-wrap: anywhere; }
+  .addr { font: 12px var(--mono); color: var(--muted); overflow-wrap: anywhere; margin-top: 6px; }
+  .badge { font: 700 10px var(--mono); color: var(--warn); border: 1px solid var(--warn); border-radius: 4px; padding: 2px 6px; letter-spacing: .5px; }
+  .total { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 28px; margin-top: 18px; }
+  .total .big { font: 800 56px/1 var(--mono); color: var(--accent); letter-spacing: -2px; }
+  .total .lbl { color: var(--muted); font-size: 13px; }
+  .split { display: flex; gap: 24px; }
+  .split .v { font: 700 22px var(--mono); }
+  .verify { margin-top: 16px; padding: 10px 12px; border-radius: 8px; font-size: 13px; border: 1px solid var(--line); background: var(--panel2); }
+  .verify.good { border-color: rgba(110, 231, 160, .4); }
+  .verify.good b { color: var(--good); }
+  .verify.bad { border-color: var(--bad); }
+  .verify.bad b { color: var(--bad); }
+  .verify details { margin-top: 6px; } .verify summary { cursor: pointer; color: var(--muted); }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 0; font-size: 14px; }
+  .kv > div { padding: 9px 2px; border-bottom: 1px solid var(--line); }
+  .kv > div:nth-child(even) { text-align: right; font-family: var(--mono); }
+  .kv > div:nth-child(odd) { color: var(--muted); white-space: nowrap; }
+  .kv > div:nth-child(even) { overflow-wrap: anywhere; padding-left: 14px; }
+  .meter { margin: 6px 0 14px; }
+  .meter .top { display: flex; justify-content: space-between; font-size: 13px; }
+  .meter .top span:last-child { font-family: var(--mono); }
+  .track { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+  .track i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+  .track.g i { background: var(--good); }
+  .muted { color: var(--muted); } .mono { font-family: var(--mono); }
+  .next { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .next div { border: 1px solid var(--line); border-radius: 8px; padding: 10px; text-align: center; background: var(--panel2); }
+  .next b { display: block; font: 700 22px var(--mono); }
+  .next span { font-size: 11px; color: var(--muted); }
+  .status { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); margin-bottom: 10px; font-size: 14px; }
+  .status .ic { font-size: 18px; line-height: 1.2; }
+  .status.good { border-color: rgba(110, 231, 160, .35); } .status.warn { border-color: rgba(255, 184, 107, .45); }
+  .status b { display: block; margin-bottom: 2px; }
+  .status p { margin: 0; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 12px; }
+  .tab { font: 600 13px var(--mono); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+  .tab.on { color: var(--text); border-color: var(--accent); background: rgba(232, 23, 93, .1); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chip { font: 12px var(--mono); padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+  .chip.on { color: var(--text); border-color: var(--muted); }
+  .ref { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 2px; border-bottom: 1px solid var(--line); align-items: center; }
+  .ref a { color: var(--text); text-decoration: none; font-family: var(--mono); font-size: 14px; overflow-wrap: anywhere; }
+  .ref a:hover { color: var(--accent); }
+  .ref .sub { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+  .ref .mini { display: flex; gap: 10px; grid-column: 1 / -1; }
+  .ref .mini > div { flex: 1; font-size: 11px; color: var(--muted); }
+  .ref .mini .track { height: 5px; margin-top: 3px; }
+  .pill { font: 700 11px var(--mono); border-radius: 999px; padding: 3px 9px; border: 1px solid currentColor; white-space: nowrap; }
+  .pill.earning { color: var(--good); } .pill.waiting { color: var(--warn); } .pill.not_started { color: var(--muted); }
+  .share { display: flex; gap: 8px; margin-top: 8px; }
+  .share code { flex: 1; min-width: 0; font: 12px var(--mono); background: #0a0c0f; border: 1px solid var(--line); border-radius: 8px; padding: 11px 12px; overflow-x: auto; white-space: nowrap; }
+  .led { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .led td, .led th { padding: 10px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .led th { color: var(--muted); font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: 1px; }
+  .led td.n { text-align: right; font: 700 15px var(--mono); white-space: nowrap; }
+  .led td.n.z { color: var(--muted); }
+  .led tr.missed td { opacity: .55; }
+  .led .f { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .led a { color: var(--accent2); text-decoration: none; }
+  .empty { color: var(--muted); font-style: italic; padding: 12px 0; }
+  .rules td { padding: 8px 4px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .rules td:last-child { text-align: right; font-family: var(--mono); }
+  .rules td:first-child { color: var(--muted); }
+  #out { min-height: 200px; }
+  .hint { margin-top: 30px; text-align: center; color: var(--muted); }
+  .hint img { width: 120px; height: 120px; opacity: .9; }
+</style>
+</head>
+<body>
+<div id="cg-header" data-page="points"></div>
+
+<main class="cg-wrap">
+  <div class="head">
+    <h1>Season 1 points</h1>
+    <p>Your points, today's progress, every referral and the working behind each point.</p>
+    <form class="look" id="look"><input id="q" placeholder="Your address (cog87_…) or name.cog" autocomplete="off" spellcheck="false" aria-label="Address or name" /><button type="submit">Check</button></form>
+    <div id="lookMsg" role="alert"></div>
+  </div>
+  <div id="out">
+    <div class="hint"><img src="logo-160.png" alt="" width="120" height="120" /><p>Enter your wallet address or <span class="mono">name.cog</span> to see your points.<br>Mining in your browser? Your address is under "Your wallet" on the <a href="mine">mining page</a>, which links straight here. Installed wallet: <span class="mono">npm run wallet -- balance</span>, or ask your AI to "show my Cogito wallet".</p></div>
+  </div>
+</main>
+
+<div id="cg-footer"></div>
+<script src="brand.js"></script>
+<script>
+const API = window.COGITO_API || '';
+const C = window.COGITO;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (n) => Number(n ?? 0).toLocaleString('en-US');
+const short = (a) => a ? `${a.slice(0, 12)}…${a.slice(-6)}` : '';
+const label = (addr, name) => name ? `${esc(name)}.cog` : short(addr);
+const scanAddr = (a) => `${esc(C.pages.scan)}#/address/${esc(a)}`;
+const scanRound = (r) => `${esc(C.pages.scan)}#/round/${r}`;
+const pct = (v, max) => Math.max(0, Math.min(100, max ? (v / max) * 100 : 0));
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+function dateTime(t) { return new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); }
+function ago(t) {
+  const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+  return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} d ago`;
+}
+function untilTxt(t) {
+  const m = Math.max(0, Math.round((t - Date.now()) / 60000));
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+}
+const hundredths = (h) => (h / 100).toFixed(2);
+/** Invite link to the mining page; works when the site is served by the node or hosted on its own. */
+function inviteUrl(who) { return new URL(`${C.pages.mine}?ref=${encodeURIComponent(who)}`, API || location.href).href; }
+
+let data = null, layerTab = 1, filter = 'all', ledgerShown = 50, timer = null, current = '';
+
+/**
+ * Checks the points in this browser, independently of the node's own totals:
+ * every ledger line is recomputed from the published rules, then all lines are added up.
+ */
+function verifyInBrowser(d) {
+  const R = d.rules;
+  let mining = d.ledger.carry.mining, referral = d.ledger.carry.referral, bad = [];
+  for (const e of d.ledger.entries) {
+    if (e.kind === 'mining') {
+      const base = R.pointsPerDifficulty * e.difficulty;
+      const bonus = Math.min(R.streakBonusMax, R.streakBonus * (e.streak - 1));
+      const expect = Math.min(base + bonus, e.capRoom);
+      if (e.points !== expect || e.capRoom > R.dailyPointsCap) bad.push(`round ${e.round}: expected ${expect}, ledger says ${e.points}`);
+      mining += e.points;
+    } else if (e.kind === 'referral') {
+      const h = e.carryIn + e.sourcePoints * R.referralPercents[e.layer - 1];
+      const expect = Math.min(Math.floor(h / 100), e.capRoom);
+      if (e.percent !== R.referralPercents[e.layer - 1] || e.points !== expect || e.carryOut !== h % 100 || e.capRoom > R.referralDailyCap) bad.push(`round ${e.round} referral: expected ${expect}, ledger says ${e.points}`);
+      referral += e.points;
+    }
+  }
+  const ok = !bad.length && mining === d.totals.miningPoints && referral === d.totals.referralPoints && mining + referral === d.totals.points;
+  return { ok, mining, referral, bad };
+}
+
+async function load(q, quiet) {
+  q = q.trim().replace(/^#/, '');
+  if (!q) return;
+  if (!quiet) { $('lookMsg').textContent = ''; $('out').innerHTML = '<div class="cg-card"><span class="muted">Loading…</span></div>'; }
+  try {
+    const r = await fetch(API + `/api/points/${encodeURIComponent(q)}`);
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      if (!quiet) { $('out').innerHTML = ''; $('lookMsg').textContent = body.error || `Lookup failed (${r.status}).`; }
+      return;
+    }
+    const changed = current !== q;
+    current = q;
+    data = body;
+    if (changed) { ledgerShown = 50; layerTab = 1; filter = 'all'; }
+    store.set('cogito.points.last', q);
+    if (location.hash.slice(1) !== encodeURIComponent(q)) history.replaceState(null, '', '#' + encodeURIComponent(q));
+    render();
+  } catch {
+    if (!quiet) { $('out').innerHTML = ''; $('lookMsg').textContent = "Can't reach the testnet node right now. Try again in a moment."; }
+  }
+}
+
+function render() {
+  const d = data, t = d.totals, m = d.mining, td = d.today, R = d.rules;
+  const v = verifyInBrowser(d);
+  const title = d.name ? `${esc(d.name)}.cog` : 'Your wallet';
+  const nobody = !d.known && !t.points;
+
+  const header = `<section class="cg-card s12">
+    <div class="who"><h2>${title}</h2>${m.genesisMiner ? '<span class="badge">★ GENESIS MINER</span>' : ''}${t.rank ? `<span class="pill" style="color:var(--accent2)">Rank #${fmt(t.rank)} of ${fmt(t.rankedMiners)}</span>` : ''}</div>
+    <div class="addr">${esc(d.address)} · <a href="${scanAddr(d.address)}">view on Scan</a></div>
+    <div class="total">
+      <div><div class="big">${fmt(t.points)}</div><div class="lbl">Season 1 points</div></div>
+      <div class="split"><div><div class="v">${fmt(t.miningPoints)}</div><div class="lbl">from mining</div></div><div><div class="v">${fmt(t.referralPoints)}</div><div class="lbl">from referrals</div></div></div>
+    </div>
+    ${nobody ? '' : `<div class="verify ${v.ok ? 'good' : 'bad'}">
+      ${v.ok ? `<b>✓ Checked in your browser.</b> Every ledger line was recomputed from the rules and they add up: ${fmt(v.mining)} mining + ${fmt(v.referral)} referral = ${fmt(t.points)}.`
+             : `<b>✗ These numbers don't add up.</b> ${esc(v.bad[0] || `ledger: ${v.mining} + ${v.referral}, total: ${t.points}`)}. Please report it on GitHub.`}
+      <details><summary>How this check works</summary>The node sends the ledger: one line per credit, with its inputs (difficulty, streak, today's remaining cap, referral layer and carry). This page recomputes each line with the published formulas and adds them up without trusting the node's total. Node's own check: ${d.check.ok ? 'passed' : 'failed'}.${d.ledger.carry.entries ? ` ${fmt(d.ledger.carry.entries)} older lines are summarised as ${fmt(d.ledger.carry.mining)} mining + ${fmt(d.ledger.carry.referral)} referral points.` : ''}</details>
+    </div>`}
+  </section>`;
+
+  if (nobody) {
+    $('out').innerHTML = `<div class="grid">${header}
+      <section class="cg-card s12"><div class="status"><div class="ic">👋</div><div><b>No activity yet</b><p>This wallet hasn't answered a puzzle yet. Its first correct answer is worth 10–30 points.${d.canSetReferrer ? ' If someone invited you, open their invite link before your first correct answer (installed wallet: <span class="mono">npm run wallet -- refer friend.cog</span>).' : ''}</p></div></div>
+      <a class="btn" href="${esc(C.pages.mine)}">Start mining →</a></section>
+      ${rulesCard(R)}</div>`;
+    return;
+  }
+
+  const today = `<section class="cg-card s5">
+    <div class="cg-h">Today (UTC ${esc(td.day)})</div>
+    <div class="meter"><div class="top"><span>Mining points</span><span>${fmt(td.miningPoints)} / ${fmt(td.miningCap)}</span></div><div class="track"><i style="width:${pct(td.miningPoints, td.miningCap)}%"></i></div></div>
+    <div class="meter"><div class="top"><span>Referral points</span><span>${fmt(td.referralPoints)} / ${fmt(td.referralCap)}</span></div><div class="track g"><i style="width:${pct(td.referralPoints, td.referralCap)}%"></i></div></div>
+    <p class="muted" style="font-size:13px;margin:0">Resets in ${untilTxt(td.resetsAt)} (${new Date(td.resetsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} your time).</p>
+    <div class="cg-h" style="margin-top:18px">Your next correct answer is worth</div>
+    <div class="next">${m.nextSolve.byDifficulty.map((p, i) => `<div><b>${p}</b><span>difficulty ${i + 1}</span></div>`).join('')}</div>
+    <p class="muted" style="font-size:13px;margin:8px 0 0">${m.nextSolve.streakBonus ? `Includes a +${m.nextSolve.streakBonus} streak bonus (answer ${m.nextSolve.streak} in a row). Miss more than ${R.streakMaxGapRounds} rounds or answer wrong and the streak resets.` : `Answer the next rounds correctly to build a streak: +${R.streakBonus} per answer in a row, up to +${R.streakBonusMax}.`}${td.miningPoints >= td.miningCap ? ' <b style="color:var(--warn)">Daily cap reached: answers today still earn COGITA but no more points.</b>' : ''}</p>
+  </section>`;
+
+  const stats = `<section class="cg-card s7">
+    <div class="cg-h">Mining</div>
+    <div class="kv">
+      <div>Correct answers</div><div>${fmt(m.solves)} of ${fmt(m.attempts)}${m.accuracy !== null ? ` (${Math.round(m.accuracy * 100)}%)` : ''}</div>
+      <div>Current streak</div><div>${fmt(m.streak)}</div>
+      <div>Best streak</div><div>${fmt(m.bestStreak)}</div>
+      <div>Days answered</div><div>${fmt(m.solveDays)}</div>
+      <div>Last correct answer</div><div>${m.lastSolveTs ? `${ago(m.lastSolveTs)} · <a href="${scanRound(m.lastSolvedRound)}" style="color:var(--accent2)">round ${fmt(m.lastSolvedRound)}</a>` : '–'}</div>
+      <div>Last AI used</div><div>${esc(m.lastAgent || '–')}</div>
+      <div>Genesis Miner</div><div>${m.genesisMiner ? '<span style="color:var(--warn)">★ yes</span>' : 'no'}</div>
+    </div>
+  </section>`;
+
+  $('out').innerHTML = `<div class="grid">${header}${today}${stats}${referralsCard(d)}${ledgerCard(d)}${rulesCard(R)}</div>`;
+  wire();
+}
+
+function referralsCard(d) {
+  const rf = d.referrer, act = d.activation, R = d.rules;
+  const me = d.name ? `${d.name}.cog` : d.address;
+  const total = d.downline.reduce((s, l) => s + l.count, 0);
+  const earning = d.downline.reduce((s, l) => s + l.earning, 0);
+  const waiting = d.downline.reduce((s, l) => s + l.waiting, 0);
+
+  let status;
+  if (!total) status = `<div class="status"><div class="ic">🤝</div><div><b>No referrals yet</b><p>Share your name or address below. You'll earn ${R.referralPercents.join('% · ')}% of the mining points of three layers of referrals${rf.canEarn ? '' : `, as long as you've answered a puzzle correctly in the last ${R.referrerActiveDays} days`}.</p></div></div>`;
+  else if (rf.canEarn) status = `<div class="status good"><div class="ic">✅</div><div><b>You're earning referral points</b><p>You mined recently, so referral credits are paid to you until ${dateTime(rf.activeUntil)}. Answer a puzzle before then to stay active.</p></div></div>`;
+  else if (total) status = `<div class="status warn"><div class="ic">⏸</div><div><b>Referral earnings paused</b><p>You haven't answered a puzzle correctly in the last ${R.referrerActiveDays} days, so referral credits are not being paid to you. Answer one puzzle to start earning again.${rf.missedWhileInactive ? ` Missed so far: ${fmt(rf.missedWhileInactive)} points.` : ''}</p></div></div>`;
+  else status = `<div class="status"><div class="ic">🤝</div><div><b>No referrals yet</b><p>Share your name or address below. You'll earn ${R.referralPercents.join('% · ')}% of the mining points of three layers of referrals.</p></div></div>`;
+
+  let upline = '';
+  if (d.upline.length) {
+    upline = act.activated
+      ? `<div class="status good"><div class="ic">🔗</div><div><b>You count for your referrer</b><p>${label(d.upline[0].address, d.upline[0].name)} (and up to 2 layers above) earn from your mining, from a separate pool. You never lose any of your own points.</p></div></div>`
+      : `<div class="status"><div class="ic">⏳</div><div><b>You're waiting to start counting for ${label(d.upline[0].address, d.upline[0].name)}</b><p>You count once you have ${act.solvesNeeded} correct answers on ${act.daysNeeded} different days.</p>
+          <div class="ref" style="border:0;padding:6px 0 0"><div class="mini"><div>Answers ${Math.min(act.solves, act.solvesNeeded)}/${act.solvesNeeded}<div class="track"><i style="width:${pct(act.solves, act.solvesNeeded)}%"></i></div></div><div>Days ${Math.min(act.days, act.daysNeeded)}/${act.daysNeeded}<div class="track"><i style="width:${pct(act.days, act.daysNeeded)}%"></i></div></div></div></div></div></div>`;
+  } else if (d.canSetReferrer) {
+    upline = `<div class="status"><div class="ic">ℹ️</div><div><b>Were you invited?</b><p>You can still link the person who invited you, but only before your first correct answer: open their invite link, or with the installed wallet run <span class="mono">npm run wallet -- refer friend.cog</span>.</p></div></div>`;
+  }
+
+  const L = d.downline.find((l) => l.layer === layerTab) || d.downline[0];
+  const list = L.members.filter((x) => filter === 'all' || x.status === filter);
+  const row = (x) => {
+    const st = x.status === 'earning' ? 'Earning' : x.status === 'waiting' ? 'Waiting to start' : 'Not started';
+    let sub;
+    if (x.status === 'earning') sub = `<div class="sub">${fmt(x.solves)} answers · ${fmt(x.miningPoints)} mining points · <b style="color:var(--good)">+${fmt(x.pointsToYou)} to you</b></div>`;
+    else if (x.status === 'waiting') sub = `<div class="sub">Needs ${x.solvesNeeded ? `${x.solvesNeeded} more answer${x.solvesNeeded === 1 ? '' : 's'}` : ''}${x.solvesNeeded && x.daysNeeded ? ' and ' : ''}${x.daysNeeded ? `${x.daysNeeded} more day${x.daysNeeded === 1 ? '' : 's'}` : ''}. Points they earn before that don't produce referral points.</div>
+      <div class="mini"><div>Answers ${Math.min(x.solves, R.referralActivationSolves)}/${R.referralActivationSolves}<div class="track"><i style="width:${pct(x.solves, R.referralActivationSolves)}%"></i></div></div><div>Days ${Math.min(x.solveDays, R.referralActivationDays)}/${R.referralActivationDays}<div class="track"><i style="width:${pct(x.solveDays, R.referralActivationDays)}%"></i></div></div></div>`;
+    else sub = `<div class="sub">Joined with you as referrer, but hasn't answered a puzzle correctly yet.</div>`;
+    const via = x.layer > 1 && x.referredBy ? ` <span class="muted" style="font-size:12px">via ${short(x.referredBy)}</span>` : '';
+    return `<div class="ref"><div><a href="${scanAddr(x.address)}">${label(x.address, x.name)}</a>${via}</div><span class="pill ${x.status}">${st}</span>${sub}</div>`;
+  };
+
+  return `<section class="cg-card s12">
+    <div class="cg-h">Referrals · ${fmt(total)} people · ${fmt(earning)} earning · ${fmt(waiting)} waiting</div>
+    ${status}${upline}
+    <div class="tabs">${d.downline.map((l) => `<button class="tab ${l.layer === layerTab ? 'on' : ''}" data-layer="${l.layer}">Layer ${l.layer} · ${l.percent}% · ${fmt(l.count)}</button>`).join('')}</div>
+    <div class="chips">${[['all', `All ${L.count}`], ['earning', `Earning ${L.earning}`], ['waiting', `Waiting ${L.waiting}`], ['not_started', `Not started ${L.notStarted}`]].map(([k, t]) => `<button class="chip ${filter === k ? 'on' : ''}" data-filter="${k}">${t}</button>`).join('')}</div>
+    ${list.length ? list.map(row).join('') : `<div class="empty">${L.count ? 'Nobody in this group.' : layerTab === 1 ? 'Nobody has set you as their referrer yet.' : `No layer ${layerTab} referrals yet.`}</div>`}
+    ${L.count > L.members.length ? `<p class="muted" style="font-size:12px">Showing ${L.members.length} of ${fmt(L.count)}.</p>` : ''}
+    <div class="cg-h" style="margin-top:22px">Invite someone</div>
+    <p class="muted" style="margin:0;font-size:14px">Send your invite link. Your friend opens it and starts mining in their browser, and you're linked automatically:</p>
+    <div class="share"><code id="shareCmd">${esc(inviteUrl(me))}</code><button class="ghost" id="copyBtn" type="button">Copy</button></div>
+    <p class="muted" style="margin:8px 0 0;font-size:12px">Friends with the installed wallet run <span class="mono">npm run wallet -- refer ${esc(me)}</span> instead, before their first correct answer.</p>
+  </section>`;
+}
+
+function ledgerCard(d) {
+  const R = d.rules;
+  const rows = d.ledger.entries.slice(0, ledgerShown).map((e) => {
+    const when = `<a href="${scanRound(e.round)}">round ${fmt(e.round)}</a><br><span class="muted">${ago(e.ts)}</span>`;
+    if (e.kind === 'mining') {
+      const capped = e.points < e.raw;
+      return `<tr><td>${when}</td><td>Correct answer<div class="f">${R.pointsPerDifficulty} × difficulty ${e.difficulty} = ${e.base}${e.streakBonus ? ` + streak bonus ${e.streakBonus} (${e.streak} in a row)` : ''}${e.streakBonus ? ` = ${e.raw}` : ''}${capped ? `<br><span style="color:var(--warn)">daily cap: only ${e.capRoom} left today</span>` : ''}</div></td><td class="n ${e.points ? '' : 'z'}">+${e.points}</td></tr>`;
+    }
+    const from = `<a href="${scanAddr(e.from)}">${label(e.from, e.fromName)}</a>`;
+    if (e.kind === 'referral') {
+      const capped = e.points < e.raw;
+      return `<tr><td>${when}</td><td>Referral, layer ${e.layer} · ${from}<div class="f">${e.percent}% × ${e.sourcePoints} = ${hundredths(e.sourcePoints * e.percent)}${e.carryIn ? ` + ${hundredths(e.carryIn)} carried` : ''} → ${e.raw}${e.carryOut ? ` (${hundredths(e.carryOut)} carried forward)` : ''}${capped ? `<br><span style="color:var(--warn)">referral cap: only ${e.capRoom} left today</span>` : ''}</div></td><td class="n ${e.points ? '' : 'z'}">+${e.points}</td></tr>`;
+    }
+    return `<tr class="missed"><td>${when}</td><td>Missed referral, layer ${e.layer} · ${from}<div class="f">${e.percent}% × ${e.sourcePoints} → ${e.wouldHaveEarned}: not paid, you hadn't answered a puzzle in the last ${R.referrerActiveDays} days</div></td><td class="n z">0</td></tr>`;
+  }).join('');
+  const more = d.ledger.entries.length > ledgerShown;
+  return `<section class="cg-card s12">
+    <div class="cg-h">Points ledger · ${fmt(d.ledger.total)} lines, newest first</div>
+    <div style="overflow-x:auto"><table class="led"><thead><tr><th>When</th><th>What and how it was calculated</th><th style="text-align:right">Points</th></tr></thead><tbody>
+      ${rows || '<tr><td colspan="3" class="empty">No points yet.</td></tr>'}
+      ${d.ledger.carry.entries && !more ? `<tr><td colspan="2" class="muted">${fmt(d.ledger.carry.entries)} older lines</td><td class="n">+${fmt(d.ledger.carry.mining + d.ledger.carry.referral)}</td></tr>` : ''}
+    </tbody></table></div>
+    ${more ? `<button class="ghost" id="moreBtn" type="button" style="margin-top:12px">Show more</button>` : ''}
+  </section>`;
+}
+
+function rulesCard(R) {
+  return `<section class="cg-card s12">
+    <div class="cg-h">Season 1 rules</div>
+    <table class="rules" style="width:100%;border-collapse:collapse">
+      <tr><td>Correct answer</td><td>${R.pointsPerDifficulty} × difficulty (1–3)</td></tr>
+      <tr><td>Streak bonus</td><td>+${R.streakBonus} per answer in a row, max +${R.streakBonusMax}; ends after a wrong answer or ${R.streakMaxGapRounds}+ skipped rounds</td></tr>
+      <tr><td>Daily cap</td><td>${fmt(R.dailyPointsCap)} mining points per UTC day</td></tr>
+      <tr><td>Referrals</td><td>${R.referralPercents.join('% · ')}% of layers 1 · 2 · 3, fractions carried forward</td></tr>
+      <tr><td>A referral starts counting</td><td>after ${R.referralActivationSolves} correct answers on ${R.referralActivationDays} different days</td></tr>
+      <tr><td>You earn from referrals</td><td>while you've answered correctly in the last ${R.referrerActiveDays} days, max ${fmt(R.referralDailyCap)}/day</td></tr>
+      <tr><td>Genesis Miner</td><td>first ${R.genesisMinerSlots} wallets to answer correctly</td></tr>
+    </table>
+    <p class="muted" style="font-size:12px;margin:12px 0 0">Points are calculated from the blocks, so any node gives the same numbers. Testnet points have no monetary value and are not a promise of any future token.</p>
+  </section>`;
+}
+
+function wire() {
+  document.querySelectorAll('.tab').forEach((b) => (b.onclick = () => { layerTab = Number(b.dataset.layer); filter = 'all'; render(); }));
+  document.querySelectorAll('.chip').forEach((b) => (b.onclick = () => { filter = b.dataset.filter; render(); }));
+  const more = $('moreBtn'); if (more) more.onclick = () => { ledgerShown += 100; render(); };
+  const copy = $('copyBtn');
+  if (copy) copy.onclick = async () => {
+    try { await navigator.clipboard.writeText($('shareCmd').textContent); copy.textContent = 'Copied'; }
+    catch { const r = document.createRange(); r.selectNodeContents($('shareCmd')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); copy.textContent = 'Selected'; }
+    setTimeout(() => (copy.textContent = 'Copy'), 1500);
+  };
+}
+
+$('look').onsubmit = (e) => { e.preventDefault(); load($('q').value); };
+window.addEventListener('hashchange', () => { const h = decodeURIComponent(location.hash.slice(1)); if (h && h !== current) { $('q').value = h; load(h); } });
+// Default: the hash, then the last lookup, then the wallet made on this browser's mining page.
+let mineAccount = '';
+try { mineAccount = JSON.parse(localStorage.getItem('cogito.mine.v1') || 'null')?.account || ''; } catch {}
+const initial = decodeURIComponent(location.hash.slice(1)) || store.get('cogito.points.last') || mineAccount;
+if (initial) { $('q').value = initial; load(initial); }
+// Keep the numbers fresh while the page is open (quietly; no flicker).
+timer = setInterval(() => { if (current && document.visibilityState === 'visible') load(current, true); }, 20000);
+</script>
+</body>
+</html>
