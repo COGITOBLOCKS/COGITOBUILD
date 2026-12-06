@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 ### Added
+- **Traffic bots** (`src/tools/traffic-bots.ts`): five bots that send 40 random transfers each per day between themselves, plus three daily **stress bursts** (60 s, the bots and 100 helper accounts pushing as many transfers as the node accepts) with a JSON report per burst (accepted vs refused, txs and KB per block, confirmation p50/p95, peak mempool) in `<data>/bots/bursts.jsonl`. They run on the validator's machine, fund themselves from the faucet key, and are switched on and off with `Start Traffic Bots.cmd` / `Stop Traffic Bots.cmd` (the supervisor starts, restarts and stops them; `status.ps1` shows today's count and the last burst). `Run Stress Test Now.cmd` runs one burst on demand.
+- **Operator token** (node policy): the node writes `<data>/admin-token`; requests carrying it as `x-cogito-admin` skip the per-IP transaction limit (never validation or the mempool cap). Used by the traffic bots.
+
+### Added
 - **Permanent address: https://cogitachain.com** (named Cloudflare tunnel to the Cogito server). The wallet and connector now use it by default (`COGITO_NODE` still overrides; the dev chain defaults to a local node), docs and the MCP registry entry point to it, and connector and invite links made on `/mine` no longer change when the server restarts.
 - **Same top navigation on every page**, including the mining page and the new privacy page: Home, Mine, Scan, Points, How-to guide, Whitepaper, GitHub, plus a *Start mining* button. On phones the links wrap onto two rows so none is hidden; the current page is highlighted.
 - **Invite links:** `/mine?ref=name.cog` (or an address). A new miner who starts from one is linked to the inviter on-chain (`set_referrer`, signed in the browser) as part of setup; a failure never blocks mining. The mining page shows "invited by", and *Your wallet* has the miner's own invite link to copy. The points page shares the invite link instead of a CLI command.

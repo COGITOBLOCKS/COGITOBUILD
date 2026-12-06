@@ -5,6 +5,7 @@
 #   node.log / node.err.log      the Cogito node
 #   tunnel.log                   cloudflared
 #   public-url.txt               the current public https address (your domain, or the free tunnel's)
+#   bots\traffic.log             traffic bots, while traffic-bots.on exists (see "Start Traffic Bots.cmd")
 
 $ErrorActionPreference = 'Stop'
 $DataDir = Join-Path $env:USERPROFILE 'cogito-data'
@@ -55,6 +56,17 @@ function Start-Tunnel {
     -RedirectStandardOutput (Join-Path $DataDir 'tunnel.out.log') -RedirectStandardError (Join-Path $DataDir 'tunnel.log')
 }
 
+function Start-Bots {
+  Rotate (Join-Path $DataDir 'bots.out.log'); Rotate (Join-Path $DataDir 'bots.err.log')
+  Log 'starting traffic bots'
+  Start-Process -FilePath 'node' -ArgumentList 'node_modules\tsx\dist\cli.mjs', 'src\tools\traffic-bots.ts' -WorkingDirectory $Dir `
+    -WindowStyle Hidden -PassThru `
+    -RedirectStandardOutput (Join-Path $DataDir 'bots.out.log') -RedirectStandardError (Join-Path $DataDir 'bots.err.log')
+}
+$botsFlag = Join-Path $DataDir 'traffic-bots.on'
+$bots = $null
+$botsNext = Get-Date
+
 $node = Start-Node
 if ($RunTunnel) { $tunnel = Start-Tunnel } else {
   $tunnel = $null
@@ -92,6 +104,18 @@ while ($true) {
     $node = Start-Node
   } elseif ($nodeFails -gt 0 -and ((Get-Date) - $node.StartTime).TotalMinutes -gt 10) {
     $nodeFails = 0
+  }
+
+  # Traffic bots run while the flag file exists ("Start Traffic Bots.cmd" / "Stop Traffic Bots.cmd").
+  $botsUp = $bots -and -not $bots.HasExited
+  if ((Test-Path $botsFlag) -and -not $botsUp -and (Get-Date) -ge $botsNext) {
+    if ($bots) { Log "traffic bots exited (code $($bots.ExitCode)); restarting" }
+    $bots = Start-Bots
+    $botsNext = (Get-Date).AddSeconds(60)
+  } elseif (-not (Test-Path $botsFlag) -and $botsUp) {
+    Log 'stopping traffic bots'
+    Stop-Process -Id $bots.Id -Force -ErrorAction SilentlyContinue
+    $bots = $null
   }
 
   if ($tunnel -and $tunnel.HasExited) {

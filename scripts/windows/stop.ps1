@@ -5,6 +5,7 @@ $servicePids = @(Get-CimInstance Win32_Service -ErrorAction SilentlyContinue | W
 $procs = Get-CimInstance Win32_Process | Where-Object { $servicePids -notcontains $_.ProcessId } | Where-Object {
   ($_.Name -match 'powershell' -and $_.CommandLine -like '*scripts\windows\start.ps1*') -or
   ($_.Name -eq 'node.exe' -and $_.CommandLine -like '*src\node\server.ts*') -or
+  ($_.Name -eq 'node.exe' -and $_.CommandLine -like '*src\tools\traffic-bots.ts*') -or
   ($_.Name -eq 'cloudflared.exe' -and $_.CommandLine -like '*127.0.0.1:7777*') -or
   ($_.Name -eq 'cloudflared.exe' -and $_.CommandLine -like '*tunnel*run --token*') -or
   ($_.Name -eq 'node.exe' -and $_.CommandLine -like '*cogito-mcp.mjs*--http*') -or
