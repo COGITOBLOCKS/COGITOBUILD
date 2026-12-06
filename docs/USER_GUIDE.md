@@ -220,7 +220,7 @@ npm run wallet -- reject <id>
 
 **How fast is it?** A transaction goes into the **next block**. Blocks come every 20 seconds, so confirmation takes **0–20 s (about 10 s on average)**. On the testnet one validator produces blocks, so there are no forks: **once included, it's final.** The CLI waits and prints the confirmation time. No fees on the testnet.
 
-`npm run wallet -- history` lists your recent transactions.
+`npm run wallet -- history` lists your recent transactions in plain English (`history 100` for more). Your AI can do the same with the `cogito_history` tool: try *"what happened in my Cogito wallet?"*. Mining rewards don't appear there because they are paid when a round settles; `status` shows them.
 
 ## 7. Back up and restore
 

@@ -5,7 +5,7 @@ import { isAddress, shortAddress } from '../core/crypto.ts';
 import { normalizeName, nameProblem } from '../core/tx.ts';
 import { isBackupString, isValidMnemonic } from '../core/keys.ts';
 import {
-  NODE_URL, accountAddress, approve, authorizeMining, backupString, commitAnswer, createAccount, getAccount, getAccountTxs, getPuzzle, getStatus,
+  NODE_URL, accountAddress, approve, authorizeMining, backupString, commitAnswer, createAccount, getAccount, getAccountTxs, describeTx, getPuzzle, getStatus,
   hasWallet, importAccount, checkName, claimName, transferName, releaseName, resolveRecipient, listApprovals, miningReadiness, miningSigner, myRecentRounds, reject, requestFaucet, revealDue, revealWords, revokeKey,
   setReferrer, transfer, waitForTx, walletHome, walletCmd,
 } from './client.ts';
@@ -56,7 +56,7 @@ const CMDS: [string, string][] = [
   ['import <24 words | COGITO1-…>', 'restore from words or an encrypted backup'],
   ['backup', 'encrypted backup string, safe to copy and paste'],
   ['words', 'show your 24 recovery words (keep them offline)'],
-  ['address · balance · history', 'your account'],
+  ['address · balance · history [n]', 'your account'],
   ['faucet', `claim free testnet ${PARAMS.ticker} (hourly)`],
   ['send <address | name.cog> <amount> [memo]', `send ${PARAMS.ticker} and wait for confirmation`],
   ['name check | claim | release <name>', 'Cogito names, e.g. usman.cog'],
@@ -149,20 +149,15 @@ try {
     }
     case 'history': {
       const me = needAccount();
-      const txs = await getAccountTxs(me);
+      const n = Math.min(200, Math.max(1, Number(args[0]) || 20));
+      const txs = await getAccountTxs(me, n);
       console.log(banner('history'));
       if (!txs.length) console.log(muted('  No transactions yet.'));
-      for (const t of txs.slice(0, 20)) {
-        const p = t.payload;
-        const what =
-          p.type === 'transfer' ? (t.from === me ? `sent ${p.amount / 1e6} → ${p.to.slice(0, 12)}…` : `received ${p.amount / 1e6} ← ${t.from.slice(0, 12)}…`)
-          : p.type === 'set_referrer' ? (t.from === me ? `referred by ${p.referrer.slice(0, 12)}…` : `new referral: ${t.from.slice(0, 12)}…`)
-          : p.type === 'key_add' ? `authorised ${p.role} key` : p.type === 'key_remove' ? 'removed a key'
-          : p.type === 'name_claim' ? `claimed ${p.name}.cog` : p.type === 'name_release' ? `released ${p.name}.cog`
-          : p.type === 'name_transfer' ? (t.from === me ? `gave ${p.name}.cog away` : `received ${p.name}.cog`)
-          : `mining ${p.type} (round ${p.round})`;
-        console.log(`  ${muted(`#${t.height}`.padEnd(8))} ${what}`);
+      for (const t of txs) {
+        const when = new Date(t.time ?? t.timestamp).toISOString().slice(5, 16).replace('T', ' ');
+        console.log(`  ${muted(`#${t.height}`.padEnd(8))} ${muted(when)}  ${describeTx(t, me)}`);
       }
+      if (txs.length) console.log(muted(`\n  Mining rewards are paid when a round settles, not as transactions: see \`status\`. More: history 100`));
       break;
     }
     case 'faucet': {

@@ -272,9 +272,13 @@ const server = createServer(async (req, res) => {
       return send(res, 200, { total: chain.names.size, burnedCogi: chain.burnedUnits / 10 ** PARAMS.decimals, recent: list });
     }
     if (req.method === 'GET' && (m = path.match(ACCOUNT_TXS_RE))) {
-      return send(res, 200, chain.accountTxHashes(m[1]).map((h) => {
+      // ?limit=1..200 (default 50), ?offset=N to page back. Newest first; total in X-Total-Count.
+      const limit = Math.min(200, Math.max(1, Math.floor(Number(url.searchParams.get('limit') ?? 50)) || 50));
+      const offset = Math.max(0, Math.floor(Number(url.searchParams.get('offset') ?? 0)) || 0);
+      res.setHeader('x-total-count', String(chain.accountTxCount(m[1])));
+      return send(res, 200, chain.accountTxHashes(m[1], limit, offset).map((h) => {
         const t = chain.getTx(h)!;
-        return { ...txSummary(t.tx, t.height), time: t.timestamp };
+        return { ...txSummary(t.tx, t.height), time: t.timestamp, direction: t.tx.from === m![1] ? 'out' : 'in' };
       }));
     }
     if (req.method === 'GET' && (m = path.match(ACCOUNT_RE))) {
