@@ -7,6 +7,9 @@
 
 - **Wallet history for people and AIs:** new read-only MCP tool `cogito_history` ("what happened in my wallet?") and a clearer CLI `history [n]` with times, amounts, memos and short addresses, both from one shared formatter. `GET /api/account/:addr/txs` now takes `?limit=1..200&offset=N`, returns `X-Total-Count` and a `direction` (`in`/`out`) per transaction; bad paging values fall back to defaults.
 
+### Docs
+- **`docs/SPEC.md`, the protocol specification:** conventions and canonical JSON, cryptography (pure, hedged ML-DSA with an empty context), address derivation and checksum, key roles, transaction format, signing bytes and hash, validity rules in evaluation order, genesis, block header, txRoot and stateRoot, block validity, round timing and the commitment format, the puzzle RNG and versioning, settlement, points and referrals, names, the node API and policy, and known gaps. Nine **test vectors** (addresses, key derivation, canonical JSON, commitment, genesis hash, signing bytes) are pinned by `test/spec-vectors.test.ts`. Linked from the README.
+
 ### Fixed
 - Test helper started its simulated chain on a fixed date (5 Dec 2026) while the mempool checks against the real clock, so the device daily-limit test began failing on 6 Dec. The helper now starts at the current hour.
 
