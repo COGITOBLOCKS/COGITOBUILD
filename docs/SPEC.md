@@ -17,7 +17,7 @@ The words MUST, MUST NOT and MAY are used as in RFC 2119.
 ## 1. Conventions
 
 - **Hex** is lowercase, with no `0x` prefix.
-- **Amounts** are integers in base units. `1 COGI = 1,000,000 units` (6 decimals). Every amount, nonce, round, height and timestamp MUST be a JavaScript safe integer (|n| ≤ 2⁵³ − 1).
+- **Amounts** are integers in base units. `1 COGITA = 1,000,000 units` (6 decimals). Every amount, nonce, round, height and timestamp MUST be a JavaScript safe integer (|n| ≤ 2⁵³ − 1).
 - **Timestamps** are Unix milliseconds (UTC). A **day** is `floor(timestamp / 86,400,000)`, i.e. a UTC calendar day.
 - **SHA3** means SHA3-256 (FIPS 202), output as 64 hex characters.
 - **Canonical JSON** (`canonicalJson`) is used for everything that is hashed or signed:
@@ -243,7 +243,7 @@ v1 has 7 families: word arithmetic, sequences, letter count, ordering logic, cal
 At the end of block `h` with `h mod R == 0` and `h / R ≥ 2`, round `k = h/R − 2` settles:
 
 1. **Solvers** = accounts with a correct reveal for `k`, sorted by address.
-2. **Reward:** each solver's balance increases by `floor(100,000,000 / |solvers|)` units (100 COGI split equally; the remainder is not minted). No solvers, no mint.
+2. **Reward:** each solver's balance increases by `floor(100,000,000 / |solvers|)` units (100 COGITA split equally; the remainder is not minted). No solvers, no mint.
 3. **Season 1 points** (testnet only, not a token, not a promise): for each solver, in order:
    - `streak` = previous streak + 1 if the solver's last solved round is within 3 rounds, else 1;
    - `raw = 10 × difficulty + min(25, 5 × (streak − 1))`;
@@ -256,7 +256,7 @@ Points, streaks and round results are derived state: every node computes them id
 ## 10. Names
 
 - Form: 3–20 chars, `^[a-z0-9]+(-[a-z0-9]+)*$`, not starting with `cog87` or `cog65`, not on the reserved list (`PARAMS.reservedNames`). Shown as `name.cog`.
-- `name_claim`: claimant has ≥ 5 correct solves; name free; claimant holds < 3 names; burns 200 COGI (3 chars), 50 COGI (4 chars) or 10 COGI (5+ chars).
+- `name_claim`: claimant has ≥ 5 correct solves; name free; claimant holds < 3 names; burns 200 COGITA (3 chars), 50 COGITA (4 chars) or 10 COGITA (5+ chars).
 - `name_transfer`: sender owns it; recipient holds < 3 names; recipient ≠ sender. `name_release`: sender owns it.
 - An account's first-held name is its primary name.
 
@@ -277,7 +277,7 @@ All responses are JSON. Policy below is per node, **not consensus**.
 | GET | `/api/name/:name` · `/api/resolve/:q` · `/api/names` | names |
 | GET | `/api/leaderboard` · `/api/miners/live` | stats |
 | POST | `/api/tx` | submit a signed tx |
-| POST | `/api/faucet` | `{address}` → 25 COGI, once per hour per address and per IP |
+| POST | `/api/faucet` | `{address}` → 25 COGITA, once per hour per address and per IP |
 
 **Mempool admission** validates a tx against the next block, using `max(now, tipTimestamp + 1)` as `T`. Limits: 8 pending txs per account, 5,000 total (`503` when full), and a per-IP token bucket on `POST /api/tx` of 30/min with a burst of 20 (`429` with `Retry-After`).
 
@@ -295,7 +295,7 @@ Checked by `test/spec-vectors.test.ts`.
 | `normalizeAnswer("Answer: 1,024.")` | `1024` |
 | `makeCommitment(7, " 1,024. ", <87 address above>, "ab"×32)` | `4d6ee61998295fe2058b08b9330714b424cca4f4c3b52ce02e45867c8266b5ea` |
 | genesis `{chainId:"cogito-testnet-1", timestamp:0, message:"vector", validators:[], allocations:[]}` | `93b3d13c538403315f7687ed1c06b875329bd4f39d55dbbe9fff923fab1cf16b` |
-| SHA3 of the signing bytes of a 1 COGI self-transfer (nonce 0, timestamp 1765000000000, genesis `aa`×32, root key, no publicKey) | `91393311fb02e0b3dae4c83c68ed72d4c3c7c939a3c811a9cac3a197951ea189` |
+| SHA3 of the signing bytes of a 1 COGITA self-transfer (nonce 0, timestamp 1765000000000, genesis `aa`×32, root key, no publicKey) | `91393311fb02e0b3dae4c83c68ed72d4c3c7c939a3c811a9cac3a197951ea189` |
 
 ## 13. Known gaps
 

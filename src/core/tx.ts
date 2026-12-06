@@ -20,7 +20,7 @@ export type TxPayload =
   | { type: 'key_remove'; key: string }
   /** Once per account, before its first correct solve. */
   | { type: 'set_referrer'; referrer: string }
-  /** Claim a Cogito name (burns COGI by length). Root or device key. */
+  /** Claim a Cogito name (burns COGITA by length). Root or device key. */
   | { type: 'name_claim'; name: string }
   | { type: 'name_transfer'; name: string; to: string }
   | { type: 'name_release'; name: string };

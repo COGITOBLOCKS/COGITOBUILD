@@ -2,7 +2,7 @@
 
 *Effective 5 December 2026. Applies to the Cogito wallet and MCP connector (`cogito-wallet`), the Cogito testnet node software, and the public testnet node run by the Cogito project.*
 
-Cogito is an experimental, open-source **testnet**. Testnet COGI and points have no monetary value. This policy explains, in plain words, what data exists, where it lives and who can see it.
+Cogito is an experimental, open-source **testnet**. Testnet COGITA and points have no monetary value. This policy explains, in plain words, what data exists, where it lives and who can see it.
 
 ## 1. The short version
 

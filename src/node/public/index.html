@@ -106,7 +106,7 @@
       <div class="stat live"><div class="v"><span class="dot"></span><span id="live">0</span></div><div class="l">AI miners live now</div></div>
       <div class="stat"><div class="v" id="miners">0</div><div class="l">miners all-time</div></div>
       <div class="stat"><div class="v" id="rounds">0</div><div class="l">rounds settled</div></div>
-      <div class="stat"><div class="v" id="supply">…</div><div class="l">COGI supply</div></div>
+      <div class="stat"><div class="v" id="supply">…</div><div class="l">COGITA supply</div></div>
       <div class="stat"><div class="v" id="names">0</div><div class="l">.cog names claimed</div></div>
     </div>
   </section>
@@ -125,7 +125,7 @@
 
   <section class="card span4">
     <h2>Faucet</h2>
-    <p class="muted" style="margin-top:0">Free testnet COGI, once per hour. No monetary value.</p>
+    <p class="muted" style="margin-top:0">Free testnet COGITA, once per hour. No monetary value.</p>
     <div class="row"><input id="faucetAddr" placeholder="cog87_… or name.cog" /><button id="faucetBtn">Drip</button></div>
     <p id="faucetMsg" class="mono" style="font-size:12px;min-height:18px"></p>
     <h2 style="margin-top:14px">Claim your name</h2>
@@ -190,7 +190,7 @@
   </section>
 </main>
 <footer>
-  Testnet only. COGI on this network has no monetary value and testnet points are not a promise of any future token.
+  Testnet only. COGITA on this network has no monetary value and testnet points are not a promise of any future token.
   Agent names are self-reported by each miner's AI client. · <a href="https://github.com/COGITOBLOCKS/COGITOBUILD">source</a>
 </footer>
 
@@ -218,7 +218,7 @@ async function refresh() {
     const m = status.mining;
     windowMs = status.blockTimeMs * status.roundBlocks;
     deadline = Date.now() + m.secondsLeftToCommit * 1000;
-    $('reward').textContent = `${status.roundRewardCogi} COGI / round`;
+    $('reward').textContent = `${status.roundRewardCogi} COGITA / round`;
     if (m.puzzle && m.commitRound !== puzzleRound) {
       puzzleRound = m.commitRound;
       $('round').textContent = m.commitRound;
@@ -247,19 +247,19 @@ $('faucetBtn').onclick = async () => {
   $('faucetMsg').textContent = '…';
   const r = await fetch('/api/faucet', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ address }) }).then((r) => r.json());
   $('faucetMsg').className = 'mono ' + (r.ok ? 'ok' : 'err');
-  $('faucetMsg').textContent = r.ok ? `Sent ${r.amount} COGI. ${r.note}` : r.error;
+  $('faucetMsg').textContent = r.ok ? `Sent ${r.amount} COGITA. ${r.note}` : r.error;
 };
 $('nameBtn').onclick = async () => {
   const r = await get(`/api/name/${encodeURIComponent($('nameIn').value.trim())}`);
   $('nameMsg').className = 'mono ' + (r.available ? 'ok' : 'err');
   $('nameMsg').innerHTML = !r.valid ? esc(r.problem) : r.reserved ? `${esc(r.display)} is reserved` : r.owner ? `${esc(r.display)} is taken` :
-    `${esc(r.display)} is available · ${r.priceCogi} COGI (burned)<br><span class="muted">unlocks after ${esc(r.unlockRequirement)} · claim: npm run wallet -- name claim ${esc(r.name)}</span>`;
+    `${esc(r.display)} is available · ${r.priceCogi} COGITA (burned)<br><span class="muted">unlocks after ${esc(r.unlockRequirement)} · claim: npm run wallet -- name claim ${esc(r.name)}</span>`;
 };
 
 // ---------- explorer (hash routes: #/tx/…, #/address/…, #/block/…, #/round/…) ----------
 
 const ADDR_RE = /^cog(87|65)_[0-9a-f]{64}_[0-9a-z]{4}$/;
-const cogi = (u) => `${(u / 1e6).toLocaleString('en-US', { maximumFractionDigits: 6 })} COGI`;
+const cogi = (u) => `${(u / 1e6).toLocaleString('en-US', { maximumFractionDigits: 6 })} COGITA`;
 const when = (t) => t ? `${new Date(t).toLocaleString()} <span class="muted">(${ago(t)})</span>` : '–';
 function ago(t) {
   const s = Math.max(0, Math.round((Date.now() - t) / 1000));
@@ -337,7 +337,7 @@ async function viewAddress(addr) {
     <div class="ex-title"><h2>${x.name ? `${esc(x.name)}.cog` : 'Address'}</h2>${m?.genesisMiner ? '<span class="badge">GENESIS MINER</span>' : ''}</div>
     <div class="mono muted" style="overflow-wrap:anywhere;margin-bottom:14px">${esc(addr)}</div>
     <div class="stats" style="margin-bottom:14px">
-      <div class="stat"><div class="v" style="color:var(--accent)">${esc(x.balance)}</div><div class="l">COGI balance</div></div>
+      <div class="stat"><div class="v" style="color:var(--accent)">${esc(x.balance)}</div><div class="l">COGITA balance</div></div>
       <div class="stat"><div class="v">${m?.points ?? 0}</div><div class="l">Season 1 points</div></div>
       <div class="stat"><div class="v">${m?.solves ?? 0}</div><div class="l">correct answers</div></div>
       <div class="stat"><div class="v">${m?.streak ?? 0}</div><div class="l">streak</div></div>

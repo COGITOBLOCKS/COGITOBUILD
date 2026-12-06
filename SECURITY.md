@@ -17,4 +17,4 @@ We aim to acknowledge reports within 72 hours.
 
 In scope: `src/core` (cryptography, transactions, consensus, puzzles), `src/node`, `src/wallet`.
 
-Out of scope: testnet COGI balances (no monetary value), denial-of-service against the public testnet node, and third-party dependencies (please report those upstream).
+Out of scope: testnet COGITA balances (no monetary value), denial-of-service against the public testnet node, and third-party dependencies (please report those upstream).

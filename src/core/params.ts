@@ -10,15 +10,15 @@ export const DEV_FAST = typeof process !== 'undefined' && process.env?.COGITO_DE
 
 export const PARAMS = {
   chainId: DEV_FAST ? 'cogito-devnet' : 'cogito-testnet-1',
-  ticker: 'COGI',
-  /** 1 COGI = 1_000_000 base units ("thoughts"). */
+  ticker: 'COGITA',
+  /** 1 COGITA = 1_000_000 base units ("thoughts"). */
   decimals: 6,
   /** Target time between blocks. */
   blockTimeMs: DEV_FAST ? 1_000 : 20_000,
   /** Blocks per mining round. A round's commit window and reveal window are each this long. */
   roundBlocks: 2,
-  /** COGI minted per round, split equally between every correct solver. */
-  roundRewardUnits: 100_000_000, // 100 COGI
+  /** COGITA minted per round, split equally between every correct solver. */
+  roundRewardUnits: 100_000_000, // 100 COGITA
   /** First round that uses puzzle generator v2 (adds unit conversion, code output, relationships).
    *  Earlier rounds keep v1 forever, so replaying old blocks gives identical puzzles. At 40 s per
    *  round, round 25,000 is ~11.5 days after genesis: time for every node to upgrade first. */
@@ -46,10 +46,10 @@ export const PARAMS = {
   maxNamesPerAccount: 3,
   /** Names unlock after this many correct puzzle answers: you earn your name by thinking. */
   nameClaimMinSolves: 5,
-  /** COGI burned to claim a name, by length (shorter = scarcer = dearer). Discourages squatting. */
+  /** COGITA burned to claim a name, by length (shorter = scarcer = dearer). Discourages squatting. */
   namePriceUnits: { 3: 200_000_000, 4: 50_000_000, default: 10_000_000 } as Record<string, number>,
   reservedNames: [
-    'cogito', 'cogitos', 'cog', 'cogi', 'admin', 'administrator', 'root', 'system', 'support', 'help', 'official', 'team', 'staff',
+    'cogito', 'cogitos', 'cog', 'cogi', 'cogita', 'admin', 'administrator', 'root', 'system', 'support', 'help', 'official', 'team', 'staff',
     'mod', 'moderator', 'security', 'faucet', 'validator', 'treasury', 'foundation', 'wallet', 'explorer', 'node', 'mainnet',
     'testnet', 'devnet', 'airdrop', 'rewards', 'points', 'referral', 'claude', 'anthropic', 'openai', 'chatgpt', 'gemini', 'google',
     'nsa', 'nist', 'null', 'undefined', 'test', 'www', 'api', 'mail', 'dev',
@@ -61,10 +61,10 @@ export const PARAMS = {
   /** First N distinct solver addresses receive the "genesis miner" badge. */
   genesisMinerSlots: 100,
   /** Faucet drip and cooldown. */
-  faucetDripUnits: 25_000_000, // 25 COGI
+  faucetDripUnits: 25_000_000, // 25 COGITA
   faucetCooldownMs: DEV_FAST ? 2_000 : 60 * 60 * 1000,
   /** Initial faucet treasury. */
-  faucetGenesisUnits: 1_000_000_000_000, // 1,000,000 COGI
+  faucetGenesisUnits: 1_000_000_000_000, // 1,000,000 COGITA
   maxTxPerBlock: 500,
   maxPendingPerAccount: 8,
   /**

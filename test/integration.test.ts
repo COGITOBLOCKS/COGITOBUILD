@@ -86,7 +86,7 @@ test('wallets: create two accounts (mining key auto-authorised)', async () => {
   assert.match(outA, /AI mining enabled/);
 });
 
-test('faucet: A receives 25 COGI', async () => {
+test('faucet: A receives 25 COGITA', async () => {
   const out = await wallet(homeA, 'faucet');
   assert.match(out, /Confirmed in block \d+/);
   const { body } = await api(`/api/account/${addrA}`);
@@ -103,7 +103,7 @@ test('faucet: cooldown and bad addresses are refused with clear errors', async (
   assert.match(bad.body.error, /checksum/);
 });
 
-test('transfer: A sends 7.5 COGI to B and both balances update', async () => {
+test('transfer: A sends 7.5 COGITA to B and both balances update', async () => {
   const out = await wallet(homeA, 'send', addrB, '7.5', 'integration');
   assert.match(out, /Confirmed in block \d+/);
   const a = (await api(`/api/account/${addrA}`)).body;
@@ -116,10 +116,10 @@ test('transfer: A sends 7.5 COGI to B and both balances update', async () => {
 
 test('history: CLI lines, direction and paging on /api/account/:addr/txs', async () => {
   const outA = await wallet(homeA, 'history');
-  assert.match(outA, /Sent 7\.5 COGI to cog87_/);
-  assert.match(outA, /Received 25 COGI from cog87_/); // the faucet drip
+  assert.match(outA, /Sent 7\.5 COGITA to cog87_/);
+  assert.match(outA, /Received 25 COGITA from cog87_/); // the faucet drip
   const outB = await wallet(homeB, 'history');
-  assert.match(outB, /Received 7\.5 COGI from cog87_[0-9a-f]{6}.*\("integration"\)/);
+  assert.match(outB, /Received 7\.5 COGITA from cog87_[0-9a-f]{6}.*\("integration"\)/);
   const all = await api(`/api/account/${addrA}/txs`);
   const total = Number(all.headers.get('x-total-count'));
   assert.ok(total >= 2 && all.body.length === total);
