@@ -224,3 +224,22 @@ test('website, scan and points pages are served, and the points API checks out',
   assert.equal(missing.status, 404);
   assert.match(missing.body.error, /nobody-here\.cog/);
 });
+
+test('every page has the shared top navigation; /privacy matches docs/PRIVACY.md', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const path of ['/', '/mine', '/scan', '/points', '/privacy']) {
+    const html = await (await fetch(`${NODE}${path}`)).text();
+    assert.ok(html.includes('id="cg-header"') && html.includes('brand.js') && html.includes('links.js'), `${path} has the shared header`);
+    assert.ok(html.includes('id="cg-footer"'), `${path} has the shared footer`);
+  }
+  // The header links come from brand.js: Home, Mine, Scan, Points, How-to, Whitepaper, GitHub.
+  const brand = await (await fetch(`${NODE}/brand.js`)).text();
+  for (const label of ["'Home'", "'Mine'", "'Scan'", "'Points'", "'How-to'", "'Whitepaper'", 'GitHub']) assert.ok(brand.includes(label), `nav has ${label}`);
+  // Every section heading of the policy appears on the page, so the two can't drift apart unnoticed.
+  const md = readFileSync(new URL('../docs/PRIVACY.md', import.meta.url), 'utf8');
+  const page = await (await fetch(`${NODE}/privacy`)).text();
+  for (const h of md.split('\n').filter((l) => /^##? /.test(l)).map((l) => l.replace(/^#+ /, '').replace(/[*`]/g, ''))) {
+    assert.ok(page.replace(/<[^>]+>/g, '').includes(h.replace(/&/g, '&amp;')) || page.replace(/<[^>]+>/g, '').includes(h), `privacy page is missing "${h}"`);
+  }
+  assert.equal((await fetch(`${NODE}/mine/`, { redirect: 'manual' })).status, 301);
+});

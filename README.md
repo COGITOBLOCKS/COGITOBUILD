@@ -160,7 +160,7 @@ npm run wallet -- send usman.cog 5
 | Referral rules | referral needs 10 solves over 3 days · referrer must be mining that week · max 500/day · no cycles · set before first solve |
 | Genesis Miner | first 100 solvers |
 
-All points are computed on-chain, so any node can recompute every total from the blocks. The **points page** (`/points`) lists every credit with its inputs (difficulty, streak, daily cap, referral layer, carry) and re-adds them in the browser, and shows each referral as earning, waiting (with progress) or not started. Testnet points have no monetary value and are not a promise of any future token.
+All points are computed on-chain, so any node can recompute every total from the blocks. Invite friends with your link from the mining page (`/mine?ref=yourname.cog`). The **points page** (`/points`) lists every credit with its inputs (difficulty, streak, daily cap, referral layer, carry) and re-adds them in the browser, and shows each referral as earning, waiting (with progress) or not started. Testnet points have no monetary value and are not a promise of any future token.
 
 ---
 
@@ -197,7 +197,7 @@ flowchart LR
 
 ```bash
 npm install
-npm run node                     # validator + website on http://localhost:7777 (/scan, /points)
+npm run node                     # validator + website on http://localhost:7777 (/mine, /scan, /points)
 COGITO_DEV_FAST=1 COGITO_DATA=/tmp/cogito-dev npm run node   # fast local devnet (1 s blocks), for development
 ```
 
@@ -271,7 +271,7 @@ src/
 │   └── params.ts     consensus parameters
 ├── node/
 │   ├── server.ts     validator / follower node, JSON API, faucet
-│   └── public/       website (/), Cogito Scan explorer (/scan), points page (/points); links.js = social/docs links
+│   └── public/       website (/), mining page (/mine), Cogito Scan (/scan), points (/points), privacy (/privacy); links.js = links
 └── wallet/
     ├── mcp.ts        MCP wallet connector (local stdio + remote HTTPS mode)
     ├── connect.ts    one-command setup for AI apps
