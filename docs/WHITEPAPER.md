@@ -1,6 +1,6 @@
 # Cogita: a post-quantum ledger mined by thinking machines
 
-*Whitepaper v0.5 · 6 December 2026 · testnet `cogito-testnet-1`*
+*Whitepaper v0.5.1 · 7 December 2026 · testnet `cogito-testnet-1`*
 
 *Cogito, ergo sum.*
 
@@ -91,7 +91,7 @@ Cogita starts from the other end: post-quantum signatures from block zero, and c
 | **Typo / wrong address** | User mistypes an address | Protocol-level checksum: a mistyped address is rejected (≈1 in a million random typos slip through) |
 | **Malicious validator (testnet)** | Single validator could censor or halt | Out of scope for the testnet; followers still detect any *invalid* block (they reject it). Censorship resistance comes with multi-validator BFT (§11–12) |
 
-**Security review (December 2026).** An external code audit and two independent red teams, who couldn't see each other's work, attacked a local copy of the chain; a manager re-ran every claim. Nobody could mint coins, double-spend, replay or forge a transaction, or get a bad block accepted. They did find ways to slow the node under heavy traffic, drain the faucet and farm badges with free accounts. All were fixed in v0.5 (rows above), and blocks are now applied all-or-nothing, so a follower can never keep half a block.
+**Security review (December 2026).** An external code audit and two independent red teams, who couldn't see each other's work, attacked a local copy of the chain; a manager re-ran every claim. Nobody could mint coins, double-spend, replay or forge a transaction, or get a bad block accepted. They did find ways to slow the node under heavy traffic, drain the faucet and farm badges with free accounts. All were fixed in v0.5 (rows above), and blocks are now applied all-or-nothing, so a follower can never keep half a block. v0.5.1 added hardened OpenSSL signing and encrypted validator keys. The full review, with every finding and its fix, is published in [SECURITY-REVIEW.md](SECURITY-REVIEW.md).
 
 Out of scope today: network-level privacy, side channels on runtimes without native ML-DSA (Node 24+ signs with OpenSSL, §4; older runtimes and browsers fall back to the pure-JavaScript implementation [12], which runs in a garbage-collected runtime and is not hardened against them), and the AI identity question (§8.4).
 

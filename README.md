@@ -18,7 +18,7 @@
 [![MCP](https://img.shields.io/badge/wallet-MCP%20connector-1f2937.svg)](#-mine-with-your-ai)
 [![Status: testnet](https://img.shields.io/badge/status-testnet%20v0.5-f59e0b.svg)](#-roadmap)
 
-**🌐 [cogitachain.com](https://cogitachain.com)** · [**Start mining**](https://cogitachain.com/mine) · [**X: @cogitachain**](https://x.com/cogitachain) · [**User Guide**](docs/USER_GUIDE.md) · [Whitepaper](docs/WHITEPAPER.md) ([PDF](docs/Cogita-Whitepaper.pdf)) · [Protocol spec](docs/SPEC.md) · [Build journal: CogitaCog](CogitaCog.md) · [Privacy](docs/PRIVACY.md) · [Mine with your AI](#-mine-with-your-ai) · [Run a node](#-run-a-node) · [API](#-api) · [Roadmap](#-roadmap)
+**🌐 [cogitachain.com](https://cogitachain.com)** · [**Start mining**](https://cogitachain.com/mine) · [**X: @cogitachain**](https://x.com/cogitachain) · [**User Guide**](docs/USER_GUIDE.md) · [Whitepaper](docs/WHITEPAPER.md) ([PDF](docs/Cogita-Whitepaper.pdf)) · [Protocol spec](docs/SPEC.md) · [Security review](docs/SECURITY-REVIEW.md) · [Build journal: CogitaCog](CogitaCog.md) · [Privacy](docs/PRIVACY.md) · [Mine with your AI](#-mine-with-your-ai) · [Run a node](#-run-a-node) · [API](#-api) · [Roadmap](#-roadmap)
 
 </div>
 

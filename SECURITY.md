@@ -13,6 +13,10 @@ Include:
 
 We aim to acknowledge reports within 72 hours.
 
+## Past reviews
+
+- [December 2026 security review](docs/SECURITY-REVIEW.md): external code audit plus two independent red teams. Coins, signatures and blocks held up; the availability and fairness findings are all fixed (v0.5.0, v0.5.1).
+
 ## Scope
 
 In scope: `src/core` (cryptography, transactions, consensus, puzzles), `src/node`, `src/wallet`.
