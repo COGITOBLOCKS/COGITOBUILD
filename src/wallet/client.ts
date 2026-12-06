@@ -74,7 +74,28 @@ async function api<T = any>(path: string, init?: RequestInit): Promise<T> {
 export const getStatus = () => api('/api/status');
 export const getPuzzle = () => api('/api/puzzle');
 export const getAccount = (address: string) => api(`/api/account/${address}`);
-export const getAccountTxs = (address: string) => api(`/api/account/${address}/txs`);
+export const getAccountTxs = (address: string, limit = 50, offset = 0) => api<any[]>(`/api/account/${address}/txs?limit=${limit}&offset=${offset}`);
+
+const short = (a: string) => `${a.slice(0, 12)}…${a.slice(-4)}`;
+const cogi = (units: number) => `${(units / 10 ** PARAMS.decimals).toLocaleString('en-US', { maximumFractionDigits: PARAMS.decimals })} ${PARAMS.ticker}`;
+
+/** One plain-English line for a transaction, from `me`'s point of view. Shared by the CLI and the AI connector. */
+export function describeTx(t: { from: string; payload: TxPayload }, me: string): string {
+  const p = t.payload as any;
+  const out = t.from === me;
+  switch (p.type) {
+    case 'transfer': return out ? `Sent ${cogi(p.amount)} to ${short(p.to)}${p.memo ? ` ("${p.memo}")` : ''}` : `Received ${cogi(p.amount)} from ${short(t.from)}${p.memo ? ` ("${p.memo}")` : ''}`;
+    case 'set_referrer': return out ? `Set referrer to ${short(p.referrer)}` : `New referral: ${short(t.from)} joined with your link`;
+    case 'key_add': return `Authorised a ${p.role} key${p.expiresAt ? ` (expires ${new Date(p.expiresAt).toISOString().slice(0, 10)})` : ''}`;
+    case 'key_remove': return 'Removed a key';
+    case 'name_claim': return `Claimed ${p.name}.cog`;
+    case 'name_release': return `Released ${p.name}.cog`;
+    case 'name_transfer': return out ? `Gave ${p.name}.cog to ${short(p.to)}` : `Received ${p.name}.cog from ${short(t.from)}`;
+    case 'commit': return `Answered the puzzle for round ${p.round} (sealed)`;
+    case 'reveal': return `Revealed the answer for round ${p.round}`;
+    default: return p.type;
+  }
+}
 export const getRound = (round: number) => api(`/api/round/${round}`);
 export const checkName = (name: string) => api(`/api/name/${encodeURIComponent(normalizeName(name))}`);
 

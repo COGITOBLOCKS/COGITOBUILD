@@ -31,7 +31,7 @@ let nodeLog = '';
 
 async function api(path: string, init?: RequestInit): Promise<any> {
   const r = await fetch(`${NODE}${path}`, { ...init, headers: { 'content-type': 'application/json' } });
-  return { status: r.status, body: await r.json() };
+  return { status: r.status, headers: r.headers, body: await r.json() };
 }
 
 async function until<T>(what: string, fn: () => Promise<T | undefined | null | false>, timeoutMs = 20_000, everyMs = 200): Promise<T> {
@@ -111,7 +111,25 @@ test('transfer: A sends 7.5 COGI to B and both balances update', async () => {
   assert.equal(a.balanceUnits, 17_500_000);
   assert.equal(b.balanceUnits, 7_500_000);
   const txs = (await api(`/api/account/${addrB}/txs`)).body;
-  assert.ok(txs.some((t: any) => t.type === 'transfer' && t.payload.to === addrB && t.payload.amount === 7_500_000));
+  assert.ok(txs.some((t: any) => t.type === 'transfer' && t.payload.to === addrB && t.payload.amount === 7_500_000 && t.direction === 'in'));
+});
+
+test('history: CLI lines, direction and paging on /api/account/:addr/txs', async () => {
+  const outA = await wallet(homeA, 'history');
+  assert.match(outA, /Sent 7\.5 COGI to cog87_/);
+  assert.match(outA, /Received 25 COGI from cog87_/); // the faucet drip
+  const outB = await wallet(homeB, 'history');
+  assert.match(outB, /Received 7\.5 COGI from cog87_[0-9a-f]{6}.*\("integration"\)/);
+  const all = await api(`/api/account/${addrA}/txs`);
+  const total = Number(all.headers.get('x-total-count'));
+  assert.ok(total >= 2 && all.body.length === total);
+  assert.equal(all.body[0].direction, 'out'); // newest first: A's send
+  const page2 = (await api(`/api/account/${addrA}/txs?limit=1&offset=1`)).body;
+  assert.equal(page2.length, 1);
+  assert.equal(page2[0].hash, all.body[1].hash);
+  const junk = await api(`/api/account/${addrA}/txs?limit=abc&offset=-5`);
+  assert.equal(junk.status, 200);
+  assert.equal(junk.body.length, total);
 });
 
 test('explorer: block by height and by hash, and the dashboard serves the explorer', async () => {
@@ -173,6 +191,9 @@ test('mining: a full Proof of Thought round through the MCP wallet', { timeout: 
     const acct = (await api(`/api/account/${addrA}`)).body;
     assert.equal(acct.balanceUnits, 117_500_000);
     assert.equal(acct.mining.solves, 1);
+    const h = await call('cogito_history', { limit: 50 });
+    assert.ok(h.transactions.some((t: any) => t.what === `Answered the puzzle for round ${p.round} (sealed)`));
+    assert.ok(h.transactions.some((t: any) => t.what === `Revealed the answer for round ${p.round}`));
     const board = (await api('/api/leaderboard')).body;
     assert.ok(JSON.stringify(board).includes(addrA));
   } finally {

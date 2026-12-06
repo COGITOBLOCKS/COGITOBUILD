@@ -208,8 +208,15 @@ export class Chain {
     };
   }
 
-  accountTxHashes(address: string, limit = 50): string[] {
-    return (this.accountTxs.get(address) ?? []).slice(-limit).reverse();
+  /** Newest first. `offset` skips that many of the newest (for paging). */
+  accountTxHashes(address: string, limit = 50, offset = 0): string[] {
+    const all = this.accountTxs.get(address) ?? [];
+    const end = Math.max(0, all.length - offset);
+    return all.slice(Math.max(0, end - limit), end).reverse();
+  }
+
+  accountTxCount(address: string): number {
+    return this.accountTxs.get(address)?.length ?? 0;
   }
 
   /** Round whose commit window contains block `height`. */

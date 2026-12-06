@@ -17,7 +17,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { PARAMS } from '../core/params.ts';
 import {
-  NODE_URL, accountAddress, checkName, resolveRecipient, commitAnswer, getAccount, getPuzzle, getStatus, miningReadiness, myRecentRounds, requestApproval, requestFaucet,
+  NODE_URL, accountAddress, checkName, describeTx, getAccountTxs, resolveRecipient, commitAnswer, getAccount, getPuzzle, getStatus, miningReadiness, myRecentRounds, requestApproval, requestFaucet,
   revealDue, walletHome, walletCmd,
 } from './client.ts';
 
@@ -235,6 +235,30 @@ function buildServer(defaultClient?: string): McpServer {
         const r = await resolveRecipient(referrer);
         const a = requestApproval({ kind: 'referrer', referrer: r.address, requestedBy: clientName() ?? 'AI' });
         return text({ status: 'waiting for the user', requestId: a.id, tellTheUser: `To approve, run in a terminal: ${walletCmd(`approve ${a.id}`)}` });
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    'cogito_history',
+    {
+      annotations: { title: 'Wallet history', ...HINTS.read },
+      title: 'Wallet history',
+      description: 'List recent transactions for the Cogito account on this computer, newest first, in plain English: coins sent and received, puzzle answers, keys, names and referrals. Mining rewards are paid when a round settles rather than as transactions; use cogito_mining_status for those.',
+      inputSchema: { limit: z.number().int().min(1).max(50).optional().describe('How many transactions to show (default 10, max 50)') },
+    },
+    async ({ limit }) => {
+      try {
+        const me = needAccount();
+        const txs = await getAccountTxs(me, limit ?? 10);
+        if (!txs.length) return text('No transactions yet. Try cogito_faucet for free testnet COGI, then cogito_get_puzzle to start mining.');
+        return text({
+          account: me,
+          transactions: txs.map((t: any) => ({ block: t.height, time: new Date(t.time ?? t.timestamp).toISOString(), what: describeTx(t, me), hash: t.hash })),
+          explorer: `${NODE_URL}/#/address/${me}`,
+        });
       } catch (e) {
         return fail(e);
       }
