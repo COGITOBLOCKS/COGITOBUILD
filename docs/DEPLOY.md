@@ -19,8 +19,8 @@ Everyday commands (in PowerShell):
 
 | What | Command |
 |---|---|
-| Is it running? Public address? | `powershell -File $HOME\cogito\scripts\windows\status.ps1` |
-| Stop | `powershell -File $HOME\cogito\scripts\windows\stop.ps1` |
+| Is it running? Public address? | `powershell -ExecutionPolicy Bypass -File $HOME\cogito\scripts\windows\status.ps1` |
+| Stop | `powershell -ExecutionPolicy Bypass -File $HOME\cogito\scripts\windows\stop.ps1` |
 | Update to the latest code | run the setup command again |
 
 Good to know:

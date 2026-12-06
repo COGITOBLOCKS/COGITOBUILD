@@ -21,6 +21,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# Windows blocks .ps1 scripts by default (npm itself is npm.ps1). Allow them for THIS window only;
+# nothing is changed for the rest of the system, and it ends when the window closes.
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
 function Say($msg) { Write-Host "`n<Cogito> $msg" -ForegroundColor Magenta }
 function Ok($msg) { Write-Host "  OK  $msg" -ForegroundColor Green }
 function Warn($msg) { Write-Host "  !   $msg" -ForegroundColor Yellow }
@@ -66,7 +69,7 @@ if (Test-Path (Join-Path $Dir '.git')) {
   git clone https://github.com/COGITOBLOCKS/COGITOBUILD $Dir | Out-Host
 }
 Push-Location $Dir
-try { npm install --no-fund --no-audit | Out-Host } finally { Pop-Location }
+try { npm.cmd install --no-fund --no-audit | Out-Host } finally { Pop-Location }
 Ok 'Cogito code ready'
 
 # ---- 3. data folder (holds SECRET validator + faucet keys) ----
@@ -117,7 +120,7 @@ while ((Get-Date) -lt $deadline) {
   if ($up -and ((Test-Path $urlFile) -or $TunnelToken)) { break }
   Start-Sleep -Seconds 2
 }
-if (-not $up) { Warn "The node did not answer yet. Check $DataDir\node.log, or run: powershell -File `"$Dir\scripts\windows\status.ps1`""; return }
+if (-not $up) { Warn "The node did not answer yet. Check $DataDir\node.log, or run: powershell -ExecutionPolicy Bypass -File `"$Dir\scripts\windows\status.ps1`""; return }
 Ok "Node running: chain $($s.chainId), height $($s.height)"
 Write-Host ''
 Write-Host '  Dashboard on this laptop:  http://127.0.0.1:7777' -ForegroundColor Cyan
@@ -128,4 +131,4 @@ if (Test-Path $urlFile) {
 }
 Write-Host ''
 Warn "BACK UP $DataDir\keys.json somewhere offline. It holds the validator and faucet keys."
-Write-Host '  Check any time:  powershell -File' "`"$Dir\scripts\windows\status.ps1`""
+Write-Host '  Check any time:  powershell -ExecutionPolicy Bypass -File' "`"$Dir\scripts\windows\status.ps1`""
