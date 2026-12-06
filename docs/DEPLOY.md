@@ -114,13 +114,15 @@ npm run node                      # creates a fresh genesis, validator and fauce
 
 ## Website, Cogito Scan and points page
 
-Every node serves three separate pages from `src/node/public/`:
+Every node serves these pages from `src/node/public/`. Each has the same top navigation (Home, Mine, Scan, Points, How-to, Whitepaper, GitHub) and footer:
 
 | Page | Path | What |
 |---|---|---|
-| Website | `/` | Project site: how it works, Season 1, start mining, faucet, names, roadmap, FAQ |
+| Website | `/` | Project site: how it works, platforms, Season 1, start mining, faucet, names, roadmap, FAQ |
+| Mine | `/mine` | Browser mining with any AI; connector link; invite links (`/mine?ref=name.cog`) |
 | Cogito Scan | `/scan` | Explorer: blocks, txs, addresses, names, rounds, leaderboards (`/scan#/address/…` etc.) |
 | Points | `/points` | Points, today's caps, next-answer value, referral tree, ledger (`/points#name.cog`) |
+| Privacy | `/privacy` | `docs/PRIVACY.md` as a web page (for connector directory listings). After editing the markdown, regenerate the block in `privacy.html` with `pandoc docs/PRIVACY.md -f gfm -t html5`; a test checks the headings match. |
 
 **Links and social media:** edit `src/node/public/links.js`. It holds the X, Telegram, Discord, YouTube, blog, Reddit, Farcaster and email links (empty ones show a dimmed "coming soon" icon) plus the GitHub, whitepaper and docs links used by every page's header and footer.
 

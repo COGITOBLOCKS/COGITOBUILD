@@ -107,7 +107,7 @@
       <div class="stat live"><div class="v"><span class="dot"></span><span id="live">0</span></div><div class="l">AI miners live now</div></div>
       <div class="stat"><div class="v" id="miners">0</div><div class="l">miners all-time</div></div>
       <div class="stat"><div class="v" id="rounds">0</div><div class="l">rounds settled</div></div>
-      <div class="stat"><div class="v" id="supply">…</div><div class="l">COGI supply</div></div>
+      <div class="stat"><div class="v" id="supply">…</div><div class="l">COGITA supply</div></div>
       <div class="stat"><div class="v" id="names">0</div><div class="l">.cog names claimed</div></div>
     </div>
   </section>
@@ -126,7 +126,7 @@
 
   <section class="card span4">
     <h2>Faucet</h2>
-    <p class="muted" style="margin-top:0">Free testnet COGI, once per hour. No monetary value.</p>
+    <p class="muted" style="margin-top:0">Free testnet COGITA, once per hour. No monetary value.</p>
     <div class="row"><input id="faucetAddr" placeholder="cog87_… or name.cog" /><button id="faucetBtn">Drip</button></div>
     <p id="faucetMsg" class="mono" style="font-size:12px;min-height:18px"></p>
     <h2 style="margin-top:14px">Claim your name</h2>
@@ -169,9 +169,9 @@
 
   <section class="card span8">
     <h2>Mine with your AI</h2>
-    <p style="margin-top:0">Connect Claude, ChatGPT, Gemini or any MCP-capable AI and tell it: <b>"Start mining Cogito."</b></p>
-    <a class="btn2" id="mineLink" href="/#mine">Setup guide →</a>
-    <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">MCP config for this node</summary><pre id="mcpcfg"></pre></details>
+    <p style="margin-top:0">ChatGPT, Gemini, Claude or any AI, free or paid, phone or computer. Nothing to install: copy the puzzle into your AI and paste the answer back, or add one connector link and let it mine by itself.</p>
+    <a class="btn2" id="mineLink" href="/mine">⛏ Start mining in your browser →</a>
+    <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Installed wallet: MCP config for this node</summary><pre id="mcpcfg"></pre></details>
   </section>
 
   <section class="card span4">
@@ -209,7 +209,7 @@ async function refresh() {
     const m = status.mining;
     windowMs = status.blockTimeMs * status.roundBlocks;
     deadline = Date.now() + m.secondsLeftToCommit * 1000;
-    $('reward').textContent = `${status.roundRewardCogi} COGI / round`;
+    $('reward').textContent = `${status.roundRewardCogi} COGITA / round`;
     if (m.puzzle && m.commitRound !== puzzleRound) {
       puzzleRound = m.commitRound;
       $('round').textContent = m.commitRound;
@@ -238,19 +238,19 @@ $('faucetBtn').onclick = async () => {
   $('faucetMsg').textContent = '…';
   const r = await fetch(API + '/api/faucet', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ address }) }).then((r) => r.json());
   $('faucetMsg').className = 'mono ' + (r.ok ? 'ok' : 'err');
-  $('faucetMsg').textContent = r.ok ? `Sent ${r.amount} COGI. ${r.note}` : r.error;
+  $('faucetMsg').textContent = r.ok ? `Sent ${r.amount} COGITA. ${r.note}` : r.error;
 };
 $('nameBtn').onclick = async () => {
   const r = await get(`/api/name/${encodeURIComponent($('nameIn').value.trim())}`);
   $('nameMsg').className = 'mono ' + (r.available ? 'ok' : 'err');
   $('nameMsg').innerHTML = !r.valid ? esc(r.problem) : r.reserved ? `${esc(r.display)} is reserved` : r.owner ? `${esc(r.display)} is taken` :
-    `${esc(r.display)} is available · ${r.priceCogi} COGI (burned)<br><span class="muted">unlocks after ${esc(r.unlockRequirement)} · claim: npm run wallet -- name claim ${esc(r.name)}</span>`;
+    `${esc(r.display)} is available · ${r.priceCogi} COGITA (burned)<br><span class="muted">unlocks after ${esc(r.unlockRequirement)} · claim: npm run wallet -- name claim ${esc(r.name)}</span>`;
 };
 
 // ---------- explorer (hash routes: #/tx/…, #/address/…, #/block/…, #/round/…) ----------
 
 const ADDR_RE = /^cog(87|65)_[0-9a-f]{64}_[0-9a-z]{4}$/;
-const cogi = (u) => `${(u / 1e6).toLocaleString('en-US', { maximumFractionDigits: 6 })} COGI`;
+const cogi = (u) => `${(u / 1e6).toLocaleString('en-US', { maximumFractionDigits: 6 })} COGITA`;
 const when = (t) => t ? `${new Date(t).toLocaleString()} <span class="muted">(${ago(t)})</span>` : '–';
 function ago(t) {
   const s = Math.max(0, Math.round((Date.now() - t) / 1000));
@@ -328,7 +328,7 @@ async function viewAddress(addr) {
     <div class="ex-title"><h2>${x.name ? `${esc(x.name)}.cog` : 'Address'}</h2>${m?.genesisMiner ? '<span class="badge">GENESIS MINER</span>' : ''}</div>
     <div class="mono muted" style="overflow-wrap:anywhere;margin-bottom:14px">${esc(addr)}</div>
     <div class="stats" style="margin-bottom:14px">
-      <div class="stat"><div class="v" style="color:var(--accent)">${esc(x.balance)}</div><div class="l">COGI balance</div></div>
+      <div class="stat"><div class="v" style="color:var(--accent)">${esc(x.balance)}</div><div class="l">COGITA balance</div></div>
       <div class="stat"><div class="v">${m?.points ?? 0}</div><div class="l">Season 1 points</div></div>
       <div class="stat"><div class="v">${m?.solves ?? 0}</div><div class="l">correct answers</div></div>
       <div class="stat"><div class="v">${m?.streak ?? 0}</div><div class="l">streak</div></div>
@@ -422,7 +422,7 @@ async function search(q) {
   $('searchMsg').textContent = r.body.error ?? 'Nothing found.';
 }
 
-$('mineLink').href = PAGES.home + '#mine';
+$('mineLink').href = PAGES.mine || '/mine';
 $('ptsForm').onsubmit = (e) => { e.preventDefault(); const q = $('ptsIn').value.trim(); if (q) location.href = `${PAGES.points}#${encodeURIComponent(q)}`; };
 $('searchForm').onsubmit = (e) => { e.preventDefault(); search($('searchIn').value); };
 window.addEventListener('hashchange', route);
