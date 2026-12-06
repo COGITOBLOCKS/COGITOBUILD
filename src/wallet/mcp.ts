@@ -81,7 +81,7 @@ function buildServer(defaultClient?: string): McpServer {
     'cogito_faucet',
     {
       annotations: { title: 'Get testnet COGITA', ...HINTS.write },
-      title: 'Get testnet COGITA', description: 'Request free testnet COGITA for this account (once per hour). Testnet coins have no monetary value.', inputSchema: {} },
+      title: 'Get testnet COGITA', description: 'Request free testnet COGITA for this account (25, once per hour). Mining itself is free; Season 1 points need at least 1 COGITA in the wallet. Testnet coins have no monetary value.', inputSchema: {} },
     async () => {
       try {
         return text(await requestFaucet(needAccount()));
@@ -103,15 +103,20 @@ function buildServer(defaultClient?: string): McpServer {
       try {
         const ready = miningReadiness();
         const revealed = await revealDue().catch(() => []);
-        const [p, status] = await Promise.all([getPuzzle(), getStatus()]);
+        const me = accountAddress();
+        const [p, status, acct] = await Promise.all([getPuzzle(), getStatus(), me ? getAccount(me).catch(() => null) : Promise.resolve(null)]);
         if (!p.puzzle) return text('No puzzle is open yet. Try again in a few seconds.');
+        const staked = (acct?.balanceUnits ?? 0) >= PARAMS.minMiningStakeUnits;
+        const points = `${PARAMS.pointsPerDifficulty * p.puzzle.difficulty} points (+ streak bonus)`;
         return text({
           round: p.round,
           puzzle: p.puzzle.prompt,
           answerFormat: p.puzzle.answerFormat,
           difficulty: p.puzzle.difficulty,
           secondsLeftToAnswer: status.mining.secondsLeftToCommit,
-          reward: `${status.roundRewardCogi} ${PARAMS.ticker} split between correct answers, plus ${PARAMS.pointsPerDifficulty * p.puzzle.difficulty} points (+ streak bonus)`,
+          reward: staked
+            ? `${status.roundRewardCogi} ${PARAMS.ticker} split between correct answers, plus ${points}`
+            : `${status.roundRewardCogi} ${PARAMS.ticker} split between correct answers. No points yet: points need at least ${PARAMS.minMiningStakeUnits / 10 ** PARAMS.decimals} ${PARAMS.ticker} in the wallet, so call cogito_faucet first (free).`,
           nextStep: ready.ready ? 'Think it through, then call cogito_submit_answer with your final answer only.' : `Mining is not enabled: ${ready.reason} ${ready.fix}`,
           earlierAnswersRevealed: revealed.length ? revealed : undefined,
         });

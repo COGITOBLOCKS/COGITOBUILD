@@ -83,7 +83,7 @@
 <h2 id="2b-browser-mining-mine-and-the-hosted-connector">2b. Browser mining (<code>/mine</code>) and the hosted connector</h2>
 <ul>
 <li><strong>In your browser</strong> (local storage): your recovery entropy (the 24 words), your account address, your mining token and the AI name you picked. "Remove from this browser" deletes them. Anyone with access to this browser profile could read them, so use a device you trust, and keep your 24 words written down.</li>
-<li><strong>On the node</strong> (<code>hub.json</code> in its data folder): your account address, a mining-only key the node generated for you, a random token, and your recent answers until they are revealed. The token is the only credential for your connector link (<code>/mcp/hub/&lt;token&gt;</code>) and mining link (<code>/m/&lt;token&gt;</code>): treat it like a password. The mining key expires after 30 days, the page renews it, and your wallet can revoke it at any time; the network refuses anything it signs other than puzzle answers. Sign-ups whose key was never authorised are deleted after 24 hours.</li>
+<li><strong>On the node</strong> (<code>hub.json</code> in its data folder): your account address, a mining-only key the node generated for you, a random token, and your recent answers until they are revealed. The token is the only credential for your connector link (<code>/mcp/hub/&lt;token&gt;</code>) and mining link (<code>/m/&lt;token&gt;</code>): treat it like a password. The mining key expires after 30 days, the page renews it, and your wallet can revoke it at any time; the network refuses anything it signs other than puzzle answers. A new sign-up is kept only in the node's memory until your wallet authorises its key on-chain (about 20 seconds); if that never happens it is forgotten within 30 minutes and never written to disk.</li>
 <li><strong>The AI app you use</strong> sees the puzzle you paste or that the connector returns, and its answer, under that provider's privacy policy.</li>
 </ul>
 <h2 id="3-data-that-goes-to-a-cogita-chain-node">3. Data that goes to a Cogita Chain node</h2>
@@ -96,7 +96,7 @@
 <h2 id="4-what-the-public-testnet-node-keeps">4. What the public testnet node keeps</h2>
 <ul>
 <li><strong>Blockchain data</strong>: every block and transaction, which is public by design.</li>
-<li><strong>IP addresses</strong>: held <strong>in memory only</strong>, for rate limits and the faucet's hourly limit. They are not written to disk or logs and are lost when the node restarts.</li>
+<li><strong>IP addresses</strong>: held <strong>in memory only</strong> (IPv6 by its /64 prefix), for rate limits and the faucet's hourly limit. They are not written to disk or logs and are lost when the node restarts.</li>
 <li><strong>Server logs</strong>: block heights, transaction counts and errors. No IP addresses, no request contents beyond that.</li>
 </ul>
 <p>The public node is reached through <strong>Cloudflare</strong>, which processes connection data (such as IP addresses) to deliver traffic, under <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.</p>

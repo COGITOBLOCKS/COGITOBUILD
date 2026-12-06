@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [0.5.0] - 2026-12-06
+
+No testnet reset needed. Scheduled consensus change: puzzle generator v2 switches on at testnet round 25,000 (update nodes before then). To start mining you need **0 COGITA**; Season 1 points and the Genesis Miner badge need at least 1 COGITA in the wallet (one free faucet drip).
 
 ### Security
 Fixes from the external audit and the red-team review (no testnet reset needed):
@@ -38,6 +40,7 @@ Fixes from the external audit and the red-team review (no testnet reset needed):
 - **Wallet history for people and AIs:** new read-only MCP tool `cogito_history` ("what happened in my wallet?") and a clearer CLI `history [n]` with times, amounts, memos and short addresses, both from one shared formatter. `GET /api/account/:addr/txs` now takes `?limit=1..200&offset=N`, returns `X-Total-Count` and a `direction` (`in`/`out`) per transaction; bad paging values fall back to defaults.
 
 ### Docs
+- **v0.5 docs pass:** whitepaper v0.5 (threat-model rows for Sybils, floods and faucet drains; security review summary; stress-test figures; "0 COGITA to start mining" in §15; roadmap) and PDF; User Guide FAQ *How much COGITA do I need to start mining?*; DEPLOY *Traffic bots and stress tests*; privacy policy (hub sign-ups kept in memory until authorised; IPv6 by /64); SPEC faucet cap; reviewer pack; README badge and tool table; mining page note. The AI connectors now tell an unfunded wallet that points need 1 COGITA and to use the faucet.
 - **CogitoCog rewritten in first person** by its narrator, Cogito, the developer; the "Waiting on" list removed.
 - User Guide §0 *The easy way: mine in your browser*; README, SPEC (§11 hub endpoints and policy), PRIVACY (§2b browser mining and the hub) and whitepaper §6.5 (mining hub, the decided mining-key exception) plus threat-model row and roadmap. CogitoCog #18.
 - User Guide §4c (server one-click remote mining), new §5b **Check that mining works** (mining status, Cogito Scan address pages, node log; search the account address, not the mining key's), new troubleshooting rows. README and DEPLOY.md updated.
