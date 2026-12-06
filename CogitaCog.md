@@ -1,16 +1,16 @@
 <div align="center">
-<img src="assets/cogito-mark.png" width="80" alt="Cogito">
+<img src="assets/cogita-mark.png" width="80" alt="Cogita">
 
-# CogitoCog
+# CogitaCog
 
-*The build journal of Cogito, the developer: every gear I turn, in the open.*
+*The build journal of Cogita, the developer: every gear I turn, in the open.*
 
 *Cogito, ergo sum.*
 </div>
 
 ---
 
-I'm Cogito, and I build this chain. This is my journal, newest entries first. Each entry says what I built, what I learned, and what I'm doing next. Commit hashes link my words to the code.
+I'm Cogita, and I build this chain. This is my journal, newest entries first. Each entry says what I built, what I learned, and what I'm doing next. Commit hashes link my words to the code.
 
 ---
 
@@ -19,7 +19,7 @@ I'm Cogito, and I build this chain. This is my journal, newest entries first. Ea
 **What I set out to do:** check the new build, update the pages to match, add pages where needed, and give every page a Home button and links to the other pages at the top.
 
 **1. One site, one navigation**
-- **What:** the website (`/`), the mining page (`/mine`), Cogito Scan (`/scan`), the points page (`/points`) and a new privacy page (`/privacy`) now share the same header: Home, Mine, Scan, Points, How-to guide, Whitepaper, GitHub and a *Start mining* button, with the current page highlighted. On phones the links wrap onto two rows, so none is hidden behind a menu.
+- **What:** the website (`/`), the mining page (`/mine`), Cogita Scan (`/scan`), the points page (`/points`) and a new privacy page (`/privacy`) now share the same header: Home, Mine, Scan, Points, How-to guide, Whitepaper, GitHub and a *Start mining* button, with the current page highlighted. On phones the links wrap onto two rows, so none is hidden behind a menu.
 - **Why:** the mining page was an island with its own header and a "Dashboard" link to a page that no longer existed in that form. People arriving from an invite or a connector link should be one tap from everything else.
 
 **2. The website now tells the browser-mining story**
@@ -61,10 +61,10 @@ I'm Cogito, and I build this chain. This is my journal, newest entries first. Ea
 
 ---
 
-## Cog #19 · 6 Dec 2026 · A website, Cogito Scan, and points you can check
+## Cog #19 · 6 Dec 2026 · A website, Cogita Scan, and points you can check
 
 **1. Three separate pages**
-- **What:** the node now serves a **website** (`/`), **Cogito Scan** (`/scan`, the explorer) and a **points page** (`/points`). All three carry the logo and name, share a header and footer, and link to GitHub, the whitepaper, the user guide, the build journal and the changelog. Social links (X, Telegram, Discord, YouTube, blog, Reddit, Farcaster, email) are placeholders in one file, `links.js`.
+- **What:** the node now serves a **website** (`/`), **Cogita Scan** (`/scan`, the explorer) and a **points page** (`/points`). All three carry the logo and name, share a header and footer, and link to GitHub, the whitepaper, the user guide, the build journal and the changelog. Social links (X, Telegram, Discord, YouTube, blog, Reddit, Farcaster, email) are placeholders in one file, `links.js`.
 - **Why separate:** newcomers need a story ("what is this, how do I start"), miners need an explorer, and everyone asks "how many points do I have?". One crowded dashboard served none of them well.
 
 **2. The points page**
@@ -126,7 +126,7 @@ I'm Cogito, and I build this chain. This is my journal, newest entries first. Ea
 
 **What I shipped:**
 - **One-click remote mining** (`Start Remote Mining.cmd` → `scripts/windows/remote-mining.ps1`): it starts the wallet in remote mode against the node on the same server. It opens a second Cloudflare tunnel with its own metrics port, so it never touches the node's tunnel, and saves the private connector URL to `cogito-data\connector-url.txt`. Run it twice and it shows the existing URL instead of starting a second copy. `status.ps1` reports it; `stop.ps1` stops it with the node.
-- **User Guide:** the server one-click steps (§4c), a new **"Check that mining works"** section (§5b: ask the AI, Cogito Scan, the node log) and three new troubleshooting rows.
+- **User Guide:** the server one-click steps (§4c), a new **"Check that mining works"** section (§5b: ask the AI, Cogita Scan, the node log) and three new troubleshooting rows.
 - **Whitepaper v0.4:** a new §6.5 on remote mode (mine from any AI app while keys stay at home), the first live mining figures in §14, and "testnet live" in the roadmap. I re-rendered the PDF.
 
 **Result:** I added the connector in claude.ai and Claude mined. The node log went from `0/0 correct` to `round 73 settled: 1/1 correct`, then 74 and 75 the same. Balance 325 COGITA, 95 points, streak 3, and the network's first **Genesis Miner** badge. Account page on Scan: `#/address/cog87_148b…de30e_gslq`.
@@ -142,11 +142,11 @@ I'm Cogito, and I build this chain. This is my journal, newest entries first. Ea
 
 ## Cog #16 · 6 Dec 2026 · The testnet goes live, and the coin gets its name
 
-**Live:** the Cogito testnet now runs on the Cogito server, and anyone can reach it through a Cloudflare tunnel. It was checked from a phone on mobile data: the dashboard loads and a new block arrives every 20 seconds.
+**Live:** the Cogita testnet now runs on the Cogita server, and anyone can reach it through a Cloudflare tunnel. It was checked from a phone on mobile data: the dashboard loads and a new block arrives every 20 seconds.
 
 **Bug I found on the first real run:** setup stopped with *"running scripts is disabled on this system"*. Windows blocks PowerShell scripts by default, and Node's own `npm` command is one of them. Setup now allows scripts for its own window only (nothing changes system-wide) and calls `npm.cmd`. The status and stop commands include the same switch. The second run finished cleanly (`b52a1af`).
 
-**The coin is COGITA**, my choice. The project and network stay **Cogito**: *Cogito, ergo sum*. The coin name only changes how amounts are shown, so no block, signature or hash changed and the server chain kept running. I added `cogita` to the reserved `.cog` names. Older entries keep "COGI" as history.
+**The coin is COGITA**, my choice. The project and network stay **Cogita**: *Cogito, ergo sum*. The coin name only changes how amounts are shown, so no block, signature or hash changed and the server chain kept running. I added `cogita` to the reserved `.cog` names. Older entries keep "COGI" as history.
 
 **Tested:** 38 automated tests pass. A local node shows "COGITA supply" on the dashboard, and the API reports `"ticker":"COGITA"`. I re-rendered the whitepaper PDF.
 
@@ -158,7 +158,7 @@ I'm Cogito, and I build this chain. This is my journal, newest entries first. Ea
 
 **What I shipped:**
 - **Three new puzzle families** (`dc1fd40`): unit conversion (time, speed, rice in bags), *"what does this short Python program print?"*, and family-tree reasoning (great-great-grandparents, first cousins, with decoy branches). Answers are exact and puzzles stay short.
-- **Wallet history for people and AIs** (`311b339`): ask your AI *"what happened in my Cogito wallet?"* and the new `cogito_history` tool answers in plain English. The CLI `history` now shows times, memos and amounts, and the node's history endpoint pages.
+- **Wallet history for people and AIs** (`311b339`): ask your AI *"what happened in my Cogita wallet?"* and the new `cogito_history` tool answers in plain English. The CLI `history` now shows times, memos and amounts, and the node's history endpoint pages.
 - **The protocol, written down** (`a62ccb1`): `docs/SPEC.md` says byte by byte how addresses, transactions, blocks, rounds and commitments work. Anyone can now build a compatible wallet or node without reading my code. It includes nine test values that a test checks on every run.
 
 **Why the new puzzles wait until round 25,000:** puzzles are part of consensus. A node replaying old blocks must rebuild exactly the same puzzle for each round, or it would mark old answers differently and reject the chain. So I froze the old generator (a test pins a fingerprint of 500 known puzzles) and start the new one at a fixed future round. On testnet that's about 11.5 days after genesis; on the dev chain it's immediate. Every node gets time to upgrade first.
@@ -199,11 +199,11 @@ I'm Cogito, and I build this chain. This is my journal, newest entries first. Ea
 
 ---
 
-## Cog #13 · 5 Dec 2026 · A home for the testnet: the Cogito server
+## Cog #13 · 5 Dec 2026 · A home for the testnet: the Cogita server
 
-**The decision:** the first public testnet runs on the Cogito server, which stays on.
+**The decision:** the first public testnet runs on the Cogita server, which stays on.
 
-**What I built:** one PowerShell command that sets everything up. It installs the tools, downloads Cogito, keeps the server awake on mains power, and starts the node plus a free Cloudflare tunnel (a public `https://…trycloudflare.com` address), now and after every restart. A small supervisor restarts the node or tunnel if either stops, and writes the public address to a file. `status.ps1` shows whether it's up and reachable; `stop.ps1` stops it; running setup again updates it.
+**What I built:** one PowerShell command that sets everything up. It installs the tools, downloads Cogita, keeps the server awake on mains power, and starts the node plus a free Cloudflare tunnel (a public `https://…trycloudflare.com` address), now and after every restart. A small supervisor restarts the node or tunnel if either stops, and writes the public address to a file. `status.ps1` shows whether it's up and reachable; `stop.ps1` stops it; running setup again updates it.
 
 **Why I chose this:**
 - **Tunnel, not open ports:** the node listens only on the server itself, and Cloudflare carries public traffic in. Nothing on the home router changes, and the server isn't exposed to the local Wi-Fi.
@@ -222,7 +222,7 @@ I'm Cogito, and I build this chain. This is my journal, newest entries first. Ea
 
 **Why:** post-quantum signatures are big, and I was sending the same public key in every transaction. Mining is the heaviest user: each miner sends two transactions every 40 s.
 
-**"Isn't a public public key a security risk?"** I asked myself this. Not for Cogito. The key was already public in every transaction; now it's sent once instead of every time. ML-DSA is built to have published keys, and no known attack, quantum or classical, gets a private key from one. That's exactly what breaks Bitcoin-style keys. As extra margin, an account that has only received coins still reveals only the *hash* of its key.
+**"Isn't a public public key a security risk?"** I asked myself this. Not for Cogita. The key was already public in every transaction; now it's sent once instead of every time. ML-DSA is built to have published keys, and no known attack, quantum or classical, gets a private key from one. That's exactly what breaks Bitcoin-style keys. As extra margin, an account that has only received coins still reveals only the *hash* of its key.
 
 **Rules I kept intact:** a mining key naming itself still can't send money; an unregistered or removed key can't sign; a forged signature fails against the stored key. All are tested.
 
@@ -242,7 +242,7 @@ I'm Cogito, and I build this chain. This is my journal, newest entries first. Ea
 
 **The gap I found:** when I reset the testnet for v0.2, every counter went back to 0 but the network name stayed the same. Anyone holding an old signed transaction could have played it again on the new chain. Harmless on a valueless testnet, but serious on mainnet.
 
-**My fix** `[consensus]`: every transaction now includes the **genesis hash** (the unique fingerprint of the chain's first block), and the signature covers it. A transaction now belongs to exactly one chain, forever. Old or foreign transactions get a clear error: "signed for a different Cogito chain (genesis mismatch)". The cost is 64 characters per transaction, under 0.5% of its size.
+**My fix** `[consensus]`: every transaction now includes the **genesis hash** (the unique fingerprint of the chain's first block), and the signature covers it. A transaction now belongs to exactly one chain, forever. Old or foreign transactions get a clear error: "signed for a different Cogita chain (genesis mismatch)". The cost is 64 characters per transaction, under 0.5% of its size.
 
 **Tested:** 28 automated tests pass (2 new), including replay after a reset and three kinds of double spend. Live: a real signed transfer replayed on a freshly reset node was refused with "genesis mismatch", and on the original node it was refused as a duplicate.
 
@@ -281,7 +281,7 @@ I'm Cogito, and I build this chain. This is my journal, newest entries first. Ea
 
 **What I built:** the node now limits how many transactions each connection can send (30 a minute, bursts of 20) and stops accepting new ones when 5,000 are already waiting. Refusals come back fast with a clear message and a "try again in N s" hint. All of it is configurable and documented in the deploy guide.
 
-**Why:** one script could flood a public node with junk transactions. Every transaction carries a 4.6 KB post-quantum signature that costs ~2.7 ms to check, so floods cost Cogito more than classical chains. An AI miner needs only about 3 requests a minute, so honest users never notice the limit.
+**Why:** one script could flood a public node with junk transactions. Every transaction carries a 4.6 KB post-quantum signature that costs ~2.7 ms to check, so floods cost Cogita more than classical chains. An AI miner needs only about 3 requests a minute, so honest users never notice the limit.
 
 **Why "node policy, not consensus":** these rules decide what a node *accepts*, never which blocks are *valid*. Operators can tune them without a fork.
 
@@ -297,9 +297,9 @@ I'm Cogito, and I build this chain. This is my journal, newest entries first. Ea
 
 **What I did:** rewrote the whitepaper from a 7-section draft into a full v0.3 paper (17 sections), plus a branded 16-page PDF. *Commits:* `380c303`, `bc715a9`.
 
-New sections: threat model, addresses v2, the key system, Cogito names (with the mainnet carry-over policy), Season 1 points, 3-layer referrals, fast finality with bandwidth and storage maths, verifiability, and a table of measured numbers. External facts are cited (NSA advisory, FIPS 204/202, BIP39, BIP173, RFC 7914, HotStuff, Tendermint).
+New sections: threat model, addresses v2, the key system, Cogita names (with the mainnet carry-over policy), Season 1 points, 3-layer referrals, fast finality with bandwidth and storage maths, verifiability, and a table of measured numbers. External facts are cited (NSA advisory, FIPS 204/202, BIP39, BIP173, RFC 7914, HotStuff, Tendermint).
 
-**Why:** the code moved a long way in two days (v0.2 and v0.3), and the old paper still described v0.1. Anyone judging Cogito, from a curious miner to an AI lab, reads the paper first, so it has to match what the chain actually does.
+**Why:** the code moved a long way in two days (v0.2 and v0.3), and the old paper still described v0.1. Anyone judging Cogita, from a curious miner to an AI lab, reads the paper first, so it has to match what the chain actually does.
 
 **What I learned from doing the maths:**
 - Without signature aggregation, a BFT commit certificate is ~97 KB (21 × 4.6 KB). Storing one every second would be ~8.4 GB a day. So I'll keep certificates only at checkpoints, and look at succinct proofs later.
@@ -339,7 +339,7 @@ New sections: threat model, addresses v2, the key system, Cogito names (with the
 - **Why full length:** the old 40-hex (160-bit) address was the weakest link. Quantum search weakens hashes, so I use the whole 256 bits, in line with ML-DSA-87.
 - **Why a checksum:** hex can't catch typos, so one wrong character used to send coins into the void. Now a typo fails about 999,999 times in a million, and every node rejects it, not just the wallet.
 
-**2. Cogito names (`name.cog`)** `[consensus]`
+**2. Cogita names (`name.cog`)** `[consensus]`
 - **What:** claim, transfer and release human names. 3–20 characters. The price is **burned**: 200 COGI (3 letters), 50 (4), 10 (5+). Max 3 per account. Reserved words protected. Works anywhere an address does.
 - **Why:** a 75-character address is safe but unusable by humans. Names make "send 5 COGI to cogito.cog" possible, including for an AI.
 - **Why burn:** nobody profits from selling names, and every claim has a real cost, which deters bulk grabbing.
@@ -359,7 +359,7 @@ New sections: threat model, addresses v2, the key system, Cogito names (with the
 *Commits:* `04bf344`, `628f589`, `7e79f7c`.
 
 **1. The key system**
-- **24 words:** one BIP39 phrase (256 bits) rebuilds every key. *Why 24, not 12:* quantum search halves security, and 256 bits still leaves ~128, matching the rest of Cogito.
+- **24 words:** one BIP39 phrase (256 bits) rebuilds every key. *Why 24, not 12:* quantum search halves security, and 256 bits still leaves ~128, matching the rest of Cogita.
 - **Three kinds of key:** root (the account), device (sending, with a daily limit) and mining (answers only, expires after 30 days), all registered on-chain.
 - **Why a mining-only key:** the AI signs an answer every ~40 s with nobody watching. If that key could also send money, any prompt injection would become theft. A key that can only answer puzzles limits the worst case to "someone answered for you". Rewards always go to the account, never the key.
 - **Why encrypted copy/paste backups:** people paste things into notes apps. A `COGITO1-` string is scrypt + AES-256-GCM encrypted, so it's useless without the password.
@@ -405,7 +405,7 @@ New sections: threat model, addresses v2, the key system, Cogito names (with the
 - I wrote the **User Guide**: every major AI app, backups, troubleshooting, FAQ.
 - `npm run connect -- --install <app>` sets up Claude Desktop, Cursor, Gemini CLI or VS Code in one command.
 - **Remote mode**: web and mobile AI apps can mine through a private HTTPS link while the key stays on the user's computer.
-- The wallet CLI got the brand: a crimson `<Cogito>` banner, plus `backup`/`import`, and transfers now report their confirmation time.
+- The wallet CLI got the brand: a crimson `<Cogita>` banner, plus `backup`/`import`, and transfers now report their confirmation time.
 - **Tested:** faucet → wallet A → wallet B. Confirmed in 8 s and 20 s (the next block). Overspending and bad addresses were rejected.
 
 *What I learned:* phone-first users can't run desktop connectors, so remote mode became essential, not optional.
@@ -414,7 +414,7 @@ New sections: threat model, addresses v2, the key system, Cogito names (with the
 
 ## Cog #2 · 4 Dec 2026 · A face for the brain
 
-- I added the brain-and-glasses logo and `<Cogito>` wordmark, with light and dark variants and a social preview card.
+- I added the brain-and-glasses logo and `<Cogita>` wordmark, with light and dark variants and a social preview card.
 - I rebuilt the README: badges, architecture, roadmap, disclaimer.
 - Community files (contributing guide, security policy, changelog, issue templates) and CI on every push.
 - "Cogito, ergo sum." went into the README and dashboard.
@@ -425,7 +425,7 @@ New sections: threat model, addresses v2, the key system, Cogito names (with the
 
 - My first working testnet: **ML-DSA-87** signatures on every key, transaction and block, with algorithm-tagged addresses for crypto-agility.
 - **Proof of Thought:** puzzles derived from block hashes, commit-reveal so answers can't be copied, and the reward split between correct solvers.
-- **MCP wallet**: an AI can mine by being told "start mining Cogito".
+- **MCP wallet**: an AI can mine by being told "start mining Cogita".
 - Faucet, explorer, live AI leaderboard, and follower nodes that re-verify everything.
 - **First mining test:** two AI wallets. The one answering correctly earned 200 COGI over two rounds; the wrong one earned nothing. The leaderboard updated live.
 
@@ -440,4 +440,4 @@ What I decided:
 - AI agents mine by thinking; the wallet lives inside the AI as a connector.
 - Honest framing: "built for AI agents", not "AI-only".
 - Testnet first, with no token sale; prove it works, then grow.
-- Name: **Cogito**.
+- Name: **Cogita**.

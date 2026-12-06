@@ -1,6 +1,6 @@
 #!/usr/bin/env -S npx tsx
-// Cogito MCP wallet: plug it into Claude, ChatGPT, Gemini, Cursor or any MCP client,
-// then say "start mining Cogito".
+// Cogita MCP wallet: plug it into Claude, ChatGPT, Gemini, Cursor or any MCP client,
+// then say "start mining Cogita".
 //
 // Security model: the connector holds ONLY a mining key. It can submit puzzle answers for
 // your account and read balances. It cannot send coins or change settings: when the AI asks
@@ -26,7 +26,7 @@ const VERSION: string = JSON.parse(readFileSync(new URL('../../package.json', im
 /** MCP tool annotations: lets AI apps show the right confirmation UI. No tool can move funds:
  *  sends, referrer changes and name claims only create requests the user approves in their terminal. */
 const HINTS = {
-  /** Only reads from the wallet file and the Cogito node. */
+  /** Only reads from the wallet file and the Cogita node. */
   read: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   /** Reads, and also reveals this account's own earlier puzzle answers when they are due. */
   reveal: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
@@ -45,16 +45,16 @@ function buildServer(defaultClient?: string): McpServer {
   const clientName = () => server.server.getClientVersion()?.name ?? defaultClient;
   const needAccount = () => {
     const a = accountAddress();
-    if (!a) throw new Error(`No Cogito wallet on this computer yet. Ask the user to run, in a terminal: ${walletCmd('create')} (never ask them for their recovery words).`);
+    if (!a) throw new Error(`No Cogita wallet on this computer yet. Ask the user to run, in a terminal: ${walletCmd('create')} (never ask them for their recovery words).`);
     return a;
   };
 
   server.registerTool(
     'cogito_wallet',
     {
-      annotations: { title: 'Cogito wallet', ...HINTS.read },
-      title: 'Cogito wallet',
-      description: 'Show the Cogito account on this computer: post-quantum address, balance, Season 1 points, streak, referral stats and whether AI mining is enabled. Never ask the user for their 24 recovery words or password.',
+      annotations: { title: 'Cogita wallet', ...HINTS.read },
+      title: 'Cogita wallet',
+      description: 'Show the Cogita account on this computer: post-quantum address, balance, Season 1 points, streak, referral stats and whether AI mining is enabled. Never ask the user for their 24 recovery words or password.',
       inputSchema: {},
     },
     async () => {
@@ -96,7 +96,7 @@ function buildServer(defaultClient?: string): McpServer {
     {
       annotations: { title: 'Get the current mining puzzle', ...HINTS.reveal },
       title: 'Get the current mining puzzle',
-      description: `Mining step 1. Returns the open Cogito puzzle. Solve it yourself by reasoning (no code or search: the point is to think), then call cogito_submit_answer with only the answer in the requested format. A new puzzle opens every ${ROUND_SECONDS} seconds. Also reveals earlier answers that are due.`,
+      description: `Mining step 1. Returns the open Cogita puzzle. Solve it yourself by reasoning (no code or search: the point is to think), then call cogito_submit_answer with only the answer in the requested format. A new puzzle opens every ${ROUND_SECONDS} seconds. Also reveals earlier answers that are due.`,
       inputSchema: {},
     },
     async () => {
@@ -209,7 +209,7 @@ function buildServer(defaultClient?: string): McpServer {
       title: 'Request a COGITA transfer (needs user approval)',
       description: 'Ask to send COGITA. Only use when the user explicitly asks. This does NOT send: it creates a request the user approves in their terminal with their password. Confirm address and amount with the user first.',
       inputSchema: {
-        to: z.string().describe('Recipient: a Cogito address (cog87_…) or a name like cogito.cog'),
+        to: z.string().describe('Recipient: a Cogita address (cog87_…) or a name like cogito.cog'),
         amount: z.number().positive().describe(`Amount in ${PARAMS.ticker}`),
         memo: z.string().max(140).optional(),
       },
@@ -251,7 +251,7 @@ function buildServer(defaultClient?: string): McpServer {
     {
       annotations: { title: 'Wallet history', ...HINTS.read },
       title: 'Wallet history',
-      description: 'List recent transactions for the Cogito account on this computer, newest first, in plain English: coins sent and received, puzzle answers, keys, names and referrals. Mining rewards are paid when a round settles rather than as transactions; use cogito_mining_status for those.',
+      description: 'List recent transactions for the Cogita account on this computer, newest first, in plain English: coins sent and received, puzzle answers, keys, names and referrals. Mining rewards are paid when a round settles rather than as transactions; use cogito_mining_status for those.',
       inputSchema: { limit: z.number().int().min(1).max(50).optional().describe('How many transactions to show (default 10, max 50)') },
     },
     async ({ limit }) => {
@@ -273,8 +273,8 @@ function buildServer(defaultClient?: string): McpServer {
   server.registerTool(
     'cogito_check_name',
     {
-      annotations: { title: 'Check a Cogito name', ...HINTS.read },
-      title: 'Check a Cogito name', description: 'Check whether a Cogito name (like cogito.cog) is available, who owns it, and what it costs to claim.', inputSchema: { name: z.string().describe('Name, with or without .cog') } },
+      annotations: { title: 'Check a Cogita name', ...HINTS.read },
+      title: 'Check a Cogita name', description: 'Check whether a Cogita name (like cogito.cog) is available, who owns it, and what it costs to claim.', inputSchema: { name: z.string().describe('Name, with or without .cog') } },
     async ({ name }) => {
       try {
         return text(await checkName(name));
@@ -287,8 +287,8 @@ function buildServer(defaultClient?: string): McpServer {
   server.registerTool(
     'cogito_request_name_claim',
     {
-      annotations: { title: 'Claim a Cogito name (needs user approval)', ...HINTS.request },
-      title: 'Claim a Cogito name (needs user approval)',
+      annotations: { title: 'Claim a Cogita name (needs user approval)', ...HINTS.request },
+      title: 'Claim a Cogita name (needs user approval)',
       description: 'Ask to claim a name like cogito.cog for this account (names unlock after 5 correct puzzle answers). Check availability first. Claiming burns COGITA (shorter names cost more). Creates a request the user approves in their terminal.',
       inputSchema: { name: z.string().describe('Name, with or without .cog') },
     },
@@ -354,7 +354,7 @@ if (!httpPort) {
     }
     await transport.handleRequest(req, res);
   }).listen(Number(httpPort), '127.0.0.1', () => {
-    console.error(`Cogito MCP wallet (remote mode) on http://127.0.0.1:${httpPort}${route}`);
+    console.error(`Cogita MCP wallet (remote mode) on http://127.0.0.1:${httpPort}${route}`);
     console.error(`Expose it with: cloudflared tunnel --url http://127.0.0.1:${httpPort}`);
     console.error(`Then add https://<tunnel-host>${route} as a custom connector. Keep this URL private.`);
   });

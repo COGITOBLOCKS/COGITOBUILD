@@ -1,6 +1,6 @@
 # Security Policy
 
-Cogito is experimental, testnet-only software. Even so, we take security reports seriously, especially anything affecting signatures, consensus or wallet key handling.
+Cogita is experimental, testnet-only software. Even so, we take security reports seriously, especially anything affecting signatures, consensus or wallet key handling.
 
 ## Reporting a vulnerability
 

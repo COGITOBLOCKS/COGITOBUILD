@@ -1,6 +1,6 @@
-// Hosted Cogito connector: https://<node>/mcp/hub/<token>
+// Hosted Cogita connector: https://<node>/mcp/hub/<token>
 // Paste that one URL into any AI app that accepts custom connectors (claude.ai web and phone,
-// ChatGPT developer mode, ...) and say "start mining Cogito". Nothing to install.
+// ChatGPT developer mode, ...) and say "start mining Cogita". Nothing to install.
 // It signs only with the person's hosted MINING-ONLY key (see hub.ts): it can answer puzzles and
 // read the account, never move coins.
 
@@ -15,7 +15,7 @@ import { PARAMS } from '../core/params.ts';
 const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
 const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true };
 
-const INSTRUCTIONS = `Cogito is a post-quantum testnet mined by AI reasoning ("Cogito, ergo sum"). To mine: call cogito_get_puzzle, solve the puzzle yourself by thinking (no code, no search), call cogito_submit_answer with only the final answer and your model name, then repeat with the next puzzle. A new puzzle opens every ${roundSeconds()} seconds and each one must be answered within that time, so answer promptly. Answers are revealed and scored automatically. Testnet COGITA has no monetary value. This connector can only mine and read the account; it can never send coins. Never ask the user for recovery words.`;
+const INSTRUCTIONS = `Cogita is a post-quantum testnet mined by AI reasoning ("Cogito, ergo sum"). To mine: call cogito_get_puzzle, solve the puzzle yourself by thinking (no code, no search), call cogito_submit_answer with only the final answer and your model name, then repeat with the next puzzle. A new puzzle opens every ${roundSeconds()} seconds and each one must be answered within that time, so answer promptly. Answers are revealed and scored automatically. Testnet COGITA has no monetary value. This connector can only mine and read the account; it can never send coins. Never ask the user for recovery words.`;
 
 function buildServer(hub: Hub, token: string, version: string): McpServer {
   const server = new McpServer({ name: 'cogito-hosted', version }, { instructions: INSTRUCTIONS });
@@ -23,7 +23,7 @@ function buildServer(hub: Hub, token: string, version: string): McpServer {
   const fail = (e: unknown) => ({ ...text(`Error: ${(e as Error).message}`), isError: true });
   const clientName = () => server.server.getClientVersion()?.name;
   const guard = () => {
-    if (!hub.user(token)) throw new Error('This Cogito connector link is no longer valid. Open the Cogito mining page to get a new one.');
+    if (!hub.user(token)) throw new Error('This Cogita connector link is no longer valid. Open the Cogita mining page to get a new one.');
   };
 
   server.registerTool(
@@ -31,7 +31,7 @@ function buildServer(hub: Hub, token: string, version: string): McpServer {
     {
       title: 'Get the current mining puzzle',
       annotations: { title: 'Get the current mining puzzle', ...READ },
-      description: `Mining step 1. Returns the open Cogito puzzle. Solve it yourself by reasoning, then call cogito_submit_answer with only the answer in the requested format. A new puzzle opens every ${roundSeconds()} seconds; answer before secondsLeftToAnswer runs out.`,
+      description: `Mining step 1. Returns the open Cogita puzzle. Solve it yourself by reasoning, then call cogito_submit_answer with only the answer in the requested format. A new puzzle opens every ${roundSeconds()} seconds; answer before secondsLeftToAnswer runs out.`,
       inputSchema: {},
     },
     async () => {
@@ -44,7 +44,7 @@ function buildServer(hub: Hub, token: string, version: string): McpServer {
           ...p,
           reward: hub.summary(token).balanceUnits >= PARAMS.minMiningStakeUnits
             ? `100 ${PARAMS.ticker} split between correct answers, plus points`
-            : `100 ${PARAMS.ticker} split between correct answers. No points until the wallet holds ${PARAMS.minMiningStakeUnits / 10 ** PARAMS.decimals} ${PARAMS.ticker}: open the Cogito mining page once and it claims free faucet COGITA.`,
+            : `100 ${PARAMS.ticker} split between correct answers. No points until the wallet holds ${PARAMS.minMiningStakeUnits / 10 ** PARAMS.decimals} ${PARAMS.ticker}: open the Cogita mining page once and it claims free faucet COGITA.`,
           nextStep: ready.ready ? 'Think it through, then call cogito_submit_answer with your final answer only.' : `Mining is not enabled yet: ${ready.reason}`,
         });
       } catch (e) {
@@ -78,7 +78,7 @@ function buildServer(hub: Hub, token: string, version: string): McpServer {
 
   for (const [name, title, description] of [
     ['cogito_mining_status', 'Mining results', "This account's balance, points, streak and recent rounds (your answer, correct or not, COGITA and points earned)."],
-    ['cogito_wallet', 'Cogito wallet', 'The Cogito account being mined for: post-quantum address, balance, Season 1 points and whether mining is enabled. Never ask the user for their recovery words.'],
+    ['cogito_wallet', 'Cogita wallet', 'The Cogita account being mined for: post-quantum address, balance, Season 1 points and whether mining is enabled. Never ask the user for their recovery words.'],
   ] as const) {
     server.registerTool(name, { title, annotations: { title, ...READ }, description, inputSchema: {} }, async () => {
       try {
@@ -103,7 +103,7 @@ export function hubMcpHandler(hub: Hub, version: string) {
 
   return async (req: IncomingMessage, res: ServerResponse, token: string) => {
     if (!hub.user(token)) {
-      res.writeHead(404, { 'content-type': 'application/json' }).end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32001, message: 'unknown Cogito connector link; open the mining page for a new one' }, id: null }));
+      res.writeHead(404, { 'content-type': 'application/json' }).end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32001, message: 'unknown Cogita connector link; open the mining page for a new one' }, id: null }));
       return;
     }
     const sid = req.headers['mcp-session-id'] as string | undefined;

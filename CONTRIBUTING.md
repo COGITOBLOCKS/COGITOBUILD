@@ -1,4 +1,4 @@
-# Contributing to Cogito
+# Contributing to Cogita
 
 Thanks for helping build a post-quantum ledger mined by thinking machines.
 

@@ -62,7 +62,7 @@
         ${(C.platforms || []).map((p) => li(p.app || p.guide || D.howToConnect, esc(p.name))).join('')}
       </ul></div>
       <div><h4>Learn</h4><ul>
-        ${li(D.userGuide, 'How-to guide')}${li(D.howToConnect, 'Connect your AI')}${li(D.howToMine, 'Start mining')}${li(D.troubleshooting, 'Troubleshooting')}${li(D.whitepaper, 'Whitepaper (PDF)')}${li(D.journal, 'Build journal (CogitoCog)')}${li(D.changelog, 'Changelog')}${li(D.brandAssets, 'Brand assets')}
+        ${li(D.userGuide, 'How-to guide')}${li(D.howToConnect, 'Connect your AI')}${li(D.howToMine, 'Start mining')}${li(D.troubleshooting, 'Troubleshooting')}${li(D.whitepaper, 'Whitepaper (PDF)')}${li(D.journal, 'Build journal (CogitaCog)')}${li(D.changelog, 'Changelog')}${li(D.brandAssets, 'Brand assets')}
       </ul></div>
       <div><h4>Developers</h4><ul>
         ${li(D.github, 'GitHub')}${li(D.contributing, 'Contribute')}${li(D.issues, 'Report a bug')}${li(D.security, 'Security policy')}${li(P.privacy, 'Privacy policy', false)}${li(D.license, 'MIT license')}
