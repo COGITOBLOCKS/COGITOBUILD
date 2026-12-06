@@ -8,6 +8,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { readFileSync, existsSync, mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { PARAMS, formatCogi } from '../core/params.ts';
 import { generateKeyPair, keyPairFromSeed, isAddress, addressProblem, ADDRESS_PATTERN, type KeyPair } from '../core/crypto.ts';
 
@@ -49,6 +50,24 @@ const ASSETS: Record<string, string> = {
 
 mkdirSync(DATA, { recursive: true });
 const BLOCKS_FILE = join(DATA, 'blocks.jsonl');
+// Operator token (node policy, not consensus): tools running on this machine, such as the traffic
+// bots, send it as `x-cogito-admin` to skip the per-IP transaction limit. It never skips validation
+// or the mempool cap. Only someone who can read this data folder has it.
+const ADMIN_TOKEN_FILE = join(DATA, 'admin-token');
+function adminToken(): string {
+  if (!existsSync(ADMIN_TOKEN_FILE)) {
+    mkdirSync(DATA, { recursive: true });
+    writeFileSync(ADMIN_TOKEN_FILE, randomBytes(32).toString('hex'), { mode: 0o600 });
+  }
+  return readFileSync(ADMIN_TOKEN_FILE, 'utf8').trim();
+}
+const ADMIN_TOKEN = Buffer.from(adminToken());
+function isOperator(req: IncomingMessage): boolean {
+  const h = req.headers['x-cogito-admin'];
+  if (typeof h !== 'string') return false;
+  const b = Buffer.from(h.trim());
+  return b.length === ADMIN_TOKEN.length && timingSafeEqual(b, ADMIN_TOKEN);
+}
 
 function log(...a: unknown[]) {
   console.log(new Date().toISOString(), ...a);
@@ -424,7 +443,7 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && path === '/api/miners/live') return send(res, 200, chain.liveMiners().map((m) => ({ ...m, streak: chain.currentStreak(m) })));
 
     if (req.method === 'POST' && path === '/api/tx') {
-      const wait = txLimiter.take(clientIp(req));
+      const wait = isOperator(req) ? 0 : txLimiter.take(clientIp(req));
       if (wait > 0) {
         res.setHeader('retry-after', String(Math.ceil(wait / 1000)));
         return send(res, 429, { ok: false, error: `too many transactions from your connection; try again in ${Math.ceil(wait / 1000)} s` });

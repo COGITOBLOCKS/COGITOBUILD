@@ -23,6 +23,17 @@ $mcpUp = Get-NetTCPConnection -LocalPort 8787 -State Listen -ErrorAction Silentl
 if ($mcpUp -and (Test-Path $connFile)) { Write-Host "  Mining:   remote connector running (URL in $connFile; keep it private)" -ForegroundColor Green }
 else { Write-Host '  Mining:   remote connector not running (double-click "Start Remote Mining.cmd" in the cogito folder)' -ForegroundColor Yellow }
 
+$botsLog = Join-Path $DataDir 'bots\traffic.log'
+if (Test-Path (Join-Path $DataDir 'traffic-bots.on')) {
+  Write-Host '  Bots:     traffic bots ON (5 bots, 40 transfers each a day, 3 stress bursts a day)' -ForegroundColor Green
+  if (Test-Path $botsLog) {
+    $lastBurst = Select-String -Path $botsLog -Pattern 'BURST done' | Select-Object -Last 1
+    if ($lastBurst) { Write-Host "  Last burst: $($lastBurst.Line)" }
+    $sent = (Select-String -Path $botsLog -Pattern "^$(Get-Date -Format 'yyyy-MM-dd').* sent$").Count
+    Write-Host "  Bot transfers today (UTC): $sent"
+  }
+} else { Write-Host '  Bots:     traffic bots off (double-click "Start Traffic Bots.cmd" to start)' }
+
 foreach ($f in 'node.err.log', 'node.log', 'supervisor.log') {
   $p = Join-Path $DataDir $f
   if ((Test-Path $p) -and (Get-Item $p).Length -gt 0) { Write-Host "`n  --- last lines of $f ---"; Get-Content $p -Tail 5 | ForEach-Object { Write-Host "  $_" } }
