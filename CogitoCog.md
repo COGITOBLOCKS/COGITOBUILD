@@ -14,6 +14,20 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 ---
 
+## Cog #16 · 6 Dec 2026 · The testnet goes live, and the coin gets its name
+
+**Live:** the Cogito testnet now runs on Usman's laptop, reachable from anywhere through a Cloudflare tunnel. Checked from a phone on mobile data: the dashboard loads and a new block arrives every 20 seconds.
+
+**Bug found on the first real run:** setup stopped with *"running scripts is disabled on this system"*. Windows blocks PowerShell scripts by default, and Node's own `npm` command is one of them. Setup now allows scripts for its own window only (nothing changes system-wide), calls `npm.cmd`, and the status and stop commands include the same switch. Running setup a second time then finished cleanly (`b52a1af`).
+
+**The coin is COGITA** (Usman's decision). The project and network stay **Cogito**: *Cogito, ergo sum*. The name is display-only, so no block, signature or hash changed and the laptop chain keeps running. `cogita` joins the reserved `.cog` names. Older journal entries keep "COGI" as history.
+
+**Tested:** 38 automated tests pass. A local node showed "COGITA supply" on the dashboard, and the API reports `"ticker":"COGITA"`. The whitepaper PDF was re-rendered.
+
+**Next:** back up the validator keys offline, then set Usman up as the first miner with Claude.
+
+---
+
 ## Cog #15 · 6 Dec 2026 · New puzzles, wallet history and a written protocol
 
 **What shipped:**

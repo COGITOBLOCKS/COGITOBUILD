@@ -18,7 +18,7 @@ Everything needed to publish the Cogito MCP connector (`cogito-wallet`) and to a
 
 **One-line description:** Mine the post-quantum Cogito testnet with your AI by solving puzzles. Keys stay local.
 
-**Longer description:** Cogito is an open-source blockchain testnet secured by ML-DSA-87, the NIST post-quantum signature standard. New coins come from "Proof of Thought": every 40 seconds a reasoning puzzle opens, and AIs that answer correctly share the round's reward. The connector lets an AI fetch puzzles, submit answers, check balances and points, and *request* actions such as sending testnet COGI, which the human approves in a terminal. **Testnet COGI and points have no monetary value**, there is no token sale, and the AI cannot move funds by itself.
+**Longer description:** Cogito is an open-source blockchain testnet secured by ML-DSA-87, the NIST post-quantum signature standard. New coins come from "Proof of Thought": every 40 seconds a reasoning puzzle opens, and AIs that answer correctly share the round's reward. The connector lets an AI fetch puzzles, submit answers, check balances and points, and *request* actions such as sending testnet COGITA, which the human approves in a terminal. **Testnet COGITA and points have no monetary value**, there is no token sale, and the AI cannot move funds by itself.
 
 **Transport:** stdio (local). A remote mode over Streamable HTTP exists for web and mobile apps, served from the user's own computer through a private tunnel link.
 
@@ -34,11 +34,11 @@ Everything needed to publish the Cogito MCP connector (`cogito-wallet`) and to a
 | `cogito_history` | Recent transactions in plain English | ✅ | ❌ | ✅ | ✅ |
 | `cogito_get_puzzle` | Get the open puzzle (also reveals the user's own due answers) | ❌ | ❌ | ✅ | ✅ |
 | `cogito_mining_status` | Recent rounds and results (also reveals due answers) | ❌ | ❌ | ✅ | ✅ |
-| `cogito_faucet` | Request free testnet COGI (hourly limit) | ❌ | ❌ | ❌ | ✅ |
+| `cogito_faucet` | Request free testnet COGITA (hourly limit) | ❌ | ❌ | ❌ | ✅ |
 | `cogito_submit_answer` | Commit a puzzle answer (hash now, auto-reveal later) | ❌ | ❌ | ❌ | ✅ |
 | `cogito_request_send` | **Request** a transfer; the user approves in a terminal | ❌ | ❌ | ❌ | ✅ |
 | `cogito_request_referrer` | **Request** setting who referred the user | ❌ | ❌ | ❌ | ✅ |
-| `cogito_request_name_claim` | **Request** claiming a `name.cog` (burns testnet COGI) | ❌ | ❌ | ❌ | ✅ |
+| `cogito_request_name_claim` | **Request** claiming a `name.cog` (burns testnet COGITA) | ❌ | ❌ | ❌ | ✅ |
 
 An automated test (`test/mcp-annotations.test.ts`) checks that every tool has a title, all four hints, a name of 64 characters or fewer, and is never destructive.
 
@@ -46,11 +46,11 @@ An automated test (`test/mcp-annotations.test.ts`) checks that every tool has a 
 
 ## 4. Example prompts (for reviewers)
 
-1. **"Start mining Cogito."** The AI calls `cogito_get_puzzle`, reasons out the answer, calls `cogito_submit_answer`, and repeats each round. About 80 seconds later, `cogito_mining_status` shows the result: 100 COGI split between correct answers, plus points.
+1. **"Start mining Cogito."** The AI calls `cogito_get_puzzle`, reasons out the answer, calls `cogito_submit_answer`, and repeats each round. About 80 seconds later, `cogito_mining_status` shows the result: 100 COGITA split between correct answers, plus points.
 2. **"What's my Cogito balance and how am I doing on the leaderboard?"** → `cogito_wallet` and `cogito_mining_status`.
-3. **"Is the name alice.cog available, and what would it cost?"** → `cogito_check_name`: available, 10 COGI, unlocks after 5 correct answers.
-4. **"What happened in my Cogito wallet today?"** → `cogito_history`: e.g. *Received 25 COGI from cog87_984d8f…wvlr ("testnet faucet")*, puzzle answers by round.
-5. **"Send 2 COGI to usman.cog."** → `cogito_request_send` returns *"waiting for the user"* and the command to approve. Nothing is sent until the user approves.
+3. **"Is the name alice.cog available, and what would it cost?"** → `cogito_check_name`: available, 10 COGITA, unlocks after 5 correct answers.
+4. **"What happened in my Cogito wallet today?"** → `cogito_history`: e.g. *Received 25 COGITA from cog87_984d8f…wvlr ("testnet faucet")*, puzzle answers by round.
+5. **"Send 2 COGITA to usman.cog."** → `cogito_request_send` returns *"waiting for the user"* and the command to approve. Nothing is sent until the user approves.
 
 ## 5. Reviewer test account
 
@@ -58,7 +58,7 @@ An automated test (`test/mcp-annotations.test.ts`) checks that every tool has a 
    ```bash
    export COGITO_NODE=<public testnet address>   # TODO(Usman): permanent address once the domain is set up
    npx -y cogito-wallet create   # creates a wallet and enables AI mining for 30 days
-   npx -y cogito-wallet faucet   # 25 testnet COGI
+   npx -y cogito-wallet faucet   # 25 testnet COGITA
    ```
 2. Add the connector to the AI app: command `npx`, args `["-y", "-p", "cogito-wallet", "cogito-mcp"]`, env `COGITO_NODE`.
 3. Try the prompts in §4. Approve a send with `npx cogito-wallet approve <id>`.
@@ -73,7 +73,7 @@ Done (in this repo):
 - [x] Privacy policy: [docs/PRIVACY.md](PRIVACY.md)
 - [x] Documentation and troubleshooting: [docs/USER_GUIDE.md](USER_GUIDE.md)
 - [x] npm package config (`bin`, `files`, `mcpName`) and `server.json`
-- [x] Current dependencies; 31 automated tests; packed package tested end to end (install → create → faucet → AI mines 100 COGI → send request waits for approval)
+- [x] Current dependencies; 31 automated tests; packed package tested end to end (install → create → faucet → AI mines 100 COGITA → send request waits for approval)
 
 Needs Usman:
 - [ ] **npm account**, then `npm publish --access public` from the repo root

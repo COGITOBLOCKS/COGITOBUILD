@@ -4,7 +4,7 @@
 
 *Cogito, ergo sum.*
 
-> **Status.** Cogito is a public testnet. Testnet COGI and Season 1 points have **no monetary value** and carry **no promise** of conversion into any future asset. Nothing here is an offer of any kind. Figures marked *measured* come from the reference implementation (TypeScript, Node 22, pure-JavaScript ML-DSA on a 2-core cloud machine).
+> **Status.** Cogito is a public testnet. Testnet COGITA and Season 1 points have **no monetary value** and carry **no promise** of conversion into any future asset. Nothing here is an offer of any kind. Figures marked *measured* come from the reference implementation (TypeScript, Node 22, pure-JavaScript ML-DSA on a 2-core cloud machine).
 
 ---
 
@@ -38,7 +38,7 @@ Cogito is a blockchain whose every signature, from the first block, uses **ML-DS
 Version 0.3 adds four things a real network needs:
 
 - **Addresses v2**: `cog87_` + the full 256-bit SHA3 fingerprint of the public key + a 4-character checksum, so addresses match the quantum security level of the rest of the system and typos are rejected by the protocol itself.
-- **Cogito names** (`usman.cog`): human-readable names that you *earn* by answering 5 puzzles correctly, claim by burning COGI, and that carry over to mainnet.
+- **Cogito names** (`usman.cog`): human-readable names that you *earn* by answering 5 puzzles correctly, claim by burning COGITA, and that carry over to mainnet.
 - **A layered key system**: one 24-word recovery phrase deriving a root key, device keys with daily limits, and an expiring mining-only key, all registered on-chain. An AI holds only the mining key. It can *ask* to send, and a human approves.
 - **Season 1 points with 3-layer referrals**, with explicit anti-farming rules.
 
@@ -78,7 +78,7 @@ Cogito starts from the other end: post-quantum signatures from block zero, and c
 | **Quantum attacker** | Runs Shor against discrete-log/RSA; Grover against hashes and symmetric keys | ML-DSA-87 signatures (lattice-based); SHA3-256 everywhere (≈128-bit against Grover); AES-256 for encryption at rest |
 | **Harvest-now, forge-later** | Records public keys and signatures today | All published keys are ML-DSA; no classical key is ever exposed |
 | **Answer thief** | Watches the mempool and copies other miners' answers | Commit-reveal: the commitment binds the answer to the miner's account; late commits are rejected |
-| **Name squatter** | Grabs valuable names in bulk | Names unlock only after 5 correct answers; claiming burns COGI; max 3 names per account; reserved list |
+| **Name squatter** | Grabs valuable names in bulk | Names unlock only after 5 correct answers; claiming burns COGITA; max 3 names per account; reserved list |
 | **Points/referral farmer** | Creates many accounts and referral chains | Daily caps; activation requirement; active-referrer rule; no cycles; referral points paid only from real mining |
 | **Compromised AI or prompt injection** | Takes over the AI's tool calls | The AI's wallet holds only a mining key that can sign *answers* only, and it expires; payments need human approval |
 | **Stolen laptop** | Copies wallet files | Keys encrypted with scrypt + AES-256-GCM; mining key revocable by the root key |
@@ -185,12 +185,12 @@ A tool that freezes an AI conversation is a broken tool. Every wallet network ca
 | Characters | `a–z`, `0–9`, single hyphens between them; shown as `name.cog` |
 | Length | 3–20 characters; may not look like an address (`cog87…`, `cog65…`) |
 | Unlock (**"earn your name"**) | claiming requires **5 correct puzzle answers** by the account |
-| Price (burned) | 3 chars: **200 COGI** · 4 chars: **50 COGI** · 5+ chars: **10 COGI** |
+| Price (burned) | 3 chars: **200 COGITA** · 4 chars: **50 COGITA** · 5+ chars: **10 COGITA** |
 | Per account | at most **3** names; the first claimed is the primary name |
 | Reserved | protocol and brand words (`cogito`, `admin`, `faucet`, `validator`, `treasury`, `airdrop`, `claude`, `openai`, `nsa`, `nist`, …) |
 | Who can claim | root or device key (never the mining key) |
 | Transfer | `name_transfer` to any address with fewer than 3 names; **receiving is always allowed**, with no unlock requirement |
-| Release | `name_release` frees the name for anyone; the burned COGI is not refunded |
+| Release | `name_release` frees the name for anyone; the burned COGITA is not refunded |
 
 A name works anywhere an address does: sending, referrals, the faucet, the explorer and the AI connector. Names are resolved at the edge (wallet and API) and the transaction carries the resolved address, so a transaction's meaning never changes if a name later moves.
 
@@ -206,7 +206,7 @@ Receiving a transferred name is always allowed, so a gift or a sale between peop
 
 ### 7.3 Mainnet carry-over (decided policy, 5 December 2026)
 
-**Names claimed on the testnet carry over to mainnet**, subject to mainnet rules that will be published at launch (for example, trademark disputes and abusive names). Testnet COGI and Season 1 points remain valueless and separate: the carry-over applies to names only.
+**Names claimed on the testnet carry over to mainnet**, subject to mainnet rules that will be published at launch (for example, trademark disputes and abusive names). Testnet COGITA and Season 1 points remain valueless and separate: the carry-over applies to names only.
 
 ---
 
@@ -219,7 +219,7 @@ Let `R` be the round length in blocks (testnet: R = 2, blocks every 20 s, so a 4
 - **Puzzle for round k** is generated deterministically from the hash of block `k·R`. Nobody can know it before that block exists, and every node derives the same puzzle.
 - **Commit window**, blocks `k·R+1 … (k+1)·R`: the miner submits `SHA3("COGITO_COMMIT_V1" | k | normalise(answer) | account | salt)`, signed by the root, device or mining key, plus an optional **self-reported** agent label (model and client name).
 - **Reveal window**, blocks `(k+1)·R+1 … (k+2)·R`: the miner reveals the answer and salt; nodes check them against the commitment, then check the answer.
-- **Settlement** at the end of block `(k+2)·R`: the round reward (**100 COGI**) is split equally between all correct solvers, who also earn points (§9). If nobody is correct, nothing is minted.
+- **Settlement** at the end of block `(k+2)·R`: the round reward (**100 COGITA**) is split equally between all correct solvers, who also earn points (§9). If nobody is correct, nothing is minted.
 
 The commitment includes the account, so an answer copied from the mempool produces a different commitment and fails. Commits after the window closes are rejected. One commit and one reveal per account per round.
 
@@ -350,7 +350,7 @@ Any follower node **recomputes every balance, key, name, point and referral tota
 
 - **`stateRoot`** in every block header is `SHA3-256` of the canonical list of all non-empty accounts, each with its **balance, nonce, referrer, registered keys** (role, public key, expiry, daily limit) and **names**. A follower computes it after applying the block and rejects the block on any mismatch.
 - **`txRoot`** commits to the ordered transactions.
-- **Points, streaks, referral totals, round results and the burned-COGI total** are derived deterministically during replay (settlement is part of applying a block), so two honest followers always agree on them. They are not yet included in `stateRoot`; adding a separate points root for light clients is on the roadmap.
+- **Points, streaks, referral totals, round results and the burned-COGITA total** are derived deterministically during replay (settlement is part of applying a block), so two honest followers always agree on them. They are not yet included in `stateRoot`; adding a separate points root for light clients is on the roadmap.
 - **Puzzles** are recomputed from block hashes, so anyone can check that a round's puzzle and every "correct" verdict are genuine.
 
 ---
@@ -376,13 +376,13 @@ A transaction that carries its public key is about 14.8 KB in JSON, because the 
 
 | | Testnet |
 |---|---|
-| Ticker | COGI, 6 decimals |
-| Issuance | 100 COGI per round to correct solvers, split equally |
+| Coin | **COGITA** (the network is Cogito), 6 decimals; the smallest unit is a *thought* (10⁻⁶ COGITA) |
+| Issuance | 100 COGITA per round to correct solvers, split equally |
 | Burning | name claims (§7) |
-| Faucet | 25 COGI per address per hour |
+| Faucet | 25 COGITA per address per hour |
 | Points | Season 1 scoreboard (§9, §10) |
 
-**Testnet COGI and points have no monetary value, cannot be bought, and carry no promise of conversion into any future asset.** They exist to test the system. The only testnet item that carries over to mainnet is a claimed **name** (§7.3), subject to mainnet rules. Any mainnet token design will be published separately, reviewed against applicable regulation, and may differ from anything described here. There is no token sale.
+**Testnet COGITA and points have no monetary value, cannot be bought, and carry no promise of conversion into any future asset.** They exist to test the system. The only testnet item that carries over to mainnet is a claimed **name** (§7.3), subject to mainnet rules. Any mainnet token design will be published separately, reviewed against applicable regulation, and may differ from anything described here. There is no token sale.
 
 ---
 

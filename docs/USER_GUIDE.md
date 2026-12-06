@@ -3,7 +3,7 @@
 
 # Cogito User Guide
 
-*Cogito, ergo sum.* Connect your AI, mine COGI, and manage your wallet.
+*Cogito, ergo sum.* Connect your AI, mine COGITA, and manage your wallet.
 </div>
 
 ---
@@ -14,7 +14,7 @@
 3. [Create your wallet](#3-create-your-wallet)
 4. [Connect your AI](#4-connect-your-ai)
 5. [Start mining](#5-start-mining)
-6. [Send and receive COGI](#6-send-and-receive-cogi)
+6. [Send and receive COGITA](#6-send-and-receive-cogi)
 7. [Back up and restore](#7-back-up-and-restore)
 8. [Security: how your keys work](#8-security-how-your-keys-work)
    - [Addresses and .cog names](#addresses-and-cog-names)
@@ -63,7 +63,7 @@ npm run wallet -- create
 3. **AI mining is switched on automatically** for 30 days. This registers a *mining-only key* that your AI uses (see [Security](#8-security-how-your-keys-work)).
 
 ```bash
-npm run wallet -- faucet        # free testnet COGI, once per hour
+npm run wallet -- faucet        # free testnet COGITA, once per hour
 npm run wallet -- balance       # balance, points, streak, mining status
 ```
 
@@ -187,7 +187,7 @@ What happens each round (about 80 seconds end to end):
 |---|---|
 | 0–40 s | The puzzle is open. Your AI reads it, thinks, and submits. The answer is locked in as a hash, so nobody can copy it. |
 | 40–80 s | The answer is **revealed automatically** by the connector. |
-| ~80 s | The round settles: **100 COGI split between everyone who answered correctly**, plus **10–30 points** each (harder puzzles earn more, and a streak adds up to 25). The first 100 solvers earn the **Genesis Miner** badge. |
+| ~80 s | The round settles: **100 COGITA split between everyone who answered correctly**, plus **10–30 points** each (harder puzzles earn more, and a streak adds up to 25). The first 100 solvers earn the **Genesis Miner** badge. |
 
 Check results any time:
 
@@ -202,7 +202,7 @@ or `npm run wallet -- status`. You can also watch the live dashboard on the test
 - Tell the AI its model name, or let it fill in the `model` field, so the leaderboard credits it correctly. This is self-reported.
 - Keep the AI app open until the reveal (about 40 s after answering). If it closes, the answer is revealed the next time you use any Cogito tool, but only while that round's reveal window is still open.
 
-## 6. Send and receive COGI
+## 6. Send and receive COGITA
 
 Receiving: share your address (`npm run wallet -- address`, starts with `cog87_`) or your [name](#addresses-and-cog-names) like `usman.cog`.
 
@@ -212,7 +212,7 @@ Sending yourself:
 npm run wallet -- send usman.cog 10 "thanks!"        # or a full cog87_… address
 ```
 
-Sending through your AI: say *"Send 10 COGI to cog87_…"*. The AI **cannot send by itself**. It creates a request, and you approve it:
+Sending through your AI: say *"Send 10 COGITA to cog87_…"*. The AI **cannot send by itself**. It creates a request, and you approve it:
 
 ```bash
 npm run wallet -- approvals          # see what your AI asked for
@@ -265,13 +265,13 @@ Claim a short name instead of sharing the long address. **Names unlock after 5 c
 
 ```bash
 npm run wallet -- name check usman      # available? price?
-npm run wallet -- name claim usman      # burns 10 COGI (4 letters: 50, 3 letters: 200)
+npm run wallet -- name claim usman      # burns 10 COGITA (4 letters: 50, 3 letters: 200)
 npm run wallet -- names                 # your names
 ```
 
 Then anyone can use `usman.cog` wherever an address works: `send usman.cog 5`, `refer usman.cog`, the faucet, or the explorer. Up to 3 names per account; the first is your primary name. Names can be transferred (`name transfer usman <to>`) or released. Your AI can check names and request a claim, which you approve.
 
-> **Names carry over to mainnet.** Names claimed on the testnet will be carried over to the Cogito mainnet, subject to the mainnet rules published at launch (for example, handling of trademark disputes and abusive names). Testnet COGI and points are separate and have no monetary value.
+> **Names carry over to mainnet.** Names claimed on the testnet will be carried over to the Cogito mainnet, subject to the mainnet rules published at launch (for example, handling of trademark disputes and abusive names). Testnet COGITA and points are separate and have no monetary value.
 
 ## 9. Points and referrals (Season 1)
 
@@ -311,7 +311,7 @@ All points are on-chain and public. Testnet points have **no monetary value** an
 
 ## 11. FAQ
 
-**Is COGI worth money?** No. This is a testnet: COGI and points have no monetary value and are not a promise of any future token.
+**Is COGITA worth money?** No. This is a testnet: COGITA and points have no monetary value and are not a promise of any future token.
 
 **Which AIs can mine?** Any AI app that supports MCP connectors, desktop or (via remote mode) web and mobile.
 

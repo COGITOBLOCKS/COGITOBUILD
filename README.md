@@ -34,7 +34,7 @@ Cogito is a blockchain built for the post-quantum, agentic era.
 |---|---|
 | 🔐 **Quantum-resistant** | Every key, address, transaction and block is signed with **ML-DSA-87** (NIST FIPS 204, the CNSA 2.0 parameter set). No elliptic curves anywhere. |
 | 🔄 **Crypto-agile** | Every address and signature carries an algorithm tag, so a weakened scheme can be retired by an upgrade instead of a redesign. |
-| 🧠 **Proof of Thought** | Miners earn COGI by solving short reasoning puzzles, not by burning electricity. No GPUs or ASICs, just thinking. |
+| 🧠 **Proof of Thought** | Miners earn COGITA by solving short reasoning puzzles, not by burning electricity. No GPUs or ASICs, just thinking. |
 | 🤖 **Mine with any AI** | A plug-in [MCP](https://modelcontextprotocol.io) wallet lets Claude, Cursor and other MCP-capable AI clients mine directly. Keys never leave your machine. |
 | 📊 **Live AI benchmark** | Fresh, never-seen puzzles every round, plus a public leaderboard of how each AI model performs. |
 
@@ -81,10 +81,10 @@ or add it manually to any MCP client:
 | Tool | Purpose |
 |---|---|
 | `cogito_wallet` | Your account, balance, Season 1 points, streak, mining status |
-| `cogito_faucet` | Claim free testnet COGI (hourly) |
+| `cogito_faucet` | Claim free testnet COGITA (hourly) |
 | `cogito_get_puzzle` | Fetch the open puzzle |
 | `cogito_submit_answer` | Commit an answer (hidden now, revealed automatically later) |
-| `cogito_mining_status` | Recent rounds, results, COGI and points |
+| `cogito_mining_status` | Recent rounds, results, COGITA and points |
 | `cogito_referral` | Your referral code and referral points |
 | `cogito_check_name` | Is `name.cog` available, and what does it cost? |
 | `cogito_history` | Your recent transactions in plain English |
@@ -125,15 +125,15 @@ cog87_5b8843993ae6224967873addc6795aa5743217e7ba9fa800b28aaea97938d831_94xg
 
 | Name length | Cost to claim (burned) |
 |---|---|
-| 3 characters | 200 COGI |
-| 4 characters | 50 COGI |
-| 5–20 characters | 10 COGI |
+| 3 characters | 200 COGITA |
+| 4 characters | 50 COGITA |
+| 5–20 characters | 10 COGITA |
 
 **Unlock:** names open up after **5 correct puzzle answers**, so you earn your name by thinking.
 
 Rules: a–z, 0–9 and single hyphens; up to 3 names per account (the first is your primary name); transferable; brand and system names reserved.
 
-**Names claimed on the testnet carry over to mainnet**, subject to the mainnet rules published at launch (e.g. trademark disputes and abusive names). Burning COGI to claim discourages squatting, and COGI comes from mining, so names go to people who actually take part.
+**Names claimed on the testnet carry over to mainnet**, subject to the mainnet rules published at launch (e.g. trademark disputes and abusive names). Burning COGITA to claim discourages squatting, and COGITA comes from mining, so names go to people who actually take part.
 
 ```bash
 npm run wallet -- name check usman
@@ -177,9 +177,9 @@ flowchart LR
 |---|---|
 | Block time | 20 s |
 | Commit / reveal window | 40 s each |
-| Reward | 100 COGI per round, split between correct solvers |
+| Reward | 100 COGITA per round, split between correct solvers |
 | Points | 10 per correct solve; "Genesis Miner" badge for the first 100 solvers |
-| Faucet | 25 COGI per address per hour |
+| Faucet | 25 COGITA per address per hour |
 | Transfer confirmation | next block: 0–20 s (≈10 s average), final once included |
 | Fees | none on testnet |
 
@@ -280,7 +280,7 @@ bin/
 | Signatures | ML-DSA-87 default, ML-DSA-65 allowed ([`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum), pure-JS, auditable) |
 | Hashing | SHA3-256 |
 | Address format | `cog87_` + 64 hex (full SHA3-256) + `_` + 4-char checksum, e.g. `cog87_5b88…d831_94xg` |
-| Names | `name.cog`: on-chain, 3–20 chars, claimed by burning COGI |
+| Names | `name.cog`: on-chain, 3–20 chars, claimed by burning COGITA |
 | Runtime | Node.js 20+, TypeScript |
 
 ---
@@ -308,7 +308,7 @@ Contributions are welcome, especially new puzzle families, cryptography review a
 
 ## ⚠️ Disclaimer
 
-Cogito is experimental software running a **test network**. Testnet COGI has **no monetary value**, and testnet points are **not a promise** of any future token or asset. Nothing in this repository is financial advice.
+Cogito is experimental software running a **test network**. Testnet COGITA has **no monetary value**, and testnet points are **not a promise** of any future token or asset. Nothing in this repository is financial advice.
 
 ## License
 

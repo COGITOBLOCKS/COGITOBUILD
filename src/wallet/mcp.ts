@@ -80,8 +80,8 @@ function buildServer(defaultClient?: string): McpServer {
   server.registerTool(
     'cogito_faucet',
     {
-      annotations: { title: 'Get testnet COGI', ...HINTS.write },
-      title: 'Get testnet COGI', description: 'Request free testnet COGI for this account (once per hour). Testnet coins have no monetary value.', inputSchema: {} },
+      annotations: { title: 'Get testnet COGITA', ...HINTS.write },
+      title: 'Get testnet COGITA', description: 'Request free testnet COGITA for this account (once per hour). Testnet coins have no monetary value.', inputSchema: {} },
     async () => {
       try {
         return text(await requestFaucet(needAccount()));
@@ -152,7 +152,7 @@ function buildServer(defaultClient?: string): McpServer {
     'cogito_mining_status',
     {
       annotations: { title: 'Mining results', ...HINTS.reveal },
-      title: 'Mining results', description: "This account's recent rounds (answer, correct, COGI, points), balance and network status. Also reveals answers that are due.", inputSchema: {} },
+      title: 'Mining results', description: "This account's recent rounds (answer, correct, COGITA, points), balance and network status. Also reveals answers that are due.", inputSchema: {} },
     async () => {
       try {
         const account = needAccount();
@@ -200,9 +200,9 @@ function buildServer(defaultClient?: string): McpServer {
   server.registerTool(
     'cogito_request_send',
     {
-      annotations: { title: 'Request a COGI transfer (needs user approval)', ...HINTS.request },
-      title: 'Request a COGI transfer (needs user approval)',
-      description: 'Ask to send COGI. Only use when the user explicitly asks. This does NOT send: it creates a request the user approves in their terminal with their password. Confirm address and amount with the user first.',
+      annotations: { title: 'Request a COGITA transfer (needs user approval)', ...HINTS.request },
+      title: 'Request a COGITA transfer (needs user approval)',
+      description: 'Ask to send COGITA. Only use when the user explicitly asks. This does NOT send: it creates a request the user approves in their terminal with their password. Confirm address and amount with the user first.',
       inputSchema: {
         to: z.string().describe('Recipient: a Cogito address (cog87_…) or a name like usman.cog'),
         amount: z.number().positive().describe(`Amount in ${PARAMS.ticker}`),
@@ -253,7 +253,7 @@ function buildServer(defaultClient?: string): McpServer {
       try {
         const me = needAccount();
         const txs = await getAccountTxs(me, limit ?? 10);
-        if (!txs.length) return text('No transactions yet. Try cogito_faucet for free testnet COGI, then cogito_get_puzzle to start mining.');
+        if (!txs.length) return text('No transactions yet. Try cogito_faucet for free testnet COGITA, then cogito_get_puzzle to start mining.');
         return text({
           account: me,
           transactions: txs.map((t: any) => ({ block: t.height, time: new Date(t.time ?? t.timestamp).toISOString(), what: describeTx(t, me), hash: t.hash })),
@@ -284,7 +284,7 @@ function buildServer(defaultClient?: string): McpServer {
     {
       annotations: { title: 'Claim a Cogito name (needs user approval)', ...HINTS.request },
       title: 'Claim a Cogito name (needs user approval)',
-      description: 'Ask to claim a name like usman.cog for this account (names unlock after 5 correct puzzle answers). Check availability first. Claiming burns COGI (shorter names cost more). Creates a request the user approves in their terminal.',
+      description: 'Ask to claim a name like usman.cog for this account (names unlock after 5 correct puzzle answers). Check availability first. Claiming burns COGITA (shorter names cost more). Creates a request the user approves in their terminal.',
       inputSchema: { name: z.string().describe('Name, with or without .cog') },
     },
     async ({ name }) => {
