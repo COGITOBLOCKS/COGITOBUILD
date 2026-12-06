@@ -60,6 +60,10 @@ export const PARAMS = {
   maxClockDriftMs: 15_000,
   /** First N distinct solver addresses receive the "genesis miner" badge. */
   genesisMinerSlots: 100,
+  /** Season 1 points and the Genesis Miner badge count only for accounts holding at least this much
+   *  at commit time (anti-Sybil: free throwaway accounts can still win a share of the round reward,
+   *  but not points or badges). Derived stats only: not in stateRoot, so no reset is needed. */
+  minMiningStakeUnits: 1_000_000, // 1 COGITA
   /** Faucet drip and cooldown. */
   faucetDripUnits: 25_000_000, // 25 COGITA
   faucetCooldownMs: DEV_FAST ? 2_000 : 60 * 60 * 1000,

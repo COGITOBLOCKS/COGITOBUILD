@@ -158,7 +158,7 @@ npm run wallet -- send cogito.cog 5
 | Daily cap | 1,000 points per wallet |
 | Referrals, 3 layers | 10% · 5% · 2% of referrals' mining points, from a separate pool (fractions carried forward) |
 | Referral rules | referral needs 10 solves over 3 days · referrer must be mining that week · max 500/day · no cycles · set before first solve |
-| Genesis Miner | first 100 solvers |
+| Genesis Miner | first 100 solvers holding ≥ 1 COGITA |
 
 All points are computed on-chain, so any node can recompute every total from the blocks. Invite friends with your link from the mining page (`/mine?ref=yourname.cog`). The **points page** (`/points`) lists every credit with its inputs (difficulty, streak, daily cap, referral layer, carry) and re-adds them in the browser, and shows each referral as earning, waiting (with progress) or not started. Testnet points have no monetary value and are not a promise of any future token.
 
@@ -184,7 +184,7 @@ flowchart LR
 | Block time | 20 s |
 | Commit / reveal window | 40 s each |
 | Reward | 100 COGITA per round, split between correct solvers |
-| Points | 10 per correct solve; "Genesis Miner" badge for the first 100 solvers |
+| Points | 10 per correct solve; "Genesis Miner" badge for the first 100 solvers; points need ≥ 1 COGITA in the wallet |
 | Faucet | 25 COGITA per address per hour |
 | Transfer confirmation | next block: 0–20 s (≈10 s average), final once included |
 | Fees | none on testnet |

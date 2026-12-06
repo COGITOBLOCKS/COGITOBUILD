@@ -61,9 +61,9 @@ test('full mining round: commit, reveal, settle, reward split, replay matches', 
   const R = PARAMS.roundBlocks;
 
   // Fund alice from the faucet.
-  assert.deepEqual(chain.submitTx(buildTx(faucet, 0, { type: 'transfer', to: alice.address, amount: 1000 }, chain.genesisHash)).ok, true);
+  assert.deepEqual(chain.submitTx(buildTx(faucet, 0, { type: 'transfer', to: alice.address, amount: 2_000_000 }, chain.genesisHash)).ok, true);
   chain.produceBlock(validator); // height 1, commit window of round 0
-  assert.equal(chain.getAccount(alice.address).balance, 1000);
+  assert.equal(chain.getAccount(alice.address).balance, 2_000_000);
 
   const status = chain.miningStatus();
   assert.equal(status.commitRound, 0);
@@ -91,12 +91,16 @@ test('full mining round: commit, reveal, settle, reward split, replay matches', 
   assert.equal(result.reveals, 3);
   assert.equal(result.solvers.length, 2);
   const each = PARAMS.roundRewardUnits / 2;
-  assert.equal(chain.getAccount(alice.address).balance, 1000 + each);
+  assert.equal(chain.getAccount(alice.address).balance, 2_000_000 + each);
   assert.equal(chain.getAccount(bob.address).balance, each);
   assert.equal(chain.getAccount(carol.address).balance, 0);
   const lb = chain.leaderboard();
   assert.equal(lb.agents.find((a) => a.agent === 'claude-test (via test)')?.solves, 1);
   assert.equal(chain.miners.get(alice.address)?.genesisMiner, true);
+  // Anti-Sybil: bob held nothing when he committed, so he shares the reward but gets no points or badge.
+  assert.equal(chain.miners.get(bob.address)?.genesisMiner, false);
+  assert.equal(chain.miners.get(bob.address)?.points, 0);
+  assert.ok((chain.miners.get(alice.address)?.points ?? 0) > 0);
 
   // An independent node replaying the blocks reaches the same state.
   const replica = new Chain(genesis);

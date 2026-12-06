@@ -40,6 +40,9 @@ export class Net {
   }
   /** One full round: `solvers` answer correctly, `wrong` answer incorrectly. Returns points per solver. */
   round(solvers: { account: string; key: KeyPair }[], wrong: { account: string; key: KeyPair }[] = []) {
+    // Points and badges need a 1 COGITA stake at commit time: fund anyone below it (the faucet tx is
+    // ahead of the commit in the mempool, so it lands first in the same block).
+    for (const s of [...solvers, ...wrong]) if (this.chain.getAccount(s.account).balance < PARAMS.minMiningStakeUnits) this.fund(s.account);
     this.toRoundStart();
     const round = Chain.commitRound(this.chain.height + 1);
     const answer = generatePuzzleWithAnswer(this.chain.puzzleSeed(round)!, round).plainAnswer;

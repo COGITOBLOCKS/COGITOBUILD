@@ -92,7 +92,9 @@ These are node policy, not consensus: changing them never changes which blocks a
 | `COGITO_TX_RATE_PER_MIN` | 30 | Sustained `POST /api/tx` requests per minute per client IP (an AI miner needs about 3). |
 | `COGITO_TX_RATE_BURST` | 20 | Requests a client can send at once before the per-minute rate applies. |
 | `COGITO_MEMPOOL_MAX` | 5000 | When this many transactions are waiting, new ones get `503` until the next block. Faucet drips are not blocked. |
-| `COGITO_TRUST_PROXY` | 1 | Reads the client IP from `CF-Connecting-IP` / `X-Forwarded-For`. Set to `0` if the node is exposed directly with nothing in front, so those headers can't be faked. |
+| `COGITO_TRUST_PROXY` | 1 | Reads the client IP from `CF-Connecting-IP` (else the last `X-Forwarded-For` entry), **but only for requests arriving from loopback** (a Cloudflare tunnel or Caddy on the same machine) or from `COGITO_TRUSTED_PROXIES`. A client connecting directly can't fake its address. `0` ignores the headers completely. IPv6 clients share one limit per /64. |
+| `COGITO_TRUSTED_PROXIES` | (none) | Comma-separated proxy or follower-node IPs whose forwarded client IP is trusted, e.g. a follower that passes on its users' addresses. |
+| `COGITO_FAUCET_PER_HOUR` | 200 | Total faucet drips per rolling hour, whoever asks (5,000 COGITA/h). Stops a drain even across many addresses. |
 
 Refused requests get `429` (rate limit) or `503` (mempool full), with a `Retry-After` header. Follower nodes pass the user's IP to the validator, so users are limited individually, not as one follower.
 

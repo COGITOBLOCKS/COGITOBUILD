@@ -106,7 +106,8 @@ export function makeCommitment(round: number, answer: string, address: string, s
 }
 
 /** Stateless checks: shape, chain id, algorithm allowed, address matches key, signature valid. */
-export function checkTxStateless(tx: Tx): string | null {
+/** Stateless checks. `verifySignature: false` checks shape only (callers then verify once, after the cheap checks). */
+export function checkTxStateless(tx: Tx, opts: { verifySignature?: boolean } = {}): string | null {
   if (!tx || typeof tx !== 'object') return 'malformed tx';
   if (tx.chainId !== PARAMS.chainId) return 'wrong chainId';
   if (typeof tx.genesis !== 'string' || !/^[0-9a-f]{64}$/.test(tx.genesis)) return 'missing or bad genesis hash (update your wallet)';
@@ -169,7 +170,7 @@ export function checkTxStateless(tx: Tx): string | null {
       return 'unknown tx type';
   }
   // Without a public key the signature is checked against the key stored on-chain (Chain.checkSignature).
-  if (tx.publicKey !== undefined && !verifyTxSignature(tx, tx.publicKey)) return 'invalid signature';
+  if (opts.verifySignature !== false && tx.publicKey !== undefined && !verifyTxSignature(tx, tx.publicKey)) return 'invalid signature';
   return null;
 }
 

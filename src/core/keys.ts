@@ -74,7 +74,20 @@ export function encryptSecret(plain: Uint8Array, password: string): EncryptedBlo
   return { kdf: 'scrypt', N: SCRYPT.N, r: SCRYPT.r, p: SCRYPT.p, salt: bytesToHex(salt), cipher: 'aes-256-gcm', iv: bytesToHex(iv), ct: ct.toString('hex'), tag: c.getAuthTag().toString('hex') };
 }
 
+/** Refuse keystores whose settings we never write: a tampered file must not make scrypt run for hours. */
+function keystoreProblem(b: EncryptedBlob): string | null {
+  const hex = (v: unknown, len?: number) => typeof v === 'string' && /^[0-9a-f]*$/.test(v) && v.length % 2 === 0 && (len === undefined || v.length === len);
+  if (!b || typeof b !== 'object') return 'not a keystore';
+  if (b.kdf !== 'scrypt' || b.cipher !== 'aes-256-gcm') return 'unsupported keystore format';
+  // Wallets have always written N = 2^17, r = 8, p = 1; allow cheaper legacy N down to 2^14, nothing higher.
+  if (!Number.isSafeInteger(b.N) || b.N < 2 ** 14 || b.N > SCRYPT.N || (b.N & (b.N - 1)) !== 0 || b.r !== SCRYPT.r || b.p !== SCRYPT.p) return 'unexpected keystore settings';
+  if (!hex(b.salt, 32) || !hex(b.iv, 24) || !hex(b.tag, 32) || !hex(b.ct) || b.ct.length === 0 || b.ct.length > 2048) return 'damaged keystore';
+  return null;
+}
+
 export function decryptSecret(blob: EncryptedBlob, password: string): Uint8Array {
+  const problem = keystoreProblem(blob);
+  if (problem) throw new Error(`${problem}: this wallet file was altered or is not a Cogito keystore`);
   const key = scryptSync(password.normalize('NFKC'), hexToBytes(blob.salt), 32, { N: blob.N, r: blob.r, p: blob.p, maxmem: SCRYPT.maxmem });
   const d = createDecipheriv('aes-256-gcm', key, hexToBytes(blob.iv));
   d.setAuthTag(Buffer.from(blob.tag, 'hex'));

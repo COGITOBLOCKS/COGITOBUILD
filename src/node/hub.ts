@@ -51,12 +51,19 @@ type Submit = (tx: Tx) => { ok: true; hash: string } | { ok: false; error: strin
 /** Unauthorised sign-ups (the browser never finished) are dropped after this long. */
 const STALE_JOIN_MS = 24 * 3_600_000;
 const MAX_USERS = 50_000;
+/** New sign-ups wait in memory until their key is authorised on-chain (normally ~20 s). Only then are
+ *  they written to disk and counted against MAX_USERS, so a sign-up flood can't fill the hub or force
+ *  a rewrite of hub.json per request. The oldest pending sign-ups give way when this many are waiting. */
+const PENDING_TTL_MS = 30 * 60_000;
+const MAX_PENDING = 5_000;
 const TOKEN_RE = /^[0-9a-f]{40}$/;
 
 export class Hub {
   private data: HubFile = { version: 1, users: {}, commits: {} };
   private file: string;
   private keys = new Map<string, KeyPair>();
+  /** token → sign-up whose key isn't authorised on-chain yet (insertion order = age). */
+  private pending = new Map<string, HubUser>();
 
   constructor(private chain: Chain, dataDir: string, private submit: Submit) {
     this.file = join(dataDir, 'hub.json'); // SECRET-ish: mining-only keys and tokens
@@ -86,7 +93,7 @@ export class Hub {
   private key(token: string): KeyPair {
     let k = this.keys.get(token);
     if (!k) {
-      const u = this.data.users[token];
+      const u = this.user(token)!;
       k = keyPairFromSeed(u.seed, u.alg);
       this.keys.set(token, k);
     }
@@ -94,23 +101,47 @@ export class Hub {
   }
 
   user(token: unknown): HubUser | null {
-    return Hub.isToken(token) ? this.data.users[token] ?? null : null;
+    if (!Hub.isToken(token)) return null;
+    return this.data.users[token] ?? this.pending.get(token) ?? null;
+  }
+
+  /** Move a pending sign-up to the saved users once its key is authorised on-chain. */
+  private promote(token: string): void {
+    const u = this.pending.get(token);
+    if (!u || !this.keyRecord(u)) return;
+    if (this.users >= MAX_USERS) return; // stays pending (and keeps working) until there's room
+    this.pending.delete(token);
+    this.data.users[token] = u;
+    this.save();
   }
 
   /** New hosted mining key for `account`. The browser must then authorise it with a root-signed key_add. */
   join(account: string): { token: string; mining: { address: string; publicKey: string; alg: SigAlg } } {
     if (!isAddress(account)) throw new Error('invalid account address');
-    this.prune();
     if (this.users >= MAX_USERS) throw new Error('the mining hub is full; try again later');
+    this.prunePending();
+    while (this.pending.size >= MAX_PENDING) {
+      const oldest = this.pending.keys().next().value as string;
+      this.pending.delete(oldest);
+      this.keys.delete(oldest);
+    }
     const k = generateKeyPair();
     const token = randomHex(20);
-    this.data.users[token] = { account, alg: k.alg, seed: k.seed, address: k.address, createdAt: Date.now() };
+    this.pending.set(token, { account, alg: k.alg, seed: k.seed, address: k.address, createdAt: Date.now() });
     this.keys.set(token, k);
-    this.save();
     return { token, mining: { address: k.address, publicKey: k.publicKey, alg: k.alg } };
   }
 
-  /** Drop sign-ups whose key was never authorised on-chain. */
+  private prunePending() {
+    const cutoff = Date.now() - PENDING_TTL_MS;
+    for (const [t, u] of this.pending) {
+      if (u.createdAt >= cutoff) break; // insertion order: the rest are newer
+      this.pending.delete(t);
+      this.keys.delete(t);
+    }
+  }
+
+  /** Drop saved sign-ups whose key was never authorised on-chain (older hub.json files). */
   private prune() {
     const now = Date.now();
     let changed = false;
@@ -134,13 +165,14 @@ export class Hub {
     const u = this.user(token);
     if (!u) return { ready: false, reason: 'Unknown mining link. Open the Cogito mining page to get a new one.' };
     const rec = this.keyRecord(u);
+    if (rec && this.pending.has(token)) this.promote(token);
     if (!rec) return { ready: false, reason: 'Mining is not switched on yet. Open the Cogito mining page in the browser where you created your wallet; it finishes the setup automatically (takes about 20 seconds).' };
     if (rec.expiresAt !== undefined && rec.expiresAt < Date.now() + 60_000) return { ready: false, reason: 'Your mining permission has expired. Open the Cogito mining page in your wallet browser: it renews automatically.' };
     return { ready: true, expiresAt: rec.expiresAt ?? null };
   }
 
   private send(token: string, payload: TxPayload) {
-    const u = this.data.users[token];
+    const u = this.user(token)!;
     const tx = buildTxFor(u.account, this.key(token), this.chain.getAccount(u.account).pendingNonce, payload, this.chain.genesisHash, { keyKnown: true });
     return this.submit(tx);
   }
@@ -161,7 +193,7 @@ export class Hub {
     if (list.some((c) => c.round === round)) throw new Error(`you already answered round ${round}; wait for the next puzzle (a new one opens every ${roundSeconds()} s)`);
     const salt = randomHex(32);
     const a = { client: agent.client?.slice(0, 64) || undefined, model: agent.model?.slice(0, 64) || undefined };
-    const r = this.send(token, { type: 'commit', round, commitment: makeCommitment(round, answer, this.data.users[token].account, salt), agent: a.client || a.model ? a : undefined });
+    const r = this.send(token, { type: 'commit', round, commitment: makeCommitment(round, answer, this.user(token)!.account, salt), agent: a.client || a.model ? a : undefined });
     if (!r.ok) throw new Error(r.error);
     list.push({ round, answer, salt, agent: a, committedAt: Date.now() });
     if (list.length > 60) list.splice(0, list.length - 60);
@@ -171,11 +203,13 @@ export class Hub {
 
   /** Reveal every answer whose reveal window is open. Call after each block. */
   tick() {
+    for (const t of [...this.pending.keys()]) this.promote(t);
+    if (Math.random() < 0.01) this.prune();
     const revealRound = this.chain.miningStatus().revealRound;
     if (revealRound === null) return;
     let changed = false;
     for (const [token, list] of Object.entries(this.data.commits)) {
-      if (!this.data.users[token]) continue;
+      if (!this.user(token)) continue;
       for (const c of list) {
         if (c.revealed || c.revealError || c.round > revealRound) continue;
         changed = true;
@@ -193,7 +227,7 @@ export class Hub {
 
   /** Recent rounds with results, newest first. */
   rounds(token: string, n = 8) {
-    const u = this.data.users[token];
+    const u = this.user(token)!;
     return (this.data.commits[token] ?? []).slice(-n).reverse().map((c) => {
       const res = this.chain.rounds.get(c.round);
       const me = res?.solvers.find((s) => s.address === u.account);
@@ -216,7 +250,7 @@ export class Hub {
 
   /** Everything the mining page and the connector show. */
   summary(token: string) {
-    const u = this.data.users[token];
+    const u = this.user(token)!;
     const acct = this.chain.getAccount(u.account);
     const stats = this.chain.miners.get(u.account);
     const ready = this.readiness(token);
