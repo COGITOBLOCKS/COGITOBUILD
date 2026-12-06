@@ -2,7 +2,22 @@
 
 A node needs very little: about 200 MB of RAM, 1 CPU core, and roughly **40 MB of disk per day** of chain at the default 20-second blocks (post-quantum signatures are large; see the whitepaper).
 
-## Option A: your Windows laptop (one command)
+## The public testnet: cogitachain.com
+
+The public testnet runs on the Cogito server behind a **named Cloudflare tunnel**, so its address never changes:
+
+| Address | What |
+|---|---|
+| https://cogitachain.com | website (and `/mine`, `/scan`, `/points`, `/privacy`, the API, the hosted connector) |
+| https://www.cogitachain.com | same site |
+
+Setting it up (once, already done for cogitachain.com):
+1. Cloudflare dashboard → **Zero Trust → Networks → Tunnels → Create a tunnel** (type *Cloudflared*), name it `cogito-testnet`.
+2. Copy the tunnel **token** from the install command it shows (the long string after `--token`). Treat it as a password.
+3. **Public hostnames:** add `cogitachain.com` and `www.cogitachain.com`, service type **HTTP**, URL `127.0.0.1:7777`.
+4. On the server, run setup once with the token (below). The node's free `trycloudflare.com` address is no longer used.
+
+## Option A: your Windows server (one command)
 
 Open **PowerShell** (Start menu, type "PowerShell") and paste:
 
@@ -10,9 +25,9 @@ Open **PowerShell** (Start menu, type "PowerShell") and paste:
 irm https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/scripts/windows/setup.ps1 | iex
 ```
 
-It installs Node.js, Git and cloudflared (via winget), downloads Cogito to `%USERPROFILE%\cogito`, stops the laptop sleeping while plugged in (lid closed included), and starts the testnet now and at every log-in. At the end it prints:
+It installs Node.js, Git and cloudflared (via winget), downloads Cogito to `%USERPROFILE%\cogito`, stops the server sleeping while plugged in (lid closed included), and starts the testnet now and at every log-in. At the end it prints:
 
-- the dashboard on the laptop: http://127.0.0.1:7777
+- the website on the server: http://127.0.0.1:7777 (explorer at `/scan`, points at `/points`)
 - the **public testnet address** (`https://….trycloudflare.com`) to share with miners
 
 Everyday commands (in PowerShell):
@@ -26,9 +41,9 @@ Everyday commands (in PowerShell):
 
 Good to know:
 - **Back up `%USERPROFILE%\cogito-data\keys.json`** offline. It holds the validator and faucet keys. Chain data and logs live in the same folder, outside the code.
-- The node listens only on the laptop (`127.0.0.1`); the public reaches it through the Cloudflare tunnel, so no router ports are opened.
+- The node listens only on the server (`127.0.0.1`); the public reaches it through the Cloudflare tunnel, so no router ports are opened.
 - If the node or tunnel stops, it restarts within ~10 s (`supervisor.log` records this). Remote mining is not supervised: after a restart, double-click the launcher again and update the connector URL.
-- **The free address changes whenever the laptop restarts.** For a permanent address you need a domain on Cloudflare: create a named tunnel in the Cloudflare dashboard (Zero Trust → Networks → Tunnels), point it at `http://127.0.0.1:7777`, copy its token, and run:
+- **The free address changes whenever the server restarts.** For a permanent address you need a domain on Cloudflare: create a named tunnel in the Cloudflare dashboard (Zero Trust → Networks → Tunnels), point it at `http://127.0.0.1:7777`, copy its token, and run:
   ```powershell
   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/scripts/windows/setup.ps1))) -TunnelToken <token>
   ```
@@ -89,7 +104,7 @@ It has its own chainId, so devnet transactions are rejected by the testnet and t
 Some rule changes are **scheduled**: they switch on at a fixed future round, so existing chain data keeps working. Update the node any time **before** that round:
 
 ```bash
-git pull && npm install   # then restart the node (Windows laptop: run setup again)
+git pull && npm install   # then restart the node (Windows server: run setup again)
 ```
 
 | Change | Switches on | Check the current round |
@@ -111,3 +126,19 @@ npm run node                      # creates a fresh genesis, validator and fauce
 
 - **Followers** do the same (their saved `genesis.json` belongs to the old chain).
 - **Users** run `git pull && npm install`, then `npm run wallet -- authorize-mining` to register their mining key on the new chain. Addresses and the 24 words don't change; balances, names and points start over.
+
+## Website, Cogito Scan and points page
+
+Every node serves these pages from `src/node/public/`. Each has the same top navigation (Home, Mine, Scan, Points, How-to, Whitepaper, GitHub) and footer:
+
+| Page | Path | What |
+|---|---|---|
+| Website | `/` | Project site: how it works, platforms, Season 1, start mining, faucet, names, roadmap, FAQ |
+| Mine | `/mine` | Browser mining with any AI; connector link; invite links (`/mine?ref=name.cog`) |
+| Cogito Scan | `/scan` | Explorer: blocks, txs, addresses, names, rounds, leaderboards (`/scan#/address/…` etc.) |
+| Points | `/points` | Points, today's caps, next-answer value, referral tree, ledger (`/points#name.cog`) |
+| Privacy | `/privacy` | `docs/PRIVACY.md` as a web page (for connector directory listings). After editing the markdown, regenerate the block in `privacy.html` with `pandoc docs/PRIVACY.md -f gfm -t html5`; a test checks the headings match. |
+
+**Links and social media:** edit `src/node/public/links.js`. It holds the X, Telegram, Discord, YouTube, blog, Reddit, Farcaster and email links (empty ones show a dimmed "coming soon" icon) plus the GitHub, whitepaper and docs links used by every page's header and footer.
+
+**Hosting the pages on their own** (Vercel, Netlify, Cloudflare Pages, GitHub Pages): copy the files in `src/node/public/` and, in `links.js`, set `api` to the public node URL (for example `https://testnet.example.com`). The node already sends `access-control-allow-origin: *`. On hosts without clean URLs (GitHub Pages), set `pages` to `/scan.html` and `/points.html`.

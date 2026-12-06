@@ -34,6 +34,18 @@ const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), 'public');
 const VERSION: string = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
 /** Mining hub sign-ups per IP (each creates a hosted mining key). */
 const joinLimiter = new RateLimiter({ perMinute: envNumber('COGITO_HUB_JOIN_PER_MIN', 2), burst: envNumber('COGITO_HUB_JOIN_BURST', 6) });
+const PAGES: Record<string, string> = {
+  '/': 'index.html', '/index.html': 'index.html',
+  '/scan': 'scan.html', '/scan.html': 'scan.html',
+  '/points': 'points.html', '/points.html': 'points.html',
+  '/mine': 'mine.html', '/mine.html': 'mine.html',
+  '/privacy': 'privacy.html', '/privacy.html': 'privacy.html',
+};
+const ASSETS: Record<string, string> = {
+  '/logo.png': 'image/png', '/logo-160.png': 'image/png', '/favicon.png': 'image/png', '/wordmark.png': 'image/png',
+  '/brand.js': 'text/javascript; charset=utf-8', '/links.js': 'text/javascript; charset=utf-8', '/brand.css': 'text/css; charset=utf-8',
+  '/mine.js': 'text/javascript; charset=utf-8',
+};
 
 mkdirSync(DATA, { recursive: true });
 const BLOCKS_FILE = join(DATA, 'blocks.jsonl');
@@ -206,19 +218,6 @@ const server = createServer(async (req, res) => {
   try {
     if (req.method === 'OPTIONS') return send(res, 204, {});
 
-    if (req.method === 'GET' && (path === '/' || path === '/index.html')) {
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-      return res.end(readFileSync(join(PUBLIC_DIR, 'index.html')));
-    }
-    if (req.method === 'GET' && (path === '/mine' || path === '/mine/')) {
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
-      return res.end(readFileSync(join(PUBLIC_DIR, 'mine.html')));
-    }
-    if (req.method === 'GET' && path === '/mine.js') {
-      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' });
-      return res.end(readFileSync(join(PUBLIC_DIR, 'mine.js')));
-    }
-
     // ---- mining hub ----
     let hm: RegExpMatchArray | null;
     if ((hm = path.match(/^\/mcp\/hub\/([0-9a-f]{40})\/?$/))) {
@@ -285,9 +284,24 @@ const server = createServer(async (req, res) => {
       return send(res, 404, { ok: false, error: 'not found' });
     }
 
-    if (req.method === 'GET' && (path === '/logo.png' || path === '/favicon.png')) {
-      res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' });
-      return res.end(readFileSync(join(PUBLIC_DIR, path.slice(1))));
+    // Website, explorer ("scan") and points page. Each is a separate static page that talks to
+    // this node's JSON API, so they can also be hosted elsewhere (see docs/DEPLOY.md).
+    if (req.method === 'GET' && !path.startsWith('/api/')) {
+      if (path.length > 1 && path.endsWith('/') && PAGES[path.replace(/\/+$/, '')]) {
+        res.writeHead(301, { location: path.replace(/\/+$/, '') + url.search });
+        return res.end();
+      }
+      const page = PAGES[path.replace(/\/+$/, '') || '/'];
+      if (page) {
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
+        return res.end(readFileSync(join(PUBLIC_DIR, page)));
+      }
+      const asset = ASSETS[path];
+      if (asset) {
+        // Scripts and styles revalidate on every load so a site update shows up at once; images cache for a day.
+        res.writeHead(200, { 'content-type': asset, 'cache-control': asset.startsWith('image/') ? 'public, max-age=86400' : 'no-cache' });
+        return res.end(readFileSync(join(PUBLIC_DIR, path.slice(1))));
+      }
     }
 
     if (req.method === 'GET' && path === '/api/status') {
@@ -387,7 +401,7 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && (m = path.match(ACCOUNT_RE))) {
       const a = chain.getAccount(m[1]);
       const stats = chain.miners.get(m[1]);
-      return send(res, 200, { address: m[1], name: a.names[0] ?? null, names: a.names, namesUnlocked: (stats?.solves ?? 0) >= PARAMS.nameClaimMinSolves, balanceUnits: a.balance, balance: formatCogi(a.balance), nonce: a.nonce, nextNonce: a.pendingNonce, referrer: a.referrer, rootKeyKnown: a.rootKeyKnown, keys: a.keys, mining: stats ?? null });
+      return send(res, 200, { address: m[1], name: a.names[0] ?? null, names: a.names, namesUnlocked: (stats?.solves ?? 0) >= PARAMS.nameClaimMinSolves, balanceUnits: a.balance, balance: formatCogi(a.balance), nonce: a.nonce, nextNonce: a.pendingNonce, referrer: a.referrer, rootKeyKnown: a.rootKeyKnown, keys: a.keys, mining: stats ? { ...stats, streak: chain.currentStreak(stats) } : null });
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/round\/(\d+)$/))) {
       const k = Number(m[1]);
@@ -399,8 +413,15 @@ const server = createServer(async (req, res) => {
       const rs = [...chain.rounds.values()].slice(-limit).reverse();
       return send(res, 200, rs.map((r) => ({ ...r, prompt: chain.puzzle(r.round)?.prompt })));
     }
+    if (req.method === 'GET' && (m = path.match(/^\/api\/points\/([^/]+)$/))) {
+      // Accepts an address or a name (with or without .cog).
+      const q = decodeURIComponent(m[1]).trim();
+      const address = isAddress(q) ? q : chain.resolveName(normalizeName(q));
+      if (!address) return send(res, 404, { error: /^cog(87|65)_/.test(q) ? `invalid address: ${addressProblem(q)}` : `no account owns ${normalizeName(q)}.cog` });
+      return send(res, 200, { ...chain.pointsReport(address), chainId: PARAMS.chainId, height: chain.height, serverTime: Date.now() });
+    }
     if (req.method === 'GET' && path === '/api/leaderboard') return send(res, 200, chain.leaderboard());
-    if (req.method === 'GET' && path === '/api/miners/live') return send(res, 200, chain.liveMiners());
+    if (req.method === 'GET' && path === '/api/miners/live') return send(res, 200, chain.liveMiners().map((m) => ({ ...m, streak: chain.currentStreak(m) })));
 
     if (req.method === 'POST' && path === '/api/tx') {
       const wait = txLimiter.take(clientIp(req));

@@ -73,7 +73,7 @@ try {
     console.log(`claude mcp add cogito -e COGITO_NODE=${NODE_URL} -- node ${LAUNCHER}\n`);
     console.log(crimson(bold('■ OpenAI Codex CLI')), muted('→ ~/.codex/config.toml'));
     console.log(`[mcp_servers.cogito]\ncommand = "node"\nargs = ["${LAUNCHER}"]\nenv = { COGITO_NODE = "${NODE_URL}" }\n`);
-    console.log(muted('Set COGITO_NODE before running this command to point at the public testnet node.'));
+    console.log(muted('These point at the public testnet (https://cogitachain.com). Set COGITO_NODE first to use another node.'));
   }
 } catch (e) {
   console.error(bad(`✖ ${(e as Error).message}`));
