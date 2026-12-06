@@ -14,6 +14,29 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 ---
 
+## Cog #15 · 6 Dec 2026 · New puzzles, wallet history and a written protocol
+
+**What shipped:**
+- **Three new puzzle families** (`dc1fd40`): unit conversion (time, speed, rice in bags), *"what does this short Python program print?"*, and family-tree reasoning (great-great-grandparents, first cousins, with decoy branches). Answers are exact, puzzles stay short.
+- **Wallet history for people and AIs** (`311b339`): ask your AI *"what happened in my Cogito wallet?"* and the new `cogito_history` tool answers in plain English. The CLI `history` got times, memos and amounts. The node's history endpoint now pages.
+- **The protocol, written down** (`a62ccb1`): `docs/SPEC.md` says byte by byte how addresses, transactions, blocks, rounds and commitments work, so anyone can build a compatible wallet or node without reading our code. It includes nine test values that a test checks on every run.
+
+**Why the puzzles wait until round 25,000:** puzzles are part of consensus. A node replaying old blocks must rebuild exactly the same puzzle for each round, or it would mark old answers differently and reject the chain. So the old generator is frozen (a test pins a fingerprint of 500 known puzzles) and the new one starts at a fixed future round: about 11.5 days after genesis on testnet, and immediately on the dev chain. That gives every node time to upgrade first.
+
+**Tested:**
+- 38 automated tests pass (up from 31).
+- All 291 generated code puzzles were run through real Python: 291/291 answers match.
+- On the dev chain, the end-to-end test mined a new-style puzzle through the AI connector and read its history back.
+- A real testnet node restarted and replayed its saved blocks cleanly. A manual wallet run showed history lines like *Sent 3 COGI to cog87_1a53ba…l9zv ("lunch")*.
+
+**Bug found:** one older test started failing today with no code change. Its fake chain was dated 5 Dec, while the node checks transactions against the real clock, so from 6 Dec the "daily spending limit" test landed on two different days. Fixed by starting test chains at the current hour.
+
+**Learned:** ML-DSA signing here is *randomised*: signing the same thing twice gives two different signatures. That's safe, but a re-signed transaction gets a new hash, so the spec now says so.
+
+**Next:** prototype sub-2-second blocks on the dev chain and measure real finality; a researched comparison with other post-quantum and AI-mining projects (LANDSCAPE.md).
+
+---
+
 ## Cog #14 · 5 Dec 2026 · Getting the connector ready for the app stores
 
 **Question from Usman:** what does it take to list our connector in Claude and other AI apps?
