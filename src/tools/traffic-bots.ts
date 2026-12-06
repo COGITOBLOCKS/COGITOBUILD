@@ -18,11 +18,13 @@
 // Files in <data>/bots/: keys.json (throwaway bot keys), state.json (today's plan), traffic.log,
 // bursts.jsonl (one JSON report per burst).
 
+import '../core/native-mldsa.ts'; // hardened OpenSSL signing when available (must load first)
 import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { keyPairFromSeed, generateKeyPair, sha3Hex, type KeyPair } from '../core/crypto.ts';
 import { buildTx, txHash, type Tx } from '../core/tx.ts';
 import { PARAMS } from '../core/params.ts';
+import { loadNodeKeys } from '../node/keystore.ts';
 
 const NODE = (process.env.COGITO_NODE ?? 'http://127.0.0.1:7777').replace(/\/$/, '');
 const DATA = process.env.COGITO_DATA ?? join(process.cwd(), 'data');
@@ -80,11 +82,12 @@ function loadBots(): Bot[] {
   }));
 }
 
+let faucetCache: KeyPair | null = null;
 function faucetKey(): KeyPair {
-  const f = join(DATA, 'keys.json');
-  if (!existsSync(f)) throw new Error(`no ${f}: run the bots on the validator's machine, with COGITO_DATA set to its data folder`);
-  const k = JSON.parse(readFileSync(f, 'utf8')).faucet;
-  return keyPairFromSeed(k.seed, k.alg);
+  if (faucetCache) return faucetCache;
+  const keys = loadNodeKeys(DATA, undefined, (m) => log(m));
+  if (!keys) throw new Error(`no node keys in ${DATA}: run the bots on the validator's machine, with COGITO_DATA set to its data folder`);
+  return (faucetCache = keyPairFromSeed(keys.faucet.seed, keys.faucet.alg));
 }
 
 let GENESIS = '';

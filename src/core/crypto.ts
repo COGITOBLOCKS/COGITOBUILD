@@ -40,9 +40,37 @@ export function isSigAlg(x: unknown): x is SigAlg {
   return typeof x === 'string' && x in SCHEMES;
 }
 
+// ---------- signing backend ----------
+// By default keys and signatures use @noble/post-quantum (pure JavaScript: correct and portable,
+// but JavaScript can't promise constant-time execution). A Node-only module
+// (src/node/native-mldsa.ts) can plug in OpenSSL's ML-DSA, which is written to resist timing side
+// channels. It is the same FIPS 204 algorithm: identical public keys from the same seed, and
+// signatures every node accepts. Only operations on SECRETS (key generation, signing) move to the
+// backend. Verification always stays on noble, so every node applies exactly the same validity rules.
+
+export interface MLDSABackend {
+  name: string;
+  publicKeyFromSeed(alg: SigAlg, seed: Uint8Array): Uint8Array;
+  signWithSeed(alg: SigAlg, seed: Uint8Array, msg: Uint8Array): Uint8Array;
+}
+let backend: MLDSABackend | null = null;
+/** Keys made while a backend is active carry `seed:<hex>` instead of the expanded secret key. */
+const SEED_PREFIX = 'seed:';
+
+export function setMLDSABackend(b: MLDSABackend | null): void {
+  backend = b;
+}
+export function mldsaBackendName(): string {
+  return backend?.name ?? 'noble (pure JavaScript)';
+}
+
 export function keyPairFromSeed(seedHex: string, alg: SigAlg = DEFAULT_ALG): KeyPair {
   const seed = hexToBytes(seedHex);
   if (seed.length !== 32) throw new Error('seed must be 32 bytes');
+  if (backend) {
+    const pk = bytesToHex(backend.publicKeyFromSeed(alg, seed));
+    return { alg, seed: seedHex, publicKey: pk, secretKey: SEED_PREFIX + seedHex, address: addressFromPublicKey(pk, alg) };
+  }
   const { publicKey, secretKey } = SCHEMES[alg].keygen(seed);
   const pk = bytesToHex(publicKey);
   return { alg, seed: seedHex, publicKey: pk, secretKey: bytesToHex(secretKey), address: addressFromPublicKey(pk, alg) };
@@ -99,6 +127,11 @@ export function shortAddress(a: string): string {
 }
 
 export function sign(alg: SigAlg, secretKeyHex: string, msg: Uint8Array): string {
+  if (secretKeyHex.startsWith(SEED_PREFIX)) {
+    const seed = hexToBytes(secretKeyHex.slice(SEED_PREFIX.length));
+    if (backend) return bytesToHex(backend.signWithSeed(alg, seed, msg));
+    return bytesToHex(SCHEMES[alg].sign(msg, SCHEMES[alg].keygen(seed).secretKey)); // backend switched off since
+  }
   return bytesToHex(SCHEMES[alg].sign(msg, hexToBytes(secretKeyHex)));
 }
 

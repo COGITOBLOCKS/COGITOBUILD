@@ -4,6 +4,7 @@
 //   Validator: npm run node
 //   Follower:  COGITO_PEER=https://your-testnet-host npm run node
 
+import '../core/native-mldsa.ts'; // hardened OpenSSL signing when available (must load first)
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { readFileSync, existsSync, mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -16,6 +17,8 @@ const ACCOUNT_RE = new RegExp(`^/api/account/(${ADDRESS_PATTERN})$`);
 const ACCOUNT_TXS_RE = new RegExp(`^/api/account/(${ADDRESS_PATTERN})/txs$`);
 import { Chain, genesisHash, type Block, type Genesis } from '../core/chain.ts';
 import { RateLimiter, envNumber } from './ratelimit.ts';
+import { nativeStatus } from '../core/native-mldsa.ts';
+import { loadNodeKeys, saveNodeKeys } from './keystore.ts';
 import { clientIpConfig, clientIpFrom } from './clientip.ts';
 import { buildTx, txHash, nameProblem, namePriceUnits, normalizeName, type Tx } from '../core/tx.ts';
 import { Hub, cleanAnswer, roundSeconds } from './hub.ts';
@@ -90,7 +93,7 @@ async function loadGenesis(): Promise<{ genesis: Genesis; validator?: KeyPair; f
     }
     return { genesis: JSON.parse(readFileSync(gPath, 'utf8')) };
   }
-  const keysPath = join(DATA, 'keys.json'); // SECRET: validator + faucet seeds
+  // SECRET: validator + faucet seeds, encrypted at rest where possible (see keystore.ts).
   if (!existsSync(gPath)) {
     const validator = generateKeyPair();
     const faucet = generateKeyPair();
@@ -101,12 +104,14 @@ async function loadGenesis(): Promise<{ genesis: Genesis; validator?: KeyPair; f
       validators: [{ address: validator.address, alg: validator.alg, publicKey: validator.publicKey }],
       allocations: [{ address: faucet.address, units: PARAMS.faucetGenesisUnits, label: 'testnet faucet' }],
     };
-    writeFileSync(keysPath, JSON.stringify({ validator: { alg: validator.alg, seed: validator.seed }, faucet: { alg: faucet.alg, seed: faucet.seed } }, null, 2), { mode: 0o600 });
+    const where = saveNodeKeys(DATA, { validator: { alg: validator.alg, seed: validator.seed }, faucet: { alg: faucet.alg, seed: faucet.seed } });
+    log(`node keys saved to ${where}; back them up with: npx tsx src/tools/node-keys.ts export <file on a USB stick>`);
     writeFileSync(gPath, JSON.stringify(genesis, null, 2));
     log('created new genesis', genesisHash(genesis));
   }
   const genesis = JSON.parse(readFileSync(gPath, 'utf8')) as Genesis;
-  const keys = JSON.parse(readFileSync(keysPath, 'utf8'));
+  const keys = loadNodeKeys(DATA, undefined, (m) => log(m));
+  if (!keys) throw new Error(`no node keys in ${DATA} (keys.protected.json or keys.json): restore your backup of keys.json there`);
   return { genesis, validator: keyPairFromSeed(keys.validator.seed, keys.validator.alg), faucet: keyPairFromSeed(keys.faucet.seed, keys.faucet.alg) };
 }
 
@@ -164,6 +169,7 @@ if (!PEER && validator) {
     setInterval(tick, PARAMS.blockTimeMs);
   }, PARAMS.blockTimeMs - (Date.now() % PARAMS.blockTimeMs));
   log(`validator ${validator.address}`);
+  log(nativeStatus.enabled ? `signing with ${nativeStatus.backend}` : `signing with noble (pure JavaScript): ${nativeStatus.reason}`);
 } else if (PEER) {
   const sync = async () => {
     try {
@@ -333,6 +339,7 @@ const server = createServer(async (req, res) => {
       return send(res, 200, {
         chainId: PARAMS.chainId,
         genesisHash: chain.genesisHash,
+        signing: nativeStatus.enabled ? nativeStatus.backend : 'noble (pure JavaScript)',
         ticker: PARAMS.ticker,
         mode: PEER ? 'follower' : 'validator',
         height: chain.height,

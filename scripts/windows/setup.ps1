@@ -64,6 +64,19 @@ foreach ($t in $tools) {
 }
 $nodeMajor = [int]((node --version).TrimStart('v').Split('.')[0])
 if ($nodeMajor -lt 20) { throw "Node.js $nodeMajor is too old; Cogita needs 20 or newer. Run: winget upgrade OpenJS.NodeJS.LTS" }
+# Node 24+ has OpenSSL's ML-DSA built in, which signs blocks and faucet payments with code hardened
+# against timing side channels (older Node falls back to pure JavaScript). Stop the testnet first, so
+# the installer can replace node.exe; it is started again below.
+if ($nodeMajor -lt 24) {
+  Say "Upgrading Node.js $nodeMajor to the current LTS (hardened post-quantum signing)..."
+  $stopScript = Join-Path $Dir 'scripts\windows\stop.ps1'
+  if (Test-Path $stopScript) { & $stopScript | Out-Null }
+  winget upgrade --id OpenJS.NodeJS.LTS -e --silent --accept-package-agreements --accept-source-agreements | Out-Host
+  Refresh-Path
+  $nodeMajor = [int]((node --version).TrimStart('v').Split('.')[0])
+  if ($nodeMajor -ge 24) { Ok "Node.js $nodeMajor installed" }
+  else { Warn "Node.js is still $nodeMajor. Cogita works, but signs in pure JavaScript. Upgrade later with: winget upgrade OpenJS.NodeJS.LTS" }
+}
 
 # ---- 2. code ----
 if (Test-Path (Join-Path $Dir '.git')) {
@@ -152,6 +165,7 @@ if ($PublicUrl) {
   if (-not $TunnelToken) { Warn 'This free address changes when the server restarts. For a permanent one, use -PublicUrl or -TunnelToken (see the top of this script).' }
 }
 Write-Host ''
-Warn "BACK UP $DataDir\keys.json somewhere offline. It holds the validator and faucet keys."
+Warn 'The validator and faucet keys are encrypted for your Windows account (keys.protected.json).'
+Warn 'Make an offline backup: double-click "Backup Node Keys.cmd" in the cogito folder and save it to a USB stick.'
 Write-Host '  Mine from claude.ai on your phone: double-click "Start Remote Mining.cmd" in' "$Dir"
 Write-Host '  Check any time:  powershell -ExecutionPolicy Bypass -File' "`"$Dir\scripts\windows\status.ps1`""
