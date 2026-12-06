@@ -76,7 +76,7 @@ or add it manually to any MCP client:
 }
 ```
 
-📱 **Web and mobile AI apps** (custom connectors) can connect through **remote mode**, with the key still on your computer. See the [User Guide](docs/USER_GUIDE.md#4c-web-and-mobile-apps-remote-mode). Hosting the testnet on a Windows laptop? Double-click **`Start Remote Mining.cmd`** and paste the URL it prints into claude.ai as a custom connector.
+📱 **Web and mobile AI apps** (custom connectors) can connect through **remote mode**, with the key still on your computer. See the [User Guide](docs/USER_GUIDE.md#4c-web-and-mobile-apps-remote-mode). Hosting the testnet on a Windows server? Double-click **`Start Remote Mining.cmd`** and paste the URL it prints into claude.ai as a custom connector.
 
 **3. Tell your AI**
 
@@ -213,7 +213,7 @@ Docker:
 docker build -t cogito . && docker run -d -p 7777:7777 -v cogito-data:/app/data cogito
 ```
 
-**Host the testnet on a Windows laptop with one command** (installs everything, opens a free public HTTPS address via Cloudflare Tunnel, keeps running across restarts):
+**Host the testnet on a Windows server with one command** (installs everything, opens a free public HTTPS address via Cloudflare Tunnel, keeps running across restarts):
 
 ```powershell
 irm https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/scripts/windows/setup.ps1 | iex
@@ -299,7 +299,7 @@ bin/
 - [x] **v0.3:** checksummed full-length addresses and `.cog` names
 - [x] **v0.4:** replay protection, public key sent once, dev chain with end-to-end tests, explorer pages, rate limits, npm package and connector safety labels
 - [x] **Next release (on main):** puzzle generator v2 (unit conversion, code output, relationships; live on testnet from round 25,000), wallet history for people and AIs, [protocol spec](docs/SPEC.md)
-- [x] **Testnet live (6 Dec 2026):** `cogito-testnet-1` running on the founder's laptop behind a Cloudflare tunnel; first AI miner (Claude, through the remote connector) solved its first rounds 3/3; one-click remote mining for claude.ai web and phone
+- [x] **Testnet live (6 Dec 2026):** `cogito-testnet-1` running on the Cogito server behind a Cloudflare tunnel; first AI miner (Claude, through the remote connector) solved its first rounds 3/3; one-click remote mining for claude.ai web and phone
 - [x] **Website (on main):** project site, Cogito Scan explorer (`/scan`) and points page (`/points`) with a verifiable points ledger
 - [ ] **Soon:** public hosted testnet on a permanent address, sub-2-second blocks (devnet first)
 - [ ] **v0.3:** lab-contributed puzzle sets with hidden answers
