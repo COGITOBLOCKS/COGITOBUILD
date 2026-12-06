@@ -1,4 +1,4 @@
-# Cogito testnet: one-time setup on a Windows laptop.
+# Cogito testnet: one-time setup on a Windows server.
 #
 # Run in PowerShell (no admin needed for most steps):
 #   irm https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/scripts/windows/setup.ps1 | iex
@@ -7,7 +7,7 @@
 #   1. Installs Node.js LTS, Git and cloudflared with winget (skips what you already have).
 #   2. Downloads Cogito to %USERPROFILE%\cogito (or updates it) and installs packages.
 #   3. Keeps the chain data and SECRET validator keys in %USERPROFILE%\cogito-data (outside the code folder).
-#   4. Stops the laptop sleeping while plugged in, including with the lid closed.
+#   4. Stops the server sleeping while plugged in, including with the lid closed.
 #   5. Starts the testnet now and at every log-in (Task Scheduler task "Cogito Testnet").
 #
 # Optional: for a permanent public address, create a named tunnel in the Cloudflare dashboard and run
@@ -76,10 +76,10 @@ Ok 'Cogito code ready'
 New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 Ok "Chain data and keys will live in $DataDir"
 $settings = @{ TunnelToken = $TunnelToken; Dir = $Dir; DataDir = $DataDir } | ConvertTo-Json
-Set-Content -Path (Join-Path $DataDir 'laptop-settings.json') -Value $settings -Encoding UTF8
+Set-Content -Path (Join-Path $DataDir 'server-settings.json') -Value $settings -Encoding UTF8
 
 # ---- 4. never sleep on mains power ----
-Say 'Keeping the laptop awake while plugged in'
+Say 'Keeping the server awake while plugged in'
 try {
   powercfg /change standby-timeout-ac 0 | Out-Null
   powercfg /change hibernate-timeout-ac 0 | Out-Null
@@ -123,11 +123,11 @@ while ((Get-Date) -lt $deadline) {
 if (-not $up) { Warn "The node did not answer yet. Check $DataDir\node.log, or run: powershell -ExecutionPolicy Bypass -File `"$Dir\scripts\windows\status.ps1`""; return }
 Ok "Node running: chain $($s.chainId), height $($s.height)"
 Write-Host ''
-Write-Host '  Dashboard on this laptop:  http://127.0.0.1:7777' -ForegroundColor Cyan
+Write-Host '  Website on this server:   http://127.0.0.1:7777  (explorer: /scan, points: /points)' -ForegroundColor Cyan
 if (Test-Path $urlFile) {
   $url = (Get-Content $urlFile -Raw).Trim()
   Write-Host "  Public testnet address:    $url" -ForegroundColor Cyan
-  if (-not $TunnelToken) { Warn 'This free address changes when the laptop restarts. For a permanent one, use -TunnelToken (see the top of this script).' }
+  if (-not $TunnelToken) { Warn 'This free address changes when the server restarts. For a permanent one, use -TunnelToken (see the top of this script).' }
 }
 Write-Host ''
 Warn "BACK UP $DataDir\keys.json somewhere offline. It holds the validator and faucet keys."

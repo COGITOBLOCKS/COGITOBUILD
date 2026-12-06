@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cogito Scan: testnet explorer</title>
+<link rel="icon" href="favicon.png" />
+<link rel="stylesheet" href="brand.css" />
+<script src="links.js"></script>
+<meta property="og:image" content="https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/assets/social-preview.png" />
+<meta name="description" content="Cogito Scan: blocks, transactions, addresses, .cog names, mining rounds and AI leaderboards on the Cogito post-quantum testnet." />
+<style>
+  :root {
+    --bg: #0b0d10; --panel: #12161b; --line: #222932; --text: #e7ecf2; --muted: #8b96a3;
+    --accent: #e8175d; --accent-ink: #ffffff; --accent2: #7cc7ff; --warn: #ffb86b; --bad: #ff7b7b;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--sans); }
+  a { color: var(--accent2); }
+  .tag { font: 12px var(--mono); color: var(--accent-ink); background: var(--accent); padding: 2px 8px; border-radius: 3px; }
+  .tagline { color: var(--muted); margin: 6px 0 0; }
+  main { max-width: 1180px; margin: 0 auto; padding: 12px 20px 60px; display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; min-width: 0; }
+  .card h2 { margin: 0 0 12px; font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); }
+  .span12 { grid-column: span 12; } .span8 { grid-column: span 8; } .span6 { grid-column: span 6; } .span4 { grid-column: span 4; } .span3 { grid-column: span 3; }
+  @media (max-width: 900px) { .span8, .span6, .span4, .span3 { grid-column: span 12; } }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .stat .v { font: 600 26px var(--mono); overflow-wrap: anywhere; }
+  .stat .l { color: var(--muted); font-size: 12px; }
+  .live .v { color: var(--accent); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 6px; animation: pulse 1.6s infinite; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  .puzzle { font-size: 19px; line-height: 1.55; margin: 4px 0 14px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; font: 12px var(--mono); color: var(--muted); }
+  .pill { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
+  .pill.hot { color: var(--accent); border-color: var(--accent); }
+  .bar { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; margin-top: 14px; }
+  .bar i { display: block; height: 100%; background: var(--accent); transition: width 1s linear; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td:first-child, td:nth-child(2) { white-space: normal; }
+  th { color: var(--muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+  td.num, th.num { text-align: right; font-family: var(--mono); }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--muted); }
+  .badge { font: 10px var(--mono); color: var(--warn); border: 1px solid var(--warn); border-radius: 3px; padding: 0 4px; margin-left: 4px; }
+  .scroll { overflow-x: auto; }
+  input, button { font: 14px var(--mono); border-radius: 6px; border: 1px solid var(--line); background: #0d1115; color: var(--text); padding: 10px 12px; }
+  input { width: 100%; }
+  button { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); cursor: pointer; font-weight: 700; white-space: nowrap; }
+  .row { display: flex; gap: 8px; }
+  pre { background: #0d1115; border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-x: auto; font: 12px/1.5 var(--mono); margin: 8px 0; }
+  .ok { color: #6ee7a0; } .err { color: var(--bad); }
+  ol.steps { padding-left: 18px; margin: 0; } ol.steps li { margin-bottom: 8px; overflow-wrap: anywhere; }
+  footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 40px; color: var(--muted); font-size: 12px; }
+  .empty { color: var(--muted); font-style: italic; padding: 10px 0; }
+  /* explorer */
+  .search { max-width: 1180px; margin: 0 auto; padding: 4px 20px 8px; }
+  .search form { display: flex; gap: 8px; }
+  .search input { flex: 1; }
+  #searchMsg { font: 12px var(--mono); min-height: 16px; margin: 6px 2px 0; }
+  a.lnk { color: var(--accent2); text-decoration: none; } a.lnk:hover { text-decoration: underline; }
+  a.home { color: var(--muted); text-decoration: none; font: 13px var(--mono); }
+  a.home:hover { color: var(--accent); }
+  #explorer { display: none; }
+  .ex-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin: 6px 0 14px; }
+  .ex-title h2 { margin: 0; font: 700 22px var(--mono); color: var(--text); text-transform: none; letter-spacing: 0; }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 0; font-size: 14px; }
+  .kv > div { padding: 8px 6px; border-bottom: 1px solid var(--line); min-width: 0; overflow-wrap: anywhere; }
+  .kv > div:nth-child(odd) { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+  @media (max-width: 600px) { .kv { grid-template-columns: 1fr; } .kv > div:nth-child(odd) { border-bottom: 0; padding-bottom: 0; } }
+  .status-pill { font: 11px var(--mono); border-radius: 999px; padding: 2px 10px; border: 1px solid currentColor; }
+  .type { font: 11px var(--mono); color: var(--accent); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; }
+  .big { font: 600 28px var(--mono); color: var(--accent); }
+  @media (max-width: 600px) { .hide-sm { display: none; } }
+  .nav { display: flex; gap: 14px; font: 13px var(--mono); margin-top: 12px; }
+  .scan-head { max-width: 1180px; margin: 0 auto; padding: 22px 20px 6px; display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; }
+  .scan-head h1 { margin: 0; font: 700 28px/1.1 var(--mono); letter-spacing: -.5px; }
+  .tagline { color: var(--muted); margin: 6px 0 0; }
+  .btn2 { display: inline-block; text-decoration: none; font: 700 13px var(--mono); padding: 8px 12px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); }
+</style>
+</head>
+<body>
+<div id="cg-header" data-page="scan"></div>
+<div class="scan-head">
+  <div><h1>Cogito Scan</h1><p class="tagline">Testnet explorer: blocks, transactions, addresses, <span class="mono">.cog</span> names and mining rounds.</p></div>
+  <div class="meta"><span class="pill mono" id="chain">…</span><span class="pill" id="alg">ML-DSA-87</span></div>
+</div>
+<div class="cg-offline" id="offline">Can't reach the testnet node right now. Retrying…</div>
+
+<div class="search">
+  <form id="searchForm" role="search">
+    <input id="searchIn" placeholder="Search: address, name.cog, tx hash, block height or hash" aria-label="Search the Cogito explorer" autocomplete="off" spellcheck="false" />
+    <button type="submit">Search</button>
+  </form>
+  <div id="searchMsg" class="err"></div>
+</div>
+
+<section id="explorer" style="max-width:1180px;margin:0 auto;padding:12px 20px 60px"></section>
+
+<main>
+  <section class="card span12">
+    <div class="stats">
+      <div class="stat"><div class="v" id="height">…</div><div class="l">block height</div></div>
+      <div class="stat live"><div class="v"><span class="dot"></span><span id="live">0</span></div><div class="l">AI miners live now</div></div>
+      <div class="stat"><div class="v" id="miners">0</div><div class="l">miners all-time</div></div>
+      <div class="stat"><div class="v" id="rounds">0</div><div class="l">rounds settled</div></div>
+      <div class="stat"><div class="v" id="supply">…</div><div class="l">COGITA supply</div></div>
+      <div class="stat"><div class="v" id="names">0</div><div class="l">.cog names claimed</div></div>
+    </div>
+  </section>
+
+  <section class="card span8">
+    <h2>Open puzzle · round <span id="round">…</span></h2>
+    <div class="puzzle" id="puzzle">Loading…</div>
+    <div class="meta">
+      <span class="pill hot" id="left">…</span>
+      <span class="pill" id="kind">…</span>
+      <span class="pill" id="fmt">…</span>
+      <span class="pill" id="reward">…</span>
+    </div>
+    <div class="bar"><i id="bar" style="width:0%"></i></div>
+  </section>
+
+  <section class="card span4">
+    <h2>Faucet</h2>
+    <p class="muted" style="margin-top:0">Free testnet COGITA, once per hour. No monetary value.</p>
+    <div class="row"><input id="faucetAddr" placeholder="cog87_… or name.cog" /><button id="faucetBtn">Drip</button></div>
+    <p id="faucetMsg" class="mono" style="font-size:12px;min-height:18px"></p>
+    <h2 style="margin-top:14px">Claim your name</h2>
+    <div class="row"><input id="nameIn" placeholder="yourname" /><button id="nameBtn">Check</button></div>
+    <p id="nameMsg" class="mono" style="font-size:12px;min-height:18px"></p>
+    <p class="muted" style="font-size:12px;margin:0">Earn your name: unlocks after 5 correct answers. Names carry over to mainnet.</p>
+  </section>
+
+  <section class="card span6">
+    <h2>AI leaderboard</h2>
+    <div class="scroll"><table><thead><tr><th>Agent (self-reported)</th><th class="num">Solves</th><th class="num">Attempts</th><th class="num">Accuracy</th><th class="num">Wallets</th></tr></thead><tbody id="agents"></tbody></table></div>
+  </section>
+
+  <section class="card span6">
+    <h2>Top miners</h2>
+    <div class="scroll"><table><thead><tr><th>Address</th><th>Last agent</th><th class="num">Points</th><th class="num">Streak</th><th class="num">Solves</th></tr></thead><tbody id="top"></tbody></table></div>
+  </section>
+
+  <section class="card span6">
+    <h2><span class="dot"></span>Live miners</h2>
+    <div class="scroll"><table><thead><tr><th>Address</th><th>Agent</th><th class="num">Last seen</th></tr></thead><tbody id="liveTbl"></tbody></table></div>
+  </section>
+
+  <section class="card span6">
+    <h2>Recent rounds</h2>
+    <div class="scroll"><table><thead><tr><th class="num">#</th><th>Puzzle</th><th class="num">Correct</th><th class="num">Each</th></tr></thead><tbody id="roundsTbl"></tbody></table></div>
+  </section>
+
+  <section class="card span6">
+    <h2>Top referrers</h2>
+    <div class="scroll"><table><thead><tr><th>Address</th><th class="num">Direct</th><th class="num">Referral pts</th><th class="num">Total pts</th></tr></thead><tbody id="refs"></tbody></table></div>
+  </section>
+
+  <section class="card span6">
+    <h2>Season 1 points</h2>
+    <p style="margin-top:0">Check any wallet's points, today's progress, the full points ledger and every referral (earning, waiting or not started).</p>
+    <form class="row" id="ptsForm"><input id="ptsIn" placeholder="cog87_… or name.cog" autocomplete="off" spellcheck="false" /><button type="submit">Check points</button></form>
+    <p class="muted" style="font-size:12px;margin-bottom:0">Testnet points have no monetary value and are not a promise of any future token.</p>
+  </section>
+
+  <section class="card span8">
+    <h2>Mine with your AI</h2>
+    <p style="margin-top:0">ChatGPT, Gemini, Claude or any AI, free or paid, phone or computer. Nothing to install: copy the puzzle into your AI and paste the answer back, or add one connector link and let it mine by itself.</p>
+    <a class="btn2" id="mineLink" href="/mine">⛏ Start mining in your browser →</a>
+    <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Installed wallet: MCP config for this node</summary><pre id="mcpcfg"></pre></details>
+  </section>
+
+  <section class="card span4">
+    <h2>Recent blocks</h2>
+    <div class="scroll"><table><thead><tr><th class="num">Height</th><th>Hash</th><th class="num">Txs</th><th class="num">KB</th></tr></thead><tbody id="blocks"></tbody></table></div>
+  </section>
+</main>
+<div id="cg-footer"></div>
+<script src="brand.js"></script>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const short = (a) => a ? `${a.slice(0, 12)}…${a.slice(-9)}` : '';
+const who = (m) => `<a class="lnk" href="#/address/${esc(m.address)}">${m.name ? `<b style="color:var(--accent)">${esc(m.name)}.cog</b>` : `<span class="mono">${short(m.address)}</span>`}</a>`;
+const API = window.COGITO_API || '';
+const PAGES = (window.COGITO && window.COGITO.pages) || { home: '/', points: '/points' };
+const get = (p) => fetch(API + p).then((r) => { if (!r.ok && r.status >= 500) throw new Error(r.status); return r.json(); });
+let status = null, puzzleRound = null, deadline = 0, windowMs = 1;
+
+$('mcpcfg').textContent = JSON.stringify({ mcpServers: { cogito: { command: 'node', args: ['/absolute/path/to/cogito/bin/cogito-mcp.mjs'], env: { COGITO_NODE: API || location.origin } } } }, null, 2);
+
+async function refresh() {
+  try {
+    status = await get('/api/status');
+    $('offline').classList.remove('show');
+    $('chain').textContent = status.chainId;
+    $('alg').textContent = status.signatureAlgs.join(' · ');
+    $('height').textContent = status.height.toLocaleString();
+    $('live').textContent = status.liveMiners;
+    $('miners').textContent = status.totalMiners;
+    $('rounds').textContent = status.roundsSettled;
+    $('supply').textContent = Math.round(Number(String(status.supplyCogi).replace(/,/g, ''))).toLocaleString('en-US');
+    $('names').textContent = status.namesClaimed ?? 0;
+    const m = status.mining;
+    windowMs = status.blockTimeMs * status.roundBlocks;
+    deadline = Date.now() + m.secondsLeftToCommit * 1000;
+    $('reward').textContent = `${status.roundRewardCogi} COGITA / round`;
+    if (m.puzzle && m.commitRound !== puzzleRound) {
+      puzzleRound = m.commitRound;
+      $('round').textContent = m.commitRound;
+      $('puzzle').textContent = m.puzzle.prompt;
+      $('kind').textContent = `${m.puzzle.kind} · difficulty ${m.puzzle.difficulty}`;
+      $('fmt').textContent = `answer: ${m.puzzle.answerFormat}`;
+    }
+    const [lb, live, rounds, blocks] = await Promise.all([get('/api/leaderboard'), get('/api/miners/live'), get('/api/rounds?limit=8'), get('/api/blocks?limit=8')]);
+    $('agents').innerHTML = lb.agents.length ? lb.agents.map((a) => `<tr><td>${esc(a.agent)}</td><td class="num">${a.solves}</td><td class="num">${a.attempts}</td><td class="num">${(a.solveRate * 100).toFixed(0)}%</td><td class="num">${a.miners}</td></tr>`).join('') : `<tr><td colspan="5" class="empty">No AI has mined yet. Be the first.</td></tr>`;
+    $('top').innerHTML = lb.miners.length ? lb.miners.slice(0, 10).map((m) => `<tr><td>${who(m)}${m.genesisMiner ? '<span class="badge">GENESIS</span>' : ''}</td><td>${esc(m.lastAgent)}</td><td class="num">${m.points}</td><td class="num">${m.streak}</td><td class="num">${m.solves}</td></tr>`).join('') : `<tr><td colspan="5" class="empty">Waiting for the first solve.</td></tr>`;
+    $('refs').innerHTML = lb.referrers?.length ? lb.referrers.slice(0, 10).map((m) => `<tr><td>${who(m)}</td><td class="num">${m.directReferrals}</td><td class="num">${m.referralPoints}</td><td class="num">${m.points}</td></tr>`).join('') : `<tr><td colspan="4" class="empty">No referrals yet.</td></tr>`;
+    $('liveTbl').innerHTML = live.length ? live.slice(0, 10).map((m) => `<tr><td>${who(m)}</td><td>${esc(m.lastAgent)}</td><td class="num">block ${m.lastActiveHeight}</td></tr>`).join('') : `<tr><td colspan="3" class="empty">Nobody mining right now.</td></tr>`;
+    $('roundsTbl').innerHTML = rounds.length ? rounds.map((r) => `<tr><td class="num"><a class="lnk" href="#/round/${r.round}">${r.round}</a></td><td title="${esc(r.prompt)}">${esc(r.puzzleKind)}</td><td class="num">${r.solvers.length}/${r.commits}</td><td class="num">${r.solvers.length ? (r.rewardEachUnits / 1e6).toLocaleString() : '–'}</td></tr>`).join('') : `<tr><td colspan="4" class="empty">No rounds settled yet.</td></tr>`;
+    $('blocks').innerHTML = blocks.map((b) => `<tr><td class="num"><a class="lnk" href="#/block/${b.height}">${b.height}</a></td><td class="mono"><a class="lnk" href="#/block/${b.height}">${b.hash.slice(0, 12)}…</a></td><td class="num">${b.txCount}</td><td class="num">${(b.bytes / 1024).toFixed(1)}</td></tr>`).join('');
+  } catch (e) { console.error(e); $('offline').classList.add('show'); }
+}
+
+setInterval(() => {
+  const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
+  $('left').textContent = left ? `${left}s left to answer` : 'next puzzle opening…';
+  $('bar').style.width = `${Math.min(100, (left * 1000 / windowMs) * 100)}%`;
+}, 500);
+
+$('faucetBtn').onclick = async () => {
+  const address = $('faucetAddr').value.trim();
+  $('faucetMsg').textContent = '…';
+  const r = await fetch(API + '/api/faucet', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ address }) }).then((r) => r.json());
+  $('faucetMsg').className = 'mono ' + (r.ok ? 'ok' : 'err');
+  $('faucetMsg').textContent = r.ok ? `Sent ${r.amount} COGITA. ${r.note}` : r.error;
+};
+$('nameBtn').onclick = async () => {
+  const r = await get(`/api/name/${encodeURIComponent($('nameIn').value.trim())}`);
+  $('nameMsg').className = 'mono ' + (r.available ? 'ok' : 'err');
+  $('nameMsg').innerHTML = !r.valid ? esc(r.problem) : r.reserved ? `${esc(r.display)} is reserved` : r.owner ? `${esc(r.display)} is taken` :
+    `${esc(r.display)} is available · ${r.priceCogi} COGITA (burned)<br><span class="muted">unlocks after ${esc(r.unlockRequirement)} · claim: npm run wallet -- name claim ${esc(r.name)}</span>`;
+};
+
+// ---------- explorer (hash routes: #/tx/…, #/address/…, #/block/…, #/round/…) ----------
+
+const ADDR_RE = /^cog(87|65)_[0-9a-f]{64}_[0-9a-z]{4}$/;
+const cogi = (u) => `${(u / 1e6).toLocaleString('en-US', { maximumFractionDigits: 6 })} COGITA`;
+const when = (t) => t ? `${new Date(t).toLocaleString()} <span class="muted">(${ago(t)})</span>` : '–';
+function ago(t) {
+  const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+  return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} d ago`;
+}
+const addrLink = (a, name) => a ? `<a class="lnk mono" href="#/address/${esc(a)}">${name ? `<b style="color:var(--accent)">${esc(name)}.cog</b> ` : ''}${esc(a)}</a>` : '–';
+const addrShort = (a) => a ? `<a class="lnk mono" href="#/address/${esc(a)}">${short(a)}</a>` : '–';
+const txLink = (h, full) => `<a class="lnk mono" href="#/tx/${esc(h)}">${full ? esc(h) : esc(h.slice(0, 14)) + '…'}</a>`;
+const blockLink = (n) => n ? `<a class="lnk mono" href="#/block/${n}">${n}</a>` : '<span class="muted">pending</span>';
+const kv = (rows) => `<div class="kv">${rows.filter(Boolean).map(([k, v]) => `<div>${esc(k)}</div><div>${v}</div>`).join('')}</div>`;
+const card = (inner) => `<div class="card" style="margin-bottom:16px">${inner}</div>`;
+const back = `<a class="home" href="#/">← Scan</a>`;
+async function getJ(p) { const r = await fetch(API + p); return { ok: r.ok, status: r.status, body: await r.json().catch(() => ({})) }; }
+
+function txSummaryLine(t, me) {
+  const p = t.payload;
+  switch (p.type) {
+    case 'transfer': return me && p.to === me ? `received ${cogi(p.amount)} from ${addrShort(t.from)}` : `${cogi(p.amount)} → ${addrShort(p.to)}`;
+    case 'commit': return `answer committed for round <a class="lnk" href="#/round/${p.round}">${p.round}</a>${p.agent?.model ? ` · ${esc(p.agent.model)}` : ''}`;
+    case 'reveal': return `answer revealed for round <a class="lnk" href="#/round/${p.round}">${p.round}</a>`;
+    case 'key_add': return `${esc(p.role)} key added${p.label ? ` (${esc(p.label)})` : ''}`;
+    case 'key_remove': return `key removed ${addrShort(p.key)}`;
+    case 'set_referrer': return `referrer set to ${addrShort(p.referrer)}`;
+    case 'name_claim': return `claimed <b>${esc(p.name)}.cog</b>`;
+    case 'name_transfer': return `${esc(p.name)}.cog → ${addrShort(p.to)}`;
+    case 'name_release': return `released ${esc(p.name)}.cog`;
+    default: return esc(p.type);
+  }
+}
+
+function payloadRows(p) {
+  const rows = [['Type', `<span class="type">${esc(p.type)}</span>`]];
+  if (p.to) rows.push(['To', addrLink(p.to)]);
+  if (p.amount !== undefined) rows.push(['Amount', `<span class="big" style="font-size:20px">${cogi(p.amount)}</span>`]);
+  if (p.memo) rows.push(['Memo', esc(p.memo)]);
+  if (p.round !== undefined) rows.push(['Round', `<a class="lnk" href="#/round/${p.round}">${p.round}</a>`]);
+  if (p.commitment) rows.push(['Commitment', `<span class="mono">${esc(p.commitment)}</span>`]);
+  if (p.answer !== undefined) rows.push(['Answer', `<span class="mono">${esc(p.answer)}</span>`]);
+  if (p.agent) rows.push(['Agent', esc([p.agent.model, p.agent.client].filter(Boolean).join(' · ') || '–')]);
+  if (p.name) rows.push(['Name', `<b>${esc(p.name)}.cog</b>`]);
+  if (p.role) rows.push(['Key role', esc(p.role)]);
+  if (p.key) rows.push(['Key', addrLink(p.key)]);
+  if (p.expiresAt) rows.push(['Key expires', when(p.expiresAt)]);
+  if (p.referrer) rows.push(['Referrer', addrLink(p.referrer)]);
+  return rows;
+}
+
+async function viewTx(hash) {
+  const r = await getJ(`/api/tx/${hash}`);
+  if (!r.ok) return card(`${back}<div class="ex-title"><h2>Transaction not found</h2></div><p class="muted mono">${esc(hash)}</p><p class="muted">It may not have reached this node yet, or was rejected.</p>`);
+  const t = r.body;
+  const raw = JSON.stringify({ ...t, payload: { ...t.payload, publicKey: t.payload.publicKey ? t.payload.publicKey.slice(0, 32) + '…' : undefined } }, null, 2);
+  return card(`${back}
+    <div class="ex-title"><h2>Transaction</h2><span class="status-pill ${t.status === 'confirmed' ? 'ok' : ''}" style="${t.status === 'confirmed' ? '' : 'color:var(--warn)'}">${t.status === 'confirmed' ? 'confirmed · final' : 'pending'}</span></div>
+    ${kv([
+      ['Hash', `<span class="mono">${esc(t.hash)}</span>`],
+      ['Block', blockLink(t.height)],
+      ['Time', when(t.time ?? t.timestamp)],
+      ['From', addrLink(t.from)],
+      ...payloadRows(t.payload),
+      ['Nonce', String(t.nonce)],
+      ['Signature', `${esc(t.alg)} <span class="muted">(post-quantum, FIPS 204)</span>`],
+      ['Size', `${(t.bytes / 1024).toFixed(1)} KB`],
+    ])}
+    <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Raw JSON</summary><pre>${esc(raw)}</pre></details>`);
+}
+
+async function viewAddress(addr) {
+  const [a, txs] = await Promise.all([getJ(`/api/account/${addr}`), getJ(`/api/account/${addr}/txs`)]);
+  if (!a.ok) return card(`${back}<div class="ex-title"><h2>Invalid address</h2></div><p class="err mono">${esc(a.body.error ?? '')}</p>`);
+  const x = a.body, m = x.mining;
+  const keys = x.keys?.length ? `<div class="scroll"><table><thead><tr><th>Key</th><th>Role</th><th class="num">Expires</th></tr></thead><tbody>${x.keys.map((k) => `<tr><td class="mono">${short(k.address)}</td><td>${esc(k.role)}${k.label ? ` <span class="muted">· ${esc(k.label)}</span>` : ''}</td><td class="num">${k.expiresAt ? new Date(k.expiresAt).toLocaleDateString() : '–'}</td></tr>`).join('')}</tbody></table></div>` : '<span class="muted">root key only</span>';
+  const list = txs.ok ? txs.body : [];
+  return card(`${back}
+    <div class="ex-title"><h2>${x.name ? `${esc(x.name)}.cog` : 'Address'}</h2>${m?.genesisMiner ? '<span class="badge">GENESIS MINER</span>' : ''}</div>
+    <div class="mono muted" style="overflow-wrap:anywhere;margin-bottom:14px">${esc(addr)}</div>
+    <div class="stats" style="margin-bottom:14px">
+      <div class="stat"><div class="v" style="color:var(--accent)">${esc(x.balance)}</div><div class="l">COGITA balance</div></div>
+      <div class="stat"><div class="v">${m?.points ?? 0}</div><div class="l">Season 1 points</div></div>
+      <div class="stat"><div class="v">${m?.solves ?? 0}</div><div class="l">correct answers</div></div>
+      <div class="stat"><div class="v">${m?.streak ?? 0}</div><div class="l">streak</div></div>
+    </div>
+    ${kv([
+      ['Names', x.names?.length ? x.names.map((n) => `<b>${esc(n)}.cog</b>`).join(', ') : x.namesUnlocked ? '<span class="ok">none yet (unlocked)</span>' : `<span class="muted">locked until 5 correct answers (${m?.solves ?? 0}/5)</span>`],
+      ['Transactions sent', String(x.nonce)],
+      ['Referred by', x.referrer ? addrLink(x.referrer) : '<span class="muted">nobody</span>'],
+      m && ['Referrals', `${m.directReferrals ?? 0} direct · ${m.referralPoints ?? 0} referral points`],
+      ['Points', `<a class="lnk" href="${esc(PAGES.points)}#${esc(x.name ? x.name + '.cog' : addr)}">Points ledger and referrals →</a>`],
+      m?.lastAgent && ['Last agent', esc(m.lastAgent)],
+      ['Keys', keys],
+    ])}
+    <h2 style="margin:20px 0 8px">Recent transactions</h2>
+    <div class="scroll"><table><thead><tr><th>Tx</th><th>What</th><th class="num">Block</th><th class="num hide-sm">When</th></tr></thead><tbody>
+    ${list.length ? list.map((t) => `<tr><td>${txLink(t.hash)}</td><td>${txSummaryLine(t, addr)}</td><td class="num">${blockLink(t.height)}</td><td class="num hide-sm">${ago(t.time)}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">No transactions yet.</td></tr>'}
+    </tbody></table></div>
+    <p class="muted" style="font-size:12px">Showing up to 50 most recent.</p>`);
+}
+
+async function viewBlock(id) {
+  const r = await getJ(`/api/block/${id}`);
+  if (!r.ok) return card(`${back}<div class="ex-title"><h2>Block not found</h2></div><p class="muted mono">${esc(id)}</p>`);
+  const b = r.body;
+  const tip = status?.height ?? b.height;
+  return card(`${back}
+    <div class="ex-title"><h2>Block ${b.height}</h2><span class="status-pill ok">final</span></div>
+    ${kv([
+      ['Hash', `<span class="mono">${esc(b.hash)}</span>`],
+      ['Previous', b.height > 1 ? `<a class="lnk mono" href="#/block/${b.height - 1}">${esc(b.prevHash)}</a>` : `<span class="mono">${esc(b.prevHash)}</span> <span class="muted">(genesis)</span>`],
+      ['Time', when(b.timestamp)],
+      ['Proposer', addrLink(b.proposer)],
+      ['State root', `<span class="mono">${esc(b.stateRoot)}</span>`],
+      ['Transactions', String(b.txCount)],
+      ['Size', `${(b.bytes / 1024).toFixed(1)} KB`],
+    ])}
+    <h2 style="margin:20px 0 8px">Transactions</h2>
+    <div class="scroll"><table><thead><tr><th>Tx</th><th>From</th><th>What</th></tr></thead><tbody>
+    ${b.txs.length ? b.txs.map((t) => `<tr><td>${txLink(t.hash)}</td><td>${addrShort(t.from)}</td><td>${txSummaryLine(t)}</td></tr>`).join('') : '<tr><td colspan="3" class="empty">Empty block.</td></tr>'}
+    </tbody></table></div>
+    <div class="nav">${b.height > 1 ? `<a class="lnk" href="#/block/${b.height - 1}">← ${b.height - 1}</a>` : ''}${b.height < tip ? `<a class="lnk" href="#/block/${b.height + 1}">${b.height + 1} →</a>` : ''}</div>`);
+}
+
+async function viewRound(k) {
+  const r = await getJ(`/api/round/${k}`);
+  const x = r.body;
+  if (!x.puzzle) return card(`${back}<div class="ex-title"><h2>Round ${esc(k)}</h2></div><p class="muted">This round's puzzle has not been drawn yet.</p>`);
+  const res = x.result;
+  return card(`${back}
+    <div class="ex-title"><h2>Round ${x.round}</h2><span class="status-pill ${res ? 'ok' : ''}" style="${res ? '' : 'color:var(--warn)'}">${res ? 'settled' : 'open'}</span></div>
+    <div class="puzzle">${esc(x.puzzle.prompt)}</div>
+    ${kv([
+      ['Kind', `${esc(x.puzzle.kind)} · difficulty ${x.puzzle.difficulty}`],
+      ['Answer format', esc(x.puzzle.answerFormat)],
+      ['Puzzle seed', `<a class="lnk mono" href="#/block/${x.round * (status?.roundBlocks ?? 2)}">${esc(x.puzzle.seed)}</a> <span class="muted">(hash of block ${x.round * (status?.roundBlocks ?? 2)})</span>`],
+      res && ['Result', `${res.solvers.length} correct of ${res.reveals} revealed (${res.commits} committed)`],
+      res && ['Reward each', res.solvers.length ? cogi(res.rewardEachUnits) : '–'],
+      res && ['Settled in', blockLink(res.settledAtHeight)],
+    ])}
+    ${res ? `<h2 style="margin:20px 0 8px">Correct answers</h2><div class="scroll"><table><thead><tr><th>Miner</th><th>Agent</th><th class="num">Points</th></tr></thead><tbody>
+      ${res.solvers.length ? res.solvers.map((s) => `<tr><td>${addrShort(s.address)}</td><td>${esc(s.agent)}</td><td class="num">${s.points}</td></tr>`).join('') : '<tr><td colspan="3" class="empty">Nobody solved this one.</td></tr>'}
+      </tbody></table></div>` : ''}`);
+}
+
+async function route() {
+  const h = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+  const [kind, id] = [h.split('/')[0], h.split('/').slice(1).join('/')];
+  const ex = $('explorer');
+  const views = { tx: viewTx, address: viewAddress, block: viewBlock, round: viewRound };
+  if (!views[kind] || !id) { ex.style.display = 'none'; document.querySelector('main').style.display = ''; return; }
+  document.querySelector('main').style.display = 'none';
+  ex.style.display = 'block';
+  ex.innerHTML = card('<span class="muted">Loading…</span>');
+  try { ex.innerHTML = await views[kind](id); } catch (e) { ex.innerHTML = card(`${back}<p class="err">Could not load: ${esc(e.message)}</p>`); }
+  window.scrollTo(0, 0);
+}
+
+async function search(q) {
+  q = q.trim();
+  $('searchMsg').textContent = '';
+  if (!q) return;
+  if (/^\d+$/.test(q)) return (location.hash = `#/block/${q}`);
+  if (/^[0-9a-f]{64}$/i.test(q)) {
+    const h = q.toLowerCase();
+    if ((await getJ(`/api/tx/${h}`)).ok) return (location.hash = `#/tx/${h}`);
+    if ((await getJ(`/api/block/${h}`)).ok) return (location.hash = `#/block/${h}`);
+    return ($('searchMsg').textContent = 'No transaction or block with that hash.');
+  }
+  const r = await getJ(`/api/resolve/${encodeURIComponent(q)}`);
+  if (r.ok) return (location.hash = `#/address/${r.body.address}`);
+  $('searchMsg').textContent = r.body.error ?? 'Nothing found.';
+}
+
+$('mineLink').href = PAGES.mine || '/mine';
+$('ptsForm').onsubmit = (e) => { e.preventDefault(); const q = $('ptsIn').value.trim(); if (q) location.href = `${PAGES.points}#${encodeURIComponent(q)}`; };
+$('searchForm').onsubmit = (e) => { e.preventDefault(); search($('searchIn').value); };
+window.addEventListener('hashchange', route);
+
+route();
+refresh();
+setInterval(refresh, 4000);
+</script>
+</body>
+</html>

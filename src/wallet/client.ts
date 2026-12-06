@@ -17,7 +17,9 @@ import { PARAMS } from '../core/params.ts';
 import { decryptSecret, deriveKey, encryptSecret, entropyToWords, isBackupString, makeBackupString, mnemonicToEntropyHex, newMnemonic, openBackupString, type EncryptedBlob } from '../core/keys.ts';
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
 
-export const NODE_URL = (process.env.COGITO_NODE ?? 'http://localhost:7777').replace(/\/$/, '');
+/** The public testnet (https://cogitachain.com) unless COGITO_NODE says otherwise; the dev chain defaults to a local node. */
+export const PUBLIC_NODE = 'https://cogitachain.com';
+export const NODE_URL = (process.env.COGITO_NODE ?? (process.env.COGITO_DEV_FAST === '1' ? 'http://localhost:7777' : PUBLIC_NODE)).replace(/\/$/, '');
 const HOME = process.env.COGITO_HOME ?? (process.env.COGITO_WALLET ? join(process.env.COGITO_WALLET, '..') : join(homedir(), '.cogito'));
 const F = {
   keystore: join(HOME, 'keystore.json'),
