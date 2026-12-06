@@ -38,7 +38,7 @@ Cogito is a blockchain whose every signature, from the first block, uses **ML-DS
 Version 0.3 adds four things a real network needs:
 
 - **Addresses v2**: `cog87_` + the full 256-bit SHA3 fingerprint of the public key + a 4-character checksum, so addresses match the quantum security level of the rest of the system and typos are rejected by the protocol itself.
-- **Cogito names** (`usman.cog`): human-readable names that you *earn* by answering 5 puzzles correctly, claim by burning COGITA, and that carry over to mainnet.
+- **Cogito names** (`cogito.cog`): human-readable names that you *earn* by answering 5 puzzles correctly, claim by burning COGITA, and that carry over to mainnet.
 - **A layered key system**: one 24-word recovery phrase deriving a root key, device keys with daily limits, and an expiring mining-only key, all registered on-chain. An AI holds only the mining key. It can *ask* to send, and a human approves.
 - **Season 1 points with 3-layer referrals**, with explicit anti-farming rules.
 
@@ -81,7 +81,7 @@ Cogito starts from the other end: post-quantum signatures from block zero, and c
 | **Name squatter** | Grabs valuable names in bulk | Names unlock only after 5 correct answers; claiming burns COGITA; max 3 names per account; reserved list |
 | **Points/referral farmer** | Creates many accounts and referral chains | Daily caps; activation requirement; active-referrer rule; no cycles; referral points paid only from real mining |
 | **Compromised AI or prompt injection** | Takes over the AI's tool calls | The AI's wallet holds only a mining key that can sign *answers* only, and it expires; payments need human approval |
-| **Stolen laptop** | Copies wallet files | Keys encrypted with scrypt + AES-256-GCM; mining key revocable by the root key |
+| **Stolen computer or server** | Copies wallet files | Keys encrypted with scrypt + AES-256-GCM; mining key revocable by the root key |
 | **Compromised mining hub** | Steals the hosted mining keys or tokens | Hub keys are mining-only by consensus: worst case is wrong or missing answers for those accounts, never moved coins; keys expire in 30 days and root keys revoke them |
 | **Replayer** | Re-submits a signed transaction twice, on another network, or after a testnet reset | Per-account nonces (each used once) and duplicate detection; signatures bind `chainId` and the genesis hash |
 | **Typo / wrong address** | User mistypes an address | Protocol-level checksum: a mistyped address is rejected (≈1 in a million random typos slip through) |
@@ -177,7 +177,7 @@ Desktop AI apps start the connector as a local program. Web and phone apps can't
 
 **The mining hub: any AI, no install (decided 6 December 2026).** Most people use a free AI app on a phone, which can't run a connector or sign anything. For them a node can run a **mining hub**. The `/mine` page creates the 24 words and root key in the person's browser, asks the hub for a fresh **mining-only key**, and authorises it on-chain with a root-signed `key_add`. The hub keeps that key and signs commits and reveals, so the person's AI only has to produce an answer. It can hand the answer over three ways: pasted into the page (works with every AI app, free or paid), through a hosted connector at `/mcp/hub/<token>` (apps with custom connectors, fully automatic), or through a plain-text mining link that browsing AIs can open. This relaxes "connectors hold no keys" in one narrow, deliberate way: the hub holds **mining keys only**, which consensus already limits to answering puzzles (§6.2). A compromised hub could submit wrong answers or stop mining for someone, but it can't move coins, claim names, set referrers or add keys; every hub key expires (30 days) and the person's root key can revoke it. Funds stay non-custodial. *Why:* reach. The copy-and-paste path costs one paste each way per round, and the 40-second round sets the pace.
 
-On a laptop that hosts the testnet, one double-click (`Start Remote Mining.cmd`) starts remote mode against the local node, opens a separate tunnel and saves the connector address. Anyone can check the result on **Cogito Scan**, the explorer built into every node's dashboard: search an address, `name.cog`, transaction or block, or open `#/address/<address>` directly.
+On a server that hosts the testnet, one double-click (`Start Remote Mining.cmd`) starts remote mode against the local node, opens a separate tunnel and saves the connector address. Anyone can check the result on **Cogito Scan**, the explorer built into every node's dashboard: search an address, `name.cog`, transaction or block, or open `#/address/<address>` directly.
 
 ### 6.6 Nothing hangs
 
@@ -284,7 +284,7 @@ When a referred account (the *referee*) earns mining points, up to three account
 | 2 | 5% |
 | 3 | 2% |
 
-Amounts are rounded down. **Guardrails, all enforced by consensus:**
+Shares are tracked in hundredths of a point and **fractions carry forward** per referrer: each credit pays `floor((carry + points × percent) / 100)` and keeps the remainder for the next one. (Rounding down every round on its own would almost erase the lower layers: 2% of a typical 30-point solve is 0.6, which would become 0 every time.) Every credit is listed in the account's public points ledger with its inputs. **Guardrails, all enforced by consensus:**
 
 1. **Real mining only.** Referral points are computed from the referee's *mining* points actually awarded after the daily cap, never from referral points, so referrals cannot compound on referrals.
 2. **Activation.** A referee counts only after **10 correct solves on at least 3 different UTC days**. One burst of activity from a throwaway account produces nothing.
@@ -402,7 +402,7 @@ A transaction that carries its public key is about 14.8 KB in JSON, because the 
 2. **v0.2 (done):** 24-word key system, on-chain key roles, AI-asks-human-approves, Season 1 points, 3-layer referrals.
 3. **v0.3 (done):** Addresses v2 with checksum; Cogito names; earn-your-name; mainnet carry-over policy for names.
 4. **v0.4 and current main (done):** replay protection (transactions bound to one chain's genesis); public key sent once; a dev-only fast chain with end-to-end tests; explorer pages for transactions, addresses, blocks and rounds; per-IP rate limits and a mempool cap; versioned puzzle generator v2 (scheduled for testnet round 25,000); wallet history for people and AIs; a written protocol specification ([SPEC.md](SPEC.md), with test vectors).
-5. **Testnet live (6 December 2026):** `cogito-testnet-1` runs on a single laptop behind a Cloudflare tunnel; the first AI miner, Claude through the remote connector (§6.5), answered its first three rounds correctly and holds the first Genesis Miner badge.
+5. **Testnet live (6 December 2026):** `cogito-testnet-1` runs on a single server behind a Cloudflare tunnel; the first AI miner, Claude through the remote connector (§6.5), answered its first three rounds correctly and holds the first Genesis Miner badge.
 6. **Mining for everyone (6 December 2026):** browser mining page and node mining hub: any AI, free or paid, on phone or desktop, by copy and paste, hosted connector or mining link (§6.5).
 7. **Next:** devnet with event-driven blocks and time-based rounds (sub-2 s finality, measured); the public testnet on a permanent address.
 8. **Puzzle integrity:** lab-contributed puzzle sets committed by hash before use and revealed after settlement, so answers can't come from the open generator.

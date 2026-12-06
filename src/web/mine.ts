@@ -18,6 +18,9 @@ const RENEW_BEFORE_MS = 7 * 86_400_000;
 
 interface Saved { entropy: string; account: string; token?: string; model?: string }
 
+/** Invite link: /mine?ref=name.cog (or an address). Applied once, when a wallet with no answers yet is set up. */
+const REF = (new URLSearchParams(location.search).get('ref') ?? '').trim().slice(0, 120);
+
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
@@ -160,6 +163,16 @@ async function setup(entropy: string, isNew: boolean) {
     step(2, 'run');
     if (isNew) await api('/api/faucet', { address: account }).catch(() => null);
     step(2, 'done');
+    if (REF) {
+      step(3, 'run');
+      try {
+        step(3, 'done', await linkReferrer(entropy, account));
+      } catch (e) {
+        // Never block mining over an invite: say what happened and carry on.
+        step(3, 'err', `Not linked: ${(e as Error).message}. You can still mine.`);
+        await new Promise((r) => setTimeout(r, 2500));
+      }
+    }
     renderStatic();
     await refresh();
     show('mine');
@@ -169,6 +182,20 @@ async function setup(entropy: string, isNew: boolean) {
     step(Math.max(0, i), 'err', (e as Error).message);
     $('setupRetry').hidden = false;
   }
+}
+
+/** Sets the inviter from ?ref= as this account's referrer (allowed only before the first correct answer). */
+async function linkReferrer(entropy: string, account: string): Promise<string> {
+  const who = await api(`/api/resolve/${encodeURIComponent(REF)}`).catch(() => {
+    throw new Error(`no account found for "${REF}"`);
+  });
+  const label = who.name ? `${String(who.name).replace(/\.cog$/, '')}.cog` : `${who.address.slice(0, 12)}…`;
+  if (who.address === account) throw new Error("that's your own invite link");
+  const me = await api(`/api/account/${account}`);
+  if (me.referrer) return me.referrer === who.address ? `Already linked to ${label}.` : 'This wallet already has a referrer.';
+  if ((me.mining?.solves ?? 0) > 0) throw new Error('a referrer can only be set before your first correct answer');
+  await sendRootTx(entropy, { type: 'set_referrer', referrer: who.address });
+  return `Linked to ${label}. They earn a share from a separate pool; you keep all your points.`;
 }
 
 /** Renew a week before the 30-day mining permission runs out (or after it has). */
@@ -200,7 +227,9 @@ function links() {
   return {
     connector: `${o}/mcp/hub/${saved!.token}`,
     miningLink: `${o}/m/${saved!.token}`,
-    scan: `${o}/#/address/${saved!.account}`,
+    scan: `${o}/scan#/address/${saved!.account}`,
+    points: `${o}/points#${saved!.account}`,
+    invite: `${o}/mine?ref=${me?.name ?? saved!.account}`,
   };
 }
 
@@ -217,6 +246,8 @@ function renderStatic() {
   $('starter').textContent = STARTER;
   $('browse').textContent = browsePrompt();
   ($('scanLink') as HTMLAnchorElement).href = l.scan;
+  ($('ptsLink') as HTMLAnchorElement).href = l.points;
+  $('inviteUrl').textContent = l.invite;
   $('acct').textContent = `${saved!.account.slice(0, 14)}…${saved!.account.slice(-9)}`;
   const model = saved!.model ?? '';
   $('models').innerHTML = MODELS.map((m) => `<button class="chip${m === model ? ' on' : ''}" data-m="${esc(m)}">${esc(m)}</button>`).join('');
@@ -264,6 +295,7 @@ function renderStatus() {
   $('pts').textContent = String(me.points);
   $('streak').textContent = String(me.streak);
   $('genesis').hidden = !me.genesisMiner;
+  if (saved) $('inviteUrl').textContent = links().invite;
   $('problem').hidden = me.miningEnabled;
   $('problem').textContent = me.problem ?? '';
   const rows = (me.recentRounds ?? []).map((r: any) => `<tr><td class="mono">${r.round}</td><td>${esc(r.yourAnswer)}</td><td class="${r.status === 'correct' ? 'ok' : r.status === 'wrong' ? 'err' : 'muted'}">${esc(r.status)}${r.status === 'wrong' && r.correctAnswer ? ` <span class="muted">(was ${esc(r.correctAnswer)})</span>` : ''}</td><td class="num">${r.rewardCogi ? `+${r.rewardCogi}` : ''}</td><td class="num">${r.points ? `+${r.points}` : ''}</td></tr>`).join('');
@@ -319,7 +351,11 @@ document.addEventListener('click', async (ev) => {
     return;
   }
   if (el.dataset.copy) {
-    const map: Record<string, () => string> = { conn: () => links().connector, starter: () => STARTER, browse: () => browsePrompt() };
+    const map: Record<string, () => string> = { conn: () => links().connector, starter: () => STARTER, browse: () => browsePrompt(), invite: () => links().invite };
+    if (el.dataset.copy === 'invite') {
+      try { await navigator.clipboard.writeText(map.invite()); } catch { /* shown on the page to copy by hand */ }
+      return toast('Invite link copied. Send it to a friend: they open it to start mining.');
+    }
     return copy(map[el.dataset.copy](), el.dataset.copy === 'conn' ? 'Connector link copied' : 'Copied');
   }
   switch (el.dataset.act) {
@@ -365,6 +401,11 @@ $('wordsOk').addEventListener('change', (e) => (($('wordsGo') as HTMLButtonEleme
 $('answer').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') submit(); });
 
 (async function main() {
+  if (REF) {
+    $('refStep').hidden = false;
+    $('invited').hidden = false;
+    $('invitedBy').textContent = /^cog(87|65)_/.test(REF) ? `${REF.slice(0, 12)}…` : `${REF.replace(/\.cog$/i, '')}.cog`;
+  }
   if (!saved) return show('welcome');
   if (!saved.token) return setup(saved.entropy, false);
   renderStatic();

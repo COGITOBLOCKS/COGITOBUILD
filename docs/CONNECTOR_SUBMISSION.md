@@ -7,7 +7,7 @@ Everything needed to publish the Cogito MCP connector (`cogito-wallet`) and to a
 | Channel | Status | Notes |
 |---|---|---|
 | **Custom connector** (any MCP app) | ✅ works today | Users add it themselves: see the [User Guide](USER_GUIDE.md). No approval needed. |
-| **npm** (`cogito-wallet`) | 🟡 ready, not published | Needs an npm account (owner: Usman). Name is free as of 5 Dec 2026. |
+| **npm** (`cogito-wallet`) | 🟡 ready, not published | Needs an npm account (owner: Cogito). Name is free as of 5 Dec 2026. |
 | **Official MCP Registry** | 🟡 ready, not published | `server.json` is in the repo root and validates against the registry schema. Needs npm first, then a GitHub login as COGITOBLOCKS. The Registry is in preview. |
 | **Anthropic Connectors Directory** | ⛔ needs Anthropic's written permission | Policy (27 Oct 2026): *"We do not generally allow cryptocurrency software in our directory,"* unless *"expressly permitted by us in writing."* Ask first (see §6). |
 | **ChatGPT app directory** | ⛔ very likely refused | OpenAI's guidelines list *"Execution of money transfers, crypto transfers, or investment trades"* as prohibited. A mining-only version without the transfer tool *might* be considered; not attempted. |
@@ -50,13 +50,13 @@ An automated test (`test/mcp-annotations.test.ts`) checks that every tool has a 
 2. **"What's my Cogito balance and how am I doing on the leaderboard?"** → `cogito_wallet` and `cogito_mining_status`.
 3. **"Is the name alice.cog available, and what would it cost?"** → `cogito_check_name`: available, 10 COGITA, unlocks after 5 correct answers.
 4. **"What happened in my Cogito wallet today?"** → `cogito_history`: e.g. *Received 25 COGITA from cog87_984d8f…wvlr ("testnet faucet")*, puzzle answers by round.
-5. **"Send 2 COGITA to usman.cog."** → `cogito_request_send` returns *"waiting for the user"* and the command to approve. Nothing is sent until the user approves.
+5. **"Send 2 COGITA to cogito.cog."** → `cogito_request_send` returns *"waiting for the user"* and the command to approve. Nothing is sent until the user approves.
 
 ## 5. Reviewer test account
 
 1. Install Node.js 20+, then:
    ```bash
-   export COGITO_NODE=<public testnet address>   # TODO(Usman): permanent address once the domain is set up
+   export COGITO_NODE=https://cogitachain.com   # the default; shown for clarity
    npx -y cogito-wallet create   # creates a wallet and enables AI mining for 30 days
    npx -y cogito-wallet faucet   # 25 testnet COGITA
    ```
@@ -75,12 +75,12 @@ Done (in this repo):
 - [x] npm package config (`bin`, `files`, `mcpName`) and `server.json`
 - [x] Current dependencies; 31 automated tests; packed package tested end to end (install → create → faucet → AI mines 100 COGITA → send request waits for approval)
 
-Needs Usman:
+Needs Cogito:
 - [ ] **npm account**, then `npm publish --access public` from the repo root
 - [ ] **Permanent public testnet address** (a domain plus a named Cloudflare tunnel): the testnet must be reachable for users and reviewers
 - [ ] **Support contact**: a project email address (directories ask for verified contact details); GitHub issues work meanwhile
 - [ ] **Anthropic**: ask about the cryptocurrency restriction *before* submitting (claude.ai → Directory → manage submissions, or Anthropic's MCP review contact). Points to make: valueless testnet, no token sale, non-custodial, human approval for every transfer, open source.
-- [ ] Optional: privacy policy at a public web address (the GitHub link works)
+- [x] Privacy policy at a public web address: `https://cogitachain.com/privacy` (the node serves it; the GitHub link also works)
 
 ## 7. Publishing steps (when ready)
 
