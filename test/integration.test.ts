@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { generatePuzzleWithAnswer } from '../src/core/puzzle.ts';
+import { generatePuzzleAtVersion } from '../src/core/puzzle.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const run = promisify(execFile);
@@ -153,7 +153,9 @@ test('mining: a full Proof of Thought round through the MCP wallet', { timeout: 
     const p = await call('cogito_get_puzzle');
     // The test plays the AI: it derives the answer from the puzzle seed (block hash at round × 2).
     const seed = (await api(`/api/block/${p.round * 2}`)).body.hash;
-    const pz = generatePuzzleWithAnswer(seed);
+    const version = (await api(`/api/round/${p.round}`)).body.puzzle.version;
+    assert.equal(version, 2, 'devnet uses puzzle generator v2 from round 0');
+    const pz = generatePuzzleAtVersion(seed, version);
     assert.equal(pz.prompt, p.puzzle);
     const sub = await call('cogito_submit_answer', { answer: pz.plainAnswer, model: 'integration-test' });
     assert.equal(sub.round, p.round);

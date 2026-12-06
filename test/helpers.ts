@@ -15,7 +15,10 @@ export class Net {
   genesis: Genesis;
   t: number;
   constructor() {
-    this.t = Date.UTC(2026, 11, 5, 0, 0, 0);
+    // Start near the real clock: the mempool checks transactions against Date.now(), so a fixed
+    // past date made day-based checks (device daily limits) flip once the real date moved on.
+    // Starting at the top of the current UTC hour keeps simulated block days equal to "today".
+    this.t = Math.floor(Date.now() / 3_600_000) * 3_600_000;
     this.genesis = { chainId: PARAMS.chainId, timestamp: this.t, message: 't', validators: [{ address: this.v.address, alg: this.v.alg, publicKey: this.v.publicKey }], allocations: [{ address: this.faucet.address, units: 10 ** 12 }] };
     this.chain = new Chain(this.genesis);
   }
@@ -39,7 +42,7 @@ export class Net {
   round(solvers: { account: string; key: KeyPair }[], wrong: { account: string; key: KeyPair }[] = []) {
     this.toRoundStart();
     const round = Chain.commitRound(this.chain.height + 1);
-    const answer = generatePuzzleWithAnswer(this.chain.puzzleSeed(round)!).plainAnswer;
+    const answer = generatePuzzleWithAnswer(this.chain.puzzleSeed(round)!, round).plainAnswer;
     const salts = new Map<string, string>();
     for (const s of [...solvers, ...wrong]) {
       const salt = randomHex();

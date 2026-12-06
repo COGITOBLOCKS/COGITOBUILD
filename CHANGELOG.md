@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- **[consensus, scheduled] Puzzle generator v2** with three new families: unit conversion (time, speed, mass with exact whole-number answers), "what does this short Python program print?" (loops, slicing, filters, Collatz steps), and multi-hop family-relationship reasoning (grandparents up to great-great, first cousins, with distractor branches). Activates at round **25,000** on testnet (~11.5 days after genesis; upgrade nodes before then) and round 0 on `cogito-devnet`. Rounds before activation keep generator v1 byte for byte, pinned by a golden-hash test over 500 seeds. Every code puzzle answer was cross-checked against real Python (291/291). Puzzles now report a `version` field.
+
+### Fixed
+- Test helper started its simulated chain on a fixed date (5 Dec 2026) while the mempool checks against the real clock, so the device daily-limit test began failing on 6 Dec. The helper now starts at the current hour.
+
 ## [0.4.0] - 2026-12-05
 
 Consensus changes since 0.3.0 (replay protection, public key sent once): a testnet started from 0.3.0 data must be reset.

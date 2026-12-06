@@ -45,11 +45,11 @@ test('signed transactions verify, tampered ones do not', () => {
 
 test('puzzles are deterministic and checkable', () => {
   const seed = randomHex();
-  assert.deepEqual(generatePuzzle(seed), generatePuzzle(seed));
-  const p = generatePuzzleWithAnswer(seed);
-  assert.ok(checkAnswer(seed, p.plainAnswer));
-  assert.ok(checkAnswer(seed, ` ${p.plainAnswer.toUpperCase()}. `));
-  const kinds = new Set(Array.from({ length: 200 }, () => generatePuzzle(randomHex()).kind.split('-')[0]));
+  assert.deepEqual(generatePuzzle(seed, 0), generatePuzzle(seed, 0));
+  const p = generatePuzzleWithAnswer(seed, 0);
+  assert.ok(checkAnswer(seed, 0, p.plainAnswer));
+  assert.ok(checkAnswer(seed, 0, ` ${p.plainAnswer.toUpperCase()}. `));
+  const kinds = new Set(Array.from({ length: 200 }, () => generatePuzzle(randomHex(), 0).kind.split('-')[0]));
   assert.ok(kinds.size >= 5, `expected variety, got ${[...kinds]}`);
 });
 
@@ -67,7 +67,7 @@ test('full mining round: commit, reveal, settle, reward split, replay matches', 
 
   const status = chain.miningStatus();
   assert.equal(status.commitRound, 0);
-  const answer = generatePuzzleWithAnswer(chain.puzzleSeed(0)!).plainAnswer;
+  const answer = generatePuzzleWithAnswer(chain.puzzleSeed(0)!, 0).plainAnswer;
   const salts = { a: randomHex(), b: randomHex(), c: randomHex() };
   chain.submitTx(buildTx(alice, 0, { type: 'commit', round: 0, commitment: makeCommitment(0, answer, alice.address, salts.a), agent: { model: 'claude-test', client: 'test' } }, chain.genesisHash));
   chain.submitTx(buildTx(bob, 0, { type: 'commit', round: 0, commitment: makeCommitment(0, answer, bob.address, salts.b), agent: { model: 'gpt-test' } }, chain.genesisHash));

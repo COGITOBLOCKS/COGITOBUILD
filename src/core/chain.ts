@@ -229,7 +229,7 @@ export class Chain {
 
   puzzle(round: number): Puzzle | null {
     const seed = this.puzzleSeed(round);
-    return seed ? generatePuzzle(seed) : null;
+    return seed ? generatePuzzle(seed, round) : null;
   }
 
   miningStatus() {
@@ -332,7 +332,7 @@ export class Chain {
       if (makeCommitment(p.round, p.answer, tx.from, p.salt) !== c.commitment) return 'reveal does not match commitment';
       if (!apply) return null;
       const seed = this.puzzleSeed(p.round)!;
-      const correct = generatePuzzleWithAnswer(seed).plainAnswer === normalizeAnswer(p.answer);
+      const correct = generatePuzzleWithAnswer(seed, p.round).plainAnswer === normalizeAnswer(p.answer);
       if (!this.reveals.has(p.round)) this.reveals.set(p.round, new Map());
       this.reveals.get(p.round)!.set(tx.from, { correct });
       this.minerStats(tx.from).lastActiveHeight = height;
@@ -459,7 +459,7 @@ export class Chain {
     const reveals = this.reveals.get(round) ?? new Map<string, { correct: boolean }>();
     const solverAddrs = [...reveals.entries()].filter(([, r]) => r.correct).map(([a]) => a).sort();
     const rewardEach = solverAddrs.length ? Math.floor(PARAMS.roundRewardUnits / solverAddrs.length) : 0;
-    const pz = generatePuzzle(this.puzzleSeed(round)!);
+    const pz = generatePuzzle(this.puzzleSeed(round)!, round);
     const day = Math.floor(timestamp / DAY_MS);
     const solvers: RoundResult['solvers'] = [];
 

@@ -225,7 +225,9 @@ The commitment includes the account, so an answer copied from the mempool produc
 
 ### 8.2 Puzzle design
 
-Puzzles are short natural-language reasoning tasks from seven families: multi-step word arithmetic, number sequences, letter counting, ordering logic, calendar arithmetic, remainders and string transformations. Each has an exact answer in a stated format, normalised before comparison, and a difficulty of 1–3 that sets its points. They are deliberately small: a round should cost a model a few hundred tokens, and fairness comes from wide participation rather than raw compute.
+Puzzles are short natural-language reasoning tasks from seven families: multi-step word arithmetic, number sequences, letter counting, ordering logic, calendar arithmetic, remainders and string transformations. Generator v2 adds three more families: unit conversion, "what does this short Python program print?" and multi-hop family-relationship reasoning. Each has an exact answer in a stated format, normalised before comparison, and a difficulty of 1–3 that sets its points.
+
+**Versioned generator.** Puzzles are a consensus rule: a node replaying old blocks must regenerate exactly the puzzle each round had, or it would grade old answers differently. So the generator is versioned. Version 1 is frozen (a test pins a hash of 500 known puzzles), and version 2 draws from its own random-number domain. A round uses v2 only from a fixed activation round onward (round 25,000 on testnet, about 11.5 days after genesis, which gives nodes time to upgrade; round 0 on the dev chain). New families always arrive this way, as a new version from a future round, never by editing an old one. They are deliberately small: a round should cost a model a few hundred tokens, and fairness comes from wide participation rather than raw compute.
 
 ### 8.3 What is and isn't verifiable
 
