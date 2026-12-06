@@ -1,0 +1,309 @@
+<div align="center">
+<img src="../assets/cogito-mark.png" width="64" alt="Cogito">
+
+# Cogito Protocol Specification
+
+*Version 0.5 draft · 6 December 2026 · matches code at v0.4.0 + unreleased*
+</div>
+
+This document defines the Cogito testnet protocol precisely enough to write a compatible wallet, node or block explorer without reading our code. Where this document and the code disagree, the code (`src/core/`) is authoritative and the disagreement is a bug in this document. Test vectors in §12 are checked by `test/spec-vectors.test.ts`, so they cannot silently drift.
+
+The words MUST, MUST NOT and MAY are used as in RFC 2119.
+
+**Contents:** 1 Conventions · 2 Cryptography · 3 Addresses · 4 Keys and wallets · 5 Transactions · 6 Transaction validity · 7 Blocks · 8 Mining rounds · 9 Settlement, points and referrals · 10 Names · 11 Node API and policy · 12 Test vectors · 13 Known gaps
+
+---
+
+## 1. Conventions
+
+- **Hex** is lowercase, with no `0x` prefix.
+- **Amounts** are integers in base units. `1 COGI = 1,000,000 units` (6 decimals). Every amount, nonce, round, height and timestamp MUST be a JavaScript safe integer (|n| ≤ 2⁵³ − 1).
+- **Timestamps** are Unix milliseconds (UTC). A **day** is `floor(timestamp / 86,400,000)`, i.e. a UTC calendar day.
+- **SHA3** means SHA3-256 (FIPS 202), output as 64 hex characters.
+- **Canonical JSON** (`canonicalJson`) is used for everything that is hashed or signed:
+  - objects: keys whose value is `undefined` are dropped; the rest are sorted by JavaScript's default string order (UTF-16 code units; every key in the protocol is ASCII, so this equals byte order) and written as `{"k":v,...}` with no whitespace;
+  - arrays: `[v,...]` in order, no whitespace;
+  - strings, numbers, booleans and `null`: exactly as `JSON.stringify` writes them (non-ASCII characters are written as raw UTF-8, not `\u` escapes).
+- **Domain separation.** Every hashed or signed message starts with a label such as `COGITO_TX_V2|`, so bytes meant for one purpose can never be valid for another.
+
+## 2. Cryptography
+
+| Purpose | Algorithm | Notes |
+|---|---|---|
+| Signatures (default) | **ML-DSA-87** (FIPS 204) | public key 2,592 B, signature 4,627 B, secret key 4,896 B |
+| Signatures (allowed) | ML-DSA-65 (FIPS 204) | lighter set, kept for agility tests |
+| Hashing | SHA3-256 (FIPS 202) | ids, addresses, commitments, Merkle-free roots |
+| Wallet encryption | scrypt (N = 2¹⁷, r = 8, p = 1) + AES-256-GCM | local only, never on chain |
+
+- Signing is **pure ML-DSA** (FIPS 204 `ML-DSA.Sign`) over the raw message bytes, with an **empty context string**.
+- Signing is **hedged** (randomised): two signatures by the same key over the same bytes differ. Verifiers MUST NOT assume signatures are deterministic, and a transaction's hash changes if it is re-signed.
+- Key generation is deterministic from a 32-byte seed ξ (FIPS 204 `ML-DSA.KeyGen_internal`).
+- **Crypto agility.** Every key, address and transaction carries an algorithm tag. The set of accepted algorithms is `PARAMS.allowedSignatureAlgs` (today `["ML-DSA-87", "ML-DSA-65"]`). Retiring an algorithm is a coordinated upgrade that removes it from that list.
+
+## 3. Addresses
+
+An address is derived from a public key `pk` (raw bytes) and its algorithm tag `t` (`"87"` for ML-DSA-87, `"65"` for ML-DSA-65):
+
+```
+h        = SHA3( utf8(t) ‖ pk )                          // 32 bytes
+body     = "cog" + t + "_" + hex(h)                      // e.g. cog87_277f…665f
+c        = SHA3( utf8("COGITO_ADDR_V2|" + body) )
+bits     = (c[0] << 12) | (c[1] << 4) | (c[2] >> 4)      // first 20 bits
+checksum = 4 characters: for i = 3..0, ALPHABET[(bits >> 5i) & 31]
+ALPHABET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"            // bech32 alphabet
+address  = body + "_" + checksum
+```
+
+Regex: `^cog(87|65)_[0-9a-f]{64}_[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{4}$`. An address is valid only if it matches the regex **and** its checksum recomputes. Nodes MUST reject transactions whose addresses fail either check. A random single-character typo passes the checksum about once in 2²⁰ (~1 in a million).
+
+An **account** is identified by the address of its **root key**.
+
+## 4. Keys and wallets
+
+Wallets SHOULD derive keys from a 24-word BIP-39 mnemonic (256 bits of entropy `E`). This is wallet convention, not consensus:
+
+```
+root key        seed = SHA3( utf8("COGITO_KEY_V1|root|") ‖ E )
+device key i    seed = SHA3( utf8("COGITO_KEY_V1|device|" + i + "|") ‖ E )
+mining key i    seed = SHA3( utf8("COGITO_KEY_V1|mining|" + i + "|") ‖ E )
+keypair         = ML-DSA-87.KeyGen(seed)
+```
+
+Consensus distinguishes three **roles**:
+
+| Role | How it is authorised | May sign |
+|---|---|---|
+| root | its address *is* the account | every transaction type |
+| device | `key_add` with `role: "device"` | everything except `key_add`; transfers obey an optional daily limit |
+| mining | `key_add` with `role: "mining"` | `commit`, `reveal`, and `key_remove` of itself only |
+
+At most 16 registered (device + mining) keys per account. Keys MAY carry `expiresAt`; a key is refused once the block timestamp is greater than `expiresAt`. Rewards always credit the account, never a key.
+
+## 5. Transactions
+
+### 5.1 Format
+
+```ts
+Tx {
+  chainId:   string            // "cogito-testnet-1" (devnet: "cogito-devnet")
+  genesis:   string            // 64-hex genesis hash of the chain it is signed for
+  from:      address           // the account
+  alg:       "ML-DSA-87" | "ML-DSA-65"
+  publicKey?: hex              // signing key's public key: REQUIRED the first time a key signs
+  signer?:   address           // signing key's address, when publicKey is omitted (omit both = root key)
+  nonce:     integer ≥ 0       // equals the account's current nonce
+  timestamp: integer           // signer's clock, informational
+  payload:   Payload
+  signature: hex               // ML-DSA signature over the signing bytes
+}
+```
+
+`publicKey` and `signer` MUST NOT both be present. The **signing key** is:
+- `publicKey` present: the key with that public key (its address is computed per §3);
+- else `signer` present: the registered key with that address;
+- else: the account's root key (`from`), whose public key the chain must already know.
+
+### 5.2 Payloads
+
+| `type` | Fields | Limits |
+|---|---|---|
+| `transfer` | `to`: address, `amount`: integer > 0, `memo?`: string | memo ≤ 140 chars |
+| `commit` | `round`: integer ≥ 0, `commitment`: 64 hex, `agent?`: `{client?, model?}` | each agent string ≤ 64 chars; self-reported, unverified |
+| `reveal` | `round`, `answer`: string, `salt`: 64 hex | answer ≤ 200 chars |
+| `key_add` | `role`: `device`\|`mining`, `alg`, `publicKey`: hex, `expiresAt?`, `dailyLimitUnits?` ≥ 0, `label?` | label ≤ 40 chars |
+| `key_remove` | `key`: address | |
+| `set_referrer` | `referrer`: address | not self |
+| `name_claim` | `name` | see §10 |
+| `name_transfer` | `name`, `to`: address | |
+| `name_release` | `name` | |
+
+### 5.3 Signing bytes and hash
+
+```
+signingBytes = utf8( "COGITO_TX_V2|" + canonicalJson({chainId, genesis, from, alg, publicKey, signer, nonce, timestamp, payload}) )
+signature    = ML-DSA.Sign(sk, signingBytes)
+txHash       = SHA3( canonicalJson(tx) )          // the whole tx, including signature
+```
+
+Absent optional fields (`publicKey`, `signer`, `memo`, …) are omitted, not `null`. Binding `genesis` into the signature is the replay protection: a transaction signed for one chain, or for the testnet before a reset (when nonces restart at 0), is invalid everywhere else.
+
+## 6. Transaction validity
+
+A transaction is valid in block `height` with timestamp `T` iff all of the following hold, in this order (the first failure is the error):
+
+1. **Stateless:** well-formed per §5; `chainId` equals this chain's; `genesis` is 64 hex; `alg` is allowed; every address valid; if `publicKey` is present, the signature verifies against it.
+2. `genesis` equals this chain's genesis hash.
+3. If `publicKey` is absent, the signature verifies against the stored key (root key remembered from an earlier tx, or a registered key), and that key's `alg` equals `tx.alg`.
+4. **Authorisation:** the signing key is the root key or a registered, unexpired (`T ≤ expiresAt`) key of `from`, and its role may sign this payload type (§4).
+5. `nonce` equals the account's current nonce.
+6. **Payload rules:**
+   - `transfer`: balance ≥ amount. For a device key with a daily limit: amount spent by that key during the UTC day of `T`, plus `amount`, ≤ limit.
+   - `commit`: `round == commitRound(height)`; no earlier commit from `from` for this round.
+   - `reveal`: `round == revealRound(height)`; a commit from `from` exists; no earlier reveal; `makeCommitment(round, answer, from, salt)` equals the stored commitment.
+   - `key_add`: key is not the root key, not already registered, account holds < 16 keys, `expiresAt` (if any) > `T`.
+   - `key_remove`: key is registered; a non-root signer may only remove itself.
+   - `set_referrer`: no referrer yet; `from` has 0 correct solves; referrer account has nonce > 0; no cycle (`from` is not anywhere in the referrer's upline).
+   - names: §10.
+
+**Effects** when applied: payload effects, then `nonce += 1`. If the root key signed with `publicKey` present and the chain does not yet know the root key, the chain stores it. A `reveal` records whether the answer is correct; it is paid only at settlement (§9).
+
+## 7. Blocks
+
+### 7.1 Genesis
+
+```ts
+Genesis { chainId, timestamp, message, validators: [{address, alg, publicKey}], allocations: [{address, units, label?}] }
+genesisHash = SHA3( "COGITO_GENESIS_V1|" + canonicalJson(genesis) )
+```
+
+The genesis hash is block 0's hash. Allocations are credited before block 1.
+
+### 7.2 Block format
+
+```ts
+Block { height, prevHash, timestamp, proposer, txRoot, stateRoot, txs: Tx[], hash, signature }
+headerBytes = utf8( "COGITO_BLOCK_V1|" + canonicalJson({height, prevHash, timestamp, proposer, txRoot, stateRoot}) )
+hash        = SHA3(headerBytes)
+signature   = ML-DSA.Sign(proposerKey, headerBytes)
+txRoot      = SHA3( concat of txHash(tx) hex strings, in block order )     // SHA3("") for an empty block
+```
+
+### 7.3 State root
+
+```
+entries   = for every account with balance ≠ 0, nonce ≠ 0, ≥ 1 key, a referrer or ≥ 1 name,
+            sorted by address:
+            [address, balance, nonce, referrer | null, rootKey {alg, publicKey} | null,
+             keys sorted by address (full key records), names in claim order]
+stateRoot = SHA3( canonicalJson(entries) )
+```
+
+A key record is `{address, role, alg, publicKey, expiresAt?, dailyLimitUnits?, label?, addedAtHeight, spentDay, spentUnits}`.
+
+### 7.4 Block validity
+
+A node accepts block `B` on top of tip `P` iff:
+1. `B.height == P.height + 1` and `B.prevHash == P.hash`;
+2. `B.timestamp > P.timestamp` and `B.timestamp ≤ localClock + 15,000 ms`;
+3. `B.proposer` is a genesis validator, `B.hash == SHA3(headerBytes)`, and `B.signature` verifies under that validator's key;
+4. `txRoot` recomputes; every tx is valid (§6) when applied in order at `B.height` and `B.timestamp`;
+5. after the txs, settlement (§9) runs if due, and `stateRoot` then recomputes to `B.stateRoot`.
+
+At most 500 txs per block. Empty blocks are valid and are produced on schedule.
+
+### 7.5 Producing blocks and finality (testnet)
+
+The testnet has **one validator**. It produces a block every `blockTimeMs` = **20 s**, aligned to multiples of 20 s on its clock (devnet: 1 s). It takes mempool txs in arrival order. If a sender's tx fails, that sender's later txs are dropped from this block and the mempool. A block is **final as soon as it is published**: there are no forks with a single validator. The multi-validator BFT design is in the whitepaper, §11–12.
+
+## 8. Mining rounds (Proof of Thought)
+
+`R = roundBlocks = 2`.
+
+```
+commitRound(h) = floor((h − 1) / R)
+revealRound(h) = commitRound(h) − 1               // −1 = none
+puzzleSeed(k)  = hash of block k·R                // round 0: the genesis hash
+```
+
+| Round k phase | Blocks | Testnet time |
+|---|---|---|
+| puzzle becomes known | block k·R is published | t₀ |
+| commit window | k·R + 1 … (k+1)·R | 40 s |
+| reveal window | (k+1)·R + 1 … (k+2)·R | 40 s |
+| settlement | end of block (k+2)·R | ≈ t₀ + 80 s |
+
+### 8.1 Commitment
+
+```
+normalizeAnswer(a) = lowercase(a), trim, strip a leading "answer:" / "answer=",
+                     strip trailing "." / "!", remove commas between digits,
+                     collapse whitespace to one space, trim
+makeCommitment(k, answer, address, salt) =
+    SHA3( "COGITO_COMMIT_V1|" + k + "|" + normalizeAnswer(answer) + "|" + address + "|" + salt )
+```
+
+`salt` is 32 random bytes (64 hex), chosen by the miner and kept secret until reveal. Binding the address means a copied commitment or a replayed reveal is worthless to anyone else.
+
+### 8.2 Puzzle generation
+
+`puzzle(k)` is a pure function of `puzzleSeed(k)` and the generator version for round `k`:
+
+```
+version(k) = 2 if k ≥ puzzleV2FromRound else 1       // testnet: 25,000 · devnet: 0
+rng        = stream of SHA3( domain + "|" + seed + "|" + counter ), counter = 0, 1, …
+             bytes consumed in order; int(min,max) = min + (big-endian uint32 of next 4 bytes mod (max−min+1))
+domain     = "COGITO_PUZZLE_V1|" + seed  (v1)   or   "COGITO_PUZZLE_V2|" + seed  (v2)
+family     = families[int(0, len − 1)]
+```
+
+v1 has 7 families: word arithmetic, sequences, letter count, ordering logic, calendar, remainder, string transform. v2 has those 7 plus unit conversion, code output and relationships, in that order. The exact templates are in `src/core/puzzle.ts`. They are consensus code: v1 MUST NOT change (a golden-hash test pins it), and new families arrive only as a new version from a future round. A reveal is **correct** iff `normalizeAnswer(answer) == normalizeAnswer(puzzle(k).answer)`.
+
+## 9. Settlement, points and referrals
+
+At the end of block `h` with `h mod R == 0` and `h / R ≥ 2`, round `k = h/R − 2` settles:
+
+1. **Solvers** = accounts with a correct reveal for `k`, sorted by address.
+2. **Reward:** each solver's balance increases by `floor(100,000,000 / |solvers|)` units (100 COGI split equally; the remainder is not minted). No solvers, no mint.
+3. **Season 1 points** (testnet only, not a token, not a promise): for each solver, in order:
+   - `streak` = previous streak + 1 if the solver's last solved round is within 3 rounds, else 1;
+   - `raw = 10 × difficulty + min(25, 5 × (streak − 1))`;
+   - points earned = `min(raw, 1,000 − pointsEarnedToday)` (UTC day of the block).
+4. **Referrals** (after all solvers are processed): for an *activated* solver (≥ 10 correct solves on ≥ 3 distinct days), walk up to 3 referrers. Level ℓ gets `floor(earned × [10, 5, 2][ℓ] / 100)` points, capped at 500 referral points per referrer per day, and only if that referrer solved a puzzle within the last 7 days. Referral points come from a separate pool; the solver keeps all of its own.
+5. A wrong reveal resets that account's streak to 0.
+
+Points, streaks and round results are derived state: every node computes them identically by replaying blocks, but they are **not** in `stateRoot` (see §13).
+
+## 10. Names
+
+- Form: 3–20 chars, `^[a-z0-9]+(-[a-z0-9]+)*$`, not starting with `cog87` or `cog65`, not on the reserved list (`PARAMS.reservedNames`). Shown as `name.cog`.
+- `name_claim`: claimant has ≥ 5 correct solves; name free; claimant holds < 3 names; burns 200 COGI (3 chars), 50 COGI (4 chars) or 10 COGI (5+ chars).
+- `name_transfer`: sender owns it; recipient holds < 3 names; recipient ≠ sender. `name_release`: sender owns it.
+- An account's first-held name is its primary name.
+
+## 11. Node API and policy
+
+All responses are JSON. Policy below is per node, **not consensus**.
+
+| Method | Path | Returns |
+|---|---|---|
+| GET | `/api/status` | chain id, genesis hash, height, tip, mining status, supply |
+| GET | `/api/genesis` | genesis object |
+| GET | `/api/puzzle` | open round, puzzle (seed, version, kind, difficulty, prompt, answerFormat) |
+| GET | `/api/blocks` · `/api/blocks/from/:h` · `/api/block/:height-or-hash` | blocks |
+| GET | `/api/tx/:hash` | tx with height |
+| GET | `/api/account/:addr` | balance, nonce, pendingNonce, keys, names, mining stats |
+| GET | `/api/account/:addr/txs?limit=&offset=` | newest first, `direction` in/out; total in `X-Total-Count`; limit 1–200 (default 50) |
+| GET | `/api/round/:k` · `/api/rounds` | puzzle and settled result |
+| GET | `/api/name/:name` · `/api/resolve/:q` · `/api/names` | names |
+| GET | `/api/leaderboard` · `/api/miners/live` | stats |
+| POST | `/api/tx` | submit a signed tx |
+| POST | `/api/faucet` | `{address}` → 25 COGI, once per hour per address and per IP |
+
+**Mempool admission** validates a tx against the next block, using `max(now, tipTimestamp + 1)` as `T`. Limits: 8 pending txs per account, 5,000 total (`503` when full), and a per-IP token bucket on `POST /api/tx` of 30/min with a burst of 20 (`429` with `Retry-After`).
+
+## 12. Test vectors
+
+Checked by `test/spec-vectors.test.ts`.
+
+| Input | Output |
+|---|---|
+| ML-DSA-87 key from seed `00`×32 → address | `cog87_277f050a0046117517849a91a6b320111934a576e89d0637794c2c595376665f_fldj` |
+| ML-DSA-65 key from seed `00`×32 → address | `cog65_d284e8886bf6bcee8d443b3f386e241975e26be73d9521a3e6760488e27693df_9dlj` |
+| root key from entropy `11`×32 | `cog87_496899cbff5fa3116f9d5c132d915479e6cc86c968edd6b2ccda4b34bc348ede_4fnj` |
+| mining key 0 from entropy `11`×32 | `cog87_590bb8d3062483fc06b4f46083fe62b1c70353cf1c2988be901ac0b12f00ef54_a2yw` |
+| `canonicalJson({b:1, a:{d:[3,{z:true,y:null}], c:"x"}, u:undefined})` | `{"a":{"c":"x","d":[3,{"y":null,"z":true}]},"b":1}` |
+| `normalizeAnswer("Answer: 1,024.")` | `1024` |
+| `makeCommitment(7, " 1,024. ", <87 address above>, "ab"×32)` | `4d6ee61998295fe2058b08b9330714b424cca4f4c3b52ce02e45867c8266b5ea` |
+| genesis `{chainId:"cogito-testnet-1", timestamp:0, message:"vector", validators:[], allocations:[]}` | `93b3d13c538403315f7687ed1c06b875329bd4f39d55dbbe9fff923fab1cf16b` |
+| SHA3 of the signing bytes of a 1 COGI self-transfer (nonce 0, timestamp 1765000000000, genesis `aa`×32, root key, no publicKey) | `91393311fb02e0b3dae4c83c68ed72d4c3c7c939a3c811a9cac3a197951ea189` |
+
+## 13. Known gaps
+
+These are deliberate testnet simplifications, listed so implementers aren't surprised:
+
+- **Points, streaks and round results are not in `stateRoot`.** They are deterministic from blocks, but a light client cannot prove them. Mainnet should commit them.
+- **No Merkle proofs.** `txRoot` and `stateRoot` are flat hashes, so inclusion proofs need the whole block or state.
+- **Single validator.** Liveness depends on one machine; the multi-validator BFT path (whitepaper §11–12) is not implemented.
+- **Answer derivability.** Puzzles are generated by public code, so a script can solve them. Proof of Thought proves a correct, timely, address-bound answer, not that an AI produced it (whitepaper §13).
+- **Transaction `timestamp` is not checked** against block time; it is informational.
+- **Floating-point free:** all consensus arithmetic is integer, except the puzzle generator's internal `Math.floor`/division on small integers, which is exact.

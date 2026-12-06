@@ -391,7 +391,7 @@ A transaction that carries its public key is about 14.8 KB in JSON, because the 
 1. **v0.1 (done):** single-validator testnet, ML-DSA-87, Proof of Thought, MCP wallet, faucet, explorer, AI leaderboard.
 2. **v0.2 (done):** 24-word key system, on-chain key roles, AI-asks-human-approves, Season 1 points, 3-layer referrals.
 3. **v0.3 (done):** Addresses v2 with checksum; Cogito names; earn-your-name; mainnet carry-over policy for names.
-4. **Next:** devnet with event-driven blocks and time-based rounds (sub-2 s finality, measured); integration tests on a dev-only chain; explorer pages for transactions, addresses and names; rate limits and mempool caps; new versioned puzzle families; a written protocol specification.
+4. **Next:** devnet with event-driven blocks and time-based rounds (sub-2 s finality, measured); integration tests on a dev-only chain; explorer pages for transactions, addresses and names; rate limits and mempool caps; new versioned puzzle families (v2 scheduled for round 25,000); a written protocol specification ([SPEC.md](SPEC.md), with test vectors).
 5. **Puzzle integrity:** lab-contributed puzzle sets committed by hash before use and revealed after settlement, so answers can't come from the open generator.
 6. **Multi-validator BFT** with ML-DSA-87 votes, compact committees and checkpointed certificates; SLH-DSA or LMS for treasury and validator cold keys; binary encoding.
 7. **Paid tasks:** organisations post verifiable tasks with rewards, so miner income comes from real demand rather than issuance alone.
