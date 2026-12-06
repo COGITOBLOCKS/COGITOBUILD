@@ -204,7 +204,7 @@ export function revealWords(password: string): string {
   return entropyToWords(unlockEntropy(password));
 }
 
-/** Encrypted copy/paste backup: useless without a Cogito wallet and the password. */
+/** Encrypted copy/paste backup: useless without a Cogita wallet and the password. */
 export function backupString(password: string, backupPassword?: string): string {
   return makeBackupString(unlockEntropy(password), backupPassword ?? password);
 }
@@ -326,7 +326,7 @@ interface PendingCommit {
 
 export function miningReadiness(): { ready: true; account: string; expiresAt: number } | { ready: false; reason: string; fix: string } {
   const s = miningSigner();
-  if (!s) return { ready: false, reason: 'No Cogito wallet on this computer yet.', fix: `In a terminal, run: ${walletCmd('create')}` };
+  if (!s) return { ready: false, reason: 'No Cogita wallet on this computer yet.', fix: `In a terminal, run: ${walletCmd('create')}` };
   if (!s.legacy && s.expiresAt < Date.now() + 60_000)
     return { ready: false, reason: s.expiresAt ? 'Your mining key has expired.' : 'Your mining key is not authorised yet.', fix: `In a terminal, run: ${walletCmd('authorize-mining')}` };
   return { ready: true, account: s.account, expiresAt: s.expiresAt };

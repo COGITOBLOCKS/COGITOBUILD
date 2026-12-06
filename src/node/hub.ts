@@ -1,4 +1,4 @@
-// Cogito mining hub: lets anyone mine with any AI, free or paid, on a phone or a computer,
+// Cogita mining hub: lets anyone mine with any AI, free or paid, on a phone or a computer,
 // without installing anything.
 //
 // How keys work (non-custodial for funds):
@@ -163,11 +163,11 @@ export class Hub {
   /** Is this person's hosted key authorised and unexpired? */
   readiness(token: string): { ready: true; expiresAt: number | null } | { ready: false; reason: string } {
     const u = this.user(token);
-    if (!u) return { ready: false, reason: 'Unknown mining link. Open the Cogito mining page to get a new one.' };
+    if (!u) return { ready: false, reason: 'Unknown mining link. Open the Cogita mining page to get a new one.' };
     const rec = this.keyRecord(u);
     if (rec && this.pending.has(token)) this.promote(token);
-    if (!rec) return { ready: false, reason: 'Mining is not switched on yet. Open the Cogito mining page in the browser where you created your wallet; it finishes the setup automatically (takes about 20 seconds).' };
-    if (rec.expiresAt !== undefined && rec.expiresAt < Date.now() + 60_000) return { ready: false, reason: 'Your mining permission has expired. Open the Cogito mining page in your wallet browser: it renews automatically.' };
+    if (!rec) return { ready: false, reason: 'Mining is not switched on yet. Open the Cogita mining page in the browser where you created your wallet; it finishes the setup automatically (takes about 20 seconds).' };
+    if (rec.expiresAt !== undefined && rec.expiresAt < Date.now() + 60_000) return { ready: false, reason: 'Your mining permission has expired. Open the Cogita mining page in your wallet browser: it renews automatically.' };
     return { ready: true, expiresAt: rec.expiresAt ?? null };
   }
 

@@ -1,4 +1,4 @@
-// Post-quantum cryptography for Cogito.
+// Post-quantum cryptography for Cogita.
 //
 // Signatures: ML-DSA (FIPS 204). ML-DSA-87 is the CNSA 2.0 parameter set and the default.
 // Hashing:    SHA3-256 (FIPS 202) for ids, addresses and commitments.
@@ -90,7 +90,7 @@ export function addressProblem(x: string): string | null {
   if (isAddress(x)) return null;
   if (/^cog(87|65)_[0-9a-f]{64}_[a-z0-9]{4}$/i.test(x)) return 'checksum does not match: the address has a typo';
   if (/^cog(87|65)_[0-9a-f]{40}$/.test(x)) return 'old-format address (pre-v0.3); ask for a new one';
-  return 'not a Cogito address';
+  return 'not a Cogita address';
 }
 
 /** Short display form: cog87_59038894…c47d_k7q2 */

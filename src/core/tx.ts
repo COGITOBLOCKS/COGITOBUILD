@@ -20,7 +20,7 @@ export type TxPayload =
   | { type: 'key_remove'; key: string }
   /** Once per account, before its first correct solve. */
   | { type: 'set_referrer'; referrer: string }
-  /** Claim a Cogito name (burns COGITA by length). Root or device key. */
+  /** Claim a Cogita name (burns COGITA by length). Root or device key. */
   | { type: 'name_claim'; name: string }
   | { type: 'name_transfer'; name: string; to: string }
   | { type: 'name_release'; name: string };
@@ -70,7 +70,7 @@ export function buildTx(key: KeyPair, nonce: number, payload: TxPayload, genesis
   return { ...unsigned, signature: sign(key.alg, key.secretKey, signingBytes(unsigned)) };
 }
 
-/** Cogito names: 3–20 of a-z, 0-9 and single hyphens inside; shown as name.cog. */
+/** Cogita names: 3–20 of a-z, 0-9 and single hyphens inside; shown as name.cog. */
 export function normalizeName(input: string): string {
   return String(input).trim().toLowerCase().replace(/\.cog$/, '');
 }

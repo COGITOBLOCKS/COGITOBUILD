@@ -1,14 +1,14 @@
-# Cogito testnet: one-time setup on a Windows server.
+# Cogita testnet: one-time setup on a Windows server.
 #
 # Run in PowerShell (no admin needed for most steps):
 #   irm https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/scripts/windows/setup.ps1 | iex
 #
 # What it does:
 #   1. Installs Node.js LTS, Git and cloudflared with winget (skips what you already have).
-#   2. Downloads Cogito to %USERPROFILE%\cogito (or updates it) and installs packages.
+#   2. Downloads Cogita to %USERPROFILE%\cogito (or updates it) and installs packages.
 #   3. Keeps the chain data and SECRET validator keys in %USERPROFILE%\cogito-data (outside the code folder).
 #   4. Stops the server sleeping while plugged in, including with the lid closed.
-#   5. Starts the testnet now and at every log-in (Task Scheduler task "Cogito Testnet").
+#   5. Starts the testnet now and at every log-in (Task Scheduler task "Cogita Testnet").
 #
 # Permanent address (your own domain), two ways:
 #   a) Cloudflare already runs your named tunnel as a Windows service ("cloudflared service install"):
@@ -29,7 +29,7 @@ $ErrorActionPreference = 'Stop'
 # Windows blocks .ps1 scripts by default (npm itself is npm.ps1). Allow them for THIS window only;
 # nothing is changed for the rest of the system, and it ends when the window closes.
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
-function Say($msg) { Write-Host "`n<Cogito> $msg" -ForegroundColor Magenta }
+function Say($msg) { Write-Host "`n<Cogita> $msg" -ForegroundColor Magenta }
 function Ok($msg) { Write-Host "  OK  $msg" -ForegroundColor Green }
 function Warn($msg) { Write-Host "  !   $msg" -ForegroundColor Yellow }
 function Refresh-Path {
@@ -37,7 +37,7 @@ function Refresh-Path {
 }
 function Have($cmd) { [bool](Get-Command $cmd -ErrorAction SilentlyContinue) }
 
-Say 'Cogito testnet setup'
+Say 'Cogita testnet setup'
 
 # ---- 1. tools ----
 if (-not (Have 'winget')) {
@@ -63,19 +63,19 @@ foreach ($t in $tools) {
   Ok "$($t.name) installed"
 }
 $nodeMajor = [int]((node --version).TrimStart('v').Split('.')[0])
-if ($nodeMajor -lt 20) { throw "Node.js $nodeMajor is too old; Cogito needs 20 or newer. Run: winget upgrade OpenJS.NodeJS.LTS" }
+if ($nodeMajor -lt 20) { throw "Node.js $nodeMajor is too old; Cogita needs 20 or newer. Run: winget upgrade OpenJS.NodeJS.LTS" }
 
 # ---- 2. code ----
 if (Test-Path (Join-Path $Dir '.git')) {
-  Say "Updating Cogito in $Dir"
+  Say "Updating Cogita in $Dir"
   git -C $Dir pull --ff-only | Out-Host
 } else {
-  Say "Downloading Cogito to $Dir"
+  Say "Downloading Cogita to $Dir"
   git clone https://github.com/COGITOBLOCKS/COGITOBUILD $Dir | Out-Host
 }
 Push-Location $Dir
 try { npm.cmd install --no-fund --no-audit | Out-Host } finally { Pop-Location }
-Ok 'Cogito code ready'
+Ok 'Cogita code ready'
 
 # ---- 3. data folder (holds SECRET validator + faucet keys) ----
 New-Item -ItemType Directory -Force -Path $DataDir | Out-Null

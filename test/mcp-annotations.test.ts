@@ -32,7 +32,7 @@ test('every MCP tool has a title, safety annotations and a short name', async ()
     // Without a wallet, a tool explains what to do instead of failing silently.
     const r: any = await c.callTool({ name: 'cogito_wallet', arguments: {} });
     assert.equal(r.isError, true);
-    assert.match(r.content[0].text, /No Cogito wallet on this computer yet/);
+    assert.match(r.content[0].text, /No Cogita wallet on this computer yet/);
   } finally {
     await c.close();
   }

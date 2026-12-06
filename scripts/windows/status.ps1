@@ -1,10 +1,10 @@
-# Cogito testnet: is it running, what is the public address, and recent log lines.
+# Cogita testnet: is it running, what is the public address, and recent log lines.
 $DataDir = Join-Path $env:USERPROFILE 'cogito-data'
 $settingsFile = Join-Path $DataDir 'server-settings.json'
 if (-not (Test-Path $settingsFile)) { $settingsFile = Join-Path $DataDir 'laptop-settings.json' }  # older installs
 if (Test-Path $settingsFile) { $s = Get-Content $settingsFile -Raw | ConvertFrom-Json; if ($s.DataDir) { $DataDir = $s.DataDir } }
 
-Write-Host "`n<Cogito> testnet status" -ForegroundColor Magenta
+Write-Host "`n<Cogita> testnet status" -ForegroundColor Magenta
 try {
   $st = Invoke-RestMethod -Uri 'http://127.0.0.1:7777/api/status' -TimeoutSec 3
   Write-Host "  Node:     running | chain $($st.chainId) | height $($st.height) | miners live $($st.liveMiners) | mempool $($st.mempool)" -ForegroundColor Green

@@ -1,4 +1,4 @@
-// Cogito key system.
+// Cogita key system.
 //
 //   24 words (BIP39 English, 256 bits of entropy)
 //     └─ root key    SHA3("COGITO_KEY_V1|root|"   ‖ entropy) → ML-DSA-87   controls the account
@@ -87,7 +87,7 @@ function keystoreProblem(b: EncryptedBlob): string | null {
 
 export function decryptSecret(blob: EncryptedBlob, password: string): Uint8Array {
   const problem = keystoreProblem(blob);
-  if (problem) throw new Error(`${problem}: this wallet file was altered or is not a Cogito keystore`);
+  if (problem) throw new Error(`${problem}: this wallet file was altered or is not a Cogita keystore`);
   const key = scryptSync(password.normalize('NFKC'), hexToBytes(blob.salt), 32, { N: blob.N, r: blob.r, p: blob.p, maxmem: SCRYPT.maxmem });
   const d = createDecipheriv('aes-256-gcm', key, hexToBytes(blob.iv));
   d.setAuthTag(Buffer.from(blob.tag, 'hex'));
@@ -100,7 +100,7 @@ export function decryptSecret(blob: EncryptedBlob, password: string): Uint8Array
 
 // ---------- copy/paste backup string ----------
 // COGITO1-<base64url(salt16 ‖ iv12 ‖ tag16 ‖ ciphertext32)>
-// Meaningless anywhere else; only a Cogito wallet + the backup password can open it.
+// Meaningless anywhere else; only a Cogita wallet + the backup password can open it.
 
 const BACKUP_PREFIX = 'COGITO1-';
 

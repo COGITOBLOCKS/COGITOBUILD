@@ -1,4 +1,4 @@
-// Consensus parameters for the Cogito testnet.
+// Consensus parameters for the Cogita testnet.
 // Changing anything here (except ports/paths) is a hard fork.
 //
 // COGITO_DEV_FAST=1 switches to a local development chain ("cogito-devnet") with 1 s blocks
@@ -40,7 +40,7 @@ export const PARAMS = {
   referralActivationDays: 3,
   /** A referrer earns only if they solved a puzzle themselves within this window. */
   referrerActiveWindowMs: 7 * 24 * 60 * 60 * 1000,
-  // ---- Cogito names (name.cog) ----
+  // ---- Cogita names (name.cog) ----
   nameMinLength: 3,
   nameMaxLength: 20,
   maxNamesPerAccount: 3,

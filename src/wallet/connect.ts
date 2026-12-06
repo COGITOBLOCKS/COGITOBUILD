@@ -51,8 +51,8 @@ function install(id: string) {
   } else mkdirSync(dirname(t.file), { recursive: true });
   cfg[t.key] = { ...(cfg[t.key] ?? {}), cogito: t.entry };
   writeFileSync(t.file, JSON.stringify(cfg, null, 2));
-  console.log(ok(`✔ Cogito added to ${t.name}`), muted(`(${t.file}${existsSync(`${t.file}.bak`) ? ', backup saved as .bak' : ''})`));
-  console.log(`  Restart ${t.name}, then say: ${bold('"Start mining Cogito."')}`);
+  console.log(ok(`✔ Cogita added to ${t.name}`), muted(`(${t.file}${existsSync(`${t.file}.bak`) ? ', backup saved as .bak' : ''})`));
+  console.log(`  Restart ${t.name}, then say: ${bold('"Start mining Cogita."')}`);
 }
 
 const args = process.argv.slice(2);
