@@ -9,6 +9,7 @@
 
 ### Docs
 - **`docs/SPEC.md`, the protocol specification:** conventions and canonical JSON, cryptography (pure, hedged ML-DSA with an empty context), address derivation and checksum, key roles, transaction format, signing bytes and hash, validity rules in evaluation order, genesis, block header, txRoot and stateRoot, block validity, round timing and the commitment format, the puzzle RNG and versioning, settlement, points and referrals, names, the node API and policy, and known gaps. Nine **test vectors** (addresses, key derivation, canonical JSON, commitment, genesis hash, signing bytes) are pinned by `test/spec-vectors.test.ts`. Linked from the README.
+- Whitepaper §8.2 (and the PDF) explain the versioned puzzle generator and the round-25,000 activation. CogitoCog #15.
 
 ### Fixed
 - Test helper started its simulated chain on a fixed date (5 Dec 2026) while the mempool checks against the real clock, so the device daily-limit test began failing on 6 Dec. The helper now starts at the current hour.
