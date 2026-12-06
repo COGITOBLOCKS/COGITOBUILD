@@ -50,7 +50,7 @@ An automated test (`test/mcp-annotations.test.ts`) checks that every tool has a 
 2. **"What's my Cogito balance and how am I doing on the leaderboard?"** → `cogito_wallet` and `cogito_mining_status`.
 3. **"Is the name alice.cog available, and what would it cost?"** → `cogito_check_name`: available, 10 COGITA, unlocks after 5 correct answers.
 4. **"What happened in my Cogito wallet today?"** → `cogito_history`: e.g. *Received 25 COGITA from cog87_984d8f…wvlr ("testnet faucet")*, puzzle answers by round.
-5. **"Send 2 COGITA to usman.cog."** → `cogito_request_send` returns *"waiting for the user"* and the command to approve. Nothing is sent until the user approves.
+5. **"Send 2 COGITA to cogito.cog."** → `cogito_request_send` returns *"waiting for the user"* and the command to approve. Nothing is sent until the user approves.
 
 ## 5. Reviewer test account
 

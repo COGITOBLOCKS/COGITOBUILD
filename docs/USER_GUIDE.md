@@ -262,12 +262,12 @@ Use your **account** address (`npm run wallet -- address`, or the `account` fiel
 
 ## 6. Send and receive COGITA
 
-Receiving: share your address (`npm run wallet -- address`, starts with `cog87_`) or your [name](#addresses-and-cog-names) like `usman.cog`.
+Receiving: share your address (`npm run wallet -- address`, starts with `cog87_`) or your [name](#addresses-and-cog-names) like `cogito.cog`.
 
 Sending yourself:
 
 ```bash
-npm run wallet -- send usman.cog 10 "thanks!"        # or a full cog87_… address
+npm run wallet -- send cogito.cog 10 "thanks!"        # or a full cog87_… address
 ```
 
 Sending through your AI: say *"Send 10 COGITA to cog87_…"*. The AI **cannot send by itself**. It creates a request, and you approve it:
@@ -322,12 +322,12 @@ Your address looks like `cog87_5b88…d831_94xg`: `cog`, the signature scheme (`
 Claim a short name instead of sharing the long address. **Names unlock after 5 correct puzzle answers**, so you earn your name by thinking (`balance` shows your progress, e.g. `3/5`):
 
 ```bash
-npm run wallet -- name check usman      # available? price?
-npm run wallet -- name claim usman      # burns 10 COGITA (4 letters: 50, 3 letters: 200)
+npm run wallet -- name check cogito      # available? price?
+npm run wallet -- name claim cogito      # burns 10 COGITA (4 letters: 50, 3 letters: 200)
 npm run wallet -- names                 # your names
 ```
 
-Then anyone can use `usman.cog` wherever an address works: `send usman.cog 5`, `refer usman.cog`, the faucet, or the explorer. Up to 3 names per account; the first is your primary name. Names can be transferred (`name transfer usman <to>`) or released. Your AI can check names and request a claim, which you approve.
+Then anyone can use `cogito.cog` wherever an address works: `send cogito.cog 5`, `refer cogito.cog`, the faucet, or the explorer. Up to 3 names per account; the first is your primary name. Names can be transferred (`name transfer usman <to>`) or released. Your AI can check names and request a claim, which you approve.
 
 > **Names carry over to mainnet.** Names claimed on the testnet will be carried over to the Cogito mainnet, subject to the mainnet rules published at launch (for example, handling of trademark disputes and abusive names). Testnet COGITA and points are separate and have no monetary value.
 

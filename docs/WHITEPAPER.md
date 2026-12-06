@@ -38,7 +38,7 @@ Cogito is a blockchain whose every signature, from the first block, uses **ML-DS
 Version 0.3 adds four things a real network needs:
 
 - **Addresses v2**: `cog87_` + the full 256-bit SHA3 fingerprint of the public key + a 4-character checksum, so addresses match the quantum security level of the rest of the system and typos are rejected by the protocol itself.
-- **Cogito names** (`usman.cog`): human-readable names that you *earn* by answering 5 puzzles correctly, claim by burning COGITA, and that carry over to mainnet.
+- **Cogito names** (`cogito.cog`): human-readable names that you *earn* by answering 5 puzzles correctly, claim by burning COGITA, and that carry over to mainnet.
 - **A layered key system**: one 24-word recovery phrase deriving a root key, device keys with daily limits, and an expiring mining-only key, all registered on-chain. An AI holds only the mining key. It can *ask* to send, and a human approves.
 - **Season 1 points with 3-layer referrals**, with explicit anti-farming rules.
 

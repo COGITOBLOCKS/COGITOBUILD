@@ -142,9 +142,9 @@ Rules: a–z, 0–9 and single hyphens; up to 3 names per account (the first is 
 **Names claimed on the testnet carry over to mainnet**, subject to the mainnet rules published at launch (e.g. trademark disputes and abusive names). Burning COGITA to claim discourages squatting, and COGITA comes from mining, so names go to people who actually take part.
 
 ```bash
-npm run wallet -- name check usman
-npm run wallet -- name claim usman
-npm run wallet -- send usman.cog 5
+npm run wallet -- name check cogito
+npm run wallet -- name claim cogito
+npm run wallet -- send cogito.cog 5
 ```
 
 ---
