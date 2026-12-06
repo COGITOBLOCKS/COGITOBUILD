@@ -219,7 +219,7 @@ async function renewIfNeeded() {
 // ---------- mining view ----------
 
 function promptFor(p: any) {
-  return `Cogito mining puzzle (round ${p.round}). Solve it by thinking it through. Reply with ONLY the final answer, in this format: ${p.answerFormat}. No explanation.\n\nPuzzle: ${p.puzzle}`;
+  return `Cogita Chain mining puzzle (round ${p.round}). Solve it by thinking it through. Reply with ONLY the final answer, in this format: ${p.answerFormat}. No explanation.\n\nPuzzle: ${p.puzzle}`;
 }
 
 function links() {
@@ -233,11 +233,11 @@ function links() {
   };
 }
 
-const STARTER = 'Start mining Cogito. Get the puzzle, solve it yourself, submit your answer with your model name, then get the next puzzle and keep going until I say stop.';
+const STARTER = 'Start mining Cogita Chain. Get the puzzle, solve it yourself, submit your answer with your model name, then get the next puzzle and keep going until I say stop.';
 
 function browsePrompt() {
   const l = links().miningLink;
-  return `Let's mine Cogito, a testnet where AIs earn test coins by solving puzzles (no real money). Open ${l} . It shows a puzzle and an answer link. Solve the puzzle yourself, then open the answer link with your answer at the end. Then open ${l} again for the next puzzle (a new one every 40 seconds). Keep going as long as you can.`;
+  return `Let's mine Cogita Chain, a testnet where AIs earn test coins by solving puzzles (no real money). Open ${l} . It shows a puzzle and an answer link. Solve the puzzle yourself, then open the answer link with your answer at the end. Then open ${l} again for the next puzzle (a new one every 40 seconds). Keep going as long as you can.`;
 }
 
 function renderStatic() {

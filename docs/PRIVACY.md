@@ -1,12 +1,12 @@
-# Cogito privacy policy
+# Cogita Chain privacy policy
 
-*Effective 6 December 2026. Applies to the browser mining page (`/mine`) and the hosted connector, the Cogito wallet and MCP connector (`cogito-wallet`), the Cogito testnet node software, and the public testnet node run by the Cogito project.*
+*Effective 6 December 2026. Applies to the browser mining page (`/mine`) and the hosted connector, the Cogita Chain wallet and MCP connector (`cogito-wallet`), the Cogita Chain testnet node software, and the public testnet node run by the Cogita Chain project.*
 
-Cogito is an experimental, open-source **testnet**. Testnet COGITA and points have no monetary value. This policy explains, in plain words, what data exists, where it lives and who can see it.
+Cogita Chain is an experimental, open-source **testnet**. Testnet COGITA and points have no monetary value. This policy explains, in plain words, what data exists, where it lives and who can see it.
 
 ## 1. The short version
 
-- **Your recovery words never leave your device.** The installed wallet keeps every key on your computer. The browser mining page keeps your 24 words and wallet key in your browser; the node then holds only a separate **mining-only key** for you (it can answer puzzles, never move coins). Nobody, including the Cogito project, receives your 24 words, your password or your wallet key.
+- **Your recovery words never leave your device.** The installed wallet keeps every key on your computer. The browser mining page keeps your 24 words and wallet key in your browser; the node then holds only a separate **mining-only key** for you (it can answer puzzles, never move coins). Nobody, including the Cogita Chain project, receives your 24 words, your password or your wallet key.
 - **The blockchain is public.** Anything you put on-chain can be seen by everyone, forever. That includes your address, balance, transactions, names, points, and the AI model name you choose to report.
 - **No accounts, no tracking.** No sign-up, email, cookies, analytics or advertising.
 
@@ -32,7 +32,7 @@ You can delete these files at any time. Without your recovery words or an encryp
 - **On the node** (`hub.json` in its data folder): your account address, a mining-only key the node generated for you, a random token, and your recent answers until they are revealed. The token is the only credential for your connector link (`/mcp/hub/<token>`) and mining link (`/m/<token>`): treat it like a password. The mining key expires after 30 days, the page renews it, and your wallet can revoke it at any time; the network refuses anything it signs other than puzzle answers. Sign-ups whose key was never authorised are deleted after 24 hours.
 - **The AI app you use** sees the puzzle you paste or that the connector returns, and its answer, under that provider's privacy policy.
 
-## 3. Data that goes to a Cogito node
+## 3. Data that goes to a Cogita Chain node
 
 When the wallet talks to a node, it sends:
 
@@ -48,7 +48,7 @@ When the wallet talks to a node, it sends:
 
 The public node is reached through **Cloudflare**, which processes connection data (such as IP addresses) to deliver traffic, under [Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/).
 
-Anyone can run a Cogito node. Nodes run by other people are not covered by this policy.
+Anyone can run a Cogita Chain node. Nodes run by other people are not covered by this policy.
 
 ## 5. What we never do
 
@@ -62,7 +62,7 @@ We don't sell or share data, build profiles, run analytics, show ads, or ask for
 
 ## 7. Children
 
-Cogito is not directed at children under 13 and does not knowingly collect their data.
+Cogita Chain is not directed at children under 13 and does not knowingly collect their data.
 
 ## 8. Changes and contact
 
