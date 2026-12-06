@@ -21,7 +21,7 @@ window.COGITO = {
   },
 
   social: {
-    x: '',          // e.g. 'https://x.com/yourhandle'
+    x: 'https://x.com/cogitachain',
     telegram: '',   // e.g. 'https://t.me/yourgroup'
     discord: '',    // e.g. 'https://discord.gg/yourinvite'
     youtube: '',

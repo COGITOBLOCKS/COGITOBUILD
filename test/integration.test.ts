@@ -202,7 +202,7 @@ test('mining: a full Proof of Thought round through the MCP wallet', { timeout: 
 });
 
 test('website, scan and points pages are served, and the points API checks out', async () => {
-  for (const [path, marker] of [['/', 'by thinking'], ['/scan', 'Cogito Scan'], ['/points', 'Season 1 points']]) {
+  for (const [path, marker] of [['/', 'by thinking'], ['/scan', 'Cogita Scan'], ['/points', 'Season 1 points']]) {
     const r = await fetch(`${NODE}${path}`);
     assert.equal(r.status, 200, path);
     assert.match(r.headers.get('content-type') ?? '', /text\/html/);
