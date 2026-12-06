@@ -72,6 +72,16 @@ interface CommitRecord {
   agent?: AgentInfo;
   height: number;
   txHash: string;
+  /** Held at least PARAMS.minMiningStakeUnits when committing: only then do points and badges count. */
+  staked: boolean;
+}
+
+/** txHash() serialises and hashes ~15 KB per transaction, so compute it once per object. */
+const hashCache = new WeakMap<Tx, string>();
+function hashOf(tx: Tx): string {
+  let h = hashCache.get(tx);
+  if (!h) hashCache.set(tx, (h = txHash(tx)));
+  return h;
 }
 
 export interface RoundResult {
@@ -200,7 +210,7 @@ function headerBytes(b: Omit<Block, 'hash' | 'signature' | 'txs'>): Uint8Array {
 }
 
 function computeTxRoot(txs: Tx[]): string {
-  return sha3Hex(txs.map(txHash).join(''));
+  return sha3Hex(txs.map(hashOf).join(''));
 }
 
 export class Chain {
@@ -229,10 +239,18 @@ export class Chain {
    */
   private referralCarry = new Map<string, number>();
   burnedUnits = 0;
+  /** Pending transactions in arrival order. Read-only outside this class: change it only through
+   *  addPending() / setMempool(), which keep the hash index and per-sender counts in step. */
   mempool: Tx[] = [];
+  private mempoolIndex = new Map<string, Tx>();
+  private pendingBySender = new Map<string, Tx[]>();
+  /** Transactions whose signature was verified at mempool admission (no need to verify again when building a block). */
+  private verified = new WeakSet<Tx>();
 
   constructor(genesis: Genesis) {
     if (genesis.chainId !== PARAMS.chainId) throw new Error(`genesis chainId ${genesis.chainId} != ${PARAMS.chainId}`);
+    // There is no voting or fork choice yet, so two validators could each build a different chain.
+    if (genesis.validators.length !== 1) throw new Error('this version supports exactly one validator (multi-validator consensus is not implemented yet)');
     this.genesis = genesis;
     this.hashes.push(genesisHash(genesis));
     for (const a of genesis.allocations) this.account(a.address).balance += a.units;
@@ -268,7 +286,7 @@ export class Chain {
 
   getAccount(address: string) {
     const a = this.accounts.get(address);
-    const pending = this.mempool.filter((t) => t.from === address).length;
+    const pending = this.pendingBySender.get(address)?.length ?? 0;
     return {
       balance: a?.balance ?? 0,
       nonce: a?.nonce ?? 0,
@@ -353,12 +371,14 @@ export class Chain {
   }
 
   /** Full validation of `tx` for block `height` at `timestamp`. Mutates state only if valid and `apply` is set. */
-  private processTx(tx: Tx, height: number, timestamp: number, apply: boolean): string | null {
-    const err = checkTxStateless(tx);
+  private processTx(tx: Tx, height: number, timestamp: number, apply: boolean, signatureChecked = false): string | null {
+    const err = checkTxStateless(tx, { verifySignature: !signatureChecked });
     if (err) return err;
     if (tx.genesis !== this.genesisHash) return GENESIS_MISMATCH;
-    const sigErr = this.checkSignature(tx);
-    if (sigErr) return sigErr;
+    if (!signatureChecked) {
+      const sigErr = this.checkSignature(tx);
+      if (sigErr) return sigErr;
+    }
     const auth = this.authorize(tx, timestamp);
     if (typeof auth === 'string') return auth;
     const acct = this.accounts.get(tx.from) ?? { balance: 0, nonce: 0, keys: new Map<string, KeyRecord>(), names: [] as string[] };
@@ -395,7 +415,7 @@ export class Chain {
       if (this.commits.get(p.round)?.has(tx.from)) return 'already committed this round';
       if (!apply) return null;
       if (!this.commits.has(p.round)) this.commits.set(p.round, new Map());
-      this.commits.get(p.round)!.set(tx.from, { commitment: p.commitment, agent: p.agent, height, txHash: hash });
+      this.commits.get(p.round)!.set(tx.from, { commitment: p.commitment, agent: p.agent, height, txHash: hash, staked: acct.balance >= PARAMS.minMiningStakeUnits });
       const m = this.minerStats(tx.from);
       m.attempts++;
       m.lastAgent = agentLabel(p.agent);
@@ -504,21 +524,29 @@ export class Chain {
   }
 
   /** Mempool admission. Validates against the next block. */
+  // Cost per call is O(1) in the mempool size: cheap checks first, then one signature check.
+  // (Before v0.5 every submission re-hashed the whole mempool: a flood could stall the node.)
   submitTx(tx: Tx): { ok: true; hash: string } | { ok: false; error: string } {
-    const hash = txHash(tx);
-    if (this.txIndex.has(hash) || this.mempool.some((t) => txHash(t) === hash)) return { ok: false, error: 'duplicate tx' };
-    const err = checkTxStateless(tx);
-    if (err) return { ok: false, error: err };
+    const shapeErr = checkTxStateless(tx, { verifySignature: false });
+    if (shapeErr) return { ok: false, error: shapeErr };
+    const hash = hashOf(tx);
+    if (this.txIndex.has(hash) || this.mempoolIndex.has(hash)) return { ok: false, error: 'duplicate tx' };
     if (tx.genesis !== this.genesisHash) return { ok: false, error: GENESIS_MISMATCH };
-    const sigErr = this.checkSignature(tx);
-    if (sigErr) return { ok: false, error: sigErr };
-    const pendingFromSender = this.mempool.filter((t) => t.from === tx.from);
-    if (pendingFromSender.length >= PARAMS.maxPendingPerAccount) return { ok: false, error: 'too many pending txs from this account' };
+    const pendingFromSender = this.pendingBySender.get(tx.from) ?? [];
+    const pendingCount = pendingFromSender.length;
+    if (pendingCount >= PARAMS.maxPendingPerAccount) return { ok: false, error: 'too many pending txs from this account' };
     const acct = this.getAccount(tx.from);
     if (tx.nonce !== acct.pendingNonce) return { ok: false, error: `bad nonce: expected ${acct.pendingNonce}` };
+    // Only now the expensive part: verify the signature, once.
+    if (tx.publicKey !== undefined) {
+      if (!verifyTxSignature(tx, tx.publicKey)) return { ok: false, error: 'invalid signature' };
+    } else {
+      const sigErr = this.checkSignature(tx);
+      if (sigErr) return { ok: false, error: sigErr };
+    }
     const now = Math.max(Date.now(), this.tipTimestamp + 1);
-    if (pendingFromSender.length === 0) {
-      const e = this.processTx(tx, this.height + 1, now, false);
+    if (pendingCount === 0) {
+      const e = this.processTx(tx, this.height + 1, now, false, true);
       if (e) return { ok: false, error: e };
     } else {
       const auth = this.authorize(tx, now);
@@ -528,8 +556,30 @@ export class Chain {
         if (acct.balance - spent < tx.payload.amount) return { ok: false, error: 'insufficient balance' };
       }
     }
-    this.mempool.push(tx);
+    this.verified.add(tx);
+    this.addPending(tx, hash);
     return { ok: true, hash };
+  }
+
+  private addPending(tx: Tx, hash: string) {
+    this.mempool.push(tx);
+    this.mempoolIndex.set(hash, tx);
+    const list = this.pendingBySender.get(tx.from);
+    if (list) list.push(tx);
+    else this.pendingBySender.set(tx.from, [tx]);
+  }
+
+  /** Replace the mempool (after a block), rebuilding the index and counts. */
+  private setMempool(list: Tx[]) {
+    this.mempool = [];
+    this.mempoolIndex.clear();
+    this.pendingBySender.clear();
+    for (const t of list) this.addPending(t, hashOf(t));
+  }
+
+  /** A pending transaction by hash, or undefined. */
+  pendingTx(hash: string): Tx | undefined {
+    return this.mempoolIndex.get(hash);
   }
 
   // ---------- settlement, points and referrals ----------
@@ -562,6 +612,12 @@ export class Chain {
       if (m.pointsDay !== day) {
         m.pointsDay = day;
         m.pointsToday = 0;
+      }
+      // Anti-Sybil: unfunded accounts still share the reward, but earn no points and no badge.
+      if (!commits.get(addr)?.staked) {
+        this.agentStats(agent).solves++;
+        solvers.push({ address: addr, agent, points: 0 });
+        continue;
       }
       const base = PARAMS.pointsPerDifficulty * pz.difficulty;
       const streakBonus = Math.min(PARAMS.streakBonusMax, PARAMS.streakBonus * (m.streak - 1));
@@ -775,7 +831,7 @@ export class Chain {
         streakMaxGapRounds: PARAMS.streakMaxGapRounds, dailyPointsCap: PARAMS.dailyPointsCap,
         referralPercents: PARAMS.referralPercents, referralDailyCap: PARAMS.referralDailyCap,
         referralActivationSolves: PARAMS.referralActivationSolves, referralActivationDays: PARAMS.referralActivationDays,
-        referrerActiveDays: PARAMS.referrerActiveWindowMs / DAY_MS, genesisMinerSlots: PARAMS.genesisMinerSlots,
+        referrerActiveDays: PARAMS.referrerActiveWindowMs / DAY_MS, genesisMinerSlots: PARAMS.genesisMinerSlots, minMiningStake: PARAMS.minMiningStakeUnits / 10 ** PARAMS.decimals,
       },
     };
   }
@@ -822,11 +878,11 @@ export class Chain {
     for (const tx of this.mempool) {
       if (included.length >= PARAMS.maxTxPerBlock) break;
       if (skippedSenders.has(tx.from)) continue;
-      if (this.processTx(tx, height, timestamp, true) === null) included.push(tx);
+      if (this.processTx(tx, height, timestamp, true, this.verified.has(tx)) === null) included.push(tx);
       else skippedSenders.add(tx.from);
     }
-    const includedHashes = new Set(included.map(txHash));
-    this.mempool = this.mempool.filter((t) => !includedHashes.has(txHash(t)) && !skippedSenders.has(t.from));
+    const includedSet = new Set(included);
+    this.setMempool(this.mempool.filter((t) => !includedSet.has(t) && !skippedSenders.has(t.from)));
     this.settleIfDue(height, timestamp);
     const header = { height, prevHash: this.tipHash, timestamp, proposer: validator.address, txRoot: computeTxRoot(included), stateRoot: this.stateRoot() };
     const bytes = headerBytes(header);
@@ -835,7 +891,10 @@ export class Chain {
     return block;
   }
 
-  applyBlock(block: Block, now = Date.now()): void {
+  /** Apply a block from the validator (followers, and replay at start-up). All or nothing: if any
+   *  check fails, state is restored exactly as it was. Replay passes atomic=false for speed, because a
+   *  failure there stops the node anyway. */
+  applyBlock(block: Block, now = Date.now(), opts: { atomic?: boolean } = {}): void {
     const height = this.height + 1;
     if (block.height !== height) throw new Error(`expected height ${height}, got ${block.height}`);
     if (block.prevHash !== this.tipHash) throw new Error('prevHash mismatch');
@@ -847,19 +906,45 @@ export class Chain {
     if (sha3Hex(bytes) !== block.hash) throw new Error('bad block hash');
     if (!verify(v.alg, v.publicKey, bytes, block.signature)) throw new Error('bad block signature');
     if (computeTxRoot(block.txs) !== block.txRoot) throw new Error('bad txRoot');
-    for (const tx of block.txs) {
-      const err = this.processTx(tx, height, block.timestamp, true);
-      if (err) throw new Error(`invalid tx in block ${height}: ${err}`);
+    const snap = opts.atomic === false ? null : this.snapshot();
+    try {
+      for (const tx of block.txs) {
+        const err = this.processTx(tx, height, block.timestamp, true);
+        if (err) throw new Error(`invalid tx in block ${height}: ${err}`);
+      }
+      this.settleIfDue(height, block.timestamp);
+      if (this.stateRoot() !== block.stateRoot) throw new Error(`stateRoot mismatch at ${height}`);
+    } catch (e) {
+      if (snap) this.restore(snap);
+      throw e;
     }
-    this.settleIfDue(height, block.timestamp);
-    if (this.stateRoot() !== block.stateRoot) throw new Error(`stateRoot mismatch at ${height}`);
-    const included = new Set(block.txs.map(txHash));
-    this.mempool = this.mempool.filter((t) => !included.has(txHash(t)));
+    const included = new Set(block.txs.map(hashOf));
+    if (this.mempool.length) this.setMempool(this.mempool.filter((t) => !included.has(hashOf(t))));
     this.commitBlock(block);
   }
 
+  /** Copy of everything a block can change, for all-or-nothing block application. */
+  private snapshot() {
+    return structuredClone({
+      accounts: this.accounts, commits: this.commits, reveals: this.reveals, rounds: this.rounds, miners: this.miners,
+      agents: this.agents, accountTxs: this.accountTxs, names: this.names, ledgers: this.ledgers, referees: this.referees,
+      referralFrom: this.referralFrom, referralCarry: this.referralCarry, burnedUnits: this.burnedUnits,
+    });
+  }
+
+  private restore(s: ReturnType<Chain['snapshot']>) {
+    const put = <K, V>(target: Map<K, V>, from: Map<K, V>) => {
+      target.clear();
+      for (const [k, v] of from) target.set(k, v);
+    };
+    put(this.accounts, s.accounts); put(this.commits, s.commits); put(this.reveals, s.reveals); put(this.rounds, s.rounds);
+    put(this.miners, s.miners); put(this.agents, s.agents); put(this.accountTxs, s.accountTxs); put(this.names, s.names);
+    put(this.ledgers, s.ledgers); put(this.referees, s.referees); put(this.referralFrom, s.referralFrom); put(this.referralCarry, s.referralCarry);
+    this.burnedUnits = s.burnedUnits;
+  }
+
   private commitBlock(block: Block): void {
-    block.txs.forEach((tx, index) => this.txIndex.set(txHash(tx), { height: block.height, index }));
+    block.txs.forEach((tx, index) => this.txIndex.set(hashOf(tx), { height: block.height, index }));
     this.blocks.push(block);
     this.hashes.push(block.hash);
   }

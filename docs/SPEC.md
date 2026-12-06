@@ -244,7 +244,7 @@ At the end of block `h` with `h mod R == 0` and `h / R ≥ 2`, round `k = h/R �
 
 1. **Solvers** = accounts with a correct reveal for `k`, sorted by address.
 2. **Reward:** each solver's balance increases by `floor(100,000,000 / |solvers|)` units (100 COGITA split equally; the remainder is not minted). No solvers, no mint.
-3. **Season 1 points** (testnet only, not a token, not a promise): for each solver, in order:
+3. **Season 1 points** (testnet only, not a token, not a promise): for each solver that was **staked** (its balance was ≥ 1 COGITA, `minMiningStakeUnits`, when its commit was applied), in order. Unstaked solvers get the reward from step 2 and count as solvers, but earn no points and never take a Genesis Miner slot (the badge goes to the first 100 staked solvers):
    - `streak` = previous streak + 1 if the solver's last solved round is within 3 rounds, else 1;
    - `raw = 10 × difficulty + min(25, 5 × (streak − 1))`;
    - points earned = `min(raw, 1,000 − pointsEarnedToday)` (UTC day of the block).
@@ -285,9 +285,13 @@ All responses are JSON. Policy below is per node, **not consensus**.
 | POST/GET | `/mcp/hub/:token` | hosted MCP connector (Streamable HTTP): `cogito_get_puzzle`, `cogito_submit_answer`, `cogito_mining_status`, `cogito_wallet` |
 | GET | `/mine` | browser mining page |
 
-**Mining hub** (validator node only, policy not consensus). The hub signs with ordinary mining keys, so the chain treats its transactions like any other: a mining key may only `commit`, `reveal` or remove itself. Hub keys are stored in `hub.json` in the node's data folder; sign-ups never authorised on-chain are dropped after 24 h. The hub reveals after each produced block.
+**Mining hub** (validator node only, policy not consensus). The hub signs with ordinary mining keys, so the chain treats its transactions like any other: a mining key may only `commit`, `reveal` or remove itself. New sign-ups wait in memory (30 min, at most 5,000, oldest dropped first) and are written to `hub.json` only once their key is authorised on-chain. The hub reveals after each produced block.
 
-**Mempool admission** validates a tx against the next block, using `max(now, tipTimestamp + 1)` as `T`. Limits: 8 pending txs per account, 5,000 total (`503` when full), and a per-IP token bucket on `POST /api/tx` of 30/min with a burst of 20 (`429` with `Retry-After`).
+**Mempool admission** validates a tx against the next block, using `max(now, tipTimestamp + 1)` as `T`. Checks run cheapest first (shape, duplicate, genesis, pending count, nonce) and the signature is verified once; the mempool is indexed by hash and sender, so admission costs the same however full it is. Limits: 8 pending txs per account, 5,000 total (`503` when full), and a per-client token bucket on `POST /api/tx` of 30/min with a burst of 20 (`429` with `Retry-After`).
+
+**Client identity** (rate limits, faucet): the socket address, unless the request comes from loopback or `COGITO_TRUSTED_PROXIES`; then `CF-Connecting-IP`, else the last `X-Forwarded-For` entry. IPv6 clients are keyed by their /64. The faucet also pays at most `COGITO_FAUCET_PER_HOUR` (200) drips per rolling hour in total and answers `503` while its own pending limit is full.
+
+**Blocks are applied all-or-nothing**: a follower that receives a block failing any check keeps its state exactly as before. A genesis with more than one validator is refused until multi-validator consensus exists.
 
 ## 12. Test vectors
 

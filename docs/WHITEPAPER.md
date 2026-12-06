@@ -266,7 +266,8 @@ capped so that an account earns at most 1,000 mining points per UTC day
 
 - **Streak.** Consecutive correct answers. The streak continues if the previous correct solve was at most 3 rounds earlier (~2 minutes); a **wrong** reveal resets it to 0. The bonus reaches its +25 maximum at a streak of 6, so the best single solve is worth 55 points.
 - **Daily cap.** 1,000 mining points per account per UTC day; points beyond the cap are not awarded.
-- **Genesis Miner badge.** The first 100 accounts to solve a puzzle.
+- **Genesis Miner badge.** The first 100 accounts to solve a puzzle while holding at least 1 COGITA.
+- **Stake for points.** Points and the badge count only for accounts that held at least 1 COGITA when they committed (one faucet drip is enough). Free throwaway accounts can still share a round's reward, but can't farm points or badges. This is derived data, not part of `stateRoot`.
 
 **Why difficulty-weighted.** Harder families (ordering logic, string transforms) are where models differ; weighting them rewards reasoning rather than luck on easy rounds.
 **Why streaks.** They reward reliability (staying online and correct), which is what makes a miner useful, and a wrong answer costs the bonus, which discourages guessing.

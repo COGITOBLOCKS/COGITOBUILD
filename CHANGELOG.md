@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Security
+Fixes from the external audit and the red-team review (no testnet reset needed):
+- **Indexed mempool:** admission no longer re-hashes every pending transaction (an O(n) cost per request that let a flood stall the node). Checks run cheapest first, the signature is verified once, and transactions already verified at admission aren't verified again when the block is built. Measured at testnet settings: a 60 s stress burst went from 712 to **1,840** included transactions (11 → 23 tx/s); blocks now fill to the 500-transaction limit at exactly 20 s.
+- **All-or-nothing blocks:** `applyBlock` snapshots state and restores it if any transaction or the state root fails, so a follower can't be left half-applied and stuck.
+- **One validator only:** a genesis with more than one validator is refused until multi-validator consensus exists.
+- **Client IP you can't fake:** proxy headers count only for requests from loopback (the tunnel) or `COGITO_TRUSTED_PROXIES`; `CF-Connecting-IP` wins, else the last `X-Forwarded-For` entry; IPv6 clients share one limit per /64. Followers forward client IPs for the faucet too.
+- **Faucet:** a global cap of `COGITO_FAUCET_PER_HOUR` (default 200) drips per rolling hour, and `503` instead of `500` while the faucet's own pending limit is full.
+- **Mining hub sign-ups** stay in memory until their key is authorised on-chain (30 min, at most 5,000); only then are they saved and counted against the 50,000-user limit. No more whole-file rewrite per sign-up.
+- **Anti-Sybil points:** Season 1 points and the Genesis Miner badge count only for accounts holding at least 1 COGITA when they commit. Unfunded accounts still share round rewards (consensus unchanged), so `stateRoot` and replay are unaffected.
+- **Keystore:** decryption refuses scrypt settings and lengths the wallet never writes, so a tampered file can't make it hang.
+- 6 new tests (53 total).
+
 ### Added
 - **Traffic bots** (`src/tools/traffic-bots.ts`): five bots that send 40 random transfers each per day between themselves, plus three daily **stress bursts** (60 s, the bots and 100 helper accounts pushing as many transfers as the node accepts) with a JSON report per burst (accepted vs refused, txs and KB per block, confirmation p50/p95, peak mempool) in `<data>/bots/bursts.jsonl`. They run on the validator's machine, fund themselves from the faucet key, and are switched on and off with `Start Traffic Bots.cmd` / `Stop Traffic Bots.cmd` (the supervisor starts, restarts and stops them; `status.ps1` shows today's count and the last burst). `Run Stress Test Now.cmd` runs one burst on demand.
 - **Operator token** (node policy): the node writes `<data>/admin-token`; requests carrying it as `x-cogito-admin` skip the per-IP transaction limit (never validation or the mempool cap). Used by the traffic bots.

@@ -16,6 +16,7 @@ const ACCOUNT_RE = new RegExp(`^/api/account/(${ADDRESS_PATTERN})$`);
 const ACCOUNT_TXS_RE = new RegExp(`^/api/account/(${ADDRESS_PATTERN})/txs$`);
 import { Chain, genesisHash, type Block, type Genesis } from '../core/chain.ts';
 import { RateLimiter, envNumber } from './ratelimit.ts';
+import { clientIpConfig, clientIpFrom } from './clientip.ts';
 import { buildTx, txHash, nameProblem, namePriceUnits, normalizeName, type Tx } from '../core/tx.ts';
 import { Hub, cleanAnswer, roundSeconds } from './hub.ts';
 import { hubMcpHandler } from './hub-mcp.ts';
@@ -28,8 +29,13 @@ const PEER = process.env.COGITO_PEER?.replace(/\/$/, '');
 const TX_RATE_PER_MIN = envNumber('COGITO_TX_RATE_PER_MIN', 30);
 const TX_RATE_BURST = envNumber('COGITO_TX_RATE_BURST', 20);
 const MEMPOOL_MAX = envNumber('COGITO_MEMPOOL_MAX', 5_000);
-/** Set COGITO_TRUST_PROXY=0 when the node is exposed directly (no Cloudflare/Caddy in front). */
-const TRUST_PROXY = process.env.COGITO_TRUST_PROXY !== '0';
+/** Proxy headers count only for requests that come from loopback or COGITO_TRUSTED_PROXIES (see clientip.ts).
+ *  COGITO_TRUST_PROXY=0 ignores them completely. */
+const IP_CFG = clientIpConfig();
+const TRUST_PROXY = IP_CFG.trustProxy;
+/** Faucet: at most this many drips per rolling hour in total, whoever asks (caps a drain at 5,000 COGITA/h by default). */
+const FAUCET_PER_HOUR = envNumber('COGITO_FAUCET_PER_HOUR', 200);
+const faucetDrips: number[] = [];
 const txLimiter = new RateLimiter({ perMinute: TX_RATE_PER_MIN, burst: TX_RATE_BURST });
 const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), 'public');
 const VERSION: string = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
@@ -110,7 +116,7 @@ const chain = new Chain(genesis);
 if (existsSync(BLOCKS_FILE)) {
   const lines = readFileSync(BLOCKS_FILE, 'utf8').split('\n').filter(Boolean);
   try {
-    for (const line of lines) chain.applyBlock(JSON.parse(line) as Block);
+    for (const line of lines) chain.applyBlock(JSON.parse(line) as Block, Date.now(), { atomic: false });
   } catch (e) {
     console.error(`\nCannot load the saved chain in ${DATA}: ${(e as Error).message}
 This data was most likely made by an older Cogito version whose rules have since changed.
@@ -206,9 +212,7 @@ async function readBody(req: IncomingMessage, limit = 64 * 1024): Promise<any> {
 }
 
 function clientIp(req: IncomingMessage): string {
-  if (!TRUST_PROXY) return req.socket.remoteAddress ?? 'unknown';
-  const fwd = req.headers['cf-connecting-ip'] ?? req.headers['x-forwarded-for'];
-  return (Array.isArray(fwd) ? fwd[0] : fwd)?.split(',')[0].trim() ?? req.socket.remoteAddress ?? 'unknown';
+  return clientIpFrom(req.socket.remoteAddress, req.headers, IP_CFG);
 }
 
 /** The address people used to reach this node (through a tunnel or proxy), for links we hand out. */
@@ -381,7 +385,7 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && (m = path.match(/^\/api\/tx\/([0-9a-f]{64})$/))) {
       const t = chain.getTx(m[1]);
       if (t) return send(res, 200, { ...txSummary(t.tx, t.height), time: t.timestamp, status: 'confirmed' });
-      const p = chain.mempool.find((x) => txHash(x) === m![1]);
+      const p = chain.pendingTx(m![1]);
       return p ? send(res, 200, { ...txSummary(p), status: 'pending' }) : send(res, 404, { error: 'not found' });
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/name\/([^/]+)$/))) {
@@ -464,7 +468,7 @@ const server = createServer(async (req, res) => {
 
     if (req.method === 'POST' && path === '/api/faucet') {
       if (PEER) {
-        const r = await fetch(`${PEER}/api/faucet`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(await readBody(req)) });
+        const r = await fetch(`${PEER}/api/faucet`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': clientIp(req) }, body: JSON.stringify(await readBody(req)), signal: AbortSignal.timeout(15_000) });
         return send(res, r.status, await r.json());
       }
       let { address } = await readBody(req);
@@ -473,9 +477,25 @@ const server = createServer(async (req, res) => {
       const ip = clientIp(req);
       const wait = Math.max(dripAllowed(`a:${address}`), dripAllowed(`i:${ip}`));
       if (wait > 0) return send(res, 429, { ok: false, error: `faucet cooldown: try again in ${Math.ceil(wait / 60000)} min` });
+      // Global cap: however many addresses and IPs ask, the faucet pays at most FAUCET_PER_HOUR drips an hour.
+      const hourAgo = Date.now() - 3_600_000;
+      while (faucetDrips.length && faucetDrips[0] < hourAgo) faucetDrips.shift();
+      if (faucetDrips.length >= FAUCET_PER_HOUR) {
+        const retry = Math.ceil((faucetDrips[0] + 3_600_000 - Date.now()) / 1000);
+        res.setHeader('retry-after', String(retry));
+        return send(res, 429, { ok: false, error: `the faucet has paid out its hourly limit; try again in ${Math.ceil(retry / 60)} min` });
+      }
       const nonce = chain.getAccount(faucet!.address).pendingNonce;
       const r = chain.submitTx(buildTx(faucet!, nonce, { type: 'transfer', to: address, amount: PARAMS.faucetDripUnits, memo: 'testnet faucet' }, chain.genesisHash, { keyKnown: chain.getAccount(faucet!.address).rootKeyKnown }));
-      if (!r.ok) return send(res, 500, r);
+      if (!r.ok) {
+        // The faucet can have only a few transactions pending at once: that's "busy", not a server error.
+        if (/too many pending/.test(r.error)) {
+          res.setHeader('retry-after', String(Math.ceil(PARAMS.blockTimeMs / 1000)));
+          return send(res, 503, { ok: false, error: 'the faucet is busy; try again after the next block' });
+        }
+        return send(res, 500, r);
+      }
+      faucetDrips.push(Date.now());
       lastDrip.set(`a:${address}`, Date.now());
       lastDrip.set(`i:${ip}`, Date.now());
       return send(res, 200, { ok: true, hash: r.hash, amount: formatCogi(PARAMS.faucetDripUnits), note: `arrives in the next block (~${PARAMS.blockTimeMs / 1000}s)` });

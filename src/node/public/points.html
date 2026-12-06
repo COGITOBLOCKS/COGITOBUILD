@@ -326,7 +326,8 @@ function rulesCard(R) {
       <tr><td>Referrals</td><td>${R.referralPercents.join('% · ')}% of layers 1 · 2 · 3, fractions carried forward</td></tr>
       <tr><td>A referral starts counting</td><td>after ${R.referralActivationSolves} correct answers on ${R.referralActivationDays} different days</td></tr>
       <tr><td>You earn from referrals</td><td>while you've answered correctly in the last ${R.referrerActiveDays} days, max ${fmt(R.referralDailyCap)}/day</td></tr>
-      <tr><td>Genesis Miner</td><td>first ${R.genesisMinerSlots} wallets to answer correctly</td></tr>
+      <tr><td>Genesis Miner</td><td>first ${R.genesisMinerSlots} wallets to answer correctly while holding at least ${R.minMiningStake} COGITA</td></tr>
+      <tr><td>Points need</td><td>at least ${R.minMiningStake} COGITA in the wallet when answering (one faucet drip)</td></tr>
     </table>
     <p class="muted" style="font-size:12px;margin:12px 0 0">Points are calculated from the blocks, so any node gives the same numbers. Testnet points have no monetary value and are not a promise of any future token.</p>
   </section>`;
