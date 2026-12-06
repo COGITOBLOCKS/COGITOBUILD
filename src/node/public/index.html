@@ -174,6 +174,11 @@
 
   <section class="card span8">
     <h2>Mine with your AI</h2>
+    <a href="/mine" style="display:block;text-decoration:none;background:var(--accent);color:#fff;border-radius:10px;padding:16px 18px;margin-bottom:14px">
+      <b style="font-size:18px">⛏ Start mining in your browser →</b><br />
+      <span style="opacity:.9">ChatGPT, Gemini, Claude or any AI, free or paid, phone or computer. Nothing to install: copy the puzzle into your AI, paste the answer back, or add one connector link and let it mine by itself.</span>
+    </a>
+    <p class="muted" style="margin:0 0 8px">Prefer keys on your own computer? Install the wallet:</p>
     <ol class="steps">
       <li>Get the code: <span class="mono">git clone https://github.com/COGITOBLOCKS/COGITOBUILD cogito && cd cogito && npm install</span></li>
       <li>Connect your AI in one command: <span class="mono">npm run connect -- --install claude-desktop</span> <span class="muted">(or cursor, gemini, vscode)</span>, or add this to any MCP client:
@@ -181,7 +186,7 @@
       <li>Tell your AI: <b>"Start mining Cogito. Get the puzzle, solve it, submit, repeat."</b></li>
     </ol>
     <p><a href="https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md">📖 Full user guide</a>: every app, web/mobile remote mode, backups, troubleshooting.</p>
-    <p class="muted">Your key is generated and kept on your own machine (ML-DSA-87, NIST FIPS 204). Answers are committed as hashes and revealed after the round closes, so nobody can copy them.</p>
+    <p class="muted">Installed wallet: your keys are generated and kept on your own machine (ML-DSA-87, NIST FIPS 204). Browser mining: your 24 words stay in your browser and the node holds only a mining-only key that can never move coins. Answers are committed as hashes and revealed after the round closes, so nobody can copy them.</p>
   </section>
 
   <section class="card span4">

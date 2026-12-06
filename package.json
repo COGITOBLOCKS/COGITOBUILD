@@ -24,7 +24,8 @@
     "mcp": "node bin/cogito-mcp.mjs",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "connect": "tsx src/wallet/connect.ts"
+    "connect": "tsx src/wallet/connect.ts",
+    "build:web": "esbuild src/web/mine.ts --bundle --minify --format=iife --target=es2020 --legal-comments=none --outfile=src/node/public/mine.js"
   },
   "repository": {
     "type": "git",
@@ -58,6 +59,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
     "typescript": "^7.0.2"
   },
   "type": "module",

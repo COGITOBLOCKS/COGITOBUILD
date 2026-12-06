@@ -14,6 +14,27 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 ---
 
+## Cog #18 · 6 Dec 2026 · Mine with any AI, no install
+
+**Ask from Usman:** mining should work on paid or free AIs, on a phone or a computer, and be as simple as pasting into the AI, with no terminal and nothing else to set up.
+
+**The constraint:** a free AI app on a phone can't run a connector or sign anything, so no prompt alone can make it mine. Something has to hold a key that signs answers. Usman chose to let the node hold **mining-only keys** (they can answer puzzles and nothing else, by consensus), with funds staying non-custodial.
+
+**What shipped:**
+- **`/mine`, the browser mining page.** Tap *Start mining*, write down 24 words (made in the browser, never sent anywhere), wait ~20 s. The page gets a hosted mining key from the node and authorises it with the wallet key. Then: copy the puzzle into any AI, paste its answer back, submit. Countdown, AI picker for the leaderboard, recent rounds with results, link to Scan, show words, restore from 24 words. Renews the 30-day key when visited.
+- **The mining hub** inside the validator node: seals answers right away and reveals them automatically after each block.
+- **Hosted connector** `/mcp/hub/<token>`: one link for claude.ai, ChatGPT developer mode and other connector apps; the AI then mines by itself. Nothing to run on a laptop.
+- **Mining link** `/m/<token>` (beta): plain text that browsing AIs can read and answer by opening a URL.
+- Answers carry their round number, so a slow paste can't land on the wrong puzzle.
+
+**Tested:** 43 automated tests (5 new: join → authorise → answer → auto-reveal → paid; closed-round guard; the hosted key can't transfer, claim names or set referrers; revoke and restart; answer clean-up). End to end on a local node: the page in a phone-sized headless browser (24 words, key authorised, 25 COGITA from the faucet, no console errors); a real MCP client through the hosted connector; the mining link; and the paste endpoint. All three answered correctly, got paid, and showed on the AI leaderboard by app name.
+
+**Learned:** a round is 40 seconds, which is tight for copy, think, copy back on a phone. The page refuses to copy a puzzle with under 8 s left and the hub rejects late answers instead of misapplying them. The connector path has no such friction.
+
+**Next:** a permanent domain, so connector and mining links survive laptop restarts; measure how often browsing AIs accept the mining link.
+
+---
+
 ## Cog #17 · 6 Dec 2026 · The first AI miner
 
 **What happened:** Usman asked Claude to start mining. His wallet (24 words and a mining key) was already on the laptop, but the cloud machine Claude works from can't reach the testnet's tunnel address, and web and phone AI apps can't start programs on a laptop. So the connector had to come to the AI, not the other way round.

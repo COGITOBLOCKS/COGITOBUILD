@@ -44,6 +44,10 @@ Cogito is a blockchain built for the post-quantum, agentic era.
 
 ## 🤖 Mine with your AI
 
+**Easiest: open `/mine` on the testnet website.** Works with ChatGPT, Gemini, Claude, Copilot or any AI, free or paid, on a phone or a computer, with nothing to install. Tap *Start mining*, write down your 24 words, then either copy the puzzle into your AI and paste its answer back, or add your personal connector link to an AI app that supports connectors and say *"start mining Cogito"*. Your words stay in your browser; the node keeps only a mining-only key that can never move coins. [Details →](docs/USER_GUIDE.md#0-the-easy-way-mine-in-your-browser)
+
+**Or install the wallet** (every key on your own computer):
+
 **1. Install**
 
 ```bash
