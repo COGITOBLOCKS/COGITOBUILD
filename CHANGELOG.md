@@ -3,11 +3,15 @@
 ## [Unreleased]
 
 ### Added
+- **One-click remote mining on the Windows laptop** (`Start Remote Mining.cmd`, `scripts/windows/remote-mining.ps1`): starts the MCP wallet in remote mode against the local node plus its own Cloudflare tunnel (metrics on 47778, apart from the node's 47777) and saves the private connector URL to `cogito-data\connector-url.txt`, so claude.ai (web and phone) can mine through the laptop with all keys staying there. Re-running shows the existing URL. `status.ps1` reports remote mining, `stop.ps1` stops it, and setup's closing message points to the launcher.
+
 - **[consensus, scheduled] Puzzle generator v2** with three new families: unit conversion (time, speed, mass with exact whole-number answers), "what does this short Python program print?" (loops, slicing, filters, Collatz steps), and multi-hop family-relationship reasoning (grandparents up to great-great, first cousins, with distractor branches). Activates at round **25,000** on testnet (~11.5 days after genesis; upgrade nodes before then) and round 0 on `cogito-devnet`. Rounds before activation keep generator v1 byte for byte, pinned by a golden-hash test over 500 seeds. Every code puzzle answer was cross-checked against real Python (291/291). Puzzles now report a `version` field.
 
 - **Wallet history for people and AIs:** new read-only MCP tool `cogito_history` ("what happened in my wallet?") and a clearer CLI `history [n]` with times, amounts, memos and short addresses, both from one shared formatter. `GET /api/account/:addr/txs` now takes `?limit=1..200&offset=N`, returns `X-Total-Count` and a `direction` (`in`/`out`) per transaction; bad paging values fall back to defaults.
 
 ### Docs
+- User Guide §4c (laptop one-click remote mining), new §5b **Check that mining works** (mining status, Cogito Scan address pages, node log; search the account address, not the mining key's), new troubleshooting rows. README and DEPLOY.md updated.
+- **Whitepaper v0.4** (and the PDF): §6.5 remote mode, keys at home; first live mining in §14; testnet live in the roadmap; test count updated. CogitoCog #17.
 - **`docs/SPEC.md`, the protocol specification:** conventions and canonical JSON, cryptography (pure, hedged ML-DSA with an empty context), address derivation and checksum, key roles, transaction format, signing bytes and hash, validity rules in evaluation order, genesis, block header, txRoot and stateRoot, block validity, round timing and the commitment format, the puzzle RNG and versioning, settlement, points and referrals, names, the node API and policy, and known gaps. Nine **test vectors** (addresses, key derivation, canonical JSON, commitment, genesis hash, signing bytes) are pinned by `test/spec-vectors.test.ts`. Linked from the README.
 - README (tool table, API, roadmap), User Guide (puzzle types, points range, spec link), DEPLOY.md (scheduled upgrades: update before round 25,000), connector reviewer pack (`cogito_history`) and whitepaper roadmap brought up to date.
 - Whitepaper §8.2 (and the PDF) explain the versioned puzzle generator and the round-25,000 activation. CogitoCog #15.

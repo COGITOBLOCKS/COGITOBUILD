@@ -14,6 +14,26 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 ---
 
+## Cog #17 · 6 Dec 2026 · The first AI miner
+
+**What happened:** Usman asked Claude to start mining. His wallet (24 words and a mining key) was already on the laptop, but the cloud machine Claude works from can't reach the testnet's tunnel address, and web and phone AI apps can't start programs on a laptop. So the connector had to come to the AI, not the other way round.
+
+**What shipped:**
+- **One-click remote mining** (`Start Remote Mining.cmd` → `scripts/windows/remote-mining.ps1`): starts the wallet in remote mode against the node on the same laptop, opens a second Cloudflare tunnel (separate metrics port, so it never touches the node's tunnel) and saves the private connector URL to `cogito-data\connector-url.txt`. Running it twice shows the existing URL instead of starting a second copy. `status.ps1` reports it; `stop.ps1` stops it with the node.
+- **User Guide:** the laptop one-click steps (§4c), a new **"Check that mining works"** section (§5b: ask the AI, Cogito Scan, the node log) and three new troubleshooting rows.
+- **Whitepaper v0.4:** new §6.5 on remote mode (mining from any AI app while keys stay at home), the first live mining figures in §14 and "testnet live" in the roadmap. PDF re-rendered.
+
+**Result:** Usman added the connector in claude.ai and Claude mined. The node log went from `0/0 correct` to `round 73 settled: 1/1 correct`, then 74 and 75 the same. Balance 325 COGITA, 95 points, streak 3, and the network's first **Genesis Miner** badge. Account page on Scan: `#/address/cog87_148b…de30e_gslq`.
+
+**Learned:**
+- Rewards go to the **account**, while the mining key has an address of its own. Looking up the mining key's address on Scan shows nothing, so the guide now says which one to search.
+- A free tunnel's address changes on every restart, and remote mining isn't supervised yet, so after a reboot the connector URL has to be updated in claude.ai. The secret part stays the same.
+- Windows' shell can be clicked but not typed into by an assistant, so a double-click launcher is the friendliest way to start anything on the laptop.
+
+**Next:** start remote mining from the supervisor so it survives restarts; a permanent domain for the node and the connector, so the URL never changes.
+
+---
+
 ## Cog #16 · 6 Dec 2026 · The testnet goes live, and the coin gets its name
 
 **Live:** the Cogito testnet now runs on Usman's laptop, reachable from anywhere through a Cloudflare tunnel. Checked from a phone on mobile data: the dashboard loads and a new block arrives every 20 seconds.

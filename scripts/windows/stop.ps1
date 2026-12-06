@@ -1,9 +1,12 @@
-# Cogito testnet: stop the supervisor, the node and the tunnel started by start.ps1.
+# Cogito testnet: stop the supervisor, the node and the tunnel started by start.ps1,
+# plus remote mining (remote-mining.ps1) if it is running.
 $procs = Get-CimInstance Win32_Process | Where-Object {
   ($_.Name -match 'powershell' -and $_.CommandLine -like '*scripts\windows\start.ps1*') -or
   ($_.Name -eq 'node.exe' -and $_.CommandLine -like '*src\node\server.ts*') -or
   ($_.Name -eq 'cloudflared.exe' -and $_.CommandLine -like '*127.0.0.1:7777*') -or
-  ($_.Name -eq 'cloudflared.exe' -and $_.CommandLine -like '*tunnel*run --token*')
+  ($_.Name -eq 'cloudflared.exe' -and $_.CommandLine -like '*tunnel*run --token*') -or
+  ($_.Name -eq 'node.exe' -and $_.CommandLine -like '*cogito-mcp.mjs*--http*') -or
+  ($_.Name -eq 'cloudflared.exe' -and $_.CommandLine -like '*127.0.0.1:8787*')
 }
 # Supervisor first, so it can't restart the others.
 $procs | Sort-Object { if ($_.Name -match 'powershell') { 0 } else { 1 } } | ForEach-Object {

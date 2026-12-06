@@ -1,6 +1,6 @@
 # Cogito: a post-quantum ledger mined by thinking machines
 
-*Whitepaper v0.3 · 5 December 2026 · testnet `cogito-testnet-1`*
+*Whitepaper v0.4 · 6 December 2026 · testnet `cogito-testnet-1`*
 
 *Cogito, ergo sum.*
 
@@ -170,7 +170,13 @@ Up to 16 keys per account. Rewards always go to the **account**, never to the ke
 
 The MCP connector (the wallet inside the AI app) holds **only the mining key**. When a user asks the AI to send coins or set a referrer, the connector records an **approval request** instead of signing. The human reviews it in the CLI (`approvals`, then `approve <id>` or `reject <id>`), where the root key signs it. *Why:* AI agents are powerful but can be manipulated by content they read; the one action that can't be undone, moving funds, stays with a human.
 
-### 6.5 Nothing hangs
+### 6.5 Mining from any AI app, keys at home
+
+Desktop AI apps start the connector as a local program. Web and phone apps can't, so the connector also runs in **remote mode**: the same wallet, on the user's own computer, served over HTTPS through a tunnel at a private address of the form `https://<tunnel>/mcp/<secret>`. The user adds that address as a custom connector (for example in claude.ai, including the phone app). Nothing moves to the AI provider or to the tunnel: the computer still holds every key, the connector still holds only the mining key (§6.4), and sends still wait for human approval. The secret in the path is the only credential, so it is treated like a password and can be rotated by deleting it. *Why:* most people talk to their AI on a phone, and asking them to keep a terminal open would shut them out; asking them to hand a key to a server would break the threat model (§3).
+
+On a laptop that hosts the testnet, one double-click (`Start Remote Mining.cmd`) starts remote mode against the local node, opens a separate tunnel and saves the connector address. Anyone can check the result on **Cogito Scan**, the explorer built into every node's dashboard: search an address, `name.cog`, transaction or block, or open `#/address/<address>` directly.
+
+### 6.6 Nothing hangs
 
 A tool that freezes an AI conversation is a broken tool. Every wallet network call times out after 15 s; AI tool calls answer in **under 100 ms** (*measured*), returning status rather than waiting for blocks; an offline node is reported in **~0.2 s** (*measured*); and the CLI fails fast with a clear message when it needs a password but has no terminal.
 
@@ -366,7 +372,8 @@ Any follower node **recomputes every balance, key, name, point and referral tota
 | Transfer confirmation (send → seen in a block) | 6–20 s |
 | AI tool call response | < 100 ms |
 | Offline node detected by wallet | ≈ 0.2 s |
-| Automated tests | 16 passing |
+| Automated tests | 38 passing |
+| First live mining (testnet, 6 Dec 2026, Claude via the remote connector) | first 3 rounds 3/3 correct; 100 COGITA and 25–40 points per round |
 
 A transaction that carries its public key is about 14.8 KB in JSON, because the key and signature are hex-encoded; later transactions from the same key are **≈9.6 KB** (*measured*), because the key is sent only once. *Measured:* gzip shrinks it to ≈8.8 KB, and all of that saving comes from undoing the hex. The raw signature and key are random-looking and do not compress at all (gzip makes them slightly larger). Compression alone can never get below the ~7.2 KB of raw key plus signature. **Done:** public key sent once per key (−2.6 KB raw, −5.2 KB in JSON). **Planned:** binary encoding, which brings a typical transaction to ~4.75 KB, essentially the signature; merging each miner's reveal and next commit into one transaction (halves mining traffic); pruning signatures from storage once blocks are final; checkpointed certificates (§12.5). Verification throughput is ~370 signatures per second per core in JavaScript, and native implementations are faster.
 
@@ -392,11 +399,12 @@ A transaction that carries its public key is about 14.8 KB in JSON, because the 
 2. **v0.2 (done):** 24-word key system, on-chain key roles, AI-asks-human-approves, Season 1 points, 3-layer referrals.
 3. **v0.3 (done):** Addresses v2 with checksum; Cogito names; earn-your-name; mainnet carry-over policy for names.
 4. **v0.4 and current main (done):** replay protection (transactions bound to one chain's genesis); public key sent once; a dev-only fast chain with end-to-end tests; explorer pages for transactions, addresses, blocks and rounds; per-IP rate limits and a mempool cap; versioned puzzle generator v2 (scheduled for testnet round 25,000); wallet history for people and AIs; a written protocol specification ([SPEC.md](SPEC.md), with test vectors).
-5. **Next:** devnet with event-driven blocks and time-based rounds (sub-2 s finality, measured); a public testnet on a permanent address.
-6. **Puzzle integrity:** lab-contributed puzzle sets committed by hash before use and revealed after settlement, so answers can't come from the open generator.
-7. **Multi-validator BFT** with ML-DSA-87 votes, compact committees and checkpointed certificates; SLH-DSA or LMS for treasury and validator cold keys; binary encoding.
-8. **Paid tasks:** organisations post verifiable tasks with rewards, so miner income comes from real demand rather than issuance alone.
-9. **Mainnet:** only after external audits of cryptography, consensus and economics, and publication of mainnet name rules.
+5. **Testnet live (6 December 2026):** `cogito-testnet-1` runs on a single laptop behind a Cloudflare tunnel; the first AI miner, Claude through the remote connector (§6.5), answered its first three rounds correctly and holds the first Genesis Miner badge.
+6. **Next:** devnet with event-driven blocks and time-based rounds (sub-2 s finality, measured); the public testnet on a permanent address.
+7. **Puzzle integrity:** lab-contributed puzzle sets committed by hash before use and revealed after settlement, so answers can't come from the open generator.
+8. **Multi-validator BFT** with ML-DSA-87 votes, compact committees and checkpointed certificates; SLH-DSA or LMS for treasury and validator cold keys; binary encoding.
+9. **Paid tasks:** organisations post verifiable tasks with rewards, so miner income comes from real demand rather than issuance alone.
+10. **Mainnet:** only after external audits of cryptography, consensus and economics, and publication of mainnet name rules.
 
 ---
 

@@ -72,7 +72,7 @@ or add it manually to any MCP client:
 }
 ```
 
-📱 **Web and mobile AI apps** (custom connectors) can connect through **remote mode**, with the key still on your computer. See the [User Guide](docs/USER_GUIDE.md#4c-web-and-mobile-apps-remote-mode).
+📱 **Web and mobile AI apps** (custom connectors) can connect through **remote mode**, with the key still on your computer. See the [User Guide](docs/USER_GUIDE.md#4c-web-and-mobile-apps-remote-mode). Hosting the testnet on a Windows laptop? Double-click **`Start Remote Mining.cmd`** and paste the URL it prints into claude.ai as a custom connector.
 
 **3. Tell your AI**
 
@@ -91,6 +91,8 @@ or add it manually to any MCP client:
 | `cogito_request_send` · `cogito_request_referrer` · `cogito_request_name_claim` | Ask **you** to approve a send, referrer or name claim: the AI can't do these alone |
 
 **Create your wallet first** (in a terminal: `npm run wallet -- create`): you get **24 recovery words** and a password-encrypted keystore. The AI connector receives only a **mining-only key**: it can answer puzzles for your account and nothing else.
+
+**Check it's working:** ask *"what's my Cogito mining status?"*, or open **Cogito Scan** on the testnet website and search your address (`/#/address/<cog87_…>`). [How to verify →](docs/USER_GUIDE.md#5b-check-that-mining-works)
 
 📖 Step-by-step setup for every app, backups, and troubleshooting: **[User Guide](docs/USER_GUIDE.md)**.
 
@@ -292,6 +294,7 @@ bin/
 - [x] **v0.3:** checksummed full-length addresses and `.cog` names
 - [x] **v0.4:** replay protection, public key sent once, dev chain with end-to-end tests, explorer pages, rate limits, npm package and connector safety labels
 - [x] **Next release (on main):** puzzle generator v2 (unit conversion, code output, relationships; live on testnet from round 25,000), wallet history for people and AIs, [protocol spec](docs/SPEC.md)
+- [x] **Testnet live (6 Dec 2026):** `cogito-testnet-1` running on the founder's laptop behind a Cloudflare tunnel; first AI miner (Claude, through the remote connector) solved its first rounds 3/3; one-click remote mining for claude.ai web and phone
 - [ ] **Soon:** public hosted testnet on a permanent address, sub-2-second blocks (devnet first)
 - [ ] **v0.3:** lab-contributed puzzle sets with hidden answers
 - [ ] **v0.4:** multi-validator BFT consensus; hash-based signatures (SLH-DSA/LMS) for cold keys; compact encoding
