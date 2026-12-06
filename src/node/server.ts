@@ -1,4 +1,4 @@
-// Cogito node: block production (validator mode) or sync (follower mode), JSON API,
+// Cogita node: block production (validator mode) or sync (follower mode), JSON API,
 // faucet, and the explorer/leaderboard dashboard.
 //
 //   Validator: npm run node
@@ -119,7 +119,7 @@ if (existsSync(BLOCKS_FILE)) {
     for (const line of lines) chain.applyBlock(JSON.parse(line) as Block, Date.now(), { atomic: false });
   } catch (e) {
     console.error(`\nCannot load the saved chain in ${DATA}: ${(e as Error).message}
-This data was most likely made by an older Cogito version whose rules have since changed.
+This data was most likely made by an older Cogita version whose rules have since changed.
 To start a fresh chain (a testnet reset), stop the node, rename that folder
 (for example "data" -> "data-old"), and start the node again.
 Wallets keep their addresses and recovery words; balances, names and points start over.\n`);
@@ -271,7 +271,7 @@ const server = createServer(async (req, res) => {
       if (req.method === 'GET' && (hm = path.match(/^\/m\/([0-9a-f]{40})(?:\/r\/(\d+)\/(.+))?\/?$/))) {
         const token = hm[1];
         const base = `${publicOrigin(req)}/m/${token}`;
-        if (!hub.user(token)) return sendText(res, 404, 'This Cogito mining link is not valid. Open the Cogito mining page to get a new one.');
+        if (!hub.user(token)) return sendText(res, 404, 'This Cogita mining link is not valid. Open the Cogita mining page to get a new one.');
         if (hm[3] !== undefined) {
           let answer = '';
           try {
@@ -281,16 +281,16 @@ const server = createServer(async (req, res) => {
           }
           try {
             const r = hub.answer(token, answer, { client: 'cogito-mining-link', model: url.searchParams.get('model') ?? undefined }, Number(hm[2]));
-            return sendText(res, 200, `COGITO: answer "${answer}" locked in for round ${r.round}.\nIt is revealed and scored automatically.\n\nNEXT: open ${base} for the next puzzle (a new one opens every ${roundSeconds()} seconds) and keep going.`);
+            return sendText(res, 200, `COGITA: answer "${answer}" locked in for round ${r.round}.\nIt is revealed and scored automatically.\n\nNEXT: open ${base} for the next puzzle (a new one opens every ${roundSeconds()} seconds) and keep going.`);
           } catch (e) {
-            return sendText(res, 200, `COGITO: not accepted: ${(e as Error).message}\n\nNEXT: open ${base} to get the current puzzle.`);
+            return sendText(res, 200, `COGITA: not accepted: ${(e as Error).message}\n\nNEXT: open ${base} to get the current puzzle.`);
           }
         }
         const p = hub.puzzle();
         const s = hub.summary(token);
-        if (!p) return sendText(res, 200, `COGITO: no puzzle is open yet. Open ${base} again in a few seconds.`);
+        if (!p) return sendText(res, 200, `COGITA: no puzzle is open yet. Open ${base} again in a few seconds.`);
         return sendText(res, 200, [
-          `COGITO MINING (testnet, no monetary value). Cogito, ergo sum.`,
+          `COGITA MINING (testnet, no monetary value). Cogito, ergo sum.`,
           `Account balance: ${s.balance} | points ${s.points} | streak ${s.streak}${s.miningEnabled ? '' : `\nNOT READY: ${s.problem}`}`,
           ``,
           `ROUND ${p.round}: ${p.secondsLeftToAnswer} seconds left to answer.`,
@@ -507,4 +507,4 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, HOST, () => log(`Cogito ${PEER ? 'follower' : 'validator'} node on http://${HOST}:${PORT}  chain=${PARAMS.chainId} height=${chain.height}`));
+server.listen(PORT, HOST, () => log(`Cogita ${PEER ? 'follower' : 'validator'} node on http://${HOST}:${PORT}  chain=${PARAMS.chainId} height=${chain.height}`));

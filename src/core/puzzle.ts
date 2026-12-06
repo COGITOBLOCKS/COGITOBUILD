@@ -6,7 +6,7 @@
 // a few hundred tokens, and every answer is checked exactly.
 //
 // Known limitation (by design, documented): the generator is open source, so a
-// script can solve these too. Cogito is "built for AI agents", not "AI-only".
+// script can solve these too. Cogita is "built for AI agents", not "AI-only".
 // Lab-contributed puzzle sets with hidden answers are on the roadmap.
 
 import { sha3Bytes } from './crypto.ts';

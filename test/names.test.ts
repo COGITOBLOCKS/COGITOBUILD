@@ -26,7 +26,7 @@ test('addresses: full 256-bit hash plus a checksum that catches typos', () => {
 
 test('name rules', () => {
   for (const ok of ['cogito', 'abc', 'cogito-fan', 'a1-b2-c3', 'x'.repeat(20)]) assert.equal(nameProblem(ok), null, ok);
-  for (const bad of ['ab', 'x'.repeat(21), 'Cogito', 'cogito.cog', '-abc', 'abc-', 'a--b', 'a_b', 'ü-name', 'cog87abc']) assert.notEqual(nameProblem(bad), null, bad);
+  for (const bad of ['ab', 'x'.repeat(21), 'Cogita', 'cogito.cog', '-abc', 'abc-', 'a--b', 'a_b', 'ü-name', 'cog87abc']) assert.notEqual(nameProblem(bad), null, bad);
   assert.equal(namePriceUnits('abc'), PARAMS.namePriceUnits['3']);
   assert.equal(namePriceUnits('abcd'), PARAMS.namePriceUnits['4']);
   assert.equal(namePriceUnits('abcdefg'), PARAMS.namePriceUnits.default);

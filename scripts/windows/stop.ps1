@@ -1,4 +1,4 @@
-# Cogito testnet: stop the supervisor, the node and the tunnel started by start.ps1,
+# Cogita testnet: stop the supervisor, the node and the tunnel started by start.ps1,
 # plus remote mining (remote-mining.ps1) if it is running.
 # Never touch Cloudflare's own Windows service (it carries your domain); only what start.ps1 started.
 $servicePids = @(Get-CimInstance Win32_Service -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'cloudflared*' } | ForEach-Object { $_.ProcessId })
@@ -16,4 +16,4 @@ $procs | Sort-Object { if ($_.Name -match 'powershell') { 0 } else { 1 } } | For
   Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
   Write-Host "stopped $($_.Name) ($($_.ProcessId))"
 }
-if (-not $procs) { Write-Host 'Cogito testnet was not running.' }
+if (-not $procs) { Write-Host 'Cogita testnet was not running.' }

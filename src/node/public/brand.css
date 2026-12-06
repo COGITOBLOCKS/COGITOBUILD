@@ -1,4 +1,4 @@
-/* Cogito shared brand: header, navigation, footer and base tokens for every page. */
+/* Cogita shared brand: header, navigation, footer and base tokens for every page. */
 :root {
   --bg: #0b0d10; --panel: #12161b; --panel2: #0e1216; --line: #222932; --text: #e7ecf2; --muted: #8b96a3;
   --accent: #e8175d; --accent-ink: #ffffff; --accent2: #7cc7ff; --good: #6ee7a0; --warn: #ffb86b; --bad: #ff7b7b;
