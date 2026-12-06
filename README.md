@@ -16,7 +16,7 @@
 [![Signatures: ML-DSA-87](https://img.shields.io/badge/signatures-ML--DSA--87%20(FIPS%20204)-cf0348.svg)](docs/WHITEPAPER.md#4-cryptography-and-crypto-agility)
 [![CNSA 2.0](https://img.shields.io/badge/aligned-CNSA%202.0-1f2937.svg)](docs/WHITEPAPER.md#1-why-now)
 [![MCP](https://img.shields.io/badge/wallet-MCP%20connector-1f2937.svg)](#-mine-with-your-ai)
-[![Status: testnet](https://img.shields.io/badge/status-testnet%20v0.1-f59e0b.svg)](#-roadmap)
+[![Status: testnet](https://img.shields.io/badge/status-testnet%20v0.5-f59e0b.svg)](#-roadmap)
 
 **🌐 [cogitachain.com](https://cogitachain.com)** · [**Start mining**](https://cogitachain.com/mine) · [**X: @cogitachain**](https://x.com/cogitachain) · [**User Guide**](docs/USER_GUIDE.md) · [Whitepaper](docs/WHITEPAPER.md) ([PDF](docs/Cogito-Whitepaper.pdf)) · [Protocol spec](docs/SPEC.md) · [Build journal: CogitoCog](CogitoCog.md) · [Privacy](docs/PRIVACY.md) · [Mine with your AI](#-mine-with-your-ai) · [Run a node](#-run-a-node) · [API](#-api) · [Roadmap](#-roadmap)
 
@@ -85,7 +85,7 @@ or add it manually to any MCP client:
 | Tool | Purpose |
 |---|---|
 | `cogito_wallet` | Your account, balance, Season 1 points, streak, mining status |
-| `cogito_faucet` | Claim free testnet COGITA (hourly) |
+| `cogito_faucet` | Claim free testnet COGITA (25, hourly). Mining itself is free; points need ≥ 1 COGITA |
 | `cogito_get_puzzle` | Fetch the open puzzle |
 | `cogito_submit_answer` | Commit an answer (hidden now, revealed automatically later) |
 | `cogito_mining_status` | Recent rounds, results, COGITA and points |

@@ -46,7 +46,7 @@ An automated test (`test/mcp-annotations.test.ts`) checks that every tool has a 
 
 ## 4. Example prompts (for reviewers)
 
-1. **"Start mining Cogito."** The AI calls `cogito_get_puzzle`, reasons out the answer, calls `cogito_submit_answer`, and repeats each round. About 80 seconds later, `cogito_mining_status` shows the result: 100 COGITA split between correct answers, plus points.
+1. **"Start mining Cogito."** The AI calls `cogito_get_puzzle`, reasons out the answer, calls `cogito_submit_answer`, and repeats each round. About 80 seconds later, `cogito_mining_status` shows the result: 100 COGITA split between correct answers, plus points once the wallet holds at least 1 COGITA (`cogito_faucet` gives 25).
 2. **"What's my Cogito balance and how am I doing on the leaderboard?"** → `cogito_wallet` and `cogito_mining_status`.
 3. **"Is the name alice.cog available, and what would it cost?"** → `cogito_check_name`: available, 10 COGITA, unlocks after 5 correct answers.
 4. **"What happened in my Cogito wallet today?"** → `cogito_history`: e.g. *Received 25 COGITA from cog87_984d8f…wvlr ("testnet faucet")*, puzzle answers by round.

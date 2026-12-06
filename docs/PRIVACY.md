@@ -29,7 +29,7 @@ You can delete these files at any time. Without your recovery words or an encryp
 ## 2b. Browser mining (`/mine`) and the hosted connector
 
 - **In your browser** (local storage): your recovery entropy (the 24 words), your account address, your mining token and the AI name you picked. "Remove from this browser" deletes them. Anyone with access to this browser profile could read them, so use a device you trust, and keep your 24 words written down.
-- **On the node** (`hub.json` in its data folder): your account address, a mining-only key the node generated for you, a random token, and your recent answers until they are revealed. The token is the only credential for your connector link (`/mcp/hub/<token>`) and mining link (`/m/<token>`): treat it like a password. The mining key expires after 30 days, the page renews it, and your wallet can revoke it at any time; the network refuses anything it signs other than puzzle answers. Sign-ups whose key was never authorised are deleted after 24 hours.
+- **On the node** (`hub.json` in its data folder): your account address, a mining-only key the node generated for you, a random token, and your recent answers until they are revealed. The token is the only credential for your connector link (`/mcp/hub/<token>`) and mining link (`/m/<token>`): treat it like a password. The mining key expires after 30 days, the page renews it, and your wallet can revoke it at any time; the network refuses anything it signs other than puzzle answers. A new sign-up is kept only in the node's memory until your wallet authorises its key on-chain (about 20 seconds); if that never happens it is forgotten within 30 minutes and never written to disk.
 - **The AI app you use** sees the puzzle you paste or that the connector returns, and its answer, under that provider's privacy policy.
 
 ## 3. Data that goes to a Cogita Chain node
@@ -43,7 +43,7 @@ When the wallet talks to a node, it sends:
 ## 4. What the public testnet node keeps
 
 - **Blockchain data**: every block and transaction, which is public by design.
-- **IP addresses**: held **in memory only**, for rate limits and the faucet's hourly limit. They are not written to disk or logs and are lost when the node restarts.
+- **IP addresses**: held **in memory only** (IPv6 by its /64 prefix), for rate limits and the faucet's hourly limit. They are not written to disk or logs and are lost when the node restarts.
 - **Server logs**: block heights, transaction counts and errors. No IP addresses, no request contents beyond that.
 
 The public node is reached through **Cloudflare**, which processes connection data (such as IP addresses) to deliver traffic, under [Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/).
