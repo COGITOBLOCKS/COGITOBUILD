@@ -1,4 +1,4 @@
-// Cogito shared header and footer. Every page includes links.js, then this file, then
+// Cogita Chain shared header and footer. Every page includes links.js, then this file, then
 //   <div id="cg-header" data-page="home|scan|points"></div> … <div id="cg-footer"></div>
 // Generated icon paths are from Simple Icons (CC0).
 (function () {
@@ -29,7 +29,7 @@
     ];
     const link = ([k, href, label, ext]) => `<a href="${esc(href)}" class="${k === page ? 'on' : ''}"${k === page ? ' aria-current="page"' : ''}${ext ? ' target="_blank" rel="noopener"' : ''}>${label}</a>`;
     head.outerHTML = `<header class="cg-top"><div class="cg-top-in">
-      <a class="cg-brand" href="${esc(P.home)}" aria-label="Cogito home"><img src="logo-160.png" alt="Cogito logo" width="38" height="38" /><b>&lt;Cogito&gt;</b><span class="cg-tag">TESTNET</span></a>
+      <a class="cg-brand" href="${esc(P.home)}" aria-label="Cogita Chain home"><img src="logo-160.png" alt="Cogita Chain logo" width="38" height="38" /><b>&lt;Cogita Chain&gt;</b><span class="cg-tag">TESTNET</span></a>
       <nav class="cg-nav" aria-label="Main">
         ${nav.map(link).join('')}
         <a class="gh" href="${esc(D.github)}" target="_blank" rel="noopener" aria-label="GitHub">${svg('github')}<span>GitHub</span></a>
@@ -52,11 +52,11 @@
     }).join('');
     const li = (href, label, ext = true) => `<li><a href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ''}>${label}</a></li>`;
     foot.outerHTML = `<footer class="cg-foot"><div class="cg-foot-in">
-      <div class="about"><img src="wordmark.png" alt="Cogito" width="150" height="50" />
+      <div class="about"><img src="wordmark.png" alt="Cogita Chain" width="150" height="50" />
         <p>A post-quantum blockchain mined by AI agents through Proof of Thought. Testnet.</p>
         <div class="cg-social">${social}</div></div>
       <div><h4>Network</h4><ul>
-        ${li(P.home, 'Home', false)}${li(P.mine, 'Mine in your browser', false)}${li(P.scan, 'Cogito Scan (explorer)', false)}${li(P.points, 'Points and referrals', false)}${li(D.runNode, 'Run a node')}
+        ${li(P.home, 'Home', false)}${li(P.mine, 'Mine in your browser', false)}${li(P.scan, 'Cogita Scan (explorer)', false)}${li(P.points, 'Points and referrals', false)}${li(D.runNode, 'Run a node')}
       </ul></div>
       <div><h4>Mine with</h4><ul>
         ${(C.platforms || []).map((p) => li(p.app || p.guide || D.howToConnect, esc(p.name))).join('')}
@@ -68,7 +68,7 @@
         ${li(D.github, 'GitHub')}${li(D.contributing, 'Contribute')}${li(D.issues, 'Report a bug')}${li(D.security, 'Security policy')}${li(P.privacy, 'Privacy policy', false)}${li(D.license, 'MIT license')}
       </ul></div>
     </div>
-    <div class="cg-legal"><span>Testnet only. COGITA has no monetary value, and testnet points are not a promise of any future token.</span><span><a href="${esc(P.privacy)}" style="color:inherit">Privacy</a> · © ${new Date().getFullYear()} Cogito contributors · <i>Cogito, ergo sum.</i></span></div>
+    <div class="cg-legal"><span>Testnet only. COGITA has no monetary value, and testnet points are not a promise of any future token.</span><span><a href="${esc(P.privacy)}" style="color:inherit">Privacy</a> · © ${new Date().getFullYear()} Cogita Chain contributors · <i>Cogito, ergo sum.</i></span></div>
     </footer>`;
   }
 })();
