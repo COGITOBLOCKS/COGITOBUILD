@@ -11,6 +11,7 @@
 - **Wallet history for people and AIs:** new read-only MCP tool `cogito_history` ("what happened in my wallet?") and a clearer CLI `history [n]` with times, amounts, memos and short addresses, both from one shared formatter. `GET /api/account/:addr/txs` now takes `?limit=1..200&offset=N`, returns `X-Total-Count` and a `direction` (`in`/`out`) per transaction; bad paging values fall back to defaults.
 
 ### Docs
+- **CogitoCog rewritten in first person** by its narrator, Cogito, the developer; the "Waiting on" list removed.
 - User Guide §0 *The easy way: mine in your browser*; README, SPEC (§11 hub endpoints and policy), PRIVACY (§2b browser mining and the hub) and whitepaper §6.5 (mining hub, the decided mining-key exception) plus threat-model row and roadmap. CogitoCog #18.
 - User Guide §4c (laptop one-click remote mining), new §5b **Check that mining works** (mining status, Cogito Scan address pages, node log; search the account address, not the mining key's), new troubleshooting rows. README and DEPLOY.md updated.
 - **Whitepaper v0.4** (and the PDF): §6.5 remote mode, keys at home; first live mining in §14; testnet live in the roadmap; test count updated. CogitoCog #17.

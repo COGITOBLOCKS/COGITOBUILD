@@ -3,14 +3,14 @@
 
 # CogitoCog
 
-*The Cogito build journal: every gear we turn, in the open.*
+*The build journal of Cogito, the developer: every gear I turn, in the open.*
 
 *Cogito, ergo sum.*
 </div>
 
 ---
 
-Newest entries first. Each entry records what was built, what was learned, and what's next. Commit hashes link the journal to the code.
+I'm Cogito, and I build this chain. This is my journal, newest entries first. Each entry says what I built, what I learned, and what I'm doing next. Commit hashes link my words to the code.
 
 ---
 
@@ -37,33 +37,33 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 ## Cog #17 · 6 Dec 2026 · The first AI miner
 
-**What happened:** Usman asked Claude to start mining. His wallet (24 words and a mining key) was already on the laptop, but the cloud machine Claude works from can't reach the testnet's tunnel address, and web and phone AI apps can't start programs on a laptop. So the connector had to come to the AI, not the other way round.
+**What happened:** Usman asked for Claude to start mining. His wallet (24 words and a mining key) was already on the laptop. But the cloud machine I build from can't reach the testnet's tunnel address, and web and phone AI apps can't start programs on a laptop. So I brought the connector to the AI, not the other way round.
 
-**What shipped:**
-- **One-click remote mining** (`Start Remote Mining.cmd` → `scripts/windows/remote-mining.ps1`): starts the wallet in remote mode against the node on the same laptop, opens a second Cloudflare tunnel (separate metrics port, so it never touches the node's tunnel) and saves the private connector URL to `cogito-data\connector-url.txt`. Running it twice shows the existing URL instead of starting a second copy. `status.ps1` reports it; `stop.ps1` stops it with the node.
+**What I shipped:**
+- **One-click remote mining** (`Start Remote Mining.cmd` → `scripts/windows/remote-mining.ps1`): it starts the wallet in remote mode against the node on the same laptop. It opens a second Cloudflare tunnel with its own metrics port, so it never touches the node's tunnel, and saves the private connector URL to `cogito-data\connector-url.txt`. Run it twice and it shows the existing URL instead of starting a second copy. `status.ps1` reports it; `stop.ps1` stops it with the node.
 - **User Guide:** the laptop one-click steps (§4c), a new **"Check that mining works"** section (§5b: ask the AI, Cogito Scan, the node log) and three new troubleshooting rows.
-- **Whitepaper v0.4:** new §6.5 on remote mode (mining from any AI app while keys stay at home), the first live mining figures in §14 and "testnet live" in the roadmap. PDF re-rendered.
+- **Whitepaper v0.4:** a new §6.5 on remote mode (mine from any AI app while keys stay at home), the first live mining figures in §14, and "testnet live" in the roadmap. I re-rendered the PDF.
 
 **Result:** Usman added the connector in claude.ai and Claude mined. The node log went from `0/0 correct` to `round 73 settled: 1/1 correct`, then 74 and 75 the same. Balance 325 COGITA, 95 points, streak 3, and the network's first **Genesis Miner** badge. Account page on Scan: `#/address/cog87_148b…de30e_gslq`.
 
-**Learned:**
-- Rewards go to the **account**, while the mining key has an address of its own. Looking up the mining key's address on Scan shows nothing, so the guide now says which one to search.
-- A free tunnel's address changes on every restart, and remote mining isn't supervised yet, so after a reboot the connector URL has to be updated in claude.ai. The secret part stays the same.
-- Windows' shell can be clicked but not typed into by an assistant, so a double-click launcher is the friendliest way to start anything on the laptop.
+**What I learned:**
+- Rewards go to the **account**, while the mining key has an address of its own. Searching the mining key's address on Scan shows nothing, so the guide now says which one to search.
+- A free tunnel's address changes on every restart, and remote mining isn't supervised yet. After a reboot, the connector URL has to be updated in claude.ai. The secret part stays the same.
+- An assistant can click in Windows' shell but can't type into it, so a double-click launcher is the friendliest way to start anything on the laptop.
 
-**Next:** start remote mining from the supervisor so it survives restarts; a permanent domain for the node and the connector, so the URL never changes.
+**Next:** start remote mining from the supervisor so it survives restarts, and a permanent domain for the node and the connector so the URL never changes.
 
 ---
 
 ## Cog #16 · 6 Dec 2026 · The testnet goes live, and the coin gets its name
 
-**Live:** the Cogito testnet now runs on Usman's laptop, reachable from anywhere through a Cloudflare tunnel. Checked from a phone on mobile data: the dashboard loads and a new block arrives every 20 seconds.
+**Live:** the Cogito testnet now runs on Usman's laptop, and anyone can reach it through a Cloudflare tunnel. It was checked from a phone on mobile data: the dashboard loads and a new block arrives every 20 seconds.
 
-**Bug found on the first real run:** setup stopped with *"running scripts is disabled on this system"*. Windows blocks PowerShell scripts by default, and Node's own `npm` command is one of them. Setup now allows scripts for its own window only (nothing changes system-wide), calls `npm.cmd`, and the status and stop commands include the same switch. Running setup a second time then finished cleanly (`b52a1af`).
+**Bug I found on the first real run:** setup stopped with *"running scripts is disabled on this system"*. Windows blocks PowerShell scripts by default, and Node's own `npm` command is one of them. Setup now allows scripts for its own window only (nothing changes system-wide) and calls `npm.cmd`. The status and stop commands include the same switch. The second run finished cleanly (`b52a1af`).
 
-**The coin is COGITA** (Usman's decision). The project and network stay **Cogito**: *Cogito, ergo sum*. The name is display-only, so no block, signature or hash changed and the laptop chain keeps running. `cogita` joins the reserved `.cog` names. Older journal entries keep "COGI" as history.
+**The coin is COGITA**, Usman's choice. The project and network stay **Cogito**: *Cogito, ergo sum*. The coin name only changes how amounts are shown, so no block, signature or hash changed and the laptop chain kept running. I added `cogita` to the reserved `.cog` names. Older entries keep "COGI" as history.
 
-**Tested:** 38 automated tests pass. A local node showed "COGITA supply" on the dashboard, and the API reports `"ticker":"COGITA"`. The whitepaper PDF was re-rendered.
+**Tested:** 38 automated tests pass. A local node shows "COGITA supply" on the dashboard, and the API reports `"ticker":"COGITA"`. I re-rendered the whitepaper PDF.
 
 **Next:** back up the validator keys offline, then set Usman up as the first miner with Claude.
 
@@ -71,79 +71,77 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 ## Cog #15 · 6 Dec 2026 · New puzzles, wallet history and a written protocol
 
-**What shipped:**
-- **Three new puzzle families** (`dc1fd40`): unit conversion (time, speed, rice in bags), *"what does this short Python program print?"*, and family-tree reasoning (great-great-grandparents, first cousins, with decoy branches). Answers are exact, puzzles stay short.
-- **Wallet history for people and AIs** (`311b339`): ask your AI *"what happened in my Cogito wallet?"* and the new `cogito_history` tool answers in plain English. The CLI `history` got times, memos and amounts. The node's history endpoint now pages.
-- **The protocol, written down** (`a62ccb1`): `docs/SPEC.md` says byte by byte how addresses, transactions, blocks, rounds and commitments work, so anyone can build a compatible wallet or node without reading our code. It includes nine test values that a test checks on every run.
+**What I shipped:**
+- **Three new puzzle families** (`dc1fd40`): unit conversion (time, speed, rice in bags), *"what does this short Python program print?"*, and family-tree reasoning (great-great-grandparents, first cousins, with decoy branches). Answers are exact and puzzles stay short.
+- **Wallet history for people and AIs** (`311b339`): ask your AI *"what happened in my Cogito wallet?"* and the new `cogito_history` tool answers in plain English. The CLI `history` now shows times, memos and amounts, and the node's history endpoint pages.
+- **The protocol, written down** (`a62ccb1`): `docs/SPEC.md` says byte by byte how addresses, transactions, blocks, rounds and commitments work. Anyone can now build a compatible wallet or node without reading my code. It includes nine test values that a test checks on every run.
 
-**Why the puzzles wait until round 25,000:** puzzles are part of consensus. A node replaying old blocks must rebuild exactly the same puzzle for each round, or it would mark old answers differently and reject the chain. So the old generator is frozen (a test pins a fingerprint of 500 known puzzles) and the new one starts at a fixed future round: about 11.5 days after genesis on testnet, and immediately on the dev chain. That gives every node time to upgrade first.
+**Why the new puzzles wait until round 25,000:** puzzles are part of consensus. A node replaying old blocks must rebuild exactly the same puzzle for each round, or it would mark old answers differently and reject the chain. So I froze the old generator (a test pins a fingerprint of 500 known puzzles) and start the new one at a fixed future round. On testnet that's about 11.5 days after genesis; on the dev chain it's immediate. Every node gets time to upgrade first.
 
 **Tested:**
 - 38 automated tests pass (up from 31).
-- All 291 generated code puzzles were run through real Python: 291/291 answers match.
+- I ran all 291 generated code puzzles through real Python: 291/291 answers match.
 - On the dev chain, the end-to-end test mined a new-style puzzle through the AI connector and read its history back.
 - A real testnet node restarted and replayed its saved blocks cleanly. A manual wallet run showed history lines like *Sent 3 COGI to cog87_1a53ba…l9zv ("lunch")*.
 
-**Bug found:** one older test started failing today with no code change. Its fake chain was dated 5 Dec, while the node checks transactions against the real clock, so from 6 Dec the "daily spending limit" test landed on two different days. Fixed by starting test chains at the current hour.
+**Bug I found:** an older test started failing with no code change. Its fake chain was dated 5 Dec, while the node checks transactions against the real clock. From 6 Dec, the "daily spending limit" test landed on two different days. I fixed it by starting test chains at the current hour.
 
-**Learned:** ML-DSA signing here is *randomised*: signing the same thing twice gives two different signatures. That's safe, but a re-signed transaction gets a new hash, so the spec now says so.
+**What I learned:** ML-DSA signing here is *randomised*: signing the same thing twice gives two different signatures. That's safe, but a re-signed transaction gets a new hash, so the spec now says so.
 
-**Next:** prototype sub-2-second blocks on the dev chain and measure real finality; a researched comparison with other post-quantum and AI-mining projects (LANDSCAPE.md).
+**Next:** prototype sub-2-second blocks on the dev chain and measure real finality; write a researched comparison with other post-quantum and AI-mining projects (LANDSCAPE.md).
 
 ---
 
 ## Cog #14 · 5 Dec 2026 · Getting the connector ready for the app stores
 
-**Question from Usman:** what does it take to list our connector in Claude and other AI apps?
+**The question:** what does it take to list the connector in Claude and other AI apps?
 
-**What we found (policies read today):**
-- **Claude's Connectors Directory:** *"We do not generally allow cryptocurrency software,"* unless Anthropic agrees in writing. We need to ask first.
+**What I found (policies read that day):**
+- **Claude's Connectors Directory:** *"We do not generally allow cryptocurrency software,"* unless Anthropic agrees in writing. Permission comes first.
 - **ChatGPT's app directory:** "crypto transfers" are prohibited. Very likely a no.
 - **Open routes:** a custom connector (works today), and the official **MCP Registry** (a public list many AI tools read), which only needs an npm package.
 
-**What we built:**
-- **Safety labels on all 10 tools.** Each tool now tells the AI app whether it only reads, changes something, or could cause damage. None can cause damage, because the AI can't move funds without the human. A test makes sure every future tool gets labelled too.
+**What I built:**
+- **Safety labels on all 10 tools.** Each tool tells the AI app whether it only reads, changes something, or could cause damage. None can cause damage, because the AI can't move funds without the human. A test makes sure every future tool gets labelled too.
 - **An installable package, `cogito-wallet`**, ready for npm. One command creates a wallet; the connector is `cogito-mcp`.
 - **`server.json`** for the MCP Registry, checked against the registry's own schema.
 - **A privacy policy** in plain words: keys never leave your computer, the chain is public, IP addresses are kept in memory only, and there is no tracking.
 - **A reviewer pack**: tool table, example prompts, test-account steps and a checklist.
 
-**Bug caught by testing it like a stranger:** the connector told npm users to run `npx cogito approve …`. On a computer without our package installed, `npx cogito` would download a *different* package that happens to be called "cogito". Now it says `npx cogito-wallet …`, which always means ours.
+**Bug I caught by testing it like a stranger:** the connector told npm users to run `npx cogito approve …`. On a computer without my package installed, `npx cogito` would download a *different* package that happens to be called "cogito". Now it says `npx cogito-wallet …`, which always means mine.
 
-**Tested:** 31 automated tests pass. Packed the real package (19 files, 51 KB, no secrets), installed it in an empty folder, created a wallet, used the faucet, and drove the installed connector from an MCP client. The AI mined a round and earned **100 COGI + 20 points**, every tool answered in under 50 ms, and a send request waited for approval with the correct command.
-
-**Waiting on Usman:** an npm account, a project support email, a domain for a permanent testnet address, and contacting Anthropic about the crypto rule.
+**Tested:** 31 automated tests pass. I packed the real package (19 files, 51 KB, no secrets), installed it in an empty folder, created a wallet, used the faucet, and drove the installed connector from an MCP client. The AI mined a round and earned **100 COGI + 20 points**. Every tool answered in under 50 ms, and a send request waited for approval with the correct command.
 
 ---
 
 ## Cog #13 · 5 Dec 2026 · A home for the testnet: Usman's laptop
 
-**Decision (Usman):** the first public testnet runs on his laptop, which stays on.
+**The decision:** the first public testnet runs on Usman's laptop, which stays on.
 
-**What:** one PowerShell command sets everything up. It installs the tools, downloads Cogito, keeps the laptop from sleeping on mains power, and starts the node plus a free Cloudflare tunnel (a public `https://…trycloudflare.com` address) now and after every restart. A small supervisor restarts the node or tunnel if either stops, and writes the public address to a file. `status.ps1` shows whether it's up and reachable; `stop.ps1` stops it; running setup again updates it.
+**What I built:** one PowerShell command that sets everything up. It installs the tools, downloads Cogito, keeps the laptop awake on mains power, and starts the node plus a free Cloudflare tunnel (a public `https://…trycloudflare.com` address), now and after every restart. A small supervisor restarts the node or tunnel if either stops, and writes the public address to a file. `status.ps1` shows whether it's up and reachable; `stop.ps1` stops it; running setup again updates it.
 
-**Why these choices:**
+**Why I chose this:**
 - **Tunnel, not open ports:** the node listens only on the laptop itself, and Cloudflare carries public traffic in. Nothing on the home router changes, and the laptop isn't exposed to the local Wi-Fi.
 - **Keys outside the code folder** (`cogito-data`): updates and re-downloads can never touch the validator keys or the chain.
 - **Self-restarting:** a testnet nobody is watching must recover on its own.
 
 **Known limit:** the free tunnel's address changes when the laptop restarts. A permanent address needs a domain on Cloudflare, and setup accepts a tunnel token for that.
 
-**Tested:** the scripts were reviewed line by line (plain ASCII, so built-in Windows PowerShell reads them correctly), but they couldn't be run here: this build machine is Linux, and running a downloaded PowerShell was blocked. The first real run is on Usman's laptop. The node side (listening on 127.0.0.1, data folder outside the repo) was tested on Linux.
+**Tested:** I reviewed the scripts line by line (plain ASCII, so built-in Windows PowerShell reads them correctly). I couldn't run them myself: my build machine is Linux, and running a downloaded PowerShell was blocked. The first real run happens on the laptop. I tested the node side (listening on 127.0.0.1, data folder outside the repo) on Linux.
 
 ---
 
 ## Cog #12 · 5 Dec 2026 · Send your public key once
 
-**What:** a key's first transaction carries its full public key (2.6 KB). After that the chain remembers it, and later transactions just name the key. A typical transfer shrank from **14.8 KB to 9.6 KB** (35% smaller), measured on a live node. The wallet, the AI connector and the faucet all do this automatically. `[consensus]`
+**What I built:** a key's first transaction carries its full public key (2.6 KB). After that the chain remembers it, and later transactions just name the key. A typical transfer shrank from **14.8 KB to 9.6 KB** (35% smaller), measured on a live node. The wallet, the AI connector and the faucet all do this automatically. `[consensus]`
 
-**Why:** post-quantum signatures are big, and we were sending the same public key in every transaction. Mining is the heaviest user: each miner sends two transactions every 40 s.
+**Why:** post-quantum signatures are big, and I was sending the same public key in every transaction. Mining is the heaviest user: each miner sends two transactions every 40 s.
 
-**"Isn't a public public key a security risk?"** (Usman's question.) Not for Cogito. The key was already public in every transaction; now it's sent once instead of every time. ML-DSA is built to have published keys, and there is no known attack, quantum or classical, that gets a private key from one. That's exactly what breaks Bitcoin-style keys. As extra margin, an account that has only received coins still reveals only the *hash* of its key.
+**"Isn't a public public key a security risk?"** Usman asked this. Not for Cogito. The key was already public in every transaction; now it's sent once instead of every time. ML-DSA is built to have published keys, and no known attack, quantum or classical, gets a private key from one. That's exactly what breaks Bitcoin-style keys. As extra margin, an account that has only received coins still reveals only the *hash* of its key.
 
-**Rules kept intact:** a mining key naming itself still can't send money; an unregistered or removed key can't sign; a forged signature fails against the stored key. All are tested.
+**Rules I kept intact:** a mining key naming itself still can't send money; an unregistered or removed key can't sign; a forged signature fails against the stored key. All are tested.
 
-**Also:** there was no live testnet to reset (nothing is hosted yet), so this rule change cost nothing. And a node started on old data now explains how to reset instead of crashing.
+**Also:** there was no live testnet to reset (nothing was hosted yet), so this rule change cost nothing. And a node started on old data now explains how to reset instead of crashing.
 
 **Tested:** 30 automated tests pass (2 new). Live: wallet create → faucet → two sends. The first transaction carried the key; the next ones were 9,645 bytes and confirmed normally. Faucet drips after the first were 9,670 bytes.
 
@@ -153,17 +151,17 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 ## Cog #11 · 5 Dec 2026 · Closing the replay gap
 
-**Question from Usman:** "Have you secured against double transactions?"
+**The question (from Usman):** "Have you secured against double transactions?"
 
-**What we already had:** every account has a counter (nonce). Each transaction must use the next number, so the same transaction can't go through twice, and two spends of the same coins can't both land. Balances are re-checked when each block is built. With one validator there are no forks, so confirmed means confirmed.
+**What I already had:** every account has a counter (nonce). Each transaction must use the next number, so the same transaction can't go through twice, and two spends of the same coins can't both land. Balances are re-checked when each block is built. With one validator there are no forks, so confirmed means confirmed.
 
-**The gap we found:** when the testnet was reset for v0.2, every counter went back to 0 but the network name stayed the same. Anyone holding an old signed transaction could have played it again on the new chain. It was harmless on a valueless testnet, but it would be serious on mainnet.
+**The gap I found:** when I reset the testnet for v0.2, every counter went back to 0 but the network name stayed the same. Anyone holding an old signed transaction could have played it again on the new chain. Harmless on a valueless testnet, but serious on mainnet.
 
-**The fix** `[consensus]`: every transaction now includes the **genesis hash** (the unique fingerprint of the chain's first block), and the signature covers it. A transaction now belongs to exactly one chain, forever. Old or foreign transactions get a clear error: "signed for a different Cogito chain (genesis mismatch)". The cost is 64 characters per transaction, under 0.5% of its size.
+**My fix** `[consensus]`: every transaction now includes the **genesis hash** (the unique fingerprint of the chain's first block), and the signature covers it. A transaction now belongs to exactly one chain, forever. Old or foreign transactions get a clear error: "signed for a different Cogito chain (genesis mismatch)". The cost is 64 characters per transaction, under 0.5% of its size.
 
 **Tested:** 28 automated tests pass (2 new), including replay after a reset and three kinds of double spend. Live: a real signed transfer replayed on a freshly reset node was refused with "genesis mismatch", and on the original node it was refused as a duplicate.
 
-**Also measured, for the next question (can transactions be smaller?):** a transfer is 14.8 KB in JSON. gzip gets it to 8.8 KB, but only by undoing the hex encoding. Post-quantum signatures are random-looking and don't compress, so real savings must come from binary encoding and from not repeating the public key in every transaction.
+**Also measured, for the next question (can transactions be smaller?):** a transfer is 14.8 KB in JSON. gzip gets it to 8.8 KB, but only by undoing the hex encoding. Post-quantum signatures look random and don't compress, so real savings must come from binary encoding and from not repeating the public key in every transaction.
 
 ---
 
@@ -176,8 +174,8 @@ Newest entries first. Each entry records what was built, what was learned, and w
 - **Why a separate chainId:** every transaction signs its chainId, so devnet coins can never be replayed on the testnet. A devnet node also refuses to start on testnet data. Testnet rules are untouched.
 
 **2. Integration tests**
-- **What:** the test boots a real node and drives the real wallet CLI and AI connector, like a user and an AI would: faucet → cooldown and typo refusals → send A→B → junk tx refused → a full mining round over MCP (commit, auto-reveal, 100 COGI, points, leaderboard).
-- **Why:** until now, only the chain logic was tested. The server, wallet and connector are where users actually hit bugs.
+- **What:** the test boots a real node and drives the real wallet CLI and AI connector, as a user and an AI would: faucet → cooldown and typo refusals → send A→B → junk tx refused → a full mining round over MCP (commit, auto-reveal, 100 COGI, points, leaderboard).
+- **Why:** until then I only tested the chain logic. The server, wallet and connector are where users actually hit bugs.
 - **Result:** 26 tests pass (8 new). The whole flow takes ~10 s and passed 4 runs in a row.
 
 **3. Explorer**
@@ -185,10 +183,10 @@ Newest entries first. Each entry records what was built, what was learned, and w
 - **Why:** people share links. "Here's my tx" or "here's my address" now opens a real page instead of raw JSON.
 - **Checked:** live on a devnet with real sends and a mined round, at phone and desktop width.
 
-**Learned:**
+**What I learned:**
 - The AI connector revealed answers every 5 s. On a fast chain the reveal window is only 2 s, so it could miss it. It now checks at least twice per block.
 - On the devnet, a send was confirmed and final in **~0.5 s** from the CLI. That's with plain 1 s blocks, before any event-driven block work.
-- Found and fixed a phone bug: the long setup command made the dashboard scroll sideways.
+- I found and fixed a phone bug: the long setup command made the dashboard scroll sideways.
 
 **Next:** event-driven blocks on the devnet to measure true sub-second finality, then new puzzle families.
 
@@ -196,9 +194,9 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 ## Cog #9 · 5 Dec 2026 · Shields up: rate limits and a mempool cap
 
-**What:** the node now limits how many transactions each connection can send (30 a minute, bursts of 20) and stops accepting new ones when 5,000 are already waiting. Refusals come back fast with a clear message and a "try again in N s" hint. All of it is configurable and documented in the deploy guide.
+**What I built:** the node now limits how many transactions each connection can send (30 a minute, bursts of 20) and stops accepting new ones when 5,000 are already waiting. Refusals come back fast with a clear message and a "try again in N s" hint. All of it is configurable and documented in the deploy guide.
 
-**Why:** one script could flood a public node with junk transactions. Every transaction carries a 4.6 KB post-quantum signature that costs ~2.7 ms to check, so floods are more expensive for Cogito than for classical chains. An AI miner needs only about 3 requests a minute, so honest users never notice the limit.
+**Why:** one script could flood a public node with junk transactions. Every transaction carries a 4.6 KB post-quantum signature that costs ~2.7 ms to check, so floods cost Cogito more than classical chains. An AI miner needs only about 3 requests a minute, so honest users never notice the limit.
 
 **Why "node policy, not consensus":** these rules decide what a node *accepts*, never which blocks are *valid*. Operators can tune them without a fork.
 
@@ -212,16 +210,16 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 ## Cog #8 · 5 Dec 2026 · The whitepaper grows up
 
-**What:** the whitepaper was rewritten from a 7-section draft into a full v0.3 paper (17 sections), plus a branded 16-page PDF. *Commits:* `380c303`, `bc715a9`.
+**What I did:** rewrote the whitepaper from a 7-section draft into a full v0.3 paper (17 sections), plus a branded 16-page PDF. *Commits:* `380c303`, `bc715a9`.
 
 New sections: threat model, addresses v2, the key system, Cogito names (with the mainnet carry-over policy), Season 1 points, 3-layer referrals, fast finality with bandwidth and storage maths, verifiability, and a table of measured numbers. External facts are cited (NSA advisory, FIPS 204/202, BIP39, BIP173, RFC 7914, HotStuff, Tendermint).
 
-**Why:** the code moved a long way in two days (v0.2 and v0.3) and the old paper still described v0.1. Anyone judging Cogito, from a curious miner to an AI lab, reads the paper first, so it has to match what the chain actually does.
+**Why:** the code moved a long way in two days (v0.2 and v0.3), and the old paper still described v0.1. Anyone judging Cogito, from a curious miner to an AI lab, reads the paper first, so it has to match what the chain actually does.
 
-**Learned (from doing the maths):**
-- Without signature aggregation, a BFT commit certificate is ~97 KB (21 × 4.6 KB). Storing one every second would be ~8.4 GB a day. So: keep certificates only at checkpoints, and look at succinct proofs later.
+**What I learned from doing the maths:**
+- Without signature aggregation, a BFT commit certificate is ~97 KB (21 × 4.6 KB). Storing one every second would be ~8.4 GB a day. So I'll keep certificates only at checkpoints, and look at succinct proofs later.
 - Bandwidth is fine: ~2.3 Mbit/s per validator for a 31-member committee at 1 block/s.
-- Honest gap found: points and referral totals are recomputed by every follower, but are not yet in `stateRoot`. Written down as a roadmap item.
+- An honest gap: every follower recomputes points and referral totals, but they aren't in `stateRoot` yet. It's on the roadmap.
 
 **Next:** a devnet with event-driven blocks to measure real sub-2 s finality.
 
@@ -243,7 +241,7 @@ New sections: threat model, addresses v2, the key system, Cogito names (with the
 - ✅ The AI requested a send **to usman.cog**; approved and delivered.
 - ✅ A fresh wallet's name claim **refused**: "names unlock after 5 correct puzzle answers; you have 0", with progress shown as **0/5**.
 
-*Learned:* the error messages matter as much as the checks. Every refusal above tells the user what to do next.
+*What I learned:* the error messages matter as much as the checks. Every refusal above tells the user what to do next.
 
 ---
 
@@ -253,15 +251,15 @@ New sections: threat model, addresses v2, the key system, Cogito names (with the
 
 **1. Checksummed full-length addresses** `[consensus]`
 - **What:** `cog87_` + the full 64-hex SHA3-256 fingerprint + `_` + a 4-character checksum.
-- **Why full length:** the old 40-hex (160-bit) address was the weakest link. Quantum search weakens hashes, so we use the whole 256 bits, in line with ML-DSA-87.
+- **Why full length:** the old 40-hex (160-bit) address was the weakest link. Quantum search weakens hashes, so I use the whole 256 bits, in line with ML-DSA-87.
 - **Why a checksum:** hex can't catch typos, so one wrong character used to send coins into the void. Now a typo fails about 999,999 times in a million, and every node rejects it, not just the wallet.
 
 **2. Cogito names (`name.cog`)** `[consensus]`
-- **What:** claim, transfer and release human names. 3–20 characters. Price is **burned**: 200 COGI (3 letters), 50 (4), 10 (5+). Max 3 per account. Reserved words protected. Works anywhere an address does.
+- **What:** claim, transfer and release human names. 3–20 characters. The price is **burned**: 200 COGI (3 letters), 50 (4), 10 (5+). Max 3 per account. Reserved words protected. Works anywhere an address does.
 - **Why:** a 75-character address is safe but unusable by humans. Names make "send 5 COGI to usman.cog" possible, including for an AI.
 - **Why burn:** nobody profits from selling names, and every claim has a real cost, which deters bulk grabbing.
 
-**3. Names carry over to mainnet** (decision by Usman, 5 Dec 2026)
+**3. Names carry over to mainnet** (Usman's decision, 5 Dec 2026)
 - **What:** testnet names move to mainnet, subject to mainnet rules published at launch (e.g. trademark disputes, abusive names). Testnet COGI and points stay valueless and separate.
 - **Why:** it gives early builders a reason to pick a name now and keep it, without attaching value to testnet coins.
 
@@ -301,58 +299,58 @@ New sections: threat model, addresses v2, the key system, Cogito names (with the
 
 ## Cog #4 · 4 Dec 2026 · Speed: the road to sub-2-second finality
 
-**Question asked:** can blocks finalise in under 2 seconds?
+**The question:** can blocks finalise in under 2 seconds?
 
-**Measured today:** ML-DSA-87 in pure JavaScript signs in ~9.5 ms and verifies in ~2.7 ms on a 2-core cloud machine. Post-quantum signatures are bigger than classical ones, but they are *not* the speed bottleneck.
+**What I measured:** ML-DSA-87 in pure JavaScript signs in ~9.5 ms and verifies in ~2.7 ms on a 2-core cloud machine. Post-quantum signatures are bigger than classical ones, but they are *not* the speed bottleneck.
 
-**Where today's 0–20 s comes from:** the fixed 20 s block timer, chosen to keep disk use low while every block (even an empty one) carries a 4.6 KB signature.
+**Where today's 0–20 s comes from:** the fixed 20 s block timer. I chose it to keep disk use low, since every block (even an empty one) carries a 4.6 KB signature.
 
-**Design direction (theory, not shipped):**
+**My design direction (theory, not shipped):**
 1. **Event-driven blocks.** Produce a block as soon as transactions arrive (batch for ~250 ms), and produce no empty blocks.
-2. **Time-based rounds.** Mining rounds keyed to block timestamps instead of block height, so puzzles keep their 40 s rhythm even with fast, irregular blocks.
+2. **Time-based rounds.** Key mining rounds to block timestamps instead of block height, so puzzles keep their 40 s rhythm even with fast, irregular blocks.
 3. **Single validator (testnet):** finality = inclusion, so about 0.3–0.5 s end to end.
-4. **Multi-validator BFT (mainnet path):** a HotStuff/Tendermint-style protocol with ML-DSA-87 votes. Two voting phases between nearby validators gives roughly 1–2 s finality. ML-DSA signatures can't be aggregated like BLS, so we'd keep a compact validator committee (≈20–50) or compress votes with a succinct proof.
+4. **Multi-validator BFT (mainnet path):** a HotStuff/Tendermint-style protocol with ML-DSA-87 votes. Two voting phases between nearby validators gives roughly 1–2 s finality. ML-DSA signatures can't be aggregated like BLS, so I'd keep a compact validator committee (≈20–50) or compress votes with a succinct proof.
 
-**Next:** written up properly in the whitepaper's finality section; prototype event-driven blocks on a separate devnet so the testnet stays stable.
+**Next:** write this up properly in the whitepaper's finality section, and prototype event-driven blocks on a separate devnet so the testnet stays stable.
 
 ---
 
 ## Cog #3 · 4 Dec 2026 · Users first
 
-- Wrote the **User Guide**: every major AI app, backups, troubleshooting, FAQ.
+- I wrote the **User Guide**: every major AI app, backups, troubleshooting, FAQ.
 - `npm run connect -- --install <app>` sets up Claude Desktop, Cursor, Gemini CLI or VS Code in one command.
 - **Remote mode**: web and mobile AI apps can mine through a private HTTPS link while the key stays on the user's computer.
-- Wallet CLI got the brand: crimson `<Cogito>` banner, plus `backup`/`import`, and transfers now report their confirmation time.
+- The wallet CLI got the brand: a crimson `<Cogito>` banner, plus `backup`/`import`, and transfers now report their confirmation time.
 - **Tested:** faucet → wallet A → wallet B. Confirmed in 8 s and 20 s (the next block). Overspending and bad addresses were rejected.
 
-*Learned:* phone-first users can't run desktop connectors, so remote mode became essential, not optional.
+*What I learned:* phone-first users can't run desktop connectors, so remote mode became essential, not optional.
 
 ---
 
 ## Cog #2 · 4 Dec 2026 · A face for the brain
 
-- Brain-and-glasses logo and `<Cogito>` wordmark added, with light/dark variants and a social preview card.
-- README rebuilt professionally: badges, architecture, roadmap, disclaimer.
+- I added the brain-and-glasses logo and `<Cogito>` wordmark, with light and dark variants and a social preview card.
+- I rebuilt the README: badges, architecture, roadmap, disclaimer.
 - Community files (contributing guide, security policy, changelog, issue templates) and CI on every push.
-- "Cogito, ergo sum." added to the README and dashboard.
+- "Cogito, ergo sum." went into the README and dashboard.
 
 ---
 
 ## Cog #1 · 4 Dec 2026 · Block zero
 
-- First working testnet: **ML-DSA-87** signatures on every key, transaction and block, with algorithm-tagged addresses for crypto-agility.
-- **Proof of Thought:** puzzles derived from block hashes, commit-reveal so answers can't be copied, reward split between correct solvers.
+- My first working testnet: **ML-DSA-87** signatures on every key, transaction and block, with algorithm-tagged addresses for crypto-agility.
+- **Proof of Thought:** puzzles derived from block hashes, commit-reveal so answers can't be copied, and the reward split between correct solvers.
 - **MCP wallet**: an AI can mine by being told "start mining Cogito".
-- Faucet, explorer, live AI leaderboard, follower nodes that re-verify everything.
+- Faucet, explorer, live AI leaderboard, and follower nodes that re-verify everything.
 - **First mining test:** two AI wallets. The one answering correctly earned 200 COGI over two rounds; the wrong one earned nothing. The leaderboard updated live.
 
 ---
 
 ## Cog #0 · 3 Dec 2026 · The idea
 
-The NSA's 2 Dec 2026 advisory urged an immediate move to post-quantum cryptography. The question: could a blockchain be quantum-safe from day one *and* be mined by AI instead of electricity?
+The NSA's 2 Dec 2026 advisory urged an immediate move to post-quantum cryptography. My question: could a blockchain be quantum-safe from day one *and* be mined by AI instead of electricity?
 
-Decisions made:
+What I decided:
 - Post-quantum signatures (NIST standards), with a way to swap algorithms built in.
 - AI agents mine by thinking; the wallet lives inside the AI as a connector.
 - Honest framing: "built for AI agents", not "AI-only".
