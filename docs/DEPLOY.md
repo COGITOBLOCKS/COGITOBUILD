@@ -98,6 +98,19 @@ These are node policy, not consensus: changing them never changes which blocks a
 
 Refused requests get `429` (rate limit) or `503` (mempool full), with a `Retry-After` header. Follower nodes pass the user's IP to the validator, so users are limited individually, not as one follower.
 
+## Traffic bots and stress tests (optional)
+
+Five bots can keep the testnet busy: each sends **40 random transfers a day** to the others, and **three times a day**, at random times, they and 100 helper accounts push as many transfers as the node accepts for 60 s. Each burst writes a report.
+
+| What | How |
+|---|---|
+| Switch on / off | double-click `Start Traffic Bots.cmd` / `Stop Traffic Bots.cmd` in the cogito folder (the supervisor starts them within 10 s and keeps them running) |
+| One burst now | `Run Stress Test Now.cmd` |
+| Results | `cogito-data\bots\traffic.log` and one JSON report per burst in `bots\bursts.jsonl`; `status.ps1` shows today's count and the last burst |
+| Tune | `BOT_DAILY_TX`, `BOT_BURSTS`, `BURST_SECONDS`, `BURST_HELPERS` environment variables |
+
+They fund themselves from the faucet key and use the node's operator token (`cogito-data\admin-token`) to skip the per-IP limit; validation and the mempool cap still apply. A burst fills blocks to the 500-transaction limit (up to ~7 MB each), so three bursts add roughly 60 MB of chain a day. Linux/VPS: `COGITO_DATA=./data npx tsx src/tools/traffic-bots.ts`.
+
 ## Local devnet (development only)
 
 `COGITO_DEV_FAST=1 npm run node` starts a separate chain, `cogito-devnet`, with 1-second blocks and a 2-second faucet cooldown. A round takes about 4 seconds instead of 80, so you can try mining, sends and names quickly. Use the same variable for the wallet (`COGITO_DEV_FAST=1 npm run wallet -- …`) so it signs for the devnet.
