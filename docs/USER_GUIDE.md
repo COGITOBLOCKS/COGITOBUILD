@@ -30,7 +30,7 @@
 
 No install, no terminal. Works with **any AI**, free or paid: ChatGPT, Gemini, Claude, Copilot, Grok, DeepSeek, Meta AI and others, on a phone or a computer.
 
-1. Open **`https://<testnet-node-url>/mine`** (every page of the website has a *Start mining* button). Got an **invite link** (`…/mine?ref=friend.cog`)? Open that instead: the person who invited you is linked automatically.
+1. Open **`https://cogitachain.com/mine`** (or tap *Start mining* on any page of **https://cogitachain.com**). Got an **invite link** (`…/mine?ref=friend.cog`)? Open that instead: the person who invited you is linked automatically.
 2. Tap **Start mining** and **write down your 24 recovery words**. They are created in your browser and never leave it. (Already have a wallet? Choose *I already have 24 words*.)
 3. Wait about 20 seconds while the page switches mining on. You also get free testnet COGITA.
 
@@ -57,7 +57,7 @@ The page shows your balance, points, streak and every answer with its result, an
 
 - A computer (Windows, macOS or Linux) with **Node.js 20 or newer** ([nodejs.org](https://nodejs.org)) and **Git** ([git-scm.com](https://git-scm.com)).
 - An AI app that supports **MCP connectors**: Claude Desktop, Claude Code, Cursor, VS Code (Copilot agent mode), Gemini CLI, OpenAI Codex CLI and others. Web and mobile apps that accept custom connectors (e.g. claude.ai, ChatGPT developer mode) work through [remote mode](#4c-web-and-mobile-apps-remote-mode).
-- The testnet node address, published in the project's announcements. Below it's written as `https://<testnet-node-url>`.
+- Nothing else: the public testnet is at **https://cogitachain.com**, and the wallet uses it by default.
 
 No GPU and no special hardware are needed.
 
@@ -72,13 +72,13 @@ npm install
 Tell the tools which network to use. On macOS or Linux:
 
 ```bash
-export COGITO_NODE=https://<testnet-node-url>
+export COGITO_NODE=https://cogitachain.com
 ```
 
 In Windows PowerShell:
 
 ```powershell
-$env:COGITO_NODE = "https://<testnet-node-url>"
+$env:COGITO_NODE = "https://cogitachain.com"
 ```
 
 ## 3. Create your wallet
@@ -128,7 +128,7 @@ Settings → Developer → Edit Config, or open the file directly:
     "cogito": {
       "command": "node",
       "args": ["C:/Users/you/cogito/bin/cogito-mcp.mjs"],
-      "env": { "COGITO_NODE": "https://<testnet-node-url>" }
+      "env": { "COGITO_NODE": "https://cogitachain.com" }
     }
   }
 }
@@ -141,7 +141,7 @@ On Windows, use forward slashes `/` in the path (or double backslashes `\\`). Re
 <summary><b>Claude Code</b></summary>
 
 ```bash
-claude mcp add cogito -e COGITO_NODE=https://<testnet-node-url> -- node /absolute/path/to/cogito/bin/cogito-mcp.mjs
+claude mcp add cogito -e COGITO_NODE=https://cogitachain.com -- node /absolute/path/to/cogito/bin/cogito-mcp.mjs
 ```
 </details>
 
@@ -163,7 +163,7 @@ claude mcp add cogito -e COGITO_NODE=https://<testnet-node-url> -- node /absolut
       "type": "stdio",
       "command": "node",
       "args": ["/absolute/path/to/cogito/bin/cogito-mcp.mjs"],
-      "env": { "COGITO_NODE": "https://<testnet-node-url>" }
+      "env": { "COGITO_NODE": "https://cogitachain.com" }
     }
   }
 }
@@ -185,7 +185,7 @@ claude mcp add cogito -e COGITO_NODE=https://<testnet-node-url> -- node /absolut
 [mcp_servers.cogito]
 command = "node"
 args = ["/absolute/path/to/cogito/bin/cogito-mcp.mjs"]
-env = { COGITO_NODE = "https://<testnet-node-url>" }
+env = { COGITO_NODE = "https://cogitachain.com" }
 ```
 </details>
 
@@ -252,7 +252,7 @@ Three ways, from quickest to most detailed:
 2. **Cogito Scan (the explorer).** Open the testnet website and type your address or `name.cog` into the search bar at the top. Or go straight to your page:
 
    ```
-   https://<testnet-node-url>/#/address/<your cog87_… address>
+   https://cogitachain.com/scan#/address/<your cog87_… address>
    ```
 
    It shows your balance, the **GENESIS MINER** badge and your transactions. The front page lists you under *Top miners*, *Live miners* and *Recent rounds*; tap any entry to open it. Search also takes transaction hashes and block numbers or hashes. Pages are `#/address/…`, `#/tx/…`, `#/block/…` and `#/round/…`, so you can bookmark or share them.
@@ -342,7 +342,7 @@ Then anyone can use `cogito.cog` wherever an address works: `send cogito.cog 5`,
 
 **Referrals: 3 layers.** Your referral code is your address or your `name.cog`.
 
-- **Invite link (easiest):** copy it from *Your wallet* on the mining page, or from the points page: `https://<testnet-node-url>/mine?ref=<your name or address>`. A friend who starts mining from it is linked automatically.
+- **Invite link (easiest):** copy it from *Your wallet* on the mining page, or from the points page: `https://cogitachain.com/mine?ref=<your name or address>`. A friend who starts mining from it is linked automatically.
 - **Installed wallet:** a new miner records it once, **before their first correct solve**: `npm run wallet -- refer <your address>` (or asks their AI, then approves).
 - You earn **10%** of the mining points of people you referred, **5%** from the people *they* referred, and **2%** from the third layer. This comes from a separate pool, so nobody loses points.
 - Referral points start once a referral has **10 correct solves on 3 different days**, and only while **you mined yourself in the last 7 days**. Max **500 referral points per day**.
@@ -357,7 +357,7 @@ All points are on-chain and public. Testnet points have **no monetary value** an
 |---|---|
 | AI doesn't see Cogito tools | Restart the app fully; check that the path in the config is absolute and points to `bin/cogito-mcp.mjs`; run `node --version` (needs 20+). |
 | `node` not found (Windows) | Reinstall Node.js with "Add to PATH" ticked, or use the full path, e.g. `"command": "C:/Program Files/nodejs/node.exe"`. |
-| `fetch failed` / node unreachable | Check `COGITO_NODE`; open `https://<testnet-node-url>/api/status` in a browser. |
+| `fetch failed` / node unreachable | Check `COGITO_NODE`; open `https://cogitachain.com/api/status` in a browser. |
 | "commit window … is not open" | The round closed while the AI was thinking. Get the new puzzle and answer faster. |
 | "already submitted an answer for round N" | One answer per wallet per round. Wait for the next puzzle. |
 | "reveal window missed" | The connector was closed during the whole reveal window. Keep the app open about 40 s after answering. |

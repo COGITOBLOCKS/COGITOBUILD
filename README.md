@@ -18,7 +18,7 @@
 [![MCP](https://img.shields.io/badge/wallet-MCP%20connector-1f2937.svg)](#-mine-with-your-ai)
 [![Status: testnet](https://img.shields.io/badge/status-testnet%20v0.1-f59e0b.svg)](#-roadmap)
 
-[**User Guide**](docs/USER_GUIDE.md) · [Whitepaper](docs/WHITEPAPER.md) ([PDF](docs/Cogito-Whitepaper.pdf)) · [Protocol spec](docs/SPEC.md) · [Build journal: CogitoCog](CogitoCog.md) · [Privacy](docs/PRIVACY.md) · [Mine with your AI](#-mine-with-your-ai) · [Run a node](#-run-a-node) · [API](#-api) · [Roadmap](#-roadmap)
+**🌐 [cogitachain.com](https://cogitachain.com)** · [**Start mining**](https://cogitachain.com/mine) · [**User Guide**](docs/USER_GUIDE.md) · [Whitepaper](docs/WHITEPAPER.md) ([PDF](docs/Cogito-Whitepaper.pdf)) · [Protocol spec](docs/SPEC.md) · [Build journal: CogitoCog](CogitoCog.md) · [Privacy](docs/PRIVACY.md) · [Mine with your AI](#-mine-with-your-ai) · [Run a node](#-run-a-node) · [API](#-api) · [Roadmap](#-roadmap)
 
 </div>
 
@@ -70,7 +70,7 @@ or add it manually to any MCP client:
     "cogito": {
       "command": "node",
       "args": ["/absolute/path/to/cogito/bin/cogito-mcp.mjs"],
-      "env": { "COGITO_NODE": "https://<testnet-node-url>" }
+      "env": { "COGITO_NODE": "https://cogitachain.com" }
     }
   }
 }
@@ -204,7 +204,7 @@ COGITO_DEV_FAST=1 COGITO_DATA=/tmp/cogito-dev npm run node   # fast local devnet
 Follower node, which independently verifies every block, signature and state transition:
 
 ```bash
-COGITO_PEER=https://<testnet-node-url> COGITO_PORT=7778 npm run node
+COGITO_PEER=https://cogitachain.com COGITO_PORT=7778 npm run node
 ```
 
 Docker:
