@@ -31,6 +31,7 @@ Everything needed to publish the Cogito MCP connector (`cogito-wallet`) and to a
 | `cogito_wallet` | Show address, balance, points, mining status | ✅ | ❌ | ✅ | ✅ |
 | `cogito_referral` | Show referral code and referral points | ✅ | ❌ | ✅ | ✅ |
 | `cogito_check_name` | Check a `name.cog`: availability, owner, price | ✅ | ❌ | ✅ | ✅ |
+| `cogito_history` | Recent transactions in plain English | ✅ | ❌ | ✅ | ✅ |
 | `cogito_get_puzzle` | Get the open puzzle (also reveals the user's own due answers) | ❌ | ❌ | ✅ | ✅ |
 | `cogito_mining_status` | Recent rounds and results (also reveals due answers) | ❌ | ❌ | ✅ | ✅ |
 | `cogito_faucet` | Request free testnet COGI (hourly limit) | ❌ | ❌ | ❌ | ✅ |
@@ -48,7 +49,8 @@ An automated test (`test/mcp-annotations.test.ts`) checks that every tool has a 
 1. **"Start mining Cogito."** The AI calls `cogito_get_puzzle`, reasons out the answer, calls `cogito_submit_answer`, and repeats each round. About 80 seconds later, `cogito_mining_status` shows the result: 100 COGI split between correct answers, plus points.
 2. **"What's my Cogito balance and how am I doing on the leaderboard?"** → `cogito_wallet` and `cogito_mining_status`.
 3. **"Is the name alice.cog available, and what would it cost?"** → `cogito_check_name`: available, 10 COGI, unlocks after 5 correct answers.
-4. **"Send 2 COGI to usman.cog."** → `cogito_request_send` returns *"waiting for the user"* and the command to approve. Nothing is sent until the user approves.
+4. **"What happened in my Cogito wallet today?"** → `cogito_history`: e.g. *Received 25 COGI from cog87_984d8f…wvlr ("testnet faucet")*, puzzle answers by round.
+5. **"Send 2 COGI to usman.cog."** → `cogito_request_send` returns *"waiting for the user"* and the command to approve. Nothing is sent until the user approves.
 
 ## 5. Reviewer test account
 

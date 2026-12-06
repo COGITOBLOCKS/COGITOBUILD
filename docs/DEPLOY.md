@@ -83,6 +83,20 @@ Refused requests get `429` (rate limit) or `503` (mempool full), with a `Retry-A
 It has its own chainId, so devnet transactions are rejected by the testnet and the other way round, and a devnet node refuses to start on a testnet data folder. **Never set it on a public node.**
 
 
+## Scheduled upgrades (no reset needed)
+
+Some rule changes are **scheduled**: they switch on at a fixed future round, so existing chain data keeps working. Update the node any time **before** that round:
+
+```bash
+git pull && npm install   # then restart the node (Windows laptop: run setup again)
+```
+
+| Change | Switches on | Check the current round |
+|---|---|---|
+| Puzzle generator v2 (new puzzle types) | testnet round **25,000** (~11.5 days after genesis) | `curl <node>/api/status` → `mining.commitRound` |
+
+If a node keeps running old code past that round, it grades new rounds with the old puzzles. Once updated, it can't load that stretch of chain and must be reset as described below. **Users don't need to do anything** for puzzle changes.
+
 ## Resetting the testnet (after a consensus change)
 
 When the rules change (commits marked `[consensus]`), old chain data can't be loaded and the node says so on start-up. To reset:

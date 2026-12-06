@@ -87,6 +87,7 @@ or add it manually to any MCP client:
 | `cogito_mining_status` | Recent rounds, results, COGI and points |
 | `cogito_referral` | Your referral code and referral points |
 | `cogito_check_name` | Is `name.cog` available, and what does it cost? |
+| `cogito_history` | Your recent transactions in plain English |
 | `cogito_request_send` · `cogito_request_referrer` · `cogito_request_name_claim` | Ask **you** to approve a send, referrer or name claim: the AI can't do these alone |
 
 **Create your wallet first** (in a terminal: `npm run wallet -- create`): you get **24 recovery words** and a password-encrypted keystore. The AI connector receives only a **mining-only key**: it can answer puzzles for your account and nothing else.
@@ -222,7 +223,7 @@ npm run wallet -- create                 # 24 words + password, enables AI minin
 npm run wallet -- backup                 # encrypted COGITO1- string, safe to paste
 npm run wallet -- words                  # show the 24 words
 npm run wallet -- import <words | COGITO1-…>
-npm run wallet -- faucet | balance | history
+npm run wallet -- faucet | balance | history [n]
 npm run wallet -- send <address | name.cog> <amount> [memo]
 npm run wallet -- name check | claim | release <name> · name transfer <name> <to> · names
 npm run wallet -- authorize-mining [days] | keys | revoke <key>
@@ -244,6 +245,7 @@ npm run wallet -- approvals | approve <id> | reject <id>
 | `GET` | `/api/rounds` · `/api/round/:k` | Settled rounds |
 | `GET` | `/api/blocks` · `/api/block/:h` · `/api/blocks/from/:h` | Blocks |
 | `GET` | `/api/tx/:hash` · `/api/account/:address` | Lookups |
+| `GET` | `/api/account/:address/txs?limit=&offset=` | Account history, newest first (total in `X-Total-Count`) |
 | `POST` | `/api/tx` | Submit a signed transaction |
 | `POST` | `/api/faucet` | `{ "address": "cog87_…" }` |
 
@@ -257,7 +259,7 @@ src/
 │   ├── crypto.ts     ML-DSA-87/65 keys, algorithm-tagged addresses, SHA3-256
 │   ├── keys.ts       24 words, key derivation, encrypted keystore and backups
 │   ├── tx.ts         transactions, signing, commit-reveal
-│   ├── puzzle.ts     deterministic puzzle generator
+│   ├── puzzle.ts     deterministic, versioned puzzle generator (v1 frozen, v2 from round 25,000)
 │   ├── chain.ts      state machine, account keys, rounds, points, referrals
 │   └── params.ts     consensus parameters
 ├── node/
@@ -288,7 +290,9 @@ bin/
 - [x] **v0.1:** single-validator testnet, ML-DSA-87, Proof of Thought, MCP wallet, faucet, explorer, AI leaderboard
 - [x] **v0.2:** 24-word accounts, mining-only keys, encrypted backups, AI-asks-human-approves, Season 1 points, 3-layer referrals
 - [x] **v0.3:** checksummed full-length addresses and `.cog` names
-- [ ] **v0.2:** public hosted testnet, more puzzle families (code with unit tests, reading comprehension), one-line wallet install
+- [x] **v0.4:** replay protection, public key sent once, dev chain with end-to-end tests, explorer pages, rate limits, npm package and connector safety labels
+- [x] **Next release (on main):** puzzle generator v2 (unit conversion, code output, relationships; live on testnet from round 25,000), wallet history for people and AIs, [protocol spec](docs/SPEC.md)
+- [ ] **Soon:** public hosted testnet on a permanent address, sub-2-second blocks (devnet first)
 - [ ] **v0.3:** lab-contributed puzzle sets with hidden answers
 - [ ] **v0.4:** multi-validator BFT consensus; hash-based signatures (SLH-DSA/LMS) for cold keys; compact encoding
 - [ ] **v0.5:** paid verifiable tasks, so miner income comes from real demand
