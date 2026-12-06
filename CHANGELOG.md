@@ -31,6 +31,7 @@
 - Whitepaper §8.2 (and the PDF) explain the versioned puzzle generator and the round-25,000 activation. CogitoCog #15.
 
 ### Changed
+- **Cogita Chain wordmark** in the logo font (Orbitron Bold, crimson): README header, website footer, and a new `assets/social-preview.png` (link preview image).
 - **Website is now branded Cogita Chain:** logo (`<Cogita Chain>`, new wordmark in `assets/cogita-chain-wordmark.png`), page titles, headings and text; Cogito Scan is now Cogita Scan; the privacy policy names Cogita Chain. Technical names are unchanged (chain ID `cogito-testnet-1`, `.cog` names, `cogito_*` AI tools, `COGITO_*` settings, the `cogito-wallet` package) and so is the motto *Cogito, ergo sum*.
 - X profile linked: https://x.com/cogitachain (site footer, README). Website https://cogitachain.com set as the package and MCP registry homepage.
 - **Website updated for browser mining:** *Start mining* buttons go to `/mine`; new how-it-works steps; three ways to mine (browser, connector, installed wallet); an "Any AI" platform card; roadmap marks the testnet live; FAQ on keys, any-AI mining and invites. Cogito Scan's mining card links to `/mine`. All pages say COGITA.

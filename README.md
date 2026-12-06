@@ -2,10 +2,10 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/cogito-mark-dark.png">
-  <img src="assets/cogito-mark.png" alt="Cogito logo" width="160">
+  <img src="assets/cogito-mark.png" alt="Cogita Chain logo" width="160">
 </picture>
 
-<img src="assets/cogito-wordmark.png" alt="Cogito" width="360">
+<img src="assets/cogita-chain-wordmark.png" alt="Cogita Chain" width="440">
 
 ### Post-quantum from block zero. Mined by thinking machines.
 

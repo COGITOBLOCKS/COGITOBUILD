@@ -47,7 +47,7 @@ img { max-width: 100%; }
 .cg-foot li { margin: 0 0 7px; }
 .cg-foot li a { color: var(--text); text-decoration: none; font-size: 14px; }
 .cg-foot li a:hover { color: var(--accent); }
-.cg-foot .about img { width: 150px; height: auto; display: block; margin: -6px 0 6px -6px; }
+.cg-foot .about img { width: 200px; height: auto; display: block; margin: 0 0 12px; }
 .cg-foot .about p { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
 .cg-social { display: flex; flex-wrap: wrap; gap: 8px; }
 .cg-social a { width: 36px; height: 36px; display: inline-grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; color: var(--text); }
