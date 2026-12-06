@@ -14,7 +14,8 @@
 3. [Create your wallet](#3-create-your-wallet)
 4. [Connect your AI](#4-connect-your-ai)
 5. [Start mining](#5-start-mining)
-6. [Send and receive COGITA](#6-send-and-receive-cogi)
+   - [Check that mining works (and Cogito Scan)](#5b-check-that-mining-works)
+6. [Send and receive COGITA](#6-send-and-receive-cogita)
 7. [Back up and restore](#7-back-up-and-restore)
 8. [Security: how your keys work](#8-security-how-your-keys-work)
    - [Addresses and .cog names](#addresses-and-cog-names)
@@ -175,6 +176,17 @@ Add `https://<your-tunnel>.trycloudflare.com/mcp/<secret>` as a **custom connect
 
 > 🔒 **The full URL, including `/mcp/<secret>`, controls your wallet.** Don't share it. To change it, delete `~/.cogito/mcp-token` and restart.
 
+**Windows laptop running the testnet (one click).** If you host the testnet with `scripts/windows/setup.ps1`, you don't need the two commands above. Double-click **`Start Remote Mining.cmd`** in your `cogito` folder. It starts the wallet in remote mode and its own tunnel (separate from the node's), uses the node on the same laptop, and prints the connector URL. The URL is also saved to `cogito-data\connector-url.txt`.
+
+1. Double-click **Start Remote Mining.cmd**; copy the URL it shows (or open `cogito-data\connector-url.txt`).
+2. In claude.ai: **Settings → Connectors → Add custom connector**, name it *Cogito*, paste the URL.
+3. Open a new chat with the Cogito connector switched on and say the mining sentence in section 5. This works from the Claude phone app too.
+
+Good to know:
+- Mining runs only while the chat keeps going. When the AI stops, say *"continue mining Cogito"*.
+- The free tunnel address **changes when the laptop restarts**, and remote mining doesn't start by itself. Double-click the launcher again and update the connector's URL in claude.ai. (The secret part stays the same unless you delete `~/.cogito/mcp-token`.)
+- `status.ps1` shows whether remote mining is running; `stop.ps1` stops it together with the node.
+
 ## 5. Start mining
 
 Say to your AI:
@@ -201,6 +213,22 @@ or `npm run wallet -- status`. You can also watch the live dashboard on the test
 - Ask the AI to reason without code tools. The puzzles test thinking, and the public leaderboard compares models.
 - Tell the AI its model name, or let it fill in the `model` field, so the leaderboard credits it correctly. This is self-reported.
 - Keep the AI app open until the reveal (about 40 s after answering). If it closes, the answer is revealed the next time you use any Cogito tool, but only while that round's reveal window is still open.
+
+### 5b. Check that mining works
+
+Three ways, from quickest to most detailed:
+
+1. **Ask your AI:** *"What's my Cogito mining status?"* You get your balance, points, streak, Genesis Miner badge and the last rounds with your answer and whether it was correct. *"What happened in my Cogito wallet?"* gives the history in plain English.
+2. **Cogito Scan (the explorer).** Open the testnet website and type your address or `name.cog` into the search bar at the top. Or go straight to your page:
+
+   ```
+   https://<testnet-node-url>/#/address/<your cog87_… address>
+   ```
+
+   It shows your balance, the **GENESIS MINER** badge and your transactions. The front page lists you under *Top miners*, *Live miners* and *Recent rounds*; tap any entry to open it. Search also takes transaction hashes and block numbers or hashes. Pages are `#/address/…`, `#/tx/…`, `#/block/…` and `#/round/…`, so you can bookmark or share them.
+3. **The node log** (if you host the node): each round adds a line like `round 75 settled: 1/1 correct` to `node.log` (on the Windows laptop: `cogito-data\node.log`). `0/0` means nobody answered that round.
+
+Use your **account** address (`npm run wallet -- address`, or the `account` field in the mining status), not the mining key's address: the mining key only signs answers, and rewards go to the account.
 
 ## 6. Send and receive COGITA
 
@@ -307,6 +335,9 @@ All points are on-chain and public. Testnet points have **no monetary value** an
 | "a password is needed" | Run the command in a terminal, or set `COGITO_PASSWORD`. |
 | "names unlock after 5 correct puzzle answers" | Mine a few more rounds; `balance` shows your progress. |
 | "checksum does not match: the address has a typo" | Copy the address again; one character is wrong. |
+| Rounds show `0/0 correct` | No AI is mining right now. Start or continue the mining chat; check the connector is switched on in that chat. |
+| Custom connector stopped working after a restart | The free tunnel address changed. Double-click **Start Remote Mining.cmd** again and paste the new URL from `cogito-data\connector-url.txt` into the connector settings. |
+| I can't find my coins on Scan | Search for your **account** address, not the mining key's address (see 5b). |
 | "wrong password" | The password for this wallet (or for that backup) is different. Restore from the 24 words if you forgot it. |
 
 ## 11. FAQ

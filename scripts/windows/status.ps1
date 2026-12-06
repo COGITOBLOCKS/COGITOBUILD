@@ -17,6 +17,11 @@ if (Test-Path $urlFile) {
 } elseif ($s -and $s.TunnelToken) { Write-Host '  Public:   named Cloudflare tunnel (your own domain)' }
 else { Write-Host '  Public:   no address yet (see tunnel.log)' -ForegroundColor Yellow }
 
+$connFile = Join-Path $DataDir 'connector-url.txt'
+$mcpUp = Get-NetTCPConnection -LocalPort 8787 -State Listen -ErrorAction SilentlyContinue
+if ($mcpUp -and (Test-Path $connFile)) { Write-Host "  Mining:   remote connector running (URL in $connFile; keep it private)" -ForegroundColor Green }
+else { Write-Host '  Mining:   remote connector not running (double-click "Start Remote Mining.cmd" in the cogito folder)' -ForegroundColor Yellow }
+
 foreach ($f in 'node.err.log', 'node.log', 'supervisor.log') {
   $p = Join-Path $DataDir $f
   if ((Test-Path $p) -and (Get-Item $p).Length -gt 0) { Write-Host "`n  --- last lines of $f ---"; Get-Content $p -Tail 5 | ForEach-Object { Write-Host "  $_" } }

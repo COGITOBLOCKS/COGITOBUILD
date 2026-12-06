@@ -20,13 +20,14 @@ Everyday commands (in PowerShell):
 | What | Command |
 |---|---|
 | Is it running? Public address? | `powershell -ExecutionPolicy Bypass -File $HOME\cogito\scripts\windows\status.ps1` |
-| Stop | `powershell -ExecutionPolicy Bypass -File $HOME\cogito\scripts\windows\stop.ps1` |
+| Stop (node, tunnel and remote mining) | `powershell -ExecutionPolicy Bypass -File $HOME\cogito\scripts\windows\stop.ps1` |
+| Mine from claude.ai web or phone | double-click `Start Remote Mining.cmd` in `%USERPROFILE%\cogito`; the connector URL is saved to `cogito-data\connector-url.txt` ([User Guide §4c](USER_GUIDE.md#4c-web-and-mobile-apps-remote-mode)) |
 | Update to the latest code | run the setup command again |
 
 Good to know:
 - **Back up `%USERPROFILE%\cogito-data\keys.json`** offline. It holds the validator and faucet keys. Chain data and logs live in the same folder, outside the code.
 - The node listens only on the laptop (`127.0.0.1`); the public reaches it through the Cloudflare tunnel, so no router ports are opened.
-- If the node or tunnel stops, it restarts within ~10 s (`supervisor.log` records this).
+- If the node or tunnel stops, it restarts within ~10 s (`supervisor.log` records this). Remote mining is not supervised: after a restart, double-click the launcher again and update the connector URL.
 - **The free address changes whenever the laptop restarts.** For a permanent address you need a domain on Cloudflare: create a named tunnel in the Cloudflare dashboard (Zero Trust → Networks → Tunnels), point it at `http://127.0.0.1:7777`, copy its token, and run:
   ```powershell
   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/scripts/windows/setup.ps1))) -TunnelToken <token>

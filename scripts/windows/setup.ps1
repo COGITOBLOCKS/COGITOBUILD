@@ -131,4 +131,5 @@ if (Test-Path $urlFile) {
 }
 Write-Host ''
 Warn "BACK UP $DataDir\keys.json somewhere offline. It holds the validator and faucet keys."
+Write-Host '  Mine from claude.ai on your phone: double-click "Start Remote Mining.cmd" in' "$Dir"
 Write-Host '  Check any time:  powershell -ExecutionPolicy Bypass -File' "`"$Dir\scripts\windows\status.ps1`""
