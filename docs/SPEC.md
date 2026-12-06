@@ -278,6 +278,14 @@ All responses are JSON. Policy below is per node, **not consensus**.
 | GET | `/api/leaderboard` · `/api/miners/live` | stats |
 | POST | `/api/tx` | submit a signed tx |
 | POST | `/api/faucet` | `{address}` → 25 COGITA, once per hour per address and per IP |
+| POST | `/api/hub/join` | `{account}` → `{token, mining:{address, publicKey, alg}}`: a hosted mining-only key, valid once the account's root key adds it with `key_add` (role `mining`). 2/min per IP, burst 6 |
+| GET | `/api/hub/me?token=` | account summary, mining readiness, recent hub rounds and the open puzzle |
+| POST | `/api/hub/answer` | `{token, answer, round?, model?, client?}` → the hub commits now and reveals automatically in the reveal window. A `round` that is not the open round is refused |
+| GET | `/m/:token` · `/m/:token/r/:round/:answer` | plain-text mining link for AIs that browse: read the puzzle, answer by opening the second URL |
+| POST/GET | `/mcp/hub/:token` | hosted MCP connector (Streamable HTTP): `cogito_get_puzzle`, `cogito_submit_answer`, `cogito_mining_status`, `cogito_wallet` |
+| GET | `/mine` | browser mining page |
+
+**Mining hub** (validator node only, policy not consensus). The hub signs with ordinary mining keys, so the chain treats its transactions like any other: a mining key may only `commit`, `reveal` or remove itself. Hub keys are stored in `hub.json` in the node's data folder; sign-ups never authorised on-chain are dropped after 24 h. The hub reveals after each produced block.
 
 **Mempool admission** validates a tx against the next block, using `max(now, tipTimestamp + 1)` as `T`. Limits: 8 pending txs per account, 5,000 total (`503` when full), and a per-IP token bucket on `POST /api/tx` of 30/min with a burst of 20 (`429` with `Retry-After`).
 

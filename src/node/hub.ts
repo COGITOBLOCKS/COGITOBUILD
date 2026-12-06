@@ -1,0 +1,262 @@
+// Cogito mining hub: lets anyone mine with any AI, free or paid, on a phone or a computer,
+// without installing anything.
+//
+// How keys work (non-custodial for funds):
+//   - The person's 24 words and root key stay in their browser (the /mine page).
+//   - The hub generates a separate MINING-ONLY key per person and keeps it here. The browser signs
+//     a key_add with the root key that authorises it on-chain. A mining key can only submit and
+//     reveal puzzle answers (and remove itself); the chain refuses anything else, so the hub can
+//     never move coins, claim names or change settings. Keys expire and the root key can revoke them.
+//   - Each person gets a secret token. It is the only credential for the hub API, the hosted
+//     connector (/mcp/hub/<token>) and the mining link (/m/<token>). Treat it like a password.
+//
+// The hub signs commits immediately and reveals them automatically when the reveal window opens,
+// so a person only has to get an answer from their AI and hand it over (by pasting it, through the
+// connector, or through the mining link).
+
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { generateKeyPair, keyPairFromSeed, isAddress, randomHex, type KeyPair, type SigAlg } from '../core/crypto.ts';
+import { buildTxFor, makeCommitment, type AgentInfo, type Tx, type TxPayload } from '../core/tx.ts';
+import { Chain } from '../core/chain.ts';
+import { PARAMS } from '../core/params.ts';
+import { generatePuzzleWithAnswer } from '../core/puzzle.ts';
+
+export interface HubUser {
+  account: string;
+  alg: SigAlg;
+  seed: string; // mining key seed (mining-only; cannot move funds)
+  address: string; // mining key address
+  createdAt: number;
+}
+
+interface HubCommit {
+  round: number;
+  answer: string;
+  salt: string;
+  agent?: AgentInfo;
+  committedAt: number;
+  revealed?: boolean;
+  revealError?: string;
+}
+
+interface HubFile {
+  version: 1;
+  users: Record<string, HubUser>;
+  commits: Record<string, HubCommit[]>;
+}
+
+type Submit = (tx: Tx) => { ok: true; hash: string } | { ok: false; error: string };
+
+/** Unauthorised sign-ups (the browser never finished) are dropped after this long. */
+const STALE_JOIN_MS = 24 * 3_600_000;
+const MAX_USERS = 50_000;
+const TOKEN_RE = /^[0-9a-f]{40}$/;
+
+export class Hub {
+  private data: HubFile = { version: 1, users: {}, commits: {} };
+  private file: string;
+  private keys = new Map<string, KeyPair>();
+
+  constructor(private chain: Chain, dataDir: string, private submit: Submit) {
+    this.file = join(dataDir, 'hub.json'); // SECRET-ish: mining-only keys and tokens
+    if (existsSync(this.file)) {
+      try {
+        this.data = JSON.parse(readFileSync(this.file, 'utf8'));
+      } catch {
+        /* start empty rather than refuse to boot */
+      }
+    }
+  }
+
+  private save() {
+    const tmp = `${this.file}.tmp`;
+    writeFileSync(tmp, JSON.stringify(this.data), { mode: 0o600 });
+    renameSync(tmp, this.file);
+  }
+
+  static isToken(t: unknown): t is string {
+    return typeof t === 'string' && TOKEN_RE.test(t);
+  }
+
+  get users(): number {
+    return Object.keys(this.data.users).length;
+  }
+
+  private key(token: string): KeyPair {
+    let k = this.keys.get(token);
+    if (!k) {
+      const u = this.data.users[token];
+      k = keyPairFromSeed(u.seed, u.alg);
+      this.keys.set(token, k);
+    }
+    return k;
+  }
+
+  user(token: unknown): HubUser | null {
+    return Hub.isToken(token) ? this.data.users[token] ?? null : null;
+  }
+
+  /** New hosted mining key for `account`. The browser must then authorise it with a root-signed key_add. */
+  join(account: string): { token: string; mining: { address: string; publicKey: string; alg: SigAlg } } {
+    if (!isAddress(account)) throw new Error('invalid account address');
+    this.prune();
+    if (this.users >= MAX_USERS) throw new Error('the mining hub is full; try again later');
+    const k = generateKeyPair();
+    const token = randomHex(20);
+    this.data.users[token] = { account, alg: k.alg, seed: k.seed, address: k.address, createdAt: Date.now() };
+    this.keys.set(token, k);
+    this.save();
+    return { token, mining: { address: k.address, publicKey: k.publicKey, alg: k.alg } };
+  }
+
+  /** Drop sign-ups whose key was never authorised on-chain. */
+  private prune() {
+    const now = Date.now();
+    let changed = false;
+    for (const [t, u] of Object.entries(this.data.users)) {
+      if (now - u.createdAt > STALE_JOIN_MS && !this.keyRecord(u)) {
+        delete this.data.users[t];
+        delete this.data.commits[t];
+        this.keys.delete(t);
+        changed = true;
+      }
+    }
+    if (changed) this.save();
+  }
+
+  private keyRecord(u: HubUser) {
+    return this.chain.getAccount(u.account).keys.find((k) => k.address === u.address && k.role === 'mining') ?? null;
+  }
+
+  /** Is this person's hosted key authorised and unexpired? */
+  readiness(token: string): { ready: true; expiresAt: number | null } | { ready: false; reason: string } {
+    const u = this.user(token);
+    if (!u) return { ready: false, reason: 'Unknown mining link. Open the Cogito mining page to get a new one.' };
+    const rec = this.keyRecord(u);
+    if (!rec) return { ready: false, reason: 'Mining is not switched on yet. Open the Cogito mining page in the browser where you created your wallet; it finishes the setup automatically (takes about 20 seconds).' };
+    if (rec.expiresAt !== undefined && rec.expiresAt < Date.now() + 60_000) return { ready: false, reason: 'Your mining permission has expired. Open the Cogito mining page in your wallet browser: it renews automatically.' };
+    return { ready: true, expiresAt: rec.expiresAt ?? null };
+  }
+
+  private send(token: string, payload: TxPayload) {
+    const u = this.data.users[token];
+    const tx = buildTxFor(u.account, this.key(token), this.chain.getAccount(u.account).pendingNonce, payload, this.chain.genesisHash, { keyKnown: true });
+    return this.submit(tx);
+  }
+
+  /** Commit an answer for the open round. Revealed automatically by tick(). */
+  answer(token: string, rawAnswer: unknown, agent: AgentInfo = {}, expectedRound?: number) {
+    const ready = this.readiness(token);
+    if (!ready.ready) throw new Error(ready.reason);
+    const answer = cleanAnswer(rawAnswer);
+    if (!answer) throw new Error('the answer is empty');
+    const m = this.chain.miningStatus();
+    if (!m.puzzle) throw new Error('no puzzle is open yet; try again in a few seconds');
+    const round = m.commitRound;
+    // The answer was for a puzzle that has since closed: never apply it to a different puzzle.
+    if (expectedRound !== undefined && Number.isSafeInteger(expectedRound) && expectedRound !== round)
+      throw new Error(expectedRound < round ? `round ${expectedRound} has closed (a new puzzle opens every ${roundSeconds()} s); get the current puzzle (round ${round}) and answer that one` : `round ${expectedRound} has not opened yet`);
+    const list = (this.data.commits[token] ??= []);
+    if (list.some((c) => c.round === round)) throw new Error(`you already answered round ${round}; wait for the next puzzle (a new one opens every ${roundSeconds()} s)`);
+    const salt = randomHex(32);
+    const a = { client: agent.client?.slice(0, 64) || undefined, model: agent.model?.slice(0, 64) || undefined };
+    const r = this.send(token, { type: 'commit', round, commitment: makeCommitment(round, answer, this.data.users[token].account, salt), agent: a.client || a.model ? a : undefined });
+    if (!r.ok) throw new Error(r.error);
+    list.push({ round, answer, salt, agent: a, committedAt: Date.now() });
+    if (list.length > 60) list.splice(0, list.length - 60);
+    this.save();
+    return { round, txHash: r.hash, revealIn: roundSeconds() };
+  }
+
+  /** Reveal every answer whose reveal window is open. Call after each block. */
+  tick() {
+    const revealRound = this.chain.miningStatus().revealRound;
+    if (revealRound === null) return;
+    let changed = false;
+    for (const [token, list] of Object.entries(this.data.commits)) {
+      if (!this.data.users[token]) continue;
+      for (const c of list) {
+        if (c.revealed || c.revealError || c.round > revealRound) continue;
+        changed = true;
+        if (c.round < revealRound) {
+          c.revealError = 'reveal window missed';
+          continue;
+        }
+        const r = this.send(token, { type: 'reveal', round: c.round, answer: c.answer, salt: c.salt });
+        if (r.ok) c.revealed = true;
+        else c.revealError = r.error;
+      }
+    }
+    if (changed) this.save();
+  }
+
+  /** Recent rounds with results, newest first. */
+  rounds(token: string, n = 8) {
+    const u = this.data.users[token];
+    return (this.data.commits[token] ?? []).slice(-n).reverse().map((c) => {
+      const res = this.chain.rounds.get(c.round);
+      const me = res?.solvers.find((s) => s.address === u.account);
+      return {
+        round: c.round,
+        yourAnswer: c.answer,
+        status: res ? (me ? 'correct' : 'wrong') : c.revealError ? `not counted: ${c.revealError}` : c.revealed ? 'revealed, scoring soon' : 'locked in, revealing soon',
+        rewardCogi: me ? res!.rewardEachUnits / 10 ** PARAMS.decimals : 0,
+        points: me?.points ?? 0,
+        correctAnswer: res ? this.correctAnswer(c.round) : undefined,
+      };
+    });
+  }
+
+  /** Shown only after a round has settled, so it can't help anyone answer. */
+  private correctAnswer(round: number): string | undefined {
+    const seed = this.chain.puzzleSeed(round);
+    return seed ? generatePuzzleWithAnswer(seed, round).plainAnswer : undefined;
+  }
+
+  /** Everything the mining page and the connector show. */
+  summary(token: string) {
+    const u = this.data.users[token];
+    const acct = this.chain.getAccount(u.account);
+    const stats = this.chain.miners.get(u.account);
+    const ready = this.readiness(token);
+    return {
+      account: u.account,
+      name: acct.names[0] ? `${acct.names[0]}.cog` : null,
+      balance: `${(acct.balance / 10 ** PARAMS.decimals).toLocaleString('en-US', { maximumFractionDigits: PARAMS.decimals })} ${PARAMS.ticker}`,
+      balanceUnits: acct.balance,
+      points: stats?.points ?? 0,
+      streak: stats?.streak ?? 0,
+      solves: stats?.solves ?? 0,
+      genesisMiner: stats?.genesisMiner ?? false,
+      miningEnabled: ready.ready,
+      miningKeyExpiresAt: ready.ready ? ready.expiresAt : null,
+      problem: ready.ready ? undefined : ready.reason,
+      miningKey: u.address,
+      recentRounds: this.rounds(token),
+    };
+  }
+
+  /** The open puzzle in the shape the page, the connector and the mining link use. */
+  puzzle() {
+    const m = this.chain.miningStatus();
+    const last = this.chain.blocks[this.chain.blocks.length - 1];
+    const sinceLast = Date.now() - (last?.timestamp ?? Date.now());
+    const secondsLeft = Math.max(0, Math.round(((m.blocksLeftToCommit - 1) * PARAMS.blockTimeMs + (PARAMS.blockTimeMs - sinceLast)) / 1000));
+    return m.puzzle
+      ? { round: m.commitRound, puzzle: m.puzzle.prompt, answerFormat: m.puzzle.answerFormat, difficulty: m.puzzle.difficulty, secondsLeftToAnswer: secondsLeft, roundSeconds: roundSeconds() }
+      : null;
+  }
+}
+
+export const roundSeconds = () => (PARAMS.blockTimeMs * PARAMS.roundBlocks) / 1000;
+
+/** Accept what people paste: "Answer: 42", "**42**", "`42`", quotes, a trailing full stop. */
+export function cleanAnswer(raw: unknown): string {
+  let s = String(raw ?? '').trim();
+  const lines = s.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  // If the AI wrote several lines, the answer is usually on the last one ("Final answer: 42").
+  if (lines.length > 1) s = lines.find((l) => /^(final\s+)?answer\s*[:=]/i.test(l)) ?? lines[lines.length - 1];
+  s = s.replace(/^(final\s+)?answer\s*(is)?\s*[:=]?\s*/i, '').replace(/[*_`"“”']/g, '').trim();
+  return s.slice(0, 200);
+}

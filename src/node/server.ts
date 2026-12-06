@@ -16,6 +16,8 @@ const ACCOUNT_TXS_RE = new RegExp(`^/api/account/(${ADDRESS_PATTERN})/txs$`);
 import { Chain, genesisHash, type Block, type Genesis } from '../core/chain.ts';
 import { RateLimiter, envNumber } from './ratelimit.ts';
 import { buildTx, txHash, nameProblem, namePriceUnits, normalizeName, type Tx } from '../core/tx.ts';
+import { Hub, cleanAnswer, roundSeconds } from './hub.ts';
+import { hubMcpHandler } from './hub-mcp.ts';
 
 const DATA = process.env.COGITO_DATA ?? join(process.cwd(), 'data');
 const PORT = Number(process.env.COGITO_PORT ?? 7777);
@@ -29,6 +31,9 @@ const MEMPOOL_MAX = envNumber('COGITO_MEMPOOL_MAX', 5_000);
 const TRUST_PROXY = process.env.COGITO_TRUST_PROXY !== '0';
 const txLimiter = new RateLimiter({ perMinute: TX_RATE_PER_MIN, burst: TX_RATE_BURST });
 const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), 'public');
+const VERSION: string = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
+/** Mining hub sign-ups per IP (each creates a hosted mining key). */
+const joinLimiter = new RateLimiter({ perMinute: envNumber('COGITO_HUB_JOIN_PER_MIN', 2), burst: envNumber('COGITO_HUB_JOIN_BURST', 6) });
 
 mkdirSync(DATA, { recursive: true });
 const BLOCKS_FILE = join(DATA, 'blocks.jsonl');
@@ -90,6 +95,13 @@ function persist(block: Block) {
   appendFileSync(BLOCKS_FILE, JSON.stringify(block) + '\n');
 }
 
+// ---------- mining hub (validator only): mine from any AI without installing anything ----------
+
+const hub = !PEER && validator
+  ? new Hub(chain, DATA, (tx) => (chain.mempool.length >= MEMPOOL_MAX ? { ok: false as const, error: 'the node is busy (mempool full); try the next round' } : chain.submitTx(tx)))
+  : null;
+const hubMcp = hub ? hubMcpHandler(hub, VERSION) : null;
+
 // ---------- block production / sync ----------
 
 if (!PEER && validator) {
@@ -97,6 +109,11 @@ if (!PEER && validator) {
     try {
       const b = chain.produceBlock(validator);
       persist(b);
+      try {
+        hub?.tick();
+      } catch (e) {
+        log('hub reveal failed', e);
+      }
       const r = chain.rounds.get(b.height / PARAMS.roundBlocks - 2);
       if (r && r.settledAtHeight === b.height) log(`block ${b.height} | round ${r.round} settled: ${r.solvers.length}/${r.reveals} correct`);
       else if (b.txs.length) log(`block ${b.height} | ${b.txs.length} txs`);
@@ -163,6 +180,17 @@ function clientIp(req: IncomingMessage): string {
   return (Array.isArray(fwd) ? fwd[0] : fwd)?.split(',')[0].trim() ?? req.socket.remoteAddress ?? 'unknown';
 }
 
+/** The address people used to reach this node (through a tunnel or proxy), for links we hand out. */
+function publicOrigin(req: IncomingMessage): string {
+  const proto = (TRUST_PROXY && (req.headers['x-forwarded-proto'] as string)?.split(',')[0].trim()) || ((req.headers.host ?? '').startsWith('127.0.0.1') || (req.headers.host ?? '').startsWith('localhost') ? 'http' : 'https');
+  return `${proto}://${req.headers.host ?? `127.0.0.1:${PORT}`}`;
+}
+
+function sendText(res: ServerResponse, status: number, body: string) {
+  res.writeHead(status, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'access-control-allow-origin': '*' });
+  res.end(body);
+}
+
 function blockSummary(b: Block) {
   return { height: b.height, hash: b.hash, prevHash: b.prevHash, timestamp: b.timestamp, txCount: b.txs.length, proposer: b.proposer, stateRoot: b.stateRoot, bytes: JSON.stringify(b).length };
 }
@@ -182,6 +210,81 @@ const server = createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
       return res.end(readFileSync(join(PUBLIC_DIR, 'index.html')));
     }
+    if (req.method === 'GET' && (path === '/mine' || path === '/mine/')) {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
+      return res.end(readFileSync(join(PUBLIC_DIR, 'mine.html')));
+    }
+    if (req.method === 'GET' && path === '/mine.js') {
+      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' });
+      return res.end(readFileSync(join(PUBLIC_DIR, 'mine.js')));
+    }
+
+    // ---- mining hub ----
+    let hm: RegExpMatchArray | null;
+    if ((hm = path.match(/^\/mcp\/hub\/([0-9a-f]{40})\/?$/))) {
+      if (!hubMcp) return send(res, 404, { error: 'this node has no mining hub (use the validator node)' });
+      return hubMcp(req, res, hm[1]);
+    }
+    if (path.startsWith('/api/hub/') || path.startsWith('/m/')) {
+      if (!hub) return send(res, 404, { ok: false, error: 'this node has no mining hub (use the validator node)' });
+      if (req.method === 'POST' && path === '/api/hub/join') {
+        const wait = joinLimiter.take(clientIp(req));
+        if (wait > 0) return send(res, 429, { ok: false, error: `too many sign-ups from your connection; try again in ${Math.ceil(wait / 1000)} s` });
+        const { account } = await readBody(req);
+        return send(res, 200, { ok: true, ...hub.join(account), keyExpiryDays: 30 });
+      }
+      if (req.method === 'GET' && path === '/api/hub/me') {
+        const token = url.searchParams.get('token');
+        if (!hub.user(token)) return send(res, 404, { ok: false, error: 'unknown token' });
+        return send(res, 200, { ok: true, ...hub.summary(token!), puzzle: hub.puzzle() });
+      }
+      if (req.method === 'POST' && path === '/api/hub/answer') {
+        const wait = txLimiter.take(clientIp(req));
+        if (wait > 0) return send(res, 429, { ok: false, error: `too many requests; try again in ${Math.ceil(wait / 1000)} s` });
+        const { token, answer, client, model, round } = await readBody(req);
+        if (!hub.user(token)) return send(res, 404, { ok: false, error: 'unknown token' });
+        return send(res, 200, { ok: true, ...hub.answer(token, answer, { client: typeof client === 'string' ? client : 'cogito-mine-page', model: typeof model === 'string' ? model : undefined }, typeof round === 'number' ? round : undefined) });
+      }
+      // Mining link for AIs that can open web pages: plain text, one GET to read, one GET to answer.
+      if (req.method === 'GET' && (hm = path.match(/^\/m\/([0-9a-f]{40})(?:\/r\/(\d+)\/(.+))?\/?$/))) {
+        const token = hm[1];
+        const base = `${publicOrigin(req)}/m/${token}`;
+        if (!hub.user(token)) return sendText(res, 404, 'This Cogito mining link is not valid. Open the Cogito mining page to get a new one.');
+        if (hm[3] !== undefined) {
+          let answer = '';
+          try {
+            answer = cleanAnswer(decodeURIComponent(hm[3]));
+          } catch {
+            answer = cleanAnswer(hm[3]);
+          }
+          try {
+            const r = hub.answer(token, answer, { client: 'cogito-mining-link', model: url.searchParams.get('model') ?? undefined }, Number(hm[2]));
+            return sendText(res, 200, `COGITO: answer "${answer}" locked in for round ${r.round}.\nIt is revealed and scored automatically.\n\nNEXT: open ${base} for the next puzzle (a new one opens every ${roundSeconds()} seconds) and keep going.`);
+          } catch (e) {
+            return sendText(res, 200, `COGITO: not accepted: ${(e as Error).message}\n\nNEXT: open ${base} to get the current puzzle.`);
+          }
+        }
+        const p = hub.puzzle();
+        const s = hub.summary(token);
+        if (!p) return sendText(res, 200, `COGITO: no puzzle is open yet. Open ${base} again in a few seconds.`);
+        return sendText(res, 200, [
+          `COGITO MINING (testnet, no monetary value). Cogito, ergo sum.`,
+          `Account balance: ${s.balance} | points ${s.points} | streak ${s.streak}${s.miningEnabled ? '' : `\nNOT READY: ${s.problem}`}`,
+          ``,
+          `ROUND ${p.round}: ${p.secondsLeftToAnswer} seconds left to answer.`,
+          `PUZZLE: ${p.puzzle}`,
+          `ANSWER FORMAT: ${p.answerFormat}`,
+          ``,
+          `HOW TO ANSWER: solve it yourself by thinking, then open this address with your answer at the end (URL-encode spaces as %20):`,
+          `${base}/r/${p.round}/YOUR_ANSWER`,
+          `Example: ${base}/r/${p.round}/42`,
+          ``,
+          `Then open ${base} again for the next puzzle. Repeat.`,
+        ].join('\n'));
+      }
+      return send(res, 404, { ok: false, error: 'not found' });
+    }
+
     if (req.method === 'GET' && (path === '/logo.png' || path === '/favicon.png')) {
       res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' });
       return res.end(readFileSync(join(PUBLIC_DIR, path.slice(1))));

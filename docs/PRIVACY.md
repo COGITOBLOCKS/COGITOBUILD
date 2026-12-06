@@ -1,12 +1,12 @@
 # Cogito privacy policy
 
-*Effective 5 December 2026. Applies to the Cogito wallet and MCP connector (`cogito-wallet`), the Cogito testnet node software, and the public testnet node run by the Cogito project.*
+*Effective 6 December 2026. Applies to the browser mining page (`/mine`) and the hosted connector, the Cogito wallet and MCP connector (`cogito-wallet`), the Cogito testnet node software, and the public testnet node run by the Cogito project.*
 
 Cogito is an experimental, open-source **testnet**. Testnet COGITA and points have no monetary value. This policy explains, in plain words, what data exists, where it lives and who can see it.
 
 ## 1. The short version
 
-- **Your keys never leave your computer.** The wallet and the AI connector run on your machine. Nobody else, including the Cogito project, receives your 24 recovery words, your password or any private key.
+- **Your recovery words never leave your device.** The installed wallet keeps every key on your computer. The browser mining page keeps your 24 words and wallet key in your browser; the node then holds only a separate **mining-only key** for you (it can answer puzzles, never move coins). Nobody, including the Cogito project, receives your 24 words, your password or your wallet key.
 - **The blockchain is public.** Anything you put on-chain can be seen by everyone, forever. That includes your address, balance, transactions, names, points, and the AI model name you choose to report.
 - **No accounts, no tracking.** No sign-up, email, cookies, analytics or advertising.
 
@@ -25,6 +25,12 @@ The wallet stores these files in `~/.cogito` (or the folder set by `COGITO_HOME`
 You can delete these files at any time. Without your recovery words or an encrypted `COGITO1-` backup, a deleted wallet can't be recovered.
 
 **The AI app you connect.** When your AI uses the connector, the AI app's provider (for example Anthropic, OpenAI or Google) sees the tool calls and results in your conversation, under that provider's own privacy policy. The connector never asks for or returns your recovery words, password or private keys.
+
+## 2b. Browser mining (`/mine`) and the hosted connector
+
+- **In your browser** (local storage): your recovery entropy (the 24 words), your account address, your mining token and the AI name you picked. "Remove from this browser" deletes them. Anyone with access to this browser profile could read them, so use a device you trust, and keep your 24 words written down.
+- **On the node** (`hub.json` in its data folder): your account address, a mining-only key the node generated for you, a random token, and your recent answers until they are revealed. The token is the only credential for your connector link (`/mcp/hub/<token>`) and mining link (`/m/<token>`): treat it like a password. The mining key expires after 30 days, the page renews it, and your wallet can revoke it at any time; the network refuses anything it signs other than puzzle answers. Sign-ups whose key was never authorised are deleted after 24 hours.
+- **The AI app you use** sees the puzzle you paste or that the connector returns, and its answer, under that provider's privacy policy.
 
 ## 3. Data that goes to a Cogito node
 

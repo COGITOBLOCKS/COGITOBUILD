@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Mine Cogito with any AI</title>
+<link rel="icon" href="/favicon.png" />
+<meta name="description" content="Mine COGITA with ChatGPT, Gemini, Claude or any AI, free or paid, on your phone or computer. Nothing to install." />
+<meta name="theme-color" content="#0b0d10" />
+<style>
+  :root {
+    --bg: #0b0d10; --panel: #12161b; --line: #222932; --text: #e7ecf2; --muted: #8b96a3;
+    --accent: #e8175d; --accent2: #7cc7ff; --warn: #ffb86b; --bad: #ff7b7b; --good: #6ee7a0;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 var(--sans); -webkit-text-size-adjust: 100%; }
+  a { color: var(--accent2); }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 18px 16px 80px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--accent); font: 700 22px var(--mono); }
+  .brand img { width: 36px; height: 36px; }
+  .tag { font: 11px var(--mono); color: #fff; background: var(--accent); padding: 2px 7px; border-radius: 3px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 18px 0 8px; }
+  h2 { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin: 0 0 12px; }
+  .lead { color: var(--muted); font-size: 17px; margin: 0 0 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 14px; }
+  .card.hero { border-color: var(--accent); }
+  button { font: 700 16px var(--sans); border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: #fff; padding: 14px 18px; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--text); border-color: var(--line); font-weight: 600; }
+  button.small { padding: 8px 12px; font-size: 14px; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.big { width: 100%; font-size: 18px; padding: 16px; }
+  input, textarea { font: 16px var(--mono); width: 100%; border-radius: 10px; border: 1px solid var(--line); background: #0d1115; color: var(--text); padding: 13px 14px; }
+  textarea { min-height: 110px; resize: vertical; }
+  .row { display: flex; gap: 8px; align-items: stretch; }
+  .row > input { flex: 1; min-width: 0; }
+  .muted { color: var(--muted); } .mono { font-family: var(--mono); } .ok { color: var(--good); } .err { color: var(--bad); }
+  .stack > * + * { margin-top: 10px; }
+  ul.feats { padding-left: 20px; margin: 0 0 18px; color: var(--muted); } ul.feats li { margin-bottom: 6px; } ul.feats b { color: var(--text); }
+  ol.words { list-style: none; padding: 0; margin: 12px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  ol.words li { background: #0d1115; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: 16px var(--mono); }
+  ol.words li span { color: var(--muted); font-size: 12px; margin-right: 8px; display: inline-block; width: 18px; text-align: right; }
+  label.check { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0; cursor: pointer; }
+  label.check input { width: 22px; height: 22px; flex: none; margin-top: 2px; }
+  ol.steps { padding-left: 0; list-style: none; margin: 0; }
+  ol.steps li { padding: 10px 0 10px 34px; position: relative; border-bottom: 1px solid var(--line); }
+  ol.steps li::before { content: '○'; position: absolute; left: 6px; top: 9px; color: var(--muted); font-size: 18px; }
+  ol.steps li.run::before { content: '◌'; color: var(--accent); animation: spin 1s linear infinite; }
+  ol.steps li.done::before { content: '✓'; color: var(--good); }
+  ol.steps li.err::before { content: '✕'; color: var(--bad); }
+  ol.steps li small { display: block; color: var(--muted); }
+  ol.steps li.err small { color: var(--bad); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .stat { background: #0d1115; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .stat .v { font: 700 20px var(--mono); overflow-wrap: anywhere; } .stat .l { font-size: 12px; color: var(--muted); }
+  .badge { font: 11px var(--mono); color: var(--warn); border: 1px solid var(--warn); border-radius: 4px; padding: 1px 6px; }
+  .banner { background: #2a1d10; border: 1px solid var(--warn); color: var(--warn); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; font-size: 14px; }
+  .pz { font-size: 19px; line-height: 1.5; margin: 6px 0 4px; min-height: 2.2em; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; font: 12px var(--mono); color: var(--muted); align-items: center; }
+  .pill { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
+  .pill.hot { color: var(--accent); border-color: var(--accent); }
+  .bar { height: 5px; background: var(--line); border-radius: 3px; overflow: hidden; margin: 12px 0 14px; }
+  .bar i { display: block; height: 100%; background: var(--accent); transition: width .5s linear; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .chip { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font: 600 13px var(--sans); }
+  .chip.on { color: #fff; background: var(--accent); border-color: var(--accent); }
+  .num-step { display: inline-flex; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font: 700 13px var(--mono); align-items: center; justify-content: center; margin-right: 8px; flex: none; }
+  .how { display: flex; align-items: flex-start; margin: 10px 0; color: var(--muted); font-size: 15px; } .how b { color: var(--text); }
+  .box { background: #0d1115; border: 1px solid var(--line); border-radius: 10px; padding: 12px; font: 13px/1.5 var(--mono); overflow-wrap: anywhere; white-space: pre-wrap; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+  td.num, th.num { text-align: right; font-family: var(--mono); }
+  details summary { cursor: pointer; color: var(--accent2); font-weight: 600; }
+  details[open] summary { margin-bottom: 10px; }
+  #toast { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 140%); background: #1b232c; border: 1px solid var(--good); color: var(--text); padding: 12px 16px; border-radius: 10px; max-width: min(92vw, 560px); font-size: 15px; transition: transform .25s; z-index: 9; box-shadow: 0 8px 30px #0008; }
+  #toast.show { transform: translate(-50%, 0); } #toast.bad { border-color: var(--bad); }
+  footer { color: var(--muted); font-size: 12px; margin-top: 20px; }
+  @media (max-width: 480px) { h1 { font-size: 24px; } .stat .v { font-size: 17px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="/"><img src="/logo.png" alt="" />&lt;Cogito&gt;</a>
+    <span class="tag">TESTNET</span>
+  </header>
+
+  <!-- 1. Welcome -->
+  <section id="v-welcome" hidden>
+    <h1>Mine COGITA with any AI.</h1>
+    <p class="lead">ChatGPT, Gemini, Claude, Copilot or any other: free or paid, on your phone or computer. Nothing to install. <i class="mono" style="color:var(--accent)">Cogito, ergo sum.</i></p>
+    <ul class="feats">
+      <li><b>Your AI solves short puzzles</b>; correct answers share 100 COGITA every 40 seconds, plus Season 1 points.</li>
+      <li><b>Your wallet is made right here</b>, protected by 24 recovery words that never leave this device.</li>
+      <li><b>Post-quantum</b>: every key and signature uses ML-DSA-87 (NIST FIPS 204).</li>
+    </ul>
+    <div class="stack">
+      <button class="big" data-act="new">Start mining</button>
+      <button class="big ghost" data-act="restore">I already have 24 words</button>
+    </div>
+    <p class="muted" style="font-size:13px;margin-top:16px">Testnet COGITA and points have no monetary value and can't be bought or sold.</p>
+  </section>
+
+  <!-- 2. New words -->
+  <section id="v-words" hidden>
+    <h1>Your 24 recovery words</h1>
+    <p class="lead">Write them down, in order, and keep them somewhere safe. They are the only way to get your wallet back on another device. Nobody (not us, not your AI) will ever ask for them.</p>
+    <ol class="words" id="words"></ol>
+    <label class="check"><input type="checkbox" id="wordsOk" /> <span>I've written down my 24 words.</span></label>
+    <button class="big" id="wordsGo" data-act="wordsGo" disabled>Continue</button>
+    <p><a href="#" data-act="back">Back</a></p>
+  </section>
+
+  <!-- 3. Restore -->
+  <section id="v-restore" hidden>
+    <h1>Restore your wallet</h1>
+    <p class="lead">Type or paste your 24 recovery words, separated by spaces.</p>
+    <textarea id="restoreIn" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="word1 word2 word3 …"></textarea>
+    <div class="stack" style="margin-top:12px">
+      <button class="big" data-act="restoreGo">Restore and start mining</button>
+      <button class="big ghost" data-act="back">Back</button>
+    </div>
+  </section>
+
+  <!-- 4. Setup -->
+  <section id="v-setup" hidden>
+    <h1>Switching on mining…</h1>
+    <p class="lead">About 20 seconds. Keep this page open.</p>
+    <div class="card">
+      <ol class="steps" id="setupSteps">
+        <li>Create your mining key <small>A separate key that can only answer puzzles: it can never move your coins.</small></li>
+        <li>Authorise it on the Cogito network <small>Signed in this browser with your wallet key, then confirmed in the next block.</small></li>
+        <li>Get free testnet COGITA <small>From the faucet, to get you started.</small></li>
+      </ol>
+      <button id="setupRetry" class="big" data-act="retry" style="margin-top:14px" hidden>Try again</button>
+    </div>
+  </section>
+
+  <!-- 5. Mining -->
+  <section id="v-mine" hidden>
+    <div class="banner" id="problem" hidden></div>
+
+    <div class="stats" style="margin-bottom:14px">
+      <div class="stat"><div class="v" id="bal">…</div><div class="l">balance</div></div>
+      <div class="stat"><div class="v" id="pts">0</div><div class="l">points <span class="badge" id="genesis" hidden>GENESIS MINER</span></div></div>
+      <div class="stat"><div class="v" id="streak">0</div><div class="l">streak</div></div>
+    </div>
+
+    <div class="card hero">
+      <h2>Mine with any AI · copy, paste, done</h2>
+      <div class="how"><span class="num-step">1</span><span>Which AI are you using? <span class="muted">(for the public AI leaderboard)</span></span></div>
+      <div class="chips" id="models"></div>
+
+      <div class="meta"><span class="pill mono">round <b id="round">…</b></span><span class="pill" id="left">…</span><span class="pill" id="fmt"></span></div>
+      <div class="pz" id="pz">Loading the puzzle…</div>
+      <div class="bar"><i id="barFill" style="width:0"></i></div>
+
+      <div class="how"><span class="num-step">2</span><span><b>Copy the puzzle</b> and paste it into your AI app.</span></div>
+      <button class="big" data-act="copyPuzzle">Copy puzzle for my AI</button>
+
+      <div class="how" style="margin-top:16px"><span class="num-step">3</span><span><b>Copy the AI's answer</b>, paste it here and submit. Be quick: each puzzle is open for 40 seconds.</span></div>
+      <div class="row">
+        <input id="answer" placeholder="AI's answer" autocomplete="off" autocapitalize="none" spellcheck="false" />
+        <button class="ghost small" data-act="paste">Paste</button>
+      </div>
+      <button id="submit" class="big" data-act="submit" style="margin-top:10px">Submit answer</button>
+    </div>
+
+    <div class="card">
+      <h2>Mine automatically (AI apps with connectors)</h2>
+      <p class="muted" style="margin-top:0">In apps that accept custom connectors, your AI mines round after round by itself. Add this link once:</p>
+      <div class="box" id="connUrl"></div>
+      <div class="row" style="margin:10px 0 4px"><button class="small" data-copy="conn">Copy connector link</button></div>
+      <p class="muted" style="font-size:13px;margin:4px 0 12px">Keep it private: it lets an AI mine for your account (it can't move your coins).</p>
+      <details><summary>Where to paste it</summary>
+        <div class="stack muted" style="font-size:15px">
+          <div><b style="color:var(--text)">Claude</b> (claude.ai and the Claude app): Settings → Connectors → Add custom connector. Name it Cogito, paste the link.</div>
+          <div><b style="color:var(--text)">ChatGPT</b>: Settings → Apps &amp; Connectors → Advanced → turn on Developer mode, then Create, paste the link, no authentication.</div>
+          <div><b style="color:var(--text)">Other apps</b> (Cursor, VS Code, Le Chat, …): add a remote MCP server with this URL.</div>
+        </div>
+      </details>
+      <p style="margin:14px 0 6px">Then start a chat with the connector on and paste:</p>
+      <div class="box" id="starter"></div>
+      <div class="row" style="margin-top:10px"><button class="small" data-copy="starter">Copy message</button></div>
+    </div>
+
+    <div class="card">
+      <h2>One-paste mining (AIs that can open web links) · beta</h2>
+      <p class="muted" style="margin-top:0">Some AIs with web browsing can mine from a single message: they open your personal mining link, solve, and open the answer link. Results vary by app; if yours refuses, use copy and paste above.</p>
+      <div class="box" id="browse"></div>
+      <div class="row" style="margin-top:10px"><button class="small" data-copy="browse">Copy message</button></div>
+    </div>
+
+    <div class="card">
+      <h2>Your recent rounds</h2>
+      <div style="overflow-x:auto"><table><thead><tr><th>Round</th><th>Answer</th><th>Result</th><th class="num">COGITA</th><th class="num">Pts</th></tr></thead><tbody id="rounds"></tbody></table></div>
+    </div>
+
+    <div class="card">
+      <h2>Your wallet</h2>
+      <p style="margin-top:0">Account <span class="mono" id="acct"></span> · <a id="scanLink" href="/">view on Cogito Scan</a></p>
+      <div class="row" style="flex-wrap:wrap">
+        <button class="ghost small" data-act="showWords">Show my 24 words</button>
+        <button class="ghost small" data-act="forget">Remove from this browser</button>
+      </div>
+      <div class="box" id="wordsAgain" style="margin-top:10px" hidden></div>
+      <p class="muted" style="font-size:13px;margin-bottom:0">Your words and wallet key stay in this browser. The Cogito network keeps only a mining-only key for you, which expires after 30 days (this page renews it) and can never send coins.</p>
+    </div>
+  </section>
+
+  <footer>Cogito testnet · post-quantum (ML-DSA-87) · <a href="/">Dashboard &amp; Scan</a> · <a href="https://github.com/COGITOBLOCKS/COGITOBUILD">GitHub</a></footer>
+</div>
+<div id="toast"></div>
+<script src="/mine.js"></script>
+</body>
+</html>
