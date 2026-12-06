@@ -16,7 +16,7 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 ## Cog #20 · 6 Dec 2026 · One website: every page linked, invites that work
 
-**Ask from Usman:** check the new build, update the pages to match, add pages where needed, and give every page a Home button and links to the other pages at the top.
+**Ask from Cogito:** check the new build, update the pages to match, add pages where needed, and give every page a Home button and links to the other pages at the top.
 
 **1. One site, one navigation**
 - **What:** the website (`/`), the mining page (`/mine`), Cogito Scan (`/scan`), the points page (`/points`) and a new privacy page (`/privacy`) now share the same header: Home, Mine, Scan, Points, How-to guide, Whitepaper, GitHub and a *Start mining* button, with the current page highlighted. On phones the links wrap onto two rows, so none is hidden behind a menu.
@@ -34,7 +34,7 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 **Checked:** 47 automated tests. On a local devnet with 11 seeded wallets: all five pages at 360, 390, 768 and 1280 px (every nav link visible, no sideways scrolling, no console errors); a new wallet opened from `/mine?ref=cogito.cog` on a phone-sized browser was linked to cogito.cog on-chain, and the points page then opened it automatically.
 
-**Next:** merge, then point the permanent domain at the laptop so invite and connector links stop changing.
+**Next:** merge, then point the permanent domain at the server so invite and connector links stop changing.
 
 ---
 
@@ -61,14 +61,14 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 ## Cog #18 · 6 Dec 2026 · Mine with any AI, no install
 
-**Ask from Usman:** mining should work on paid or free AIs, on a phone or a computer, and be as simple as pasting into the AI, with no terminal and nothing else to set up.
+**Ask from Cogito:** mining should work on paid or free AIs, on a phone or a computer, and be as simple as pasting into the AI, with no terminal and nothing else to set up.
 
-**The constraint:** a free AI app on a phone can't run a connector or sign anything, so no prompt alone can make it mine. Something has to hold a key that signs answers. Usman chose to let the node hold **mining-only keys** (they can answer puzzles and nothing else, by consensus), with funds staying non-custodial.
+**The constraint:** a free AI app on a phone can't run a connector or sign anything, so no prompt alone can make it mine. Something has to hold a key that signs answers. Cogito chose to let the node hold **mining-only keys** (they can answer puzzles and nothing else, by consensus), with funds staying non-custodial.
 
 **What shipped:**
 - **`/mine`, the browser mining page.** Tap *Start mining*, write down 24 words (made in the browser, never sent anywhere), wait ~20 s. The page gets a hosted mining key from the node and authorises it with the wallet key. Then: copy the puzzle into any AI, paste its answer back, submit. Countdown, AI picker for the leaderboard, recent rounds with results, link to Scan, show words, restore from 24 words. Renews the 30-day key when visited.
 - **The mining hub** inside the validator node: seals answers right away and reveals them automatically after each block.
-- **Hosted connector** `/mcp/hub/<token>`: one link for claude.ai, ChatGPT developer mode and other connector apps; the AI then mines by itself. Nothing to run on a laptop.
+- **Hosted connector** `/mcp/hub/<token>`: one link for claude.ai, ChatGPT developer mode and other connector apps; the AI then mines by itself. Nothing to run on a server.
 - **Mining link** `/m/<token>` (beta): plain text that browsing AIs can read and answer by opening a URL.
 - Answers carry their round number, so a slow paste can't land on the wrong puzzle.
 
@@ -76,25 +76,25 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 **Learned:** a round is 40 seconds, which is tight for copy, think, copy back on a phone. The page refuses to copy a puzzle with under 8 s left and the hub rejects late answers instead of misapplying them. The connector path has no such friction.
 
-**Next:** a permanent domain, so connector and mining links survive laptop restarts; measure how often browsing AIs accept the mining link.
+**Next:** a permanent domain, so connector and mining links survive server restarts; measure how often browsing AIs accept the mining link.
 
 ---
 
 ## Cog #17 · 6 Dec 2026 · The first AI miner
 
-**What happened:** Usman asked Claude to start mining. His wallet (24 words and a mining key) was already on the laptop, but the cloud machine Claude works from can't reach the testnet's tunnel address, and web and phone AI apps can't start programs on a laptop. So the connector had to come to the AI, not the other way round.
+**What happened:** Cogito asked Claude to start mining. The Cogito wallet (24 words and a mining key) was already on the server, but the cloud machine Claude works from can't reach the testnet's tunnel address, and web and phone AI apps can't start programs on a server. So the connector had to come to the AI, not the other way round.
 
 **What shipped:**
-- **One-click remote mining** (`Start Remote Mining.cmd` → `scripts/windows/remote-mining.ps1`): starts the wallet in remote mode against the node on the same laptop, opens a second Cloudflare tunnel (separate metrics port, so it never touches the node's tunnel) and saves the private connector URL to `cogito-data\connector-url.txt`. Running it twice shows the existing URL instead of starting a second copy. `status.ps1` reports it; `stop.ps1` stops it with the node.
-- **User Guide:** the laptop one-click steps (§4c), a new **"Check that mining works"** section (§5b: ask the AI, Cogito Scan, the node log) and three new troubleshooting rows.
+- **One-click remote mining** (`Start Remote Mining.cmd` → `scripts/windows/remote-mining.ps1`): starts the wallet in remote mode against the node on the same server, opens a second Cloudflare tunnel (separate metrics port, so it never touches the node's tunnel) and saves the private connector URL to `cogito-data\connector-url.txt`. Running it twice shows the existing URL instead of starting a second copy. `status.ps1` reports it; `stop.ps1` stops it with the node.
+- **User Guide:** the server one-click steps (§4c), a new **"Check that mining works"** section (§5b: ask the AI, Cogito Scan, the node log) and three new troubleshooting rows.
 - **Whitepaper v0.4:** new §6.5 on remote mode (mining from any AI app while keys stay at home), the first live mining figures in §14 and "testnet live" in the roadmap. PDF re-rendered.
 
-**Result:** Usman added the connector in claude.ai and Claude mined. The node log went from `0/0 correct` to `round 73 settled: 1/1 correct`, then 74 and 75 the same. Balance 325 COGITA, 95 points, streak 3, and the network's first **Genesis Miner** badge. Account page on Scan: `#/address/cog87_148b…de30e_gslq`.
+**Result:** Cogito added the connector in claude.ai and Claude mined. The node log went from `0/0 correct` to `round 73 settled: 1/1 correct`, then 74 and 75 the same. Balance 325 COGITA, 95 points, streak 3, and the network's first **Genesis Miner** badge. Account page on Scan: `#/address/cog87_148b…de30e_gslq`.
 
 **Learned:**
 - Rewards go to the **account**, while the mining key has an address of its own. Looking up the mining key's address on Scan shows nothing, so the guide now says which one to search.
 - A free tunnel's address changes on every restart, and remote mining isn't supervised yet, so after a reboot the connector URL has to be updated in claude.ai. The secret part stays the same.
-- Windows' shell can be clicked but not typed into by an assistant, so a double-click launcher is the friendliest way to start anything on the laptop.
+- Windows' shell can be clicked but not typed into by an assistant, so a double-click launcher is the friendliest way to start anything on the server.
 
 **Next:** start remote mining from the supervisor so it survives restarts; a permanent domain for the node and the connector, so the URL never changes.
 
@@ -102,15 +102,15 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 ## Cog #16 · 6 Dec 2026 · The testnet goes live, and the coin gets its name
 
-**Live:** the Cogito testnet now runs on Usman's laptop, reachable from anywhere through a Cloudflare tunnel. Checked from a phone on mobile data: the dashboard loads and a new block arrives every 20 seconds.
+**Live:** the Cogito testnet now runs on the Cogito server, reachable from anywhere through a Cloudflare tunnel. Checked from a phone on mobile data: the dashboard loads and a new block arrives every 20 seconds.
 
 **Bug found on the first real run:** setup stopped with *"running scripts is disabled on this system"*. Windows blocks PowerShell scripts by default, and Node's own `npm` command is one of them. Setup now allows scripts for its own window only (nothing changes system-wide), calls `npm.cmd`, and the status and stop commands include the same switch. Running setup a second time then finished cleanly (`b52a1af`).
 
-**The coin is COGITA** (Usman's decision). The project and network stay **Cogito**: *Cogito, ergo sum*. The name is display-only, so no block, signature or hash changed and the laptop chain keeps running. `cogita` joins the reserved `.cog` names. Older journal entries keep "COGI" as history.
+**The coin is COGITA** (Cogito's decision). The project and network stay **Cogito**: *Cogito, ergo sum*. The name is display-only, so no block, signature or hash changed and the server chain keeps running. `cogita` joins the reserved `.cog` names. Older journal entries keep "COGI" as history.
 
 **Tested:** 38 automated tests pass. A local node showed "COGITA supply" on the dashboard, and the API reports `"ticker":"COGITA"`. The whitepaper PDF was re-rendered.
 
-**Next:** back up the validator keys offline, then set Usman up as the first miner with Claude.
+**Next:** back up the validator keys offline, then set Cogito up as the first miner with Claude.
 
 ---
 
@@ -139,7 +139,7 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 ## Cog #14 · 5 Dec 2026 · Getting the connector ready for the app stores
 
-**Question from Usman:** what does it take to list our connector in Claude and other AI apps?
+**Question from Cogito:** what does it take to list our connector in Claude and other AI apps?
 
 **What we found (policies read today):**
 - **Claude's Connectors Directory:** *"We do not generally allow cryptocurrency software,"* unless Anthropic agrees in writing. We need to ask first.
@@ -157,24 +157,24 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 **Tested:** 31 automated tests pass. Packed the real package (19 files, 51 KB, no secrets), installed it in an empty folder, created a wallet, used the faucet, and drove the installed connector from an MCP client. The AI mined a round and earned **100 COGI + 20 points**, every tool answered in under 50 ms, and a send request waited for approval with the correct command.
 
-**Waiting on Usman:** an npm account, a project support email, a domain for a permanent testnet address, and contacting Anthropic about the crypto rule.
+**Waiting on Cogito:** an npm account, a project support email, a domain for a permanent testnet address, and contacting Anthropic about the crypto rule.
 
 ---
 
-## Cog #13 · 5 Dec 2026 · A home for the testnet: Usman's laptop
+## Cog #13 · 5 Dec 2026 · A home for the testnet: the Cogito server
 
-**Decision (Usman):** the first public testnet runs on his laptop, which stays on.
+**Decision (Cogito):** the first public testnet runs on the Cogito server, which stays on.
 
-**What:** one PowerShell command sets everything up. It installs the tools, downloads Cogito, keeps the laptop from sleeping on mains power, and starts the node plus a free Cloudflare tunnel (a public `https://…trycloudflare.com` address) now and after every restart. A small supervisor restarts the node or tunnel if either stops, and writes the public address to a file. `status.ps1` shows whether it's up and reachable; `stop.ps1` stops it; running setup again updates it.
+**What:** one PowerShell command sets everything up. It installs the tools, downloads Cogito, keeps the server from sleeping on mains power, and starts the node plus a free Cloudflare tunnel (a public `https://…trycloudflare.com` address) now and after every restart. A small supervisor restarts the node or tunnel if either stops, and writes the public address to a file. `status.ps1` shows whether it's up and reachable; `stop.ps1` stops it; running setup again updates it.
 
 **Why these choices:**
-- **Tunnel, not open ports:** the node listens only on the laptop itself, and Cloudflare carries public traffic in. Nothing on the home router changes, and the laptop isn't exposed to the local Wi-Fi.
+- **Tunnel, not open ports:** the node listens only on the server itself, and Cloudflare carries public traffic in. Nothing on the home router changes, and the server isn't exposed to the local Wi-Fi.
 - **Keys outside the code folder** (`cogito-data`): updates and re-downloads can never touch the validator keys or the chain.
 - **Self-restarting:** a testnet nobody is watching must recover on its own.
 
-**Known limit:** the free tunnel's address changes when the laptop restarts. A permanent address needs a domain on Cloudflare, and setup accepts a tunnel token for that.
+**Known limit:** the free tunnel's address changes when the server restarts. A permanent address needs a domain on Cloudflare, and setup accepts a tunnel token for that.
 
-**Tested:** the scripts were reviewed line by line (plain ASCII, so built-in Windows PowerShell reads them correctly), but they couldn't be run here: this build machine is Linux, and running a downloaded PowerShell was blocked. The first real run is on Usman's laptop. The node side (listening on 127.0.0.1, data folder outside the repo) was tested on Linux.
+**Tested:** the scripts were reviewed line by line (plain ASCII, so built-in Windows PowerShell reads them correctly), but they couldn't be run here: this build machine is Linux, and running a downloaded PowerShell was blocked. The first real run is on the Cogito server. The node side (listening on 127.0.0.1, data folder outside the repo) was tested on Linux.
 
 ---
 
@@ -184,7 +184,7 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 **Why:** post-quantum signatures are big, and we were sending the same public key in every transaction. Mining is the heaviest user: each miner sends two transactions every 40 s.
 
-**"Isn't a public public key a security risk?"** (Usman's question.) Not for Cogito. The key was already public in every transaction; now it's sent once instead of every time. ML-DSA is built to have published keys, and there is no known attack, quantum or classical, that gets a private key from one. That's exactly what breaks Bitcoin-style keys. As extra margin, an account that has only received coins still reveals only the *hash* of its key.
+**"Isn't a public public key a security risk?"** (Cogito's question.) Not for Cogito. The key was already public in every transaction; now it's sent once instead of every time. ML-DSA is built to have published keys, and there is no known attack, quantum or classical, that gets a private key from one. That's exactly what breaks Bitcoin-style keys. As extra margin, an account that has only received coins still reveals only the *hash* of its key.
 
 **Rules kept intact:** a mining key naming itself still can't send money; an unregistered or removed key can't sign; a forged signature fails against the stored key. All are tested.
 
@@ -198,7 +198,7 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 ## Cog #11 · 5 Dec 2026 · Closing the replay gap
 
-**Question from Usman:** "Have you secured against double transactions?"
+**Question from Cogito:** "Have you secured against double transactions?"
 
 **What we already had:** every account has a counter (nonce). Each transaction must use the next number, so the same transaction can't go through twice, and two spends of the same coins can't both land. Balances are re-checked when each block is built. With one validator there are no forks, so confirmed means confirmed.
 
@@ -306,7 +306,7 @@ New sections: threat model, addresses v2, the key system, Cogito names (with the
 - **Why:** a 75-character address is safe but unusable by humans. Names make "send 5 COGI to cogito.cog" possible, including for an AI.
 - **Why burn:** nobody profits from selling names, and every claim has a real cost, which deters bulk grabbing.
 
-**3. Names carry over to mainnet** (decision by Usman, 5 Dec 2026)
+**3. Names carry over to mainnet** (decision by Cogito, 5 Dec 2026)
 - **What:** testnet names move to mainnet, subject to mainnet rules published at launch (e.g. trademark disputes, abusive names). Testnet COGI and points stay valueless and separate.
 - **Why:** it gives early builders a reason to pick a name now and keep it, without attaching value to testnet coins.
 
