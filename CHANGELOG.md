@@ -2,6 +2,9 @@
 
 ## [0.5.1] - 2026-12-06
 
+### Docs
+- **Security review published** (`docs/SECURITY-REVIEW.md`): method, every finding with severity and fix, what held up, the load test before and after, and known limits. Linked from the README, SECURITY.md and whitepaper §3. Whitepaper and PDF bumped to v0.5.1.
+
 ### Security
 - **Hardened signing:** on Node 24+ the node, wallet, connector and bots sign with OpenSSL's ML-DSA (built into Node's crypto) instead of pure JavaScript, which can't guarantee constant-time execution. Keys go to OpenSSL as seed-only PKCS#8, so public keys, addresses and signatures are unchanged (checked against OpenSSL: identical keys for ML-DSA-87 and -65 from the same seeds, signatures verify across both libraries in each direction). A start-up self-test against the published vectors switches it on; otherwise signing stays in JavaScript. Verification stays on @noble/post-quantum on every node. `COGITO_CRYPTO=noble` turns it off. `/api/status` and `status.ps1` show which signer is active. Windows setup now upgrades Node.js to the current LTS (stopping the testnet first).
 - **Node keys encrypted at rest:** validator and faucet seeds move from plain `keys.json` to `keys.protected.json`: Windows DPAPI (the node's user account, no password needed, so restarts stay automatic) or scrypt + AES-256-GCM with `COGITO_KEYS_PASSWORD`. Existing files are migrated on start-up (encrypted, read back and compared, then the plain file is removed; nothing is deleted if any step fails). `Backup Node Keys.cmd` / `src/tools/node-keys.ts export` writes the offline backup; restoring is dropping it back in as `keys.json`. The traffic bots read the faucet key the same way.
