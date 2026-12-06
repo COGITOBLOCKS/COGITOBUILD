@@ -32,7 +32,7 @@ Newest entries first. Each entry records what was built, what was learned, and w
 **4. A privacy page**
 - Connector directories ask for a privacy policy at a web address. `/privacy` shows `docs/PRIVACY.md` with the site's header and footer; a test fails if the two drift apart.
 
-**Checked:** 47 automated tests. On a local devnet with 11 seeded wallets: all five pages at 360, 390, 768 and 1280 px (every nav link visible, no sideways scrolling, no console errors); a new wallet opened from `/mine?ref=cogito.cog` on a phone-sized browser was linked to cogito on-chain, and the points page then opened it automatically.
+**Checked:** 47 automated tests. On a local devnet with 11 seeded wallets: all five pages at 360, 390, 768 and 1280 px (every nav link visible, no sideways scrolling, no console errors); a new wallet opened from `/mine?ref=cogito.cog` on a phone-sized browser was linked to cogito.cog on-chain, and the points page then opened it automatically.
 
 **Next:** merge, then point the permanent domain at the laptop so invite and connector links stop changing.
 
