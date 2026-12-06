@@ -44,7 +44,8 @@ Everyday commands (in PowerShell):
 | Update to the latest code | run the setup command again |
 
 Good to know:
-- **Back up `%USERPROFILE%\cogito-data\keys.json`** offline. It holds the validator and faucet keys. Chain data and logs live in the same folder, outside the code.
+- **Back up the node keys** offline: double-click `Backup Node Keys.cmd` and save the file to a USB stick. The validator and faucet keys are stored encrypted for your Windows account (`cogito-data\keys.protected.json`, Windows DPAPI), so only that account on that computer can open them, and the backup is what lets you restore elsewhere. Chain data and logs live in the same folder, outside the code.
+- **Hardened signing:** setup upgrades Node.js to 24 or newer, whose built-in OpenSSL signs blocks and faucet payments with ML-DSA code hardened against timing attacks. `status.ps1` shows `Signing: OpenSSL … (hardened)`.
 - The node listens only on the server (`127.0.0.1`); the public reaches it through the Cloudflare tunnel, so no router ports are opened.
 - If the node or tunnel stops, it restarts within ~10 s (`supervisor.log` records this). Remote mining is not supervised: after a restart, double-click the launcher again and update the connector URL.
 - **The free address changes whenever the server restarts.** For a permanent address you need a domain on Cloudflare: create a named tunnel in the Cloudflare dashboard (Zero Trust → Networks → Tunnels), point it at `http://127.0.0.1:7777`, copy its token, and run:
@@ -81,7 +82,7 @@ docker run -d -p 7777:7777 -v cogito-data:/app/data --name cogito cogito
 
 ## Secrets
 
-`data/keys.json` holds the validator and faucet seeds. Back it up somewhere offline. Anyone with that file can produce blocks and drain the faucet. It is excluded from git by `.gitignore`.
+The validator and faucet seeds are stored encrypted in `data/keys.protected.json`: with Windows DPAPI on Windows, or with `COGITO_KEYS_PASSWORD` elsewhere. Without either they stay in plain `data/keys.json`, so set the password on a VPS. An old plain `keys.json` is encrypted automatically at start-up. Make an offline backup with `npx tsx src/tools/node-keys.ts export <file>`; to restore, put the backup in the data folder as `keys.json`, remove `keys.protected.json`, and start the node. `COGITO_KEYS_PROTECT=0` keeps plain storage. Anyone with the plain seeds can produce blocks and drain the faucet. The data folder is excluded from git.
 
 ## Spam protection (node settings)
 

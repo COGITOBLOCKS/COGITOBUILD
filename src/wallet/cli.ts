@@ -1,5 +1,6 @@
 // Cogita wallet CLI:  npm run wallet -- <command>   (or: node bin/cogito.mjs <command>)
 
+import '../core/native-mldsa.ts'; // hardened OpenSSL signing when available (must load first)
 import { PARAMS } from '../core/params.ts';
 import { isAddress, shortAddress } from '../core/crypto.ts';
 import { normalizeName, nameProblem } from '../core/tx.ts';

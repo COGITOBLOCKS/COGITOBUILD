@@ -7,6 +7,7 @@
 // for that, it creates a request that you approve in the terminal with your password.
 // Every tool returns quickly; nothing waits on the user.
 
+import '../core/native-mldsa.ts'; // hardened OpenSSL signing when available (must load first)
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';

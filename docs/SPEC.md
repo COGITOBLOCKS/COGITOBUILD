@@ -38,6 +38,7 @@ The words MUST, MUST NOT and MAY are used as in RFC 2119.
 - Signing is **pure ML-DSA** (FIPS 204 `ML-DSA.Sign`) over the raw message bytes, with an **empty context string**.
 - Signing is **hedged** (randomised): two signatures by the same key over the same bytes differ. Verifiers MUST NOT assume signatures are deterministic, and a transaction's hash changes if it is re-signed.
 - Key generation is deterministic from a 32-byte seed ξ (FIPS 204 `ML-DSA.KeyGen_internal`).
+- *Implementation note (not consensus):* the reference node signs with OpenSSL's ML-DSA on Node 24+, given a seed-only PKCS#8 key (`30 34 02 01 00 30 0b 06 09 <OID 2.16.840.1.101.3.4.3.19 for -87, .18 for -65> 04 22 80 20 <seed>`), and verifies with @noble/post-quantum everywhere. Any FIPS 204 implementation interoperates.
 - **Crypto agility.** Every key, address and transaction carries an algorithm tag. The set of accepted algorithms is `PARAMS.allowedSignatureAlgs` (today `["ML-DSA-87", "ML-DSA-65"]`). Retiring an algorithm is a coordinated upgrade that removes it from that list.
 
 ## 3. Addresses

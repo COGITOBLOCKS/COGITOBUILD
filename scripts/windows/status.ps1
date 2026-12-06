@@ -8,6 +8,8 @@ Write-Host "`n<Cogita> testnet status" -ForegroundColor Magenta
 try {
   $st = Invoke-RestMethod -Uri 'http://127.0.0.1:7777/api/status' -TimeoutSec 3
   Write-Host "  Node:     running | chain $($st.chainId) | height $($st.height) | miners live $($st.liveMiners) | mempool $($st.mempool)" -ForegroundColor Green
+  if ($st.signing -like 'OpenSSL*') { Write-Host "  Signing:  $($st.signing) (hardened)" -ForegroundColor Green }
+  elseif ($st.signing) { Write-Host "  Signing:  $($st.signing). Run setup again to upgrade Node.js to 24+ for hardened signing." -ForegroundColor Yellow }
 } catch { Write-Host '  Node:     NOT answering on http://127.0.0.1:7777' -ForegroundColor Red }
 
 $urlFile = Join-Path $DataDir 'public-url.txt'
@@ -38,4 +40,5 @@ foreach ($f in 'node.err.log', 'node.log', 'supervisor.log') {
   $p = Join-Path $DataDir $f
   if ((Test-Path $p) -and (Get-Item $p).Length -gt 0) { Write-Host "`n  --- last lines of $f ---"; Get-Content $p -Tail 5 | ForEach-Object { Write-Host "  $_" } }
 }
-Write-Host "`n  Keys to back up: $DataDir\keys.json`n"
+if (Test-Path (Join-Path $DataDir 'keys.protected.json')) { Write-Host "`n  Keys:     encrypted for this Windows account (keys.protected.json). Backup: double-click 'Backup Node Keys.cmd'.`n" -ForegroundColor Green }
+elseif (Test-Path (Join-Path $DataDir 'keys.json')) { Write-Host "`n  Keys:     keys.json is still plain text; it is encrypted automatically the next time the node starts.`n" -ForegroundColor Yellow }
