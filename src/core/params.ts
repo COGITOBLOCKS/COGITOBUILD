@@ -19,6 +19,10 @@ export const PARAMS = {
   roundBlocks: 2,
   /** COGI minted per round, split equally between every correct solver. */
   roundRewardUnits: 100_000_000, // 100 COGI
+  /** First round that uses puzzle generator v2 (adds unit conversion, code output, relationships).
+   *  Earlier rounds keep v1 forever, so replaying old blocks gives identical puzzles. At 40 s per
+   *  round, round 25,000 is ~11.5 days after genesis: time for every node to upgrade first. */
+  puzzleV2FromRound: DEV_FAST ? 0 : 25_000,
   // ---- Season 1 points (testnet only; not a token, not a promise) ----
   /** Points per correct solve = pointsPerDifficulty × puzzle difficulty (1–3). */
   pointsPerDifficulty: 10,
