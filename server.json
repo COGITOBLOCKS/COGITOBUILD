@@ -19,8 +19,8 @@
       "environmentVariables": [
         {
           "name": "COGITO_NODE",
-          "description": "URL of a Cogito testnet node, e.g. the public testnet address",
-          "isRequired": true,
+          "description": "URL of a Cogito testnet node (default: the public testnet, https://cogitachain.com)",
+          "isRequired": false,
           "format": "string"
         },
         {
