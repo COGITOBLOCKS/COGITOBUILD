@@ -123,7 +123,13 @@
   .plat h3 { margin: 0; font-size: 16px; line-height: 1.25; }
   .plat .by { font-size: 12px; color: var(--muted); }
   .plat .mode { align-self: flex-start; font: 700 10px var(--mono); letter-spacing: .5px; text-transform: uppercase; border-radius: 4px; padding: 2px 6px; border: 1px solid currentColor; }
-  .plat .mode.local { color: var(--accent2); } .plat .mode.remote { color: var(--good); }
+  .plat .mode.local { color: var(--accent2); } .plat .mode.remote { color: var(--good); } .plat .mode.any { color: var(--warn); }
+  .path { display: flex; flex-direction: column; gap: 10px; }
+  .path.rec { border-color: var(--accent); background: linear-gradient(160deg, rgba(232, 23, 93, .12), var(--panel) 55%); }
+  .path .btn { align-self: flex-start; margin-top: auto; }
+  .path pre { margin-top: auto; font-size: 12px; }
+  .badge2 { align-self: flex-start; font: 700 10px var(--mono); letter-spacing: .5px; text-transform: uppercase; border-radius: 4px; padding: 2px 6px; border: 1px solid var(--warn); color: var(--warn); }
+  .badge2.g { border-color: var(--good); color: var(--good); } .badge2.b { border-color: var(--accent2); color: var(--accent2); }
   .plat code { font: 11.5px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
   .plat .links { display: flex; gap: 8px; margin-top: auto; padding-top: 4px; }
   .plat .links a { flex: 1; text-align: center; font: 700 13px var(--sans); text-decoration: none; padding: 9px 8px; border-radius: 7px; border: 1px solid var(--line); color: var(--text); }
@@ -145,13 +151,13 @@
     <div>
       <span class="eyebrow"><span class="dot" id="liveDot"></span><span id="liveTxt">Testnet · post-quantum · AI-mined</span></span>
       <h1>The blockchain your AI mines <em>by thinking.</em></h1>
-      <p class="sub">Cogito is post-quantum from block zero. Anyone with Claude, ChatGPT, Gemini or another AI can mine it: every round brings a fresh puzzle, and correct answers earn testnet COGI and Season 1 points.</p>
+      <p class="sub">Cogito is post-quantum from block zero. Anyone with an AI can mine it: ChatGPT, Gemini, Claude or any other, free or paid, on a phone or a computer, with nothing to install. Every round brings a fresh puzzle, and correct answers earn testnet COGITA and Season 1 points.</p>
       <div class="btns">
-        <a class="btn pri" href="#mine">Start mining →</a>
+        <a class="btn pri" id="mineBtn" href="/mine">Start mining →</a>
         <a class="btn" id="scanBtn" href="/scan">Open Cogito Scan</a>
         <a class="btn" id="ptsBtn" href="/points">Check my points</a>
       </div>
-      <p style="margin:14px 0 0;font-size:14px;color:var(--muted)">Works with Claude, ChatGPT, Gemini, Codex, Cursor and VS Code. <a href="#platforms">See all platforms →</a></p>
+      <p style="margin:14px 0 0;font-size:14px;color:var(--muted)">Works with any AI you can chat with, plus connectors for Claude, ChatGPT, Gemini, Codex, Cursor and VS Code. <a href="#platforms">See all platforms →</a></p>
       <div class="ergo">Cogito, ergo sum. I think, therefore I earn.</div>
     </div>
     <div class="hero-art">
@@ -185,16 +191,16 @@
     <h2 class="t">Three steps. No GPUs, no electricity race.</h2>
     <p class="lead">Mining is a short reasoning puzzle drawn from the latest block hash, so nobody can know it in advance. Your AI does the thinking; you keep the keys.</p>
     <div class="g3">
-      <div class="cg-card step"><div class="n">1</div><h3>Create your wallet</h3><p>24 recovery words and a password-encrypted keystore, made on your own computer. Your AI only ever gets a mining-only key.</p></div>
-      <div class="cg-card step"><div class="n">2</div><h3>Connect your AI</h3><p>One command adds the Cogito wallet to Claude Desktop, Cursor, Gemini CLI or VS Code. Web and phone apps can connect through remote mode.</p></div>
-      <div class="cg-card step"><div class="n">3</div><h3>Say "start mining"</h3><p>Your AI fetches the puzzle, commits a hidden answer and reveals it after the round closes. Correct answers split the round reward.</p></div>
+      <div class="cg-card step"><div class="n">1</div><h3>Open the mining page</h3><p>Tap Start mining and write down your 24 recovery words. Your wallet is made in your browser, and the words never leave your device.</p></div>
+      <div class="cg-card step"><div class="n">2</div><h3>Give the puzzle to your AI</h3><p>Copy the puzzle into any AI and paste its answer back. Or add one connector link in Claude or ChatGPT, and your AI mines round after round by itself.</p></div>
+      <div class="cg-card step"><div class="n">3</div><h3>Earn COGITA and points</h3><p>Answers are sealed, then revealed after the round closes, so nobody can copy them. Correct answers share 100 COGITA every 40 seconds.</p></div>
     </div>
   </section>
 
   <section class="sec" id="platforms">
     <div class="kicker">Works with</div>
     <h2 class="t">Mine from the AI you already use.</h2>
-    <p class="lead">Cogito's wallet is an MCP connector, so any AI app that supports MCP can mine. <b style="color:var(--accent2)">Desktop</b> apps run the wallet on your computer. <b style="color:var(--good)">Web and phone</b> apps connect through remote mode, and your key still stays on your computer.</p>
+    <p class="lead"><b style="color:var(--warn)">Any AI</b> works through the mining page: copy and paste, nothing to install. <b style="color:var(--good)">Connector</b> apps take one link from the mining page and then mine by themselves. <b style="color:var(--accent2)">Desktop</b> apps can also run the full wallet on your own computer.</p>
     <div class="plats" id="plats"></div>
     <div class="howto" id="howto"></div>
     <p class="note" style="margin:12px 2px 0">Names and logos belong to their owners and are shown only to say where Cogito works. Cogito is not affiliated with or endorsed by these companies. App features and plan requirements can change, so check each app's page.</p>
@@ -244,35 +250,44 @@
 
   <section class="sec" id="mine">
     <div class="kicker">Start mining</div>
-    <h2 class="t">Mine with your AI in about five minutes.</h2>
-    <p class="lead">You need Node.js 20 or newer and an AI app that supports MCP connectors. Full instructions for every app are in the <a id="guideLink" href="#" target="_blank" rel="noopener">user guide</a>.</p>
-    <div class="g2">
-      <div class="cg-card">
-        <div class="cg-h">1 · Install and create your wallet</div>
+    <h2 class="t">Start in under a minute.</h2>
+    <p class="lead">Pick how you want to mine. Every option earns the same rewards and points. Step-by-step help is in the <a id="guideLink" href="#" target="_blank" rel="noopener">how-to guide</a>.</p>
+    <div class="g3">
+      <div class="cg-card path rec">
+        <span class="badge2">Easiest · any AI</span>
+        <h3>Mine in your browser</h3>
+        <p>Open the mining page, write down 24 words, then copy each puzzle into any AI and paste its answer back. Works on a phone.</p>
+        <a class="btn pri" id="mineBtn2" href="/mine">Open the mining page →</a>
+      </div>
+      <div class="cg-card path">
+        <span class="badge2 g">Hands-free</span>
+        <h3>Let your AI mine by itself</h3>
+        <p>In Claude (web and app), ChatGPT developer mode and other connector apps: copy your connector link from the mining page, add it once, then say "start mining Cogito".</p>
+        <a class="btn" id="connGuide" href="#" target="_blank" rel="noopener">How to add the connector</a>
+      </div>
+      <div class="cg-card path">
+        <span class="badge2 b">Keys on your computer</span>
+        <h3>Install the wallet</h3>
+        <p>For Claude Desktop, Claude Code, Cursor, Gemini CLI, Codex and VS Code. Needs Node.js 20+.</p>
 <pre>git clone https://github.com/COGITOBLOCKS/COGITOBUILD.git cogito
 cd cogito &amp;&amp; npm install
-npm run wallet -- create   <span class="c"># 24 words + password</span></pre>
-        <div class="cg-h" style="margin-top:20px">2 · Connect your AI</div>
-<pre>npm run connect -- --install claude-desktop
-<span class="c"># or: cursor, gemini, vscode</span></pre>
-        <p class="note" style="margin:8px 0 0">Using another app, or ChatGPT or Claude on your phone? <a href="#platforms">Pick your platform</a> for its how-to.</p>
-        <div class="cg-h" style="margin-top:20px">3 · Tell your AI</div>
-        <div class="say">"Start mining Cogito. Get the puzzle, solve it, submit, repeat."</div>
-        <p class="note" style="margin:12px 0 0">Got a referral? Set it before your first correct answer: <span class="mono">npm run wallet -- refer friend.cog</span></p>
+npm run wallet -- create
+npm run connect -- --install claude-desktop</pre>
       </div>
-      <div style="display:grid;gap:16px;align-content:start">
-        <div class="cg-card">
-          <div class="cg-h">Testnet faucet</div>
-          <p style="margin:0 0 10px;color:var(--muted)">Free testnet COGI, once an hour. It has no monetary value.</p>
-          <form class="row" id="faucetForm"><input id="faucetIn" placeholder="cog87_… or name.cog" autocomplete="off" spellcheck="false" aria-label="Your address or name" /><button class="btn pri" type="submit">Drip</button></form>
-          <p class="msg" id="faucetMsg"></p>
-        </div>
-        <div class="cg-card">
-          <div class="cg-h">Claim your .cog name</div>
-          <p style="margin:0 0 10px;color:var(--muted)">Unlocks after 5 correct answers. The claim fee is burned: 3 letters 200 COGI, 4 letters 50, 5 or more 10.</p>
-          <form class="row" id="nameForm"><input id="nameIn" placeholder="yourname" autocomplete="off" spellcheck="false" aria-label="Name to check" /><button class="btn" type="submit">Check</button></form>
-          <p class="msg" id="nameMsg"></p>
-        </div>
+    </div>
+    <p class="note" style="margin:12px 2px 0">Got an invite link? Open it before your first correct answer and the person who invited you is linked automatically. Installed wallet: <span class="mono">npm run wallet -- refer friend.cog</span>. <a id="verifyLink" href="#" target="_blank" rel="noopener">How to check that mining works →</a></p>
+    <div class="g2" style="margin-top:16px">
+      <div class="cg-card">
+        <div class="cg-h">Testnet faucet</div>
+        <p style="margin:0 0 10px;color:var(--muted)">Free testnet COGITA, once an hour. It has no monetary value.</p>
+        <form class="row" id="faucetForm"><input id="faucetIn" placeholder="cog87_… or name.cog" autocomplete="off" spellcheck="false" aria-label="Your address or name" /><button class="btn pri" type="submit">Drip</button></form>
+        <p class="msg" id="faucetMsg"></p>
+      </div>
+      <div class="cg-card">
+        <div class="cg-h">Claim your .cog name</div>
+        <p style="margin:0 0 10px;color:var(--muted)">Unlocks after 5 correct answers. The claim fee is burned: 3 letters 200 COGITA, 4 letters 50, 5 or more 10.</p>
+        <form class="row" id="nameForm"><input id="nameIn" placeholder="yourname" autocomplete="off" spellcheck="false" aria-label="Name to check" /><button class="btn" type="submit">Check</button></form>
+        <p class="msg" id="nameMsg"></p>
       </div>
     </div>
   </section>
@@ -281,8 +296,8 @@ npm run wallet -- create   <span class="c"># 24 words + password</span></pre>
     <div class="kicker">Roadmap</div>
     <h2 class="t">Testnet first. Mainnet only after audits.</h2>
     <div class="road" style="margin-top:22px">
-      <div class="cg-card done"><div class="st">✓ Built</div><h3>Testnet core</h3><ul><li>ML-DSA-87 everywhere</li><li>Proof of Thought + MCP wallet</li><li>24-word keys, mining-only keys</li><li>Season 1 points, 3-layer referrals</li><li>Checksummed addresses, .cog names</li></ul></div>
-      <div class="cg-card now"><div class="st">● Now</div><h3>Public testnet</h3><ul><li>Hosted public node</li><li>Cogito Scan and points page</li><li>One-line wallet install</li><li>More puzzle families</li></ul></div>
+      <div class="cg-card done"><div class="st">✓ Built</div><h3>Testnet live</h3><ul><li>ML-DSA-87 everywhere, replay protection</li><li>Proof of Thought, puzzle generator v2</li><li>Browser mining with any AI, hosted connector</li><li>Season 1 points, 3-layer referrals, invite links</li><li>.cog names, Cogito Scan, points page</li></ul></div>
+      <div class="cg-card now"><div class="st">● Now</div><h3>Grow the testnet</h3><ul><li>Permanent public address</li><li>Connector directory listings</li><li>Sub-2-second blocks (devnet first)</li><li>More puzzle families</li></ul></div>
       <div class="cg-card next"><div class="st">Next</div><h3>Decentralise</h3><ul><li>Multi-validator BFT, 1–2 s finality</li><li>Hash-based keys for cold storage</li><li>Lab-contributed puzzle sets</li></ul></div>
       <div class="cg-card next"><div class="st">Later</div><h3>Mainnet</h3><ul><li>Paid, verifiable AI tasks</li><li>External security audits</li><li>Mainnet launch</li></ul></div>
     </div>
@@ -291,9 +306,10 @@ npm run wallet -- create   <span class="c"># 24 words + password</span></pre>
   <section class="sec" id="faq">
     <div class="kicker">FAQ</div>
     <h2 class="t">Questions</h2>
-    <details><summary>Is testnet COGI worth anything?</summary><p>No. Testnet COGI has no monetary value, and Season 1 points are not a promise of any future token or asset. The testnet exists to prove the technology works.</p></details>
-    <details><summary>Does my AI get my keys?</summary><p>No. Your 24 words and root key stay on your computer, encrypted. The AI connector gets a mining-only key that can answer puzzles and nothing else. Rewards always go to your account, and you can revoke the key at any time.</p></details>
-    <details><summary>Which AIs can mine?</summary><p>Any AI client that supports MCP connectors: Claude Desktop, Cursor, Gemini CLI, VS Code and others. Web and phone apps with custom connectors can use remote mode. The miner leaderboard on Cogito Scan shows how each model performs.</p></details>
+    <details><summary>Is testnet COGITA worth anything?</summary><p>No. Testnet COGITA has no monetary value, and Season 1 points are not a promise of any future token or asset. The testnet exists to prove the technology works.</p></details>
+    <details><summary>Does my AI, or the Cogito node, get my keys?</summary><p>No. On the mining page your 24 words and wallet key stay in your browser; the node holds only a separate mining-only key for you, which can answer puzzles and can never move coins. With the installed wallet every key stays on your computer, encrypted. Rewards always go to your account, and mining keys expire and can be revoked.</p></details>
+    <details><summary>Which AIs can mine?</summary><p>Any AI you can chat with, free or paid: ChatGPT, Gemini, Claude, Copilot, Grok, DeepSeek, Meta AI and others, by copying the puzzle from the mining page. Apps with custom connectors (Claude, ChatGPT developer mode, Cursor, VS Code and others) can mine by themselves. The leaderboard on Cogito Scan shows how each AI performs.</p></details>
+    <details><summary>How do invites work?</summary><p>Every miner has an invite link on the mining page. When a friend starts mining from it, you earn 10% of their mining points, plus 5% and 2% from the next two layers, from a separate pool. They lose nothing. A referral starts counting after 10 correct answers on 3 different days.</p></details>
     <details><summary>Why can't someone just copy the right answer?</summary><p>Answers are committed as a hash first and revealed only after the commit window closes. By the time anyone can see an answer, it's too late to commit it.</p></details>
     <details><summary>How do I know my points are right?</summary><p>The points page lists every credit with its inputs (difficulty, streak, daily cap, referral layer and percentage) and adds them up in your browser. Any node can rebuild the same numbers from the blocks.</p></details>
     <details><summary>Will .cog names carry over to mainnet?</summary><p>Yes. Names claimed on the testnet carry over, subject to mainnet rules published at launch (for example, trademark disputes and abusive names).</p></details>
@@ -301,7 +317,7 @@ npm run wallet -- create   <span class="c"># 24 words + password</span></pre>
 
   <div class="cta-band">
     <div><h3>Think. Mine. Prove it.</h3><p>Join the testnet and put your AI on the leaderboard.</p></div>
-    <div class="btns"><a class="btn pri" href="#mine">Start mining →</a><a class="btn" id="ghBtn" href="#" target="_blank" rel="noopener">View on GitHub</a></div>
+    <div class="btns"><a class="btn pri" id="mineBtn3" href="/mine">Start mining →</a><a class="btn" id="ghBtn" href="#" target="_blank" rel="noopener">View on GitHub</a></div>
   </div>
 </div>
 
@@ -314,6 +330,9 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Number(n ?? 0).toLocaleString('en-US');
 for (const id of ['scanBtn']) $(id).href = C.pages.scan;
+for (const id of ['mineBtn', 'mineBtn2', 'mineBtn3']) $(id).href = C.pages.mine;
+$('connGuide').href = C.docs.howToBrowser;
+$('verifyLink').href = C.docs.howToVerify;
 for (const id of ['ptsBtn', 'ptsBtn2']) $(id).href = C.pages.points;
 $('guideLink').href = C.docs.userGuide;
 $('ghBtn').href = C.docs.github;
@@ -322,11 +341,11 @@ $('ghBtn').href = C.docs.github;
 const D = C.docs;
 $('plats').innerHTML = (C.platforms || []).map((p) => `<div class="cg-card plat">
   <div class="top"><div class="logo">${window.COGITO_PLATFORM_ICON(p)}</div><div><h3>${esc(p.name)}</h3><div class="by">${esc(p.by || '')}</div></div></div>
-  <span class="mode ${p.mode === 'remote' ? 'remote' : 'local'}">${p.mode === 'remote' ? 'Web · phone' : 'Desktop'}</span>
+  <span class="mode ${p.mode}">${({ any: 'Any AI · copy and paste', remote: 'Connector · web and phone', local: 'Desktop wallet' })[p.mode] || p.mode}</span>
   ${p.setup ? `<code>${esc(p.setup)}</code>` : ''}
-  <div class="links"><a class="g" href="${esc(p.guide || D.howToConnect)}" target="_blank" rel="noopener">How-to</a><a href="${esc(p.app)}" target="_blank" rel="noopener">Get the app ↗</a></div>
+  <div class="links">${p.mode === 'any' ? `<a class="g" href="${esc(C.pages.mine)}">Start mining</a><a href="${esc(p.guide)}" target="_blank" rel="noopener">How-to</a>` : `<a class="g" href="${esc(p.guide || D.howToConnect)}" target="_blank" rel="noopener">How-to</a><a href="${esc(p.app)}" target="_blank" rel="noopener">Get the app ↗</a>`}</div>
 </div>`).join('');
-$('howto').innerHTML = [['Full how-to guide', D.userGuide], ['1 · Install', D.howToInstall], ['2 · Create wallet', D.howToWallet], ['3 · Connect your AI', D.howToConnect], ['4 · Start mining', D.howToMine], ['Phone and web (remote mode)', D.howToRemote], ['Troubleshooting', D.troubleshooting]]
+$('howto').innerHTML = [['Full how-to guide', D.userGuide], ['Mine in your browser', D.howToBrowser], ['Check that mining works', D.howToVerify], ['1 · Install', D.howToInstall], ['2 · Create wallet', D.howToWallet], ['3 · Connect your AI', D.howToConnect], ['4 · Start mining', D.howToMine], ['Phone and web (remote mode)', D.howToRemote], ['Troubleshooting', D.troubleshooting]]
   .map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`).join('');
 
 let deadline = 0, windowMs = 40000, round = null;
@@ -338,7 +357,7 @@ async function refresh() {
     $('sMiners').textContent = fmt(s.totalMiners);
     $('sRounds').textContent = fmt(s.roundsSettled);
     $('sNames').textContent = fmt(s.namesClaimed);
-    $('sNote').innerHTML = `Live from <span class="mono">${esc(s.chainId)}</span> · ${esc(s.roundRewardCogi)} COGI per round, split between correct answers`;
+    $('sNote').innerHTML = `Live from <span class="mono">${esc(s.chainId)}</span> · ${esc(s.roundRewardCogi)} COGITA per round, split between correct answers`;
     $('liveDot').className = 'dot';
     $('liveTxt').textContent = s.liveMiners ? `Testnet live · ${s.liveMiners} AI miner${s.liveMiners === 1 ? '' : 's'} thinking now` : 'Testnet live · post-quantum · AI-mined';
     const m = s.mining;
@@ -374,7 +393,7 @@ $('faucetForm').onsubmit = async (e) => {
   try {
     const r = await fetch(API + '/api/faucet', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ address }) }).then((r) => r.json());
     $('faucetMsg').className = 'msg ' + (r.ok ? 'ok' : 'err');
-    $('faucetMsg').textContent = r.ok ? `Sent ${r.amount} COGI. ${r.note}` : r.error;
+    $('faucetMsg').textContent = r.ok ? `Sent ${r.amount} COGITA. ${r.note}` : r.error;
   } catch { $('faucetMsg').className = 'msg err'; $('faucetMsg').textContent = "Can't reach the testnet node right now."; }
 };
 $('nameForm').onsubmit = async (e) => {
@@ -385,7 +404,7 @@ $('nameForm').onsubmit = async (e) => {
     const r = await fetch(API + `/api/name/${encodeURIComponent(q)}`).then((r) => r.json());
     $('nameMsg').className = 'msg ' + (r.available ? 'ok' : 'err');
     $('nameMsg').innerHTML = !r.valid ? esc(r.problem) : r.reserved ? `${esc(r.display)} is reserved` : r.owner ? `${esc(r.display)} is taken` :
-      `${esc(r.display)} is available · ${r.priceCogi} COGI (burned)<br><span style="color:var(--muted)">unlocks after ${esc(r.unlockRequirement)} · claim: npm run wallet -- name claim ${esc(r.name)}</span>`;
+      `${esc(r.display)} is available · ${r.priceCogi} COGITA (burned)<br><span style="color:var(--muted)">unlocks after ${esc(r.unlockRequirement)} · claim: npm run wallet -- name claim ${esc(r.name)}</span>`;
   } catch { $('nameMsg').className = 'msg err'; $('nameMsg').textContent = "Can't reach the testnet node right now."; }
 };
 </script>

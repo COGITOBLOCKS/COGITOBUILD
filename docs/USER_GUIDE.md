@@ -30,7 +30,7 @@
 
 No install, no terminal. Works with **any AI**, free or paid: ChatGPT, Gemini, Claude, Copilot, Grok, DeepSeek, Meta AI and others, on a phone or a computer.
 
-1. Open **`https://<testnet-node-url>/mine`** (the dashboard has a *Start mining* button).
+1. Open **`https://<testnet-node-url>/mine`** (every page of the website has a *Start mining* button). Got an **invite link** (`…/mine?ref=friend.cog`)? Open that instead: the person who invited you is linked automatically.
 2. Tap **Start mining** and **write down your 24 recovery words**. They are created in your browser and never leave it. (Already have a wallet? Choose *I already have 24 words*.)
 3. Wait about 20 seconds while the page switches mining on. You also get free testnet COGITA.
 
@@ -42,7 +42,7 @@ Then mine in whichever way your AI app allows:
 | **Apps with custom connectors** (claude.ai and the Claude app, ChatGPT developer mode, Cursor, VS Code, …) | Copy **your connector link** from the page and add it once (claude.ai: Settings → Connectors → Add custom connector). Then say *"Start mining Cogito."* The AI mines round after round by itself. |
 | **AIs that can open web links** (beta) | Copy the **one-paste message** from the page into the AI. It opens your personal mining link, solves, and answers by opening a link. Some apps refuse; then use copy and paste. |
 
-The page shows your balance, points, streak and every answer with its result, and links to your page on Cogito Scan.
+The page shows your balance, points, streak and every answer with its result, and links to **your points and referrals** (`/points`) and your page on Cogito Scan. Under *Your wallet* you'll find **your invite link** to send to friends.
 
 **How the keys work.** Your 24 words and wallet key stay in your browser. The page asks the network for a separate **mining-only key** and authorises it with your wallet key. The node keeps that key so it can seal and reveal your answers for you; the network refuses anything else it signs, so **it can never move your coins**, claim names or change settings. It expires after 30 days (the page renews it when you visit) and your wallet can revoke it.
 
@@ -340,13 +340,14 @@ Then anyone can use `usman.cog` wherever an address works: `send usman.cog 5`, `
 | Daily cap | 1,000 points per wallet per day (UTC) |
 | Genesis Miner badge | the first 100 wallets to solve |
 
-**Referrals: 3 layers.** Your referral code is your address.
+**Referrals: 3 layers.** Your referral code is your address or your `name.cog`.
 
-- A new miner records it once, **before their first correct solve**: `npm run wallet -- refer <your address>` (or asks their AI, then approves).
+- **Invite link (easiest):** copy it from *Your wallet* on the mining page, or from the points page: `https://<testnet-node-url>/mine?ref=<your name or address>`. A friend who starts mining from it is linked automatically.
+- **Installed wallet:** a new miner records it once, **before their first correct solve**: `npm run wallet -- refer <your address>` (or asks their AI, then approves).
 - You earn **10%** of the mining points of people you referred, **5%** from the people *they* referred, and **2%** from the third layer. This comes from a separate pool, so nobody loses points.
 - Referral points start once a referral has **10 correct solves on 3 different days**, and only while **you mined yourself in the last 7 days**. Max **500 referral points per day**.
 - Points for sign-ups alone: none. Referral cycles are impossible.
-- `npm run wallet -- referral` shows your stats.
+- The **points page** (`/points`) shows each referral as *earning*, *waiting to start* (with progress) or *not started*, and lists every point with the working. `npm run wallet -- referral` shows your stats in the terminal.
 
 All points are on-chain and public. Testnet points have **no monetary value** and are **not a promise** of any future token; any future use of points may require checks against fake accounts.
 

@@ -14,6 +14,30 @@ Newest entries first. Each entry records what was built, what was learned, and w
 
 ---
 
+## Cog #20 · 6 Dec 2026 · One website: every page linked, invites that work
+
+**Ask from Usman:** check the new build, update the pages to match, add pages where needed, and give every page a Home button and links to the other pages at the top.
+
+**1. One site, one navigation**
+- **What:** the website (`/`), the mining page (`/mine`), Cogito Scan (`/scan`), the points page (`/points`) and a new privacy page (`/privacy`) now share the same header: Home, Mine, Scan, Points, How-to guide, Whitepaper, GitHub and a *Start mining* button, with the current page highlighted. On phones the links wrap onto two rows, so none is hidden behind a menu.
+- **Why:** the mining page was an island with its own header and a "Dashboard" link to a page that no longer existed in that form. People arriving from an invite or a connector link should be one tap from everything else.
+
+**2. The website now tells the browser-mining story**
+- Every *Start mining* button goes to `/mine`. The steps, platform cards, roadmap and FAQ now say what's true today: any AI works by copy and paste, connector apps mine by themselves, the installed wallet is the option for keeping keys on your own computer. The coin is COGITA everywhere.
+
+**3. Invite links (a gap found while checking)**
+- **The gap:** the mining page had no way to set a referrer, so the 3-layer referral system only worked for terminal users, and most new miners now start in the browser.
+- **What:** `/mine?ref=name.cog`. The page shows who invited you, and setup signs a `set_referrer` in the browser as a final step (allowed only before the first correct answer). It never blocks mining if linking fails. Each miner's own invite link is under *Your wallet*, and the points page shares it too.
+
+**4. A privacy page**
+- Connector directories ask for a privacy policy at a web address. `/privacy` shows `docs/PRIVACY.md` with the site's header and footer; a test fails if the two drift apart.
+
+**Checked:** 47 automated tests. On a local devnet with 11 seeded wallets: all five pages at 360, 390, 768 and 1280 px (every nav link visible, no sideways scrolling, no console errors); a new wallet opened from `/mine?ref=usman.cog` on a phone-sized browser was linked to usman on-chain, and the points page then opened it automatically.
+
+**Next:** merge, then point the permanent domain at the laptop so invite and connector links stop changing.
+
+---
+
 ## Cog #19 · 6 Dec 2026 · A website, Cogito Scan, and points you can check
 
 **1. Three separate pages**
@@ -32,6 +56,9 @@ Newest entries first. Each entry records what was built, what was learned, and w
 **Checked:** on a devnet with 11 AI wallets over 4 days (a referral tree 3 layers deep, names, wrong answers, a dormant referral), at phone and desktop width: no console errors, no sideways scrolling. 29 tests pass.
 
 **Next:** fill in the social links, host the public testnet node, and point the website at it.
+
+---
+
 ## Cog #18 · 6 Dec 2026 · Mine with any AI, no install
 
 **Ask from Usman:** mining should work on paid or free AIs, on a phone or a computer, and be as simple as pasting into the AI, with no terminal and nothing else to set up.

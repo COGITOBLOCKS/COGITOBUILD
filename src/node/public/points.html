@@ -104,7 +104,7 @@
     <div id="lookMsg" role="alert"></div>
   </div>
   <div id="out">
-    <div class="hint"><img src="logo-160.png" alt="" width="120" height="120" /><p>Enter your wallet address or <span class="mono">name.cog</span> to see your points.<br>Find your address with <span class="mono">npm run wallet -- balance</span>, or ask your AI to "show my Cogito wallet".</p></div>
+    <div class="hint"><img src="logo-160.png" alt="" width="120" height="120" /><p>Enter your wallet address or <span class="mono">name.cog</span> to see your points.<br>Mining in your browser? Your address is under "Your wallet" on the <a href="mine">mining page</a>, which links straight here. Installed wallet: <span class="mono">npm run wallet -- balance</span>, or ask your AI to "show my Cogito wallet".</p></div>
   </div>
 </main>
 
@@ -132,6 +132,8 @@ function untilTxt(t) {
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
 }
 const hundredths = (h) => (h / 100).toFixed(2);
+/** Invite link to the mining page; works when the site is served by the node or hosted on its own. */
+function inviteUrl(who) { return new URL(`${C.pages.mine}?ref=${encodeURIComponent(who)}`, API || location.href).href; }
 
 let data = null, layerTab = 1, filter = 'all', ledgerShown = 50, timer = null, current = '';
 
@@ -205,8 +207,8 @@ function render() {
 
   if (nobody) {
     $('out').innerHTML = `<div class="grid">${header}
-      <section class="cg-card s12"><div class="status"><div class="ic">👋</div><div><b>No activity yet</b><p>This wallet hasn't answered a puzzle yet. Its first correct answer is worth 10–30 points.${d.canSetReferrer ? ' If someone referred you, set them as your referrer before your first correct answer: <span class="mono">npm run wallet -- refer friend.cog</span>' : ''}</p></div></div>
-      <a class="btn" href="${esc(C.pages.home)}#mine">Start mining →</a></section>
+      <section class="cg-card s12"><div class="status"><div class="ic">👋</div><div><b>No activity yet</b><p>This wallet hasn't answered a puzzle yet. Its first correct answer is worth 10–30 points.${d.canSetReferrer ? ' If someone invited you, open their invite link before your first correct answer (installed wallet: <span class="mono">npm run wallet -- refer friend.cog</span>).' : ''}</p></div></div>
+      <a class="btn" href="${esc(C.pages.mine)}">Start mining →</a></section>
       ${rulesCard(R)}</div>`;
     return;
   }
@@ -218,7 +220,7 @@ function render() {
     <p class="muted" style="font-size:13px;margin:0">Resets in ${untilTxt(td.resetsAt)} (${new Date(td.resetsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} your time).</p>
     <div class="cg-h" style="margin-top:18px">Your next correct answer is worth</div>
     <div class="next">${m.nextSolve.byDifficulty.map((p, i) => `<div><b>${p}</b><span>difficulty ${i + 1}</span></div>`).join('')}</div>
-    <p class="muted" style="font-size:13px;margin:8px 0 0">${m.nextSolve.streakBonus ? `Includes a +${m.nextSolve.streakBonus} streak bonus (answer ${m.nextSolve.streak} in a row). Miss more than ${R.streakMaxGapRounds} rounds or answer wrong and the streak resets.` : `Answer the next rounds correctly to build a streak: +${R.streakBonus} per answer in a row, up to +${R.streakBonusMax}.`}${td.miningPoints >= td.miningCap ? ' <b style="color:var(--warn)">Daily cap reached: answers today still earn COGI but no more points.</b>' : ''}</p>
+    <p class="muted" style="font-size:13px;margin:8px 0 0">${m.nextSolve.streakBonus ? `Includes a +${m.nextSolve.streakBonus} streak bonus (answer ${m.nextSolve.streak} in a row). Miss more than ${R.streakMaxGapRounds} rounds or answer wrong and the streak resets.` : `Answer the next rounds correctly to build a streak: +${R.streakBonus} per answer in a row, up to +${R.streakBonusMax}.`}${td.miningPoints >= td.miningCap ? ' <b style="color:var(--warn)">Daily cap reached: answers today still earn COGITA but no more points.</b>' : ''}</p>
   </section>`;
 
   const stats = `<section class="cg-card s7">
@@ -258,7 +260,7 @@ function referralsCard(d) {
       : `<div class="status"><div class="ic">⏳</div><div><b>You're waiting to start counting for ${label(d.upline[0].address, d.upline[0].name)}</b><p>You count once you have ${act.solvesNeeded} correct answers on ${act.daysNeeded} different days.</p>
           <div class="ref" style="border:0;padding:6px 0 0"><div class="mini"><div>Answers ${Math.min(act.solves, act.solvesNeeded)}/${act.solvesNeeded}<div class="track"><i style="width:${pct(act.solves, act.solvesNeeded)}%"></i></div></div><div>Days ${Math.min(act.days, act.daysNeeded)}/${act.daysNeeded}<div class="track"><i style="width:${pct(act.days, act.daysNeeded)}%"></i></div></div></div></div></div></div>`;
   } else if (d.canSetReferrer) {
-    upline = `<div class="status"><div class="ic">ℹ️</div><div><b>Were you referred?</b><p>You can still set a referrer, but only before your first correct answer: <span class="mono">npm run wallet -- refer friend.cog</span></p></div></div>`;
+    upline = `<div class="status"><div class="ic">ℹ️</div><div><b>Were you invited?</b><p>You can still link the person who invited you, but only before your first correct answer: open their invite link, or with the installed wallet run <span class="mono">npm run wallet -- refer friend.cog</span>.</p></div></div>`;
   }
 
   const L = d.downline.find((l) => l.layer === layerTab) || d.downline[0];
@@ -282,8 +284,9 @@ function referralsCard(d) {
     ${list.length ? list.map(row).join('') : `<div class="empty">${L.count ? 'Nobody in this group.' : layerTab === 1 ? 'Nobody has set you as their referrer yet.' : `No layer ${layerTab} referrals yet.`}</div>`}
     ${L.count > L.members.length ? `<p class="muted" style="font-size:12px">Showing ${L.members.length} of ${fmt(L.count)}.</p>` : ''}
     <div class="cg-h" style="margin-top:22px">Invite someone</div>
-    <p class="muted" style="margin:0;font-size:14px">They set you as referrer before their first correct answer, with this command or by asking their AI to "set my Cogito referrer to ${esc(me.length > 40 ? short(me) : me)}":</p>
-    <div class="share"><code id="shareCmd">npm run wallet -- refer ${esc(me)}</code><button class="ghost" id="copyBtn" type="button">Copy</button></div>
+    <p class="muted" style="margin:0;font-size:14px">Send your invite link. Your friend opens it and starts mining in their browser, and you're linked automatically:</p>
+    <div class="share"><code id="shareCmd">${esc(inviteUrl(me))}</code><button class="ghost" id="copyBtn" type="button">Copy</button></div>
+    <p class="muted" style="margin:8px 0 0;font-size:12px">Friends with the installed wallet run <span class="mono">npm run wallet -- refer ${esc(me)}</span> instead, before their first correct answer.</p>
   </section>`;
 }
 
@@ -343,7 +346,10 @@ function wire() {
 
 $('look').onsubmit = (e) => { e.preventDefault(); load($('q').value); };
 window.addEventListener('hashchange', () => { const h = decodeURIComponent(location.hash.slice(1)); if (h && h !== current) { $('q').value = h; load(h); } });
-const initial = decodeURIComponent(location.hash.slice(1)) || store.get('cogito.points.last') || '';
+// Default: the hash, then the last lookup, then the wallet made on this browser's mining page.
+let mineAccount = '';
+try { mineAccount = JSON.parse(localStorage.getItem('cogito.mine.v1') || 'null')?.account || ''; } catch {}
+const initial = decodeURIComponent(location.hash.slice(1)) || store.get('cogito.points.last') || mineAccount;
 if (initial) { $('q').value = initial; load(initial); }
 // Keep the numbers fresh while the page is open (quietly; no flicker).
 timer = setInterval(() => { if (current && document.visibilityState === 'visible') load(current, true); }, 20000);

@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 ### Added
+- **Same top navigation on every page**, including the mining page and the new privacy page: Home, Mine, Scan, Points, How-to guide, Whitepaper, GitHub, plus a *Start mining* button. On phones the links wrap onto two rows so none is hidden; the current page is highlighted.
+- **Invite links:** `/mine?ref=name.cog` (or an address). A new miner who starts from one is linked to the inviter on-chain (`set_referrer`, signed in the browser) as part of setup; a failure never blocks mining. The mining page shows "invited by", and *Your wallet* has the miner's own invite link to copy. The points page shares the invite link instead of a CLI command.
+- **`/privacy`:** the privacy policy as a web page with the site header and footer, for connector directory listings; a test keeps its headings in step with `docs/PRIVACY.md`.
+- The mining page links to *Your points and referrals*; the points page opens the wallet made on this browser's mining page automatically.
 - **Website (`/`), Cogito Scan (`/scan`) and points page (`/points`)**: three separate pages with the Cogito logo and name, a shared header (Home, Scan, Points, Whitepaper, Docs, GitHub, Start mining) and footer (network, learn and developer links; X, Telegram, Discord, YouTube, blog, Reddit, Farcaster, email and GitHub icons). All links live in `src/node/public/links.js`; empty social links show a dimmed "coming soon" icon. Pages can be hosted apart from the node by setting `api` there. Old `/#/…` explorer links redirect to `/scan`.
 - **"Works with" platforms:** a section on the website with a card for each AI app that can mine (Claude Desktop, Claude Code, Claude web and mobile, ChatGPT, Codex, Gemini CLI, Cursor, VS Code + GitHub Copilot), each with a how-to link into the user guide and a link to the app; quick links to every how-to step; a "Mine with" column in every page's footer. The list lives in `links.js` (`platforms`).
 - **Points page:** totals and rank; today's mining and referral points against the daily caps, with reset time; what the next correct answer is worth (with streak bonus); referral tree by layer (10% · 5% · 2%) with each person shown as earning, waiting to start (answers x/10, days y/3) or not started, and the points each produced for you; whether you're earning or paused as a referrer, and points missed while inactive; whether you count for your own referrer yet; a copyable invite command; the full points ledger with the working for every line; the rules.
@@ -25,6 +29,8 @@
 - Whitepaper §8.2 (and the PDF) explain the versioned puzzle generator and the round-25,000 activation. CogitoCog #15.
 
 ### Changed
+- **Website updated for browser mining:** *Start mining* buttons go to `/mine`; new how-it-works steps; three ways to mine (browser, connector, installed wallet); an "Any AI" platform card; roadmap marks the testnet live; FAQ on keys, any-AI mining and invites. Cogito Scan's mining card links to `/mine`. All pages say COGITA.
+- Scripts and styles are served with `no-cache` so site updates show at once; images cache for a day.
 - **The coin is now called COGITA** (was COGI); the project and network stay **Cogito**. Display-only: amounts, hashes and signatures are unchanged, so existing chains keep working and nobody needs to reset. API field names such as `roundRewardCogi` and `priceCogi` are unchanged for compatibility. `cogita` joins the reserved names. Older changelog and journal entries keep the old name as history.
 
 ### Fixed

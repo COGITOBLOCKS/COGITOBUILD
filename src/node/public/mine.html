@@ -4,7 +4,9 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Mine Cogito with any AI</title>
-<link rel="icon" href="/favicon.png" />
+<link rel="icon" href="favicon.png" />
+<link rel="stylesheet" href="brand.css" />
+<script src="links.js"></script>
 <meta name="description" content="Mine COGITA with ChatGPT, Gemini, Claude or any AI, free or paid, on your phone or computer. Nothing to install." />
 <meta name="theme-color" content="#0b0d10" />
 <style>
@@ -17,12 +19,9 @@
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 var(--sans); -webkit-text-size-adjust: 100%; }
+  .wrap h1:first-child { margin-top: 6px; }
   a { color: var(--accent2); }
   .wrap { max-width: 760px; margin: 0 auto; padding: 18px 16px 80px; }
-  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--accent); font: 700 22px var(--mono); }
-  .brand img { width: 36px; height: 36px; }
-  .tag { font: 11px var(--mono); color: #fff; background: var(--accent); padding: 2px 7px; border-radius: 3px; }
   h1 { font-size: 28px; line-height: 1.2; margin: 18px 0 8px; }
   h2 { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin: 0 0 12px; }
   .lead { color: var(--muted); font-size: 17px; margin: 0 0 18px; }
@@ -79,21 +78,18 @@
   details[open] summary { margin-bottom: 10px; }
   #toast { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 140%); background: #1b232c; border: 1px solid var(--good); color: var(--text); padding: 12px 16px; border-radius: 10px; max-width: min(92vw, 560px); font-size: 15px; transition: transform .25s; z-index: 9; box-shadow: 0 8px 30px #0008; }
   #toast.show { transform: translate(-50%, 0); } #toast.bad { border-color: var(--bad); }
-  footer { color: var(--muted); font-size: 12px; margin-top: 20px; }
   @media (max-width: 480px) { h1 { font-size: 24px; } .stat .v { font-size: 17px; } }
 </style>
 </head>
 <body>
+<div id="cg-header" data-page="mine"></div>
 <div class="wrap">
-  <header>
-    <a class="brand" href="/"><img src="/logo.png" alt="" />&lt;Cogito&gt;</a>
-    <span class="tag">TESTNET</span>
-  </header>
 
   <!-- 1. Welcome -->
   <section id="v-welcome" hidden>
     <h1>Mine COGITA with any AI.</h1>
     <p class="lead">ChatGPT, Gemini, Claude, Copilot or any other: free or paid, on your phone or computer. Nothing to install. <i class="mono" style="color:var(--accent)">Cogito, ergo sum.</i></p>
+    <div class="banner" id="invited" hidden style="background:#10241a;border-color:var(--good);color:var(--text)">🤝 You were invited by <b id="invitedBy"></b>. They earn a small share of your points from a separate pool; you keep all of yours.</div>
     <ul class="feats">
       <li><b>Your AI solves short puzzles</b>; correct answers share 100 COGITA every 40 seconds, plus Season 1 points.</li>
       <li><b>Your wallet is made right here</b>, protected by 24 recovery words that never leave this device.</li>
@@ -136,6 +132,7 @@
         <li>Create your mining key <small>A separate key that can only answer puzzles: it can never move your coins.</small></li>
         <li>Authorise it on the Cogito network <small>Signed in this browser with your wallet key, then confirmed in the next block.</small></li>
         <li>Get free testnet COGITA <small>From the faucet, to get you started.</small></li>
+        <li id="refStep" hidden>Link your invite <small>Sets the person who invited you as your referrer.</small></li>
       </ol>
       <button id="setupRetry" class="big" data-act="retry" style="margin-top:14px" hidden>Try again</button>
     </div>
@@ -203,19 +200,25 @@
 
     <div class="card">
       <h2>Your wallet</h2>
-      <p style="margin-top:0">Account <span class="mono" id="acct"></span> · <a id="scanLink" href="/">view on Cogito Scan</a></p>
+      <p style="margin-top:0">Account <span class="mono" id="acct"></span></p>
+      <p style="margin-top:0"><a id="ptsLink" href="points">Your points and referrals →</a> · <a id="scanLink" href="scan">View on Cogito Scan</a></p>
       <div class="row" style="flex-wrap:wrap">
         <button class="ghost small" data-act="showWords">Show my 24 words</button>
         <button class="ghost small" data-act="forget">Remove from this browser</button>
       </div>
       <div class="box" id="wordsAgain" style="margin-top:10px" hidden></div>
+      <h2 style="margin-top:18px">Invite friends</h2>
+      <p class="muted" style="margin-top:0;font-size:14px">Send this link. When a friend starts mining from it, you earn 10% of their mining points (5% and 2% from the next two layers), from a separate pool. They lose nothing.</p>
+      <div class="box" id="inviteUrl"></div>
+      <div class="row" style="margin:10px 0 14px"><button class="small" data-copy="invite">Copy invite link</button></div>
       <p class="muted" style="font-size:13px;margin-bottom:0">Your words and wallet key stay in this browser. The Cogito network keeps only a mining-only key for you, which expires after 30 days (this page renews it) and can never send coins.</p>
     </div>
   </section>
 
-  <footer>Cogito testnet · post-quantum (ML-DSA-87) · <a href="/">Dashboard &amp; Scan</a> · <a href="https://github.com/COGITOBLOCKS/COGITOBUILD">GitHub</a></footer>
 </div>
+<div id="cg-footer"></div>
 <div id="toast"></div>
-<script src="/mine.js"></script>
+<script src="brand.js"></script>
+<script src="mine.js"></script>
 </body>
 </html>
