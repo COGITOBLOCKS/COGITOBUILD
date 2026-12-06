@@ -1,6 +1,7 @@
 # Cogito testnet: is it running, what is the public address, and recent log lines.
 $DataDir = Join-Path $env:USERPROFILE 'cogito-data'
-$settingsFile = Join-Path $DataDir 'laptop-settings.json'
+$settingsFile = Join-Path $DataDir 'server-settings.json'
+if (-not (Test-Path $settingsFile)) { $settingsFile = Join-Path $DataDir 'laptop-settings.json' }  # older installs
 if (Test-Path $settingsFile) { $s = Get-Content $settingsFile -Raw | ConvertFrom-Json; if ($s.DataDir) { $DataDir = $s.DataDir } }
 
 Write-Host "`n<Cogito> testnet status" -ForegroundColor Magenta

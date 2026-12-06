@@ -8,7 +8,8 @@
 
 $ErrorActionPreference = 'Stop'
 $DataDir = Join-Path $env:USERPROFILE 'cogito-data'
-$settingsFile = Join-Path $DataDir 'laptop-settings.json'
+$settingsFile = Join-Path $DataDir 'server-settings.json'
+if (-not (Test-Path $settingsFile)) { $settingsFile = Join-Path $DataDir 'laptop-settings.json' }  # older installs
 $settings = if (Test-Path $settingsFile) { Get-Content $settingsFile -Raw | ConvertFrom-Json } else { $null }
 $Dir = if ($settings -and $settings.Dir) { $settings.Dir } else { Join-Path $env:USERPROFILE 'cogito' }
 if ($settings -and $settings.DataDir) { $DataDir = $settings.DataDir }
@@ -23,7 +24,7 @@ $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [En
 $cfGuess = Join-Path ${env:ProgramFiles(x86)} 'cloudflared'
 if (Test-Path $cfGuess) { $env:Path += ";$cfGuess" }
 
-# The node listens only on this laptop; the outside world reaches it through the tunnel.
+# The node listens only on this server; the outside world reaches it through the tunnel.
 $env:COGITO_DATA = $DataDir
 $env:COGITO_HOST = '127.0.0.1'
 $env:COGITO_PORT = '7777'

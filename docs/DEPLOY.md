@@ -2,7 +2,7 @@
 
 A node needs very little: about 200 MB of RAM, 1 CPU core, and roughly **40 MB of disk per day** of chain at the default 20-second blocks (post-quantum signatures are large; see the whitepaper).
 
-## Option A: your Windows laptop (one command)
+## Option A: your Windows server (one command)
 
 Open **PowerShell** (Start menu, type "PowerShell") and paste:
 
@@ -10,9 +10,9 @@ Open **PowerShell** (Start menu, type "PowerShell") and paste:
 irm https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/scripts/windows/setup.ps1 | iex
 ```
 
-It installs Node.js, Git and cloudflared (via winget), downloads Cogito to `%USERPROFILE%\cogito`, stops the laptop sleeping while plugged in (lid closed included), and starts the testnet now and at every log-in. At the end it prints:
+It installs Node.js, Git and cloudflared (via winget), downloads Cogito to `%USERPROFILE%\cogito`, stops the server sleeping while plugged in (lid closed included), and starts the testnet now and at every log-in. At the end it prints:
 
-- the website on the laptop: http://127.0.0.1:7777 (explorer at `/scan`, points at `/points`)
+- the website on the server: http://127.0.0.1:7777 (explorer at `/scan`, points at `/points`)
 - the **public testnet address** (`https://….trycloudflare.com`) to share with miners
 
 Everyday commands (in PowerShell):
@@ -26,9 +26,9 @@ Everyday commands (in PowerShell):
 
 Good to know:
 - **Back up `%USERPROFILE%\cogito-data\keys.json`** offline. It holds the validator and faucet keys. Chain data and logs live in the same folder, outside the code.
-- The node listens only on the laptop (`127.0.0.1`); the public reaches it through the Cloudflare tunnel, so no router ports are opened.
+- The node listens only on the server (`127.0.0.1`); the public reaches it through the Cloudflare tunnel, so no router ports are opened.
 - If the node or tunnel stops, it restarts within ~10 s (`supervisor.log` records this). Remote mining is not supervised: after a restart, double-click the launcher again and update the connector URL.
-- **The free address changes whenever the laptop restarts.** For a permanent address you need a domain on Cloudflare: create a named tunnel in the Cloudflare dashboard (Zero Trust → Networks → Tunnels), point it at `http://127.0.0.1:7777`, copy its token, and run:
+- **The free address changes whenever the server restarts.** For a permanent address you need a domain on Cloudflare: create a named tunnel in the Cloudflare dashboard (Zero Trust → Networks → Tunnels), point it at `http://127.0.0.1:7777`, copy its token, and run:
   ```powershell
   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/scripts/windows/setup.ps1))) -TunnelToken <token>
   ```
@@ -89,7 +89,7 @@ It has its own chainId, so devnet transactions are rejected by the testnet and t
 Some rule changes are **scheduled**: they switch on at a fixed future round, so existing chain data keeps working. Update the node any time **before** that round:
 
 ```bash
-git pull && npm install   # then restart the node (Windows laptop: run setup again)
+git pull && npm install   # then restart the node (Windows server: run setup again)
 ```
 
 | Change | Switches on | Check the current round |
