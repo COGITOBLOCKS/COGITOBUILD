@@ -204,7 +204,7 @@ function buildServer(defaultClient?: string): McpServer {
       title: 'Request a COGITA transfer (needs user approval)',
       description: 'Ask to send COGITA. Only use when the user explicitly asks. This does NOT send: it creates a request the user approves in their terminal with their password. Confirm address and amount with the user first.',
       inputSchema: {
-        to: z.string().describe('Recipient: a Cogito address (cog87_…) or a name like usman.cog'),
+        to: z.string().describe('Recipient: a Cogito address (cog87_…) or a name like cogito.cog'),
         amount: z.number().positive().describe(`Amount in ${PARAMS.ticker}`),
         memo: z.string().max(140).optional(),
       },
@@ -227,7 +227,7 @@ function buildServer(defaultClient?: string): McpServer {
       annotations: { title: 'Set who referred this account (needs user approval)', ...HINTS.request },
       title: 'Set who referred this account (needs user approval)',
       description: 'Record the referral code (address) of the person who invited the user. Only before their first correct solve. Creates a request the user approves in their terminal.',
-      inputSchema: { referrer: z.string().describe('Referrer address (cog87_…) or name (e.g. usman.cog)') },
+      inputSchema: { referrer: z.string().describe('Referrer address (cog87_…) or name (e.g. cogito.cog)') },
     },
     async ({ referrer }) => {
       try {
@@ -269,7 +269,7 @@ function buildServer(defaultClient?: string): McpServer {
     'cogito_check_name',
     {
       annotations: { title: 'Check a Cogito name', ...HINTS.read },
-      title: 'Check a Cogito name', description: 'Check whether a Cogito name (like usman.cog) is available, who owns it, and what it costs to claim.', inputSchema: { name: z.string().describe('Name, with or without .cog') } },
+      title: 'Check a Cogito name', description: 'Check whether a Cogito name (like cogito.cog) is available, who owns it, and what it costs to claim.', inputSchema: { name: z.string().describe('Name, with or without .cog') } },
     async ({ name }) => {
       try {
         return text(await checkName(name));
@@ -284,7 +284,7 @@ function buildServer(defaultClient?: string): McpServer {
     {
       annotations: { title: 'Claim a Cogito name (needs user approval)', ...HINTS.request },
       title: 'Claim a Cogito name (needs user approval)',
-      description: 'Ask to claim a name like usman.cog for this account (names unlock after 5 correct puzzle answers). Check availability first. Claiming burns COGITA (shorter names cost more). Creates a request the user approves in their terminal.',
+      description: 'Ask to claim a name like cogito.cog for this account (names unlock after 5 correct puzzle answers). Check availability first. Claiming burns COGITA (shorter names cost more). Creates a request the user approves in their terminal.',
       inputSchema: { name: z.string().describe('Name, with or without .cog') },
     },
     async ({ name }) => {

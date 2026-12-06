@@ -32,7 +32,7 @@ Newest entries first. Each entry records what was built, what was learned, and w
 **4. A privacy page**
 - Connector directories ask for a privacy policy at a web address. `/privacy` shows `docs/PRIVACY.md` with the site's header and footer; a test fails if the two drift apart.
 
-**Checked:** 47 automated tests. On a local devnet with 11 seeded wallets: all five pages at 360, 390, 768 and 1280 px (every nav link visible, no sideways scrolling, no console errors); a new wallet opened from `/mine?ref=usman.cog` on a phone-sized browser was linked to usman on-chain, and the points page then opened it automatically.
+**Checked:** 47 automated tests. On a local devnet with 11 seeded wallets: all five pages at 360, 390, 768 and 1280 px (every nav link visible, no sideways scrolling, no console errors); a new wallet opened from `/mine?ref=cogito.cog` on a phone-sized browser was linked to cogito.cog on-chain, and the points page then opened it automatically.
 
 **Next:** merge, then point the permanent domain at the laptop so invite and connector links stop changing.
 
@@ -283,9 +283,9 @@ New sections: threat model, addresses v2, the key system, Cogito names (with the
 - ✅ The AI asked to send coins; the request waited until it was **approved in the CLI**.
 - ✅ Wrong password **rejected**.
 - ✅ Offline node reported in **~0.2 s** (no hanging).
-- ✅ `usman.cog` claimed (**10 COGI burned**); a duplicate claim **refused**.
+- ✅ `cogito.cog` claimed (**10 COGI burned**); a duplicate claim **refused**.
 - ✅ A typo'd address **refused**: "checksum does not match".
-- ✅ The AI requested a send **to usman.cog**; approved and delivered.
+- ✅ The AI requested a send **to cogito.cog**; approved and delivered.
 - ✅ A fresh wallet's name claim **refused**: "names unlock after 5 correct puzzle answers; you have 0", with progress shown as **0/5**.
 
 *Learned:* the error messages matter as much as the checks. Every refusal above tells the user what to do next.
@@ -303,7 +303,7 @@ New sections: threat model, addresses v2, the key system, Cogito names (with the
 
 **2. Cogito names (`name.cog`)** `[consensus]`
 - **What:** claim, transfer and release human names. 3–20 characters. Price is **burned**: 200 COGI (3 letters), 50 (4), 10 (5+). Max 3 per account. Reserved words protected. Works anywhere an address does.
-- **Why:** a 75-character address is safe but unusable by humans. Names make "send 5 COGI to usman.cog" possible, including for an AI.
+- **Why:** a 75-character address is safe but unusable by humans. Names make "send 5 COGI to cogito.cog" possible, including for an AI.
 - **Why burn:** nobody profits from selling names, and every claim has a real cost, which deters bulk grabbing.
 
 **3. Names carry over to mainnet** (decision by Usman, 5 Dec 2026)
