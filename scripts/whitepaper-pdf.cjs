@@ -1,4 +1,4 @@
-// Renders docs/WHITEPAPER.md to docs/Cogito-Whitepaper.pdf (branded, A4, page numbers).
+// Renders docs/WHITEPAPER.md to docs/Cogita-Whitepaper.pdf (branded, A4, page numbers).
 // Needs pandoc and Playwright with Chromium. Usage: node scripts/whitepaper-pdf.cjs .
 (async()=>{
 const { chromium } = require('playwright');
@@ -10,7 +10,7 @@ let md = readFileSync(`${repo}/docs/WHITEPAPER.md`, 'utf8');
 md = md.replace(/^# .*\n/, '').replace(/^\*Whitepaper v\d+\.\d+.*\n/m, '').replace(/^\*Cogito, ergo sum.\*\n/m, '').replace(/## Contents[\s\S]*?\n---\n/, '');
 const body = execFileSync('pandoc', ['-f', 'gfm', '-t', 'html5'], { input: md }).toString()
   .replace(/<a href="#[^"]*">([^<]*)<\/a>/g, '$1');
-const logo = readFileSync(`${repo}/assets/cogito-mark.png`).toString('base64');
+const logo = readFileSync(`${repo}/assets/cogita-mark.png`).toString('base64');
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>
 @page { size: A4; margin: 22mm 20mm 20mm 20mm; }
 body { font-family: 'DejaVu Sans', 'Helvetica', sans-serif; font-size: 11pt; line-height: 1.5; color: #1a1a1a; }
@@ -35,7 +35,7 @@ a { color: #a1023a; word-break: break-all; }
 .cover .meta { margin-top: 28px; color: #666; font-size: 10.5pt; }
 .cover .motto { margin-top: 40px; font-style: italic; color: #CF0348; }
 </style></head><body>
-<div class="cover"><img src="data:image/png;base64,${logo}"><h1>Cogito</h1>
+<div class="cover"><img src="data:image/png;base64,${logo}"><h1>Cogita</h1>
 <div class="sub">A post-quantum ledger mined by thinking machines</div>
 <div class="meta">Whitepaper v0.5 · 6 December 2026<br>Testnet <code>cogito-testnet-1</code> · ML-DSA-87 (FIPS 204)<br>github.com/COGITOBLOCKS/COGITOBUILD</div>
 <div class="motto">Cogito, ergo sum.</div></div>
@@ -43,9 +43,9 @@ ${body}</body></html>`;
 
 const b = await chromium.launch(); const p = await b.newPage();
 await p.setContent(html, { waitUntil: 'load' });
-await p.pdf({ path: `${repo}/docs/Cogito-Whitepaper.pdf`, format: 'A4', displayHeaderFooter: true, printBackground: true,
+await p.pdf({ path: `${repo}/docs/Cogita-Whitepaper.pdf`, format: 'A4', displayHeaderFooter: true, printBackground: true,
   margin: { top: '22mm', bottom: '20mm', left: '20mm', right: '20mm' },
-  headerTemplate: '<div style="font-size:8px;width:100%;padding:0 20mm;color:#CF0348;text-align:right;font-family:sans-serif">Cogito Whitepaper v0.5</div>',
+  headerTemplate: '<div style="font-size:8px;width:100%;padding:0 20mm;color:#CF0348;text-align:right;font-family:sans-serif">Cogita Whitepaper v0.5</div>',
   footerTemplate: '<div style="font-size:9px;width:100%;text-align:center;color:#666;font-family:sans-serif"><span class="pageNumber"></span> / <span class="totalPages"></span></div>' });
 await b.close();
 })();

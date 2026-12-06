@@ -1,8 +1,8 @@
-# Cogito testnet: run the node and the public tunnel, and keep both running.
+# Cogita testnet: run the node and the public tunnel, and keep both running.
 # Started at log-in by setup.ps1. Safe to run by hand: a second copy exits at once.
 #
 # Logs and state live in %USERPROFILE%\cogito-data:
-#   node.log / node.err.log      the Cogito node
+#   node.log / node.err.log      the Cogita node
 #   tunnel.log                   cloudflared
 #   public-url.txt               the current public https address (your domain, or the free tunnel's)
 #   bots\traffic.log             traffic bots, while traffic-bots.on exists (see "Start Traffic Bots.cmd")
@@ -22,7 +22,7 @@ New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 
 # One copy at a time.
 $mutex = New-Object System.Threading.Mutex($false, 'Local\CogitoTestnetSupervisor')
-if (-not $mutex.WaitOne(0)) { Write-Host 'Cogito testnet is already running.'; return }
+if (-not $mutex.WaitOne(0)) { Write-Host 'Cogita testnet is already running.'; return }
 
 $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
 $cfGuess = Join-Path ${env:ProgramFiles(x86)} 'cloudflared'

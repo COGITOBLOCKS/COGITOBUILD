@@ -1,4 +1,4 @@
-// Cogito mining page (/mine): mine with any AI, free or paid, on a phone or a computer.
+// Cogita mining page (/mine): mine with any AI, free or paid, on a phone or a computer.
 // Bundled to src/node/public/mine.js with `npm run build:web`.
 //
 // The 24 words and the root key live only in this browser (localStorage). The page asks the

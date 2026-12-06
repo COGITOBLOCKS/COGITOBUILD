@@ -1,4 +1,4 @@
-// The Cogito state machine: blocks, accounts and keys, mining rounds, settlement,
+// The Cogita state machine: blocks, accounts and keys, mining rounds, settlement,
 // Season 1 points and referrals.
 //
 // Mining ("Proof of Thought") works in rounds of PARAMS.roundBlocks blocks:
@@ -63,7 +63,7 @@ interface Account {
   referrer?: string;
   /** The root public key, remembered from the account's first root-signed tx, so later txs can leave it out. */
   rootKey?: { alg: SigAlg; publicKey: string };
-  /** Cogito names owned, in claim order; the first is the primary name. */
+  /** Cogita names owned, in claim order; the first is the primary name. */
   names: string[];
 }
 
@@ -191,7 +191,7 @@ export type ReferralStatus = 'earning' | 'waiting' | 'not_started';
 
 const LEDGER_MAX = 1_000;
 const DAY_MS = 86_400_000;
-export const GENESIS_MISMATCH = 'transaction was signed for a different Cogito chain (genesis mismatch): an old testnet or another network';
+export const GENESIS_MISMATCH = 'transaction was signed for a different Cogita chain (genesis mismatch): an old testnet or another network';
 
 export function agentLabel(agent?: AgentInfo): string {
   const model = agent?.model?.trim();

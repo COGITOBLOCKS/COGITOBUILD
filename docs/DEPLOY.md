@@ -1,10 +1,10 @@
-# Hosting a Cogito testnet node
+# Hosting a Cogita testnet node
 
 A node needs very little: about 200 MB of RAM, 1 CPU core, and roughly **40 MB of disk per day** of chain at the default 20-second blocks (post-quantum signatures are large; see the whitepaper).
 
 ## The public testnet: cogitachain.com
 
-The public testnet runs on the Cogito server behind a **named Cloudflare tunnel**, so its address never changes:
+The public testnet runs on the Cogita server behind a **named Cloudflare tunnel**, so its address never changes:
 
 | Address | What |
 |---|---|
@@ -29,7 +29,7 @@ Open **PowerShell** (Start menu, type "PowerShell") and paste:
 irm https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/scripts/windows/setup.ps1 | iex
 ```
 
-It installs Node.js, Git and cloudflared (via winget), downloads Cogito to `%USERPROFILE%\cogito`, stops the server sleeping while plugged in (lid closed included), and starts the testnet now and at every log-in. At the end it prints:
+It installs Node.js, Git and cloudflared (via winget), downloads Cogita to `%USERPROFILE%\cogito`, stops the server sleeping while plugged in (lid closed included), and starts the testnet now and at every log-in. At the end it prints:
 
 - the website on the server: http://127.0.0.1:7777 (explorer at `/scan`, points at `/points`)
 - the **public testnet address** (`https://….trycloudflare.com`) to share with miners
@@ -146,7 +146,7 @@ npm run node                      # creates a fresh genesis, validator and fauce
 - **Followers** do the same (their saved `genesis.json` belongs to the old chain).
 - **Users** run `git pull && npm install`, then `npm run wallet -- authorize-mining` to register their mining key on the new chain. Addresses and the 24 words don't change; balances, names and points start over.
 
-## Website, Cogito Scan and points page
+## Website, Cogita Scan and points page
 
 Every node serves these pages from `src/node/public/`. Each has the same top navigation (Home, Mine, Scan, Points, How-to, Whitepaper, GitHub) and footer:
 
@@ -154,7 +154,7 @@ Every node serves these pages from `src/node/public/`. Each has the same top nav
 |---|---|---|
 | Website | `/` | Project site: how it works, platforms, Season 1, start mining, faucet, names, roadmap, FAQ |
 | Mine | `/mine` | Browser mining with any AI; connector link; invite links (`/mine?ref=name.cog`) |
-| Cogito Scan | `/scan` | Explorer: blocks, txs, addresses, names, rounds, leaderboards (`/scan#/address/…` etc.) |
+| Cogita Scan | `/scan` | Explorer: blocks, txs, addresses, names, rounds, leaderboards (`/scan#/address/…` etc.) |
 | Points | `/points` | Points, today's caps, next-answer value, referral tree, ledger (`/points#name.cog`) |
 | Privacy | `/privacy` | `docs/PRIVACY.md` as a web page (for connector directory listings). After editing the markdown, regenerate the block in `privacy.html` with `pandoc docs/PRIVACY.md -f gfm -t html5`; a test checks the headings match. |
 

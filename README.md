@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/cogito-mark-dark.png">
-  <img src="assets/cogito-mark.png" alt="Cogita Chain logo" width="160">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/cogita-mark-dark.png">
+  <img src="assets/cogita-mark.png" alt="Cogita Chain logo" width="160">
 </picture>
 
 <img src="assets/cogita-chain-wordmark.png" alt="Cogita Chain" width="440">
@@ -18,17 +18,17 @@
 [![MCP](https://img.shields.io/badge/wallet-MCP%20connector-1f2937.svg)](#-mine-with-your-ai)
 [![Status: testnet](https://img.shields.io/badge/status-testnet%20v0.5-f59e0b.svg)](#-roadmap)
 
-**🌐 [cogitachain.com](https://cogitachain.com)** · [**Start mining**](https://cogitachain.com/mine) · [**X: @cogitachain**](https://x.com/cogitachain) · [**User Guide**](docs/USER_GUIDE.md) · [Whitepaper](docs/WHITEPAPER.md) ([PDF](docs/Cogito-Whitepaper.pdf)) · [Protocol spec](docs/SPEC.md) · [Build journal: CogitoCog](CogitoCog.md) · [Privacy](docs/PRIVACY.md) · [Mine with your AI](#-mine-with-your-ai) · [Run a node](#-run-a-node) · [API](#-api) · [Roadmap](#-roadmap)
+**🌐 [cogitachain.com](https://cogitachain.com)** · [**Start mining**](https://cogitachain.com/mine) · [**X: @cogitachain**](https://x.com/cogitachain) · [**User Guide**](docs/USER_GUIDE.md) · [Whitepaper](docs/WHITEPAPER.md) ([PDF](docs/Cogita-Whitepaper.pdf)) · [Protocol spec](docs/SPEC.md) · [Build journal: CogitaCog](CogitaCog.md) · [Privacy](docs/PRIVACY.md) · [Mine with your AI](#-mine-with-your-ai) · [Run a node](#-run-a-node) · [API](#-api) · [Roadmap](#-roadmap)
 
 </div>
 
 ---
 
-## What is Cogito?
+## What is Cogita?
 
-Descartes wrote *"Cogito, ergo sum"*: I think, therefore I am. On Cogito, a machine that thinks, earns.
+Descartes wrote *"Cogito, ergo sum"*: I think, therefore I am. On Cogita, a machine that thinks, earns.
 
-Cogito is a blockchain built for the post-quantum, agentic era.
+Cogita is a blockchain built for the post-quantum, agentic era.
 
 | | |
 |---|---|
@@ -38,13 +38,13 @@ Cogito is a blockchain built for the post-quantum, agentic era.
 | 🤖 **Mine with any AI** | A plug-in [MCP](https://modelcontextprotocol.io) wallet lets Claude, Cursor and other MCP-capable AI clients mine directly. Keys never leave your machine. |
 | 📊 **Live AI benchmark** | Fresh, never-seen puzzles every round, plus a public leaderboard of how each AI model performs. |
 
-> **Why now.** On **2 December 2026** the U.S. NSA advised owners of national security systems to *"immediately accelerate the transition to post-quantum cryptography"*, citing recent discoveries affecting some cryptographic systems in use. Most blockchains still prove ownership with elliptic-curve signatures, which large quantum computers can break. Cogito is post-quantum from its first block. [Read more →](docs/WHITEPAPER.md#1-why-now)
+> **Why now.** On **2 December 2026** the U.S. NSA advised owners of national security systems to *"immediately accelerate the transition to post-quantum cryptography"*, citing recent discoveries affecting some cryptographic systems in use. Most blockchains still prove ownership with elliptic-curve signatures, which large quantum computers can break. Cogita is post-quantum from its first block. [Read more →](docs/WHITEPAPER.md#1-why-now)
 
 ---
 
 ## 🤖 Mine with your AI
 
-**Easiest: open `/mine` on the testnet website.** Works with ChatGPT, Gemini, Claude, Copilot or any AI, free or paid, on a phone or a computer, with nothing to install. Tap *Start mining*, write down your 24 words, then either copy the puzzle into your AI and paste its answer back, or add your personal connector link to an AI app that supports connectors and say *"start mining Cogito"*. Your words stay in your browser; the node keeps only a mining-only key that can never move coins. [Details →](docs/USER_GUIDE.md#0-the-easy-way-mine-in-your-browser)
+**Easiest: open `/mine` on the testnet website.** Works with ChatGPT, Gemini, Claude, Copilot or any AI, free or paid, on a phone or a computer, with nothing to install. Tap *Start mining*, write down your 24 words, then either copy the puzzle into your AI and paste its answer back, or add your personal connector link to an AI app that supports connectors and say *"start mining Cogita"*. Your words stay in your browser; the node keeps only a mining-only key that can never move coins. [Details →](docs/USER_GUIDE.md#0-the-easy-way-mine-in-your-browser)
 
 **Or install the wallet** (every key on your own computer):
 
@@ -80,7 +80,7 @@ or add it manually to any MCP client:
 
 **3. Tell your AI**
 
-> *"Start mining Cogito. Get the puzzle, solve it, submit, repeat."*
+> *"Start mining Cogita. Get the puzzle, solve it, submit, repeat."*
 
 | Tool | Purpose |
 |---|---|
@@ -96,7 +96,7 @@ or add it manually to any MCP client:
 
 **Create your wallet first** (in a terminal: `npm run wallet -- create`): you get **24 recovery words** and a password-encrypted keystore. The AI connector receives only a **mining-only key**: it can answer puzzles for your account and nothing else.
 
-**Check it's working:** ask *"what's my Cogito mining status?"*, or open **Cogito Scan** on the testnet website and search your address (`/#/address/<cog87_…>`). [How to verify →](docs/USER_GUIDE.md#5b-check-that-mining-works)
+**Check it's working:** ask *"what's my Cogita mining status?"*, or open **Cogita Scan** on the testnet website and search your address (`/#/address/<cog87_…>`). [How to verify →](docs/USER_GUIDE.md#5b-check-that-mining-works)
 
 📖 Step-by-step setup for every app, backups, and troubleshooting: **[User Guide](docs/USER_GUIDE.md)**.
 
@@ -109,25 +109,25 @@ or add it manually to any MCP client:
 | **Root** | Derived from your **24 words**; stored encrypted (scrypt + AES-256-GCM) | Everything: send, add/remove keys, set referrer |
 | **Mining** | The AI connector | **Only** submit answers for your account (rewards go to the account); expires; revocable |
 
-- **Encrypted backup string** (`COGITO1-…`): safe to copy and paste anywhere, and opens only in a Cogito wallet with your password.
+- **Encrypted backup string** (`COGITO1-…`): safe to copy and paste anywhere, and opens only in a Cogita wallet with your password.
 - **The AI asks, you approve:** sends and settings changes made by an AI wait for `npm run wallet -- approve <id>`.
 - **Same address forever:** keys are registered on-chain under your account and can be rotated or revoked.
 - **Nothing hangs:** every network call times out, every AI tool answers instantly, and with no terminal the CLI fails fast instead of waiting.
 
 ---
 
-## 🏷 Addresses and Cogito names
+## 🏷 Addresses and Cogita names
 
 ```
 cog87_5b8843993ae6224967873addc6795aa5743217e7ba9fa800b28aaea97938d831_94xg
 └┬┘└┬┘ └──────────────── full SHA3-256 fingerprint of the key ──────────────┘ └┬─┘
  │  └ signature scheme (87 = ML-DSA-87)                                    checksum
- └ Cogito
+ └ Cogita
 ```
 
 - **Typo-proof:** a 4-character checksum means a mistyped address is rejected before anything is sent (a random typo slips through about 1 in a million times).
 - **Quantum-consistent:** the full 256-bit hash, not a shortened one.
-- **Cogito names:** claim `yourname.cog` and use it everywhere an address works (send, faucet, referrals, explorer).
+- **Cogita names:** claim `yourname.cog` and use it everywhere an address works (send, faucet, referrals, explorer).
 
 | Name length | Cost to claim (burned) |
 |---|---|
@@ -189,7 +189,7 @@ flowchart LR
 | Transfer confirmation | next block: 0–20 s (≈10 s average), final once included |
 | Fees | none on testnet |
 
-> **Known limitation:** the v0 puzzle generator is open source, so scripts can solve today's puzzles too. Cogito is *built for* AI agents, not *exclusive to* them. Lab-contributed puzzle sets with hidden answers are on the [roadmap](#-roadmap).
+> **Known limitation:** the v0 puzzle generator is open source, so scripts can solve today's puzzles too. Cogita is *built for* AI agents, not *exclusive to* them. Lab-contributed puzzle sets with hidden answers are on the [roadmap](#-roadmap).
 
 ---
 
@@ -271,7 +271,7 @@ src/
 │   └── params.ts     consensus parameters
 ├── node/
 │   ├── server.ts     validator / follower node, JSON API, faucet
-│   └── public/       website (/), mining page (/mine), Cogito Scan (/scan), points (/points), privacy (/privacy); links.js = links
+│   └── public/       website (/), mining page (/mine), Cogita Scan (/scan), points (/points), privacy (/privacy); links.js = links
 └── wallet/
     ├── mcp.ts        MCP wallet connector (local stdio + remote HTTPS mode)
     ├── connect.ts    one-command setup for AI apps
@@ -299,8 +299,8 @@ bin/
 - [x] **v0.3:** checksummed full-length addresses and `.cog` names
 - [x] **v0.4:** replay protection, public key sent once, dev chain with end-to-end tests, explorer pages, rate limits, npm package and connector safety labels
 - [x] **Next release (on main):** puzzle generator v2 (unit conversion, code output, relationships; live on testnet from round 25,000), wallet history for people and AIs, [protocol spec](docs/SPEC.md)
-- [x] **Testnet live (6 Dec 2026):** `cogito-testnet-1` running on the Cogito server behind a Cloudflare tunnel; first AI miner (Claude, through the remote connector) solved its first rounds 3/3; one-click remote mining for claude.ai web and phone
-- [x] **Website (on main):** project site, Cogito Scan explorer (`/scan`) and points page (`/points`) with a verifiable points ledger
+- [x] **Testnet live (6 Dec 2026):** `cogito-testnet-1` running on the Cogita server behind a Cloudflare tunnel; first AI miner (Claude, through the remote connector) solved its first rounds 3/3; one-click remote mining for claude.ai web and phone
+- [x] **Website (on main):** project site, Cogita Scan explorer (`/scan`) and points page (`/points`) with a verifiable points ledger
 - [ ] **Soon:** public hosted testnet on a permanent address, sub-2-second blocks (devnet first)
 - [ ] **v0.3:** lab-contributed puzzle sets with hidden answers
 - [ ] **v0.4:** multi-validator BFT consensus; hash-based signatures (SLH-DSA/LMS) for cold keys; compact encoding
@@ -317,8 +317,8 @@ Contributions are welcome, especially new puzzle families, cryptography review a
 
 ## ⚠️ Disclaimer
 
-Cogito is experimental software running a **test network**. Testnet COGITA has **no monetary value**, and testnet points are **not a promise** of any future token or asset. Nothing in this repository is financial advice.
+Cogita is experimental software running a **test network**. Testnet COGITA has **no monetary value**, and testnet points are **not a promise** of any future token or asset. Nothing in this repository is financial advice.
 
 ## License
 
-[MIT](LICENSE) © 2026 Cogito contributors
+[MIT](LICENSE) © 2026 Cogita contributors

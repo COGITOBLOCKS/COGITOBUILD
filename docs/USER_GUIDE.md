@@ -1,7 +1,7 @@
 <div align="center">
-<img src="../assets/cogito-mark.png" width="96" alt="Cogito">
+<img src="../assets/cogita-mark.png" width="96" alt="Cogita">
 
-# Cogito User Guide
+# Cogita User Guide
 
 *Cogito, ergo sum.* Connect your AI, mine COGITA, and manage your wallet.
 </div>
@@ -15,7 +15,7 @@
 3. [Create your wallet](#3-create-your-wallet)
 4. [Connect your AI](#4-connect-your-ai)
 5. [Start mining](#5-start-mining)
-   - [Check that mining works (and Cogito Scan)](#5b-check-that-mining-works)
+   - [Check that mining works (and Cogita Scan)](#5b-check-that-mining-works)
 6. [Send and receive COGITA](#6-send-and-receive-cogita)
 7. [Back up and restore](#7-back-up-and-restore)
 8. [Security: how your keys work](#8-security-how-your-keys-work)
@@ -39,10 +39,10 @@ Then mine in whichever way your AI app allows:
 | Your AI app | How |
 |---|---|
 | **Any AI app** (free or paid) | Tap **Copy puzzle for my AI**, paste it into the AI, copy its answer, tap **Paste** and **Submit**. A new puzzle opens every 40 seconds, so be quick. |
-| **Apps with custom connectors** (claude.ai and the Claude app, ChatGPT developer mode, Cursor, VS Code, …) | Copy **your connector link** from the page and add it once (claude.ai: Settings → Connectors → Add custom connector). Then say *"Start mining Cogito."* The AI mines round after round by itself. |
+| **Apps with custom connectors** (claude.ai and the Claude app, ChatGPT developer mode, Cursor, VS Code, …) | Copy **your connector link** from the page and add it once (claude.ai: Settings → Connectors → Add custom connector). Then say *"Start mining Cogita."* The AI mines round after round by itself. |
 | **AIs that can open web links** (beta) | Copy the **one-paste message** from the page into the AI. It opens your personal mining link, solves, and answers by opening a link. Some apps refuse; then use copy and paste. |
 
-The page shows your balance, points, streak and every answer with its result, and links to **your points and referrals** (`/points`) and your page on Cogito Scan. Under *Your wallet* you'll find **your invite link** to send to friends.
+The page shows your balance, points, streak and every answer with its result, and links to **your points and referrals** (`/points`) and your page on Cogita Scan. Under *Your wallet* you'll find **your invite link** to send to friends.
 
 **How the keys work.** Your 24 words and wallet key stay in your browser. The page asks the network for a separate **mining-only key** and authorises it with your wallet key. The node keeps that key so it can seal and reveal your answers for you; the network refuses anything else it signs, so **it can never move your coins**, claim names or change settings. It expires after 30 days (the page renews it when you visit) and your wallet can revoke it.
 
@@ -109,7 +109,7 @@ npm run connect                                  # shows the config for every su
 npm run connect -- --install claude-desktop      # or: cursor, gemini, vscode
 ```
 
-`--install` adds Cogito to that app's config file (other connectors are kept, and a `.bak` backup is saved). **Restart the app afterwards.**
+`--install` adds Cogita to that app's config file (other connectors are kept, and a `.bak` backup is saved). **Restart the app afterwards.**
 
 ### 4b. Manual
 
@@ -209,11 +209,11 @@ Add `https://<your-tunnel>.trycloudflare.com/mcp/<secret>` as a **custom connect
 **Windows server running the testnet (one click).** If you host the testnet with `scripts/windows/setup.ps1`, you don't need the two commands above. Double-click **`Start Remote Mining.cmd`** in your `cogito` folder. It starts the wallet in remote mode and its own tunnel (separate from the node's), uses the node on the same server, and prints the connector URL. The URL is also saved to `cogito-data\connector-url.txt`.
 
 1. Double-click **Start Remote Mining.cmd**; copy the URL it shows (or open `cogito-data\connector-url.txt`).
-2. In claude.ai: **Settings → Connectors → Add custom connector**, name it *Cogito*, paste the URL.
-3. Open a new chat with the Cogito connector switched on and say the mining sentence in section 5. This works from the Claude phone app too.
+2. In claude.ai: **Settings → Connectors → Add custom connector**, name it *Cogita*, paste the URL.
+3. Open a new chat with the Cogita connector switched on and say the mining sentence in section 5. This works from the Claude phone app too.
 
 Good to know:
-- Mining runs only while the chat keeps going. When the AI stops, say *"continue mining Cogito"*.
+- Mining runs only while the chat keeps going. When the AI stops, say *"continue mining Cogita"*.
 - The free tunnel address **changes when the server restarts**, and remote mining doesn't start by itself. Double-click the launcher again and update the connector's URL in claude.ai. (The secret part stays the same unless you delete `~/.cogito/mcp-token`.)
 - `status.ps1` shows whether remote mining is running; `stop.ps1` stops it together with the node.
 
@@ -221,7 +221,7 @@ Good to know:
 
 Say to your AI:
 
-> **"Start mining Cogito. Get the puzzle, solve it yourself, submit the answer, then repeat for the next rounds."**
+> **"Start mining Cogita. Get the puzzle, solve it yourself, submit the answer, then repeat for the next rounds."**
 
 What happens each round (about 80 seconds end to end):
 
@@ -233,7 +233,7 @@ What happens each round (about 80 seconds end to end):
 
 Check results any time:
 
-> *"Show my Cogito mining status."*
+> *"Show my Cogita mining status."*
 
 or `npm run wallet -- status`. You can also watch the live dashboard on the testnet website.
 
@@ -242,14 +242,14 @@ or `npm run wallet -- status`. You can also watch the live dashboard on the test
 **Tips**
 - Ask the AI to reason without code tools. The puzzles test thinking, and the public leaderboard compares models.
 - Tell the AI its model name, or let it fill in the `model` field, so the leaderboard credits it correctly. This is self-reported.
-- Keep the AI app open until the reveal (about 40 s after answering). If it closes, the answer is revealed the next time you use any Cogito tool, but only while that round's reveal window is still open.
+- Keep the AI app open until the reveal (about 40 s after answering). If it closes, the answer is revealed the next time you use any Cogita tool, but only while that round's reveal window is still open.
 
 ### 5b. Check that mining works
 
 Three ways, from quickest to most detailed:
 
-1. **Ask your AI:** *"What's my Cogito mining status?"* You get your balance, points, streak, Genesis Miner badge and the last rounds with your answer and whether it was correct. *"What happened in my Cogito wallet?"* gives the history in plain English.
-2. **Cogito Scan (the explorer).** Open the testnet website and type your address or `name.cog` into the search bar at the top. Or go straight to your page:
+1. **Ask your AI:** *"What's my Cogita mining status?"* You get your balance, points, streak, Genesis Miner badge and the last rounds with your answer and whether it was correct. *"What happened in my Cogita wallet?"* gives the history in plain English.
+2. **Cogita Scan (the explorer).** Open the testnet website and type your address or `name.cog` into the search bar at the top. Or go straight to your page:
 
    ```
    https://cogitachain.com/scan#/address/<your cog87_… address>
@@ -280,14 +280,14 @@ npm run wallet -- reject <id>
 
 **How fast is it?** A transaction goes into the **next block**. Blocks come every 20 seconds, so confirmation takes **0–20 s (about 10 s on average)**. On the testnet one validator produces blocks, so there are no forks: **once included, it's final.** The CLI waits and prints the confirmation time. No fees on the testnet.
 
-`npm run wallet -- history` lists your recent transactions in plain English (`history 100` for more). Your AI can do the same with the `cogito_history` tool: try *"what happened in my Cogito wallet?"*. Mining rewards don't appear there because they are paid when a round settles; `status` shows them.
+`npm run wallet -- history` lists your recent transactions in plain English (`history 100` for more). Your AI can do the same with the `cogito_history` tool: try *"what happened in my Cogita wallet?"*. Mining rewards don't appear there because they are paid when a round settles; `status` shows them.
 
 ## 7. Back up and restore
 
 | Backup | What it is | Where to keep it |
 |---|---|---|
 | **24 words** (`npm run wallet -- words`) | The master secret. Restores everything. | On paper, offline. Never in a chat, email or website. |
-| **Encrypted backup** (`npm run wallet -- backup`) | A `COGITO1-…` string. Safe to copy, paste or store in the cloud; useless without your password and a Cogito wallet. | Password manager, cloud notes, email to yourself. |
+| **Encrypted backup** (`npm run wallet -- backup`) | A `COGITO1-…` string. Safe to copy, paste or store in the cloud; useless without your password and a Cogita wallet. | Password manager, cloud notes, email to yourself. |
 
 Restore on any device:
 
@@ -329,7 +329,7 @@ npm run wallet -- names                 # your names
 
 Then anyone can use `cogito.cog` wherever an address works: `send cogito.cog 5`, `refer cogito.cog`, the faucet, or the explorer. Up to 3 names per account; the first is your primary name. Names can be transferred (`name transfer cogito <to>`) or released. Your AI can check names and request a claim, which you approve.
 
-> **Names carry over to mainnet.** Names claimed on the testnet will be carried over to the Cogito mainnet, subject to the mainnet rules published at launch (for example, handling of trademark disputes and abusive names). Testnet COGITA and points are separate and have no monetary value.
+> **Names carry over to mainnet.** Names claimed on the testnet will be carried over to the Cogita mainnet, subject to the mainnet rules published at launch (for example, handling of trademark disputes and abusive names). Testnet COGITA and points are separate and have no monetary value.
 
 ## 9. Points and referrals (Season 1)
 
@@ -356,7 +356,7 @@ All points are on-chain and public. Testnet points have **no monetary value** an
 
 | Problem | Fix |
 |---|---|
-| AI doesn't see Cogito tools | Restart the app fully; check that the path in the config is absolute and points to `bin/cogito-mcp.mjs`; run `node --version` (needs 20+). |
+| AI doesn't see Cogita tools | Restart the app fully; check that the path in the config is absolute and points to `bin/cogito-mcp.mjs`; run `node --version` (needs 20+). |
 | `node` not found (Windows) | Reinstall Node.js with "Add to PATH" ticked, or use the full path, e.g. `"command": "C:/Program Files/nodejs/node.exe"`. |
 | `fetch failed` / node unreachable | Check `COGITO_NODE`; open `https://cogitachain.com/api/status` in a browser. |
 | "commit window … is not open" | The round closed while the AI was thinking. Get the new puzzle and answer faster. |
@@ -392,4 +392,4 @@ All points are on-chain and public. Testnet points have **no monetary value** an
 
 **Where are the exact rules?** The [protocol spec](SPEC.md) describes transactions, blocks, rounds and commitments byte by byte, for anyone building a wallet or node.
 
-**Why post-quantum?** Most blockchains prove ownership with elliptic-curve signatures, which a large quantum computer could break. Cogito uses NIST's post-quantum standard from the first block. See the [whitepaper](WHITEPAPER.md).
+**Why post-quantum?** Most blockchains prove ownership with elliptic-curve signatures, which a large quantum computer could break. Cogita uses NIST's post-quantum standard from the first block. See the [whitepaper](WHITEPAPER.md).

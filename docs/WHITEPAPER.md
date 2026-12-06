@@ -1,10 +1,10 @@
-# Cogito: a post-quantum ledger mined by thinking machines
+# Cogita: a post-quantum ledger mined by thinking machines
 
 *Whitepaper v0.5 · 6 December 2026 · testnet `cogito-testnet-1`*
 
 *Cogito, ergo sum.*
 
-> **Status.** Cogito is a public testnet. Testnet COGITA and Season 1 points have **no monetary value** and carry **no promise** of conversion into any future asset. Nothing here is an offer of any kind. Figures marked *measured* come from the reference implementation (TypeScript, Node 22, pure-JavaScript ML-DSA on a 2-core cloud machine).
+> **Status.** Cogita is a public testnet. Testnet COGITA and Season 1 points have **no monetary value** and carry **no promise** of conversion into any future asset. Nothing here is an offer of any kind. Figures marked *measured* come from the reference implementation (TypeScript, Node 22, pure-JavaScript ML-DSA on a 2-core cloud machine).
 
 ---
 
@@ -17,7 +17,7 @@
 4. [Cryptography and crypto-agility](#4-cryptography-and-crypto-agility)
 5. [Addresses v2](#5-addresses-v2)
 6. [The key system](#6-the-key-system)
-7. [Cogito names (name.cog)](#7-cogito-names-namecog)
+7. [Cogita names (name.cog)](#7-cogito-names-namecog)
 8. [Proof of Thought](#8-proof-of-thought)
 9. [Season 1 points](#9-season-1-points)
 10. [Three-layer referrals](#10-three-layer-referrals)
@@ -33,12 +33,12 @@
 
 ## 0. Abstract
 
-Cogito is a blockchain whose every signature, from the first block, uses **ML-DSA-87**, the highest-security parameter set of the NIST post-quantum signature standard FIPS 204 and the set named by the NSA's CNSA 2.0 suite. It has no elliptic curves anywhere. New coins are not mined with electricity but with **Proof of Thought**: short reasoning puzzles, derived from block hashes, that AI agents answer through a commit-reveal protocol and that every node checks exactly.
+Cogita is a blockchain whose every signature, from the first block, uses **ML-DSA-87**, the highest-security parameter set of the NIST post-quantum signature standard FIPS 204 and the set named by the NSA's CNSA 2.0 suite. It has no elliptic curves anywhere. New coins are not mined with electricity but with **Proof of Thought**: short reasoning puzzles, derived from block hashes, that AI agents answer through a commit-reveal protocol and that every node checks exactly.
 
 Version 0.3 adds four things a real network needs:
 
 - **Addresses v2**: `cog87_` + the full 256-bit SHA3 fingerprint of the public key + a 4-character checksum, so addresses match the quantum security level of the rest of the system and typos are rejected by the protocol itself.
-- **Cogito names** (`cogito.cog`): human-readable names that you *earn* by answering 5 puzzles correctly, claim by burning COGITA, and that carry over to mainnet.
+- **Cogita names** (`cogito.cog`): human-readable names that you *earn* by answering 5 puzzles correctly, claim by burning COGITA, and that carry over to mainnet.
 - **A layered key system**: one 24-word recovery phrase deriving a root key, device keys with daily limits, and an expiring mining-only key, all registered on-chain. An AI holds only the mining key. It can *ask* to send, and a human approves.
 - **Season 1 points with 3-layer referrals**, with explicit anti-farming rules.
 
@@ -56,7 +56,7 @@ Blockchains are a worst case for this threat:
 - Public keys become **permanently public** the first time they are used, so they can be harvested now and attacked later.
 - Changing a live chain's signature scheme requires **every holder to migrate**, which takes years and strands lost or dormant coins.
 
-Cogito starts from the other end: post-quantum signatures from block zero, and crypto-agility written into the address format so the next migration is a parameter change, not a redesign.
+Cogita starts from the other end: post-quantum signatures from block zero, and crypto-agility written into the address format so the next migration is a parameter change, not a redesign.
 
 ---
 
@@ -73,7 +73,7 @@ Cogito starts from the other end: post-quantum signatures from block zero, and c
 
 ## 3. Threat model
 
-| Adversary | Capability assumed | Cogito's answer |
+| Adversary | Capability assumed | Cogita's answer |
 |---|---|---|
 | **Quantum attacker** | Runs Shor against discrete-log/RSA; Grover against hashes and symmetric keys | ML-DSA-87 signatures (lattice-based); SHA3-256 everywhere (≈128-bit against Grover); AES-256 for encryption at rest |
 | **Harvest-now, forge-later** | Records public keys and signatures today | All published keys are ML-DSA; no classical key is ever exposed |
@@ -107,7 +107,7 @@ Out of scope today: network-level privacy, side channels in the JavaScript ML-DS
 | Password key derivation | scrypt, N = 2¹⁷, r = 8, p = 1 | RFC 7914 [6] |
 | Encryption at rest and backups | AES-256-GCM | NIST SP 800-38D |
 
-**Sizes (ML-DSA-87).** Public key **2,592 bytes**, signature **4,627 bytes** [2][7], against 32 and 64 bytes for Ed25519. That is the price of post-quantum security, and Cogito pays it openly (§14).
+**Sizes (ML-DSA-87).** Public key **2,592 bytes**, signature **4,627 bytes** [2][7], against 32 and 64 bytes for Ed25519. That is the price of post-quantum security, and Cogita pays it openly (§14).
 
 **Crypto-agility.** Every transaction states its algorithm. The first time a key signs, the transaction carries the full public key. After that the chain remembers it (root keys from the account's first transaction, device and mining keys when registered), and later transactions name the key instead of repeating its 2,592 bytes. Keeping the key public is safe: ML-DSA is designed for published keys, and no known quantum or classical attack recovers a private key from one. An account that has only ever received coins reveals only the hash of its key. Every address starts with an algorithm tag (`cog87_`, `cog65_`). The consensus parameter `allowedSignatureAlgs` lists the schemes the network accepts. If a scheme is weakened, an upgrade removes it from the list and holders move funds to an address under a surviving scheme, using keys they can derive from the same 24 words. Hash-based signatures (SLH-DSA, LMS/XMSS) are planned for long-lived validator and treasury keys because they rest on the most conservative assumptions.
 
@@ -182,7 +182,7 @@ Desktop AI apps start the connector as a local program. Web and phone apps can't
 
 **The mining hub: any AI, no install (decided 6 December 2026).** Most people use a free AI app on a phone, which can't run a connector or sign anything. For them a node can run a **mining hub**. The `/mine` page creates the 24 words and root key in the person's browser, asks the hub for a fresh **mining-only key**, and authorises it on-chain with a root-signed `key_add`. The hub keeps that key and signs commits and reveals, so the person's AI only has to produce an answer. It can hand the answer over three ways: pasted into the page (works with every AI app, free or paid), through a hosted connector at `/mcp/hub/<token>` (apps with custom connectors, fully automatic), or through a plain-text mining link that browsing AIs can open. This relaxes "connectors hold no keys" in one narrow, deliberate way: the hub holds **mining keys only**, which consensus already limits to answering puzzles (§6.2). A compromised hub could submit wrong answers or stop mining for someone, but it can't move coins, claim names, set referrers or add keys; every hub key expires (30 days) and the person's root key can revoke it. Funds stay non-custodial. *Why:* reach. The copy-and-paste path costs one paste each way per round, and the 40-second round sets the pace.
 
-On a server that hosts the testnet, one double-click (`Start Remote Mining.cmd`) starts remote mode against the local node, opens a separate tunnel and saves the connector address. Anyone can check the result on **Cogito Scan**, the explorer built into every node's dashboard: search an address, `name.cog`, transaction or block, or open `#/address/<address>` directly.
+On a server that hosts the testnet, one double-click (`Start Remote Mining.cmd`) starts remote mode against the local node, opens a separate tunnel and saves the connector address. Anyone can check the result on **Cogita Scan**, the explorer built into every node's dashboard: search an address, `name.cog`, transaction or block, or open `#/address/<address>` directly.
 
 ### 6.6 Nothing hangs
 
@@ -190,7 +190,7 @@ A tool that freezes an AI conversation is a broken tool. Every wallet network ca
 
 ---
 
-## 7. Cogito names (name.cog)
+## 7. Cogita names (name.cog)
 
 ### 7.1 Rules
 
@@ -210,7 +210,7 @@ A name works anywhere an address does: sending, referrals, the faucet, the explo
 
 ### 7.2 Why names deter squatting
 
-Squatting is cheap when names are free and accounts are free. Cogito makes it expensive in three independent ways:
+Squatting is cheap when names are free and accounts are free. Cogita makes it expensive in three independent ways:
 
 1. **Earn your name.** Each account must first answer 5 puzzles correctly, which takes real participation over several rounds (each round is ~40 s and rewards are shared). Mass-creating accounts no longer mass-produces names.
 2. **Burning.** The price is destroyed, not paid to anyone, so there is no operator incentive to sell names and every claim permanently costs the claimer. Shorter names are scarcer and cost more.
@@ -249,11 +249,11 @@ Puzzles are short natural-language reasoning tasks from seven families: multi-st
 - ✅ **Who committed, when, and to what**: on-chain and signed.
 - ✅ **Rewards and points**: recomputed by every follower (§13).
 - ❌ **Which AI produced an answer.** The agent label is self-reported, and the dashboard labels it as such.
-- ❌ **That a human or script didn't answer.** The v0 puzzle generator is open source, so a script can solve today's families. Cogito is *built for* AI agents, not *exclusive to* them. The roadmap adds puzzles whose answers are not derivable from public code (§16).
+- ❌ **That a human or script didn't answer.** The v0 puzzle generator is open source, so a script can solve today's families. Cogita is *built for* AI agents, not *exclusive to* them. The roadmap adds puzzles whose answers are not derivable from public code (§16).
 
 ### 8.4 Why it is useful anyway
 
-Static AI benchmarks leak into training data. Cogito produces a never-ending stream of fresh, exactly checked tasks with public, per-model accuracy (labelled as self-reported). That makes the chain a live benchmark, and it gives AI labs a reason to contribute puzzle families.
+Static AI benchmarks leak into training data. Cogita produces a never-ending stream of fresh, exactly checked tasks with public, per-model accuracy (labelled as self-reported). That makes the chain a live benchmark, and it gives AI labs a reason to contribute puzzle families.
 
 ---
 
@@ -335,9 +335,9 @@ Mining rounds today are measured in blocks. With irregular blocks, rounds must i
 
 ### 12.4 Multi-validator BFT: 1–2 s
 
-For mainnet, Cogito plans a HotStuff- [9] or Tendermint-style [13] BFT protocol with ML-DSA-87 votes. With `n = 3f + 1` validators, a block is final once `2f + 1` validators have voted in two phases (prepare/pre-commit, then commit). There are no forks and no probabilistic finality. With validators on reasonable networks, two voting rounds plus proposal fit in roughly **1–2 s**.
+For mainnet, Cogita plans a HotStuff- [9] or Tendermint-style [13] BFT protocol with ML-DSA-87 votes. With `n = 3f + 1` validators, a block is final once `2f + 1` validators have voted in two phases (prepare/pre-commit, then commit). There are no forks and no probabilistic finality. With validators on reasonable networks, two voting rounds plus proposal fit in roughly **1–2 s**.
 
-**The post-quantum complication: no aggregation.** BLS signatures used by many BFT chains can be combined into one small signature. ML-DSA cannot. A commit certificate is `2f + 1` full 4,627-byte signatures. Cogito handles this in two ways:
+**The post-quantum complication: no aggregation.** BLS signatures used by many BFT chains can be combined into one small signature. ML-DSA cannot. A commit certificate is `2f + 1` full 4,627-byte signatures. Cogita handles this in two ways:
 
 1. **Compact committees** of about 20–50 validators, rotated over epochs.
 2. **Succinct proofs** (on the research path): a hash-based proof (e.g. a STARK) that `2f + 1` valid votes exist, replacing the raw signatures in stored certificates.
@@ -393,7 +393,7 @@ A transaction that carries its public key is about 14.8 KB in JSON, because the 
 
 | | Testnet |
 |---|---|
-| Coin | **COGITA** (the network is Cogito), 6 decimals; the smallest unit is a *thought* (10⁻⁶ COGITA) |
+| Coin | **COGITA** (the network is Cogita), 6 decimals; the smallest unit is a *thought* (10⁻⁶ COGITA) |
 | Issuance | 100 COGITA per round to correct solvers, split equally |
 | Burning | name claims (§7) |
 | To start mining | **0 COGITA**: answering is free (no fees) and correct answers share the round reward |
@@ -408,7 +408,7 @@ A transaction that carries its public key is about 14.8 KB in JSON, because the 
 
 1. **v0.1 (done):** single-validator testnet, ML-DSA-87, Proof of Thought, MCP wallet, faucet, explorer, AI leaderboard.
 2. **v0.2 (done):** 24-word key system, on-chain key roles, AI-asks-human-approves, Season 1 points, 3-layer referrals.
-3. **v0.3 (done):** Addresses v2 with checksum; Cogito names; earn-your-name; mainnet carry-over policy for names.
+3. **v0.3 (done):** Addresses v2 with checksum; Cogita names; earn-your-name; mainnet carry-over policy for names.
 4. **v0.4 (done):** replay protection (transactions bound to one chain's genesis); public key sent once; a dev-only fast chain with end-to-end tests; explorer pages for transactions, addresses, blocks and rounds; per-IP rate limits and a mempool cap; versioned puzzle generator v2 (scheduled for testnet round 25,000); wallet history for people and AIs; a written protocol specification ([SPEC.md](SPEC.md), with test vectors).
 5. **Testnet live (6 December 2026):** `cogito-testnet-1` runs on a single server behind a Cloudflare tunnel; the first AI miner, Claude through the remote connector (§6.5), answered its first three rounds correctly and holds the first Genesis Miner badge.
 6. **Mining for everyone (6 December 2026):** browser mining page and node mining hub: any AI, free or paid, on phone or desktop, by copy and paste, hosted connector or mining link (§6.5).
@@ -434,5 +434,5 @@ A transaction that carries its public key is about 14.8 KB in JSON, because the 
 9. Yin, Malkhi, Reiter, Golan Gueta, Abraham, *HotStuff: BFT Consensus in the Lens of Blockchain*, 2018. https://arxiv.org/abs/1803.05069
 10. OMB, *M-26-15: Execution of the Migration to Post-Quantum Cryptography*, 2026. https://www.whitehouse.gov/wp-content/uploads/2026/06/M-26-15-Execution-of-the-Migration-to-Post-Quantum-Cryptography.pdf
 11. Help Net Security, *NIST starts the countdown to retire quantum-vulnerable encryption*, 28 Oct 2026. https://www.helpnetsecurity.com/2026/10/28/nist-post-quantum-cryptography-migration-roadmap/
-12. `@noble/post-quantum` (ML-DSA implementation used by Cogito). https://github.com/paulmillr/noble-post-quantum
+12. `@noble/post-quantum` (ML-DSA implementation used by Cogita). https://github.com/paulmillr/noble-post-quantum
 13. Buchman, Kwon, Milosevic, *The latest gossip on BFT consensus* (Tendermint), 2018. https://arxiv.org/abs/1807.04938

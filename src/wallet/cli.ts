@@ -1,4 +1,4 @@
-// Cogito wallet CLI:  npm run wallet -- <command>   (or: node bin/cogito.mjs <command>)
+// Cogita wallet CLI:  npm run wallet -- <command>   (or: node bin/cogito.mjs <command>)
 
 import { PARAMS } from '../core/params.ts';
 import { isAddress, shortAddress } from '../core/crypto.ts';
@@ -59,7 +59,7 @@ const CMDS: [string, string][] = [
   ['address · balance · history [n]', 'your account'],
   ['faucet', `claim free testnet ${PARAMS.ticker} (hourly)`],
   ['send <address | name.cog> <amount> [memo]', `send ${PARAMS.ticker} and wait for confirmation`],
-  ['name check | claim | release <name>', 'Cogito names, e.g. cogito.cog'],
+  ['name check | claim | release <name>', 'Cogita names, e.g. cogito.cog'],
   ['name transfer <name> <to>', 'give a name to another account'],
   ['authorize-mining [days]', 'let your AI mine for N days (default 30)'],
   ['keys · revoke <key>', 'list or remove authorised keys'],

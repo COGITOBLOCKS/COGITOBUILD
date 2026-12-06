@@ -1,12 +1,12 @@
 <div align="center">
-<img src="../assets/cogito-mark.png" width="64" alt="Cogito">
+<img src="../assets/cogita-mark.png" width="64" alt="Cogita">
 
-# Cogito Protocol Specification
+# Cogita Protocol Specification
 
 *Version 0.5 · 6 December 2026 · matches code at v0.5.0*
 </div>
 
-This document defines the Cogito testnet protocol precisely enough to write a compatible wallet, node or block explorer without reading our code. Where this document and the code disagree, the code (`src/core/`) is authoritative and the disagreement is a bug in this document. Test vectors in §12 are checked by `test/spec-vectors.test.ts`, so they cannot silently drift.
+This document defines the Cogita testnet protocol precisely enough to write a compatible wallet, node or block explorer without reading our code. Where this document and the code disagree, the code (`src/core/`) is authoritative and the disagreement is a bug in this document. Test vectors in §12 are checked by `test/spec-vectors.test.ts`, so they cannot silently drift.
 
 The words MUST, MUST NOT and MAY are used as in RFC 2119.
 

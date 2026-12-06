@@ -1,4 +1,4 @@
-# Cogito remote mining: lets claude.ai (web and phone) and other custom-connector apps mine
+# Cogita remote mining: lets claude.ai (web and phone) and other custom-connector apps mine
 # through this server. Starts the MCP wallet in remote mode plus its own Cloudflare tunnel,
 # then writes the private connector URL to cogito-data\connector-url.txt.
 # All keys stay on this server; the connector holds only the mining key.
