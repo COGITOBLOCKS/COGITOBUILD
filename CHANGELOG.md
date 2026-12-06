@@ -13,6 +13,7 @@
 - Whitepaper §8.2 (and the PDF) explain the versioned puzzle generator and the round-25,000 activation. CogitoCog #15.
 
 ### Fixed
+- **Windows setup failed on a default Windows install** ("running scripts is disabled on this system" at `npm.ps1`). Setup now allows scripts for its own PowerShell window only (`-Scope Process`, nothing changed system-wide), calls `npm.cmd`, and the status/stop commands it prints and `docs/DEPLOY.md` include `-ExecutionPolicy Bypass`. Found on the first real run on Usman's laptop.
 - Test helper started its simulated chain on a fixed date (5 Dec 2026) while the mempool checks against the real clock, so the device daily-limit test began failing on 6 Dec. The helper now starts at the current hour.
 
 ## [0.4.0] - 2026-12-05
