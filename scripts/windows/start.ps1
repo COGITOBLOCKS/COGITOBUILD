@@ -4,7 +4,7 @@
 # Logs and state live in %USERPROFILE%\cogito-data:
 #   node.log / node.err.log      the Cogito node
 #   tunnel.log                   cloudflared
-#   public-url.txt               the current public https address (free tunnel)
+#   public-url.txt               the current public https address (your domain, or the free tunnel's)
 
 $ErrorActionPreference = 'Stop'
 $DataDir = Join-Path $env:USERPROFILE 'cogito-data'
@@ -14,6 +14,9 @@ $settings = if (Test-Path $settingsFile) { Get-Content $settingsFile -Raw | Conv
 $Dir = if ($settings -and $settings.Dir) { $settings.Dir } else { Join-Path $env:USERPROFILE 'cogito' }
 if ($settings -and $settings.DataDir) { $DataDir = $settings.DataDir }
 $TunnelToken = if ($settings -and $settings.TunnelToken) { $settings.TunnelToken } else { '' }
+$PublicUrl = if ($settings -and $settings.PublicUrl) { $settings.PublicUrl } else { '' }
+# With a public address and no token, Cloudflare's own Windows service carries the traffic: open no tunnel here.
+$RunTunnel = [bool]($TunnelToken -or -not $PublicUrl)
 New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 
 # One copy at a time.
@@ -43,7 +46,8 @@ function Start-Node {
 
 function Start-Tunnel {
   Rotate (Join-Path $DataDir 'tunnel.log')
-  Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $DataDir 'public-url.txt')
+  if ($PublicUrl) { Set-Content -Path (Join-Path $DataDir 'public-url.txt') -Value $PublicUrl }
+  else { Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $DataDir 'public-url.txt') }
   $cfArgs = if ($TunnelToken) { @('tunnel', '--no-autoupdate', 'run', '--token', $TunnelToken) } else { @('tunnel', '--no-autoupdate', '--metrics', '127.0.0.1:47777', '--url', 'http://127.0.0.1:7777') }
   Log 'starting tunnel'
   # cloudflared writes its log (including the public address) to stderr.
@@ -52,7 +56,11 @@ function Start-Tunnel {
 }
 
 $node = Start-Node
-$tunnel = Start-Tunnel
+if ($RunTunnel) { $tunnel = Start-Tunnel } else {
+  $tunnel = $null
+  Set-Content -Path (Join-Path $DataDir 'public-url.txt') -Value $PublicUrl
+  Log "public address $PublicUrl (Cloudflare tunnel service)"
+}
 $nodeFails = 0
 
 while ($true) {
@@ -60,7 +68,7 @@ while ($true) {
 
   # Record the free tunnel's public address once cloudflared prints it.
   $urlFile = Join-Path $DataDir 'public-url.txt'
-  if (-not $TunnelToken -and -not (Test-Path $urlFile)) {
+  if ($RunTunnel -and -not $TunnelToken -and -not $PublicUrl -and -not (Test-Path $urlFile)) {
     $found = $null
     # cloudflared reports a free tunnel's hostname on its local metrics endpoint.
     try { $q = Invoke-RestMethod -Uri 'http://127.0.0.1:47777/quicktunnel' -TimeoutSec 3; if ($q.hostname) { $found = "https://$($q.hostname)" } } catch { }
@@ -86,7 +94,7 @@ while ($true) {
     $nodeFails = 0
   }
 
-  if ($tunnel.HasExited) {
+  if ($tunnel -and $tunnel.HasExited) {
     Log "tunnel exited (code $($tunnel.ExitCode)); restarting"
     Start-Sleep -Seconds 5
     $tunnel = Start-Tunnel
