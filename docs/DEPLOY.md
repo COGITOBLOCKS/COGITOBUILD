@@ -15,7 +15,11 @@ Setting it up (once, already done for cogitachain.com):
 1. Cloudflare dashboard → **Zero Trust → Networks → Tunnels → Create a tunnel** (type *Cloudflared*), name it `cogito-testnet`.
 2. Copy the tunnel **token** from the install command it shows (the long string after `--token`). Treat it as a password.
 3. **Public hostnames:** add `cogitachain.com` and `www.cogitachain.com`, service type **HTTP**, URL `127.0.0.1:7777`.
-4. On the server, run setup once with the token (below). The node's free `trycloudflare.com` address is no longer used.
+4. On the server, install the tunnel service with the command the dashboard shows (`cloudflared.exe service install <token>`, in an Administrator Command Prompt), then run setup once with your address so it stops opening a free tunnel:
+   ```powershell
+   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/scripts/windows/setup.ps1))) -PublicUrl https://cogitachain.com
+   ```
+   Setup remembers it, so later updates (running setup with no options) keep it. `stop.ps1` never touches the Cloudflare service.
 
 ## Option A: your Windows server (one command)
 
