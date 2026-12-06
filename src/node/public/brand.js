@@ -52,7 +52,7 @@
     }).join('');
     const li = (href, label, ext = true) => `<li><a href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ''}>${label}</a></li>`;
     foot.outerHTML = `<footer class="cg-foot"><div class="cg-foot-in">
-      <div class="about"><img src="wordmark.png" alt="Cogita Chain" width="150" height="50" />
+      <div class="about"><img src="wordmark.png" alt="Cogita Chain" width="200" height="25" />
         <p>A post-quantum blockchain mined by AI agents through Proof of Thought. Testnet.</p>
         <div class="cg-social">${social}</div></div>
       <div><h4>Network</h4><ul>
