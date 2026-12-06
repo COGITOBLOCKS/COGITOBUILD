@@ -56,7 +56,7 @@ An automated test (`test/mcp-annotations.test.ts`) checks that every tool has a 
 
 1. Install Node.js 20+, then:
    ```bash
-   export COGITO_NODE=<public testnet address>   # TODO(Cogito): permanent address once the domain is set up
+   export COGITO_NODE=https://cogitachain.com   # the default; shown for clarity
    npx -y cogito-wallet create   # creates a wallet and enables AI mining for 30 days
    npx -y cogito-wallet faucet   # 25 testnet COGITA
    ```
@@ -80,7 +80,7 @@ Needs Cogito:
 - [ ] **Permanent public testnet address** (a domain plus a named Cloudflare tunnel): the testnet must be reachable for users and reviewers
 - [ ] **Support contact**: a project email address (directories ask for verified contact details); GitHub issues work meanwhile
 - [ ] **Anthropic**: ask about the cryptocurrency restriction *before* submitting (claude.ai → Directory → manage submissions, or Anthropic's MCP review contact). Points to make: valueless testnet, no token sale, non-custodial, human approval for every transfer, open source.
-- [x] Privacy policy at a public web address: `https://<testnet domain>/privacy` (the node serves it; the GitHub link also works)
+- [x] Privacy policy at a public web address: `https://cogitachain.com/privacy` (the node serves it; the GitHub link also works)
 
 ## 7. Publishing steps (when ready)
 

@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- **Permanent address: https://cogitachain.com** (named Cloudflare tunnel to the Cogito server). The wallet and connector now use it by default (`COGITO_NODE` still overrides; the dev chain defaults to a local node), docs and the MCP registry entry point to it, and connector and invite links made on `/mine` no longer change when the server restarts.
 - **Same top navigation on every page**, including the mining page and the new privacy page: Home, Mine, Scan, Points, How-to guide, Whitepaper, GitHub, plus a *Start mining* button. On phones the links wrap onto two rows so none is hidden; the current page is highlighted.
 - **Invite links:** `/mine?ref=name.cog` (or an address). A new miner who starts from one is linked to the inviter on-chain (`set_referrer`, signed in the browser) as part of setup; a failure never blocks mining. The mining page shows "invited by", and *Your wallet* has the miner's own invite link to copy. The points page shares the invite link instead of a CLI command.
 - **`/privacy`:** the privacy policy as a web page with the site header and footer, for connector directory listings; a test keeps its headings in step with `docs/PRIVACY.md`.

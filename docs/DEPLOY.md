@@ -2,6 +2,21 @@
 
 A node needs very little: about 200 MB of RAM, 1 CPU core, and roughly **40 MB of disk per day** of chain at the default 20-second blocks (post-quantum signatures are large; see the whitepaper).
 
+## The public testnet: cogitachain.com
+
+The public testnet runs on the Cogito server behind a **named Cloudflare tunnel**, so its address never changes:
+
+| Address | What |
+|---|---|
+| https://cogitachain.com | website (and `/mine`, `/scan`, `/points`, `/privacy`, the API, the hosted connector) |
+| https://www.cogitachain.com | same site |
+
+Setting it up (once, already done for cogitachain.com):
+1. Cloudflare dashboard → **Zero Trust → Networks → Tunnels → Create a tunnel** (type *Cloudflared*), name it `cogito-testnet`.
+2. Copy the tunnel **token** from the install command it shows (the long string after `--token`). Treat it as a password.
+3. **Public hostnames:** add `cogitachain.com` and `www.cogitachain.com`, service type **HTTP**, URL `127.0.0.1:7777`.
+4. On the server, run setup once with the token (below). The node's free `trycloudflare.com` address is no longer used.
+
 ## Option A: your Windows server (one command)
 
 Open **PowerShell** (Start menu, type "PowerShell") and paste:
