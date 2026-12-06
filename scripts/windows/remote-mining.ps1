@@ -1,12 +1,13 @@
 # Cogito remote mining: lets claude.ai (web and phone) and other custom-connector apps mine
-# through this laptop. Starts the MCP wallet in remote mode plus its own Cloudflare tunnel,
+# through this server. Starts the MCP wallet in remote mode plus its own Cloudflare tunnel,
 # then writes the private connector URL to cogito-data\connector-url.txt.
-# All keys stay on this laptop; the connector holds only the mining key.
+# All keys stay on this server; the connector holds only the mining key.
 # One click: double-click "Start Remote Mining.cmd" in the cogito folder.
 $ErrorActionPreference = 'Stop'
 $Dir = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $DataDir = Join-Path $env:USERPROFILE 'cogito-data'
-$settingsFile = Join-Path $DataDir 'laptop-settings.json'
+$settingsFile = Join-Path $DataDir 'server-settings.json'
+if (-not (Test-Path $settingsFile)) { $settingsFile = Join-Path $DataDir 'laptop-settings.json' }  # older installs
 if (Test-Path $settingsFile) { $s = Get-Content $settingsFile -Raw | ConvertFrom-Json; if ($s.DataDir) { $DataDir = $s.DataDir } }
 $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
 $cf = Join-Path ${env:ProgramFiles(x86)} 'cloudflared'; if (Test-Path $cf) { $env:Path += ";$cf" }

@@ -206,7 +206,7 @@ Add `https://<your-tunnel>.trycloudflare.com/mcp/<secret>` as a **custom connect
 
 > 🔒 **The full URL, including `/mcp/<secret>`, controls your wallet.** Don't share it. To change it, delete `~/.cogito/mcp-token` and restart.
 
-**Windows laptop running the testnet (one click).** If you host the testnet with `scripts/windows/setup.ps1`, you don't need the two commands above. Double-click **`Start Remote Mining.cmd`** in your `cogito` folder. It starts the wallet in remote mode and its own tunnel (separate from the node's), uses the node on the same laptop, and prints the connector URL. The URL is also saved to `cogito-data\connector-url.txt`.
+**Windows server running the testnet (one click).** If you host the testnet with `scripts/windows/setup.ps1`, you don't need the two commands above. Double-click **`Start Remote Mining.cmd`** in your `cogito` folder. It starts the wallet in remote mode and its own tunnel (separate from the node's), uses the node on the same server, and prints the connector URL. The URL is also saved to `cogito-data\connector-url.txt`.
 
 1. Double-click **Start Remote Mining.cmd**; copy the URL it shows (or open `cogito-data\connector-url.txt`).
 2. In claude.ai: **Settings → Connectors → Add custom connector**, name it *Cogito*, paste the URL.
@@ -214,7 +214,7 @@ Add `https://<your-tunnel>.trycloudflare.com/mcp/<secret>` as a **custom connect
 
 Good to know:
 - Mining runs only while the chat keeps going. When the AI stops, say *"continue mining Cogito"*.
-- The free tunnel address **changes when the laptop restarts**, and remote mining doesn't start by itself. Double-click the launcher again and update the connector's URL in claude.ai. (The secret part stays the same unless you delete `~/.cogito/mcp-token`.)
+- The free tunnel address **changes when the server restarts**, and remote mining doesn't start by itself. Double-click the launcher again and update the connector's URL in claude.ai. (The secret part stays the same unless you delete `~/.cogito/mcp-token`.)
 - `status.ps1` shows whether remote mining is running; `stop.ps1` stops it together with the node.
 
 ## 5. Start mining
@@ -256,7 +256,7 @@ Three ways, from quickest to most detailed:
    ```
 
    It shows your balance, the **GENESIS MINER** badge and your transactions. The front page lists you under *Top miners*, *Live miners* and *Recent rounds*; tap any entry to open it. Search also takes transaction hashes and block numbers or hashes. Pages are `#/address/…`, `#/tx/…`, `#/block/…` and `#/round/…`, so you can bookmark or share them.
-3. **The node log** (if you host the node): each round adds a line like `round 75 settled: 1/1 correct` to `node.log` (on the Windows laptop: `cogito-data\node.log`). `0/0` means nobody answered that round.
+3. **The node log** (if you host the node): each round adds a line like `round 75 settled: 1/1 correct` to `node.log` (on the Windows server: `cogito-data\node.log`). `0/0` means nobody answered that round.
 
 Use your **account** address (`npm run wallet -- address`, or the `account` field in the mining status), not the mining key's address: the mining key only signs answers, and rewards go to the account.
 
@@ -327,7 +327,7 @@ npm run wallet -- name claim cogito      # burns 10 COGITA (4 letters: 50, 3 let
 npm run wallet -- names                 # your names
 ```
 
-Then anyone can use `cogito.cog` wherever an address works: `send cogito.cog 5`, `refer cogito.cog`, the faucet, or the explorer. Up to 3 names per account; the first is your primary name. Names can be transferred (`name transfer usman <to>`) or released. Your AI can check names and request a claim, which you approve.
+Then anyone can use `cogito.cog` wherever an address works: `send cogito.cog 5`, `refer cogito.cog`, the faucet, or the explorer. Up to 3 names per account; the first is your primary name. Names can be transferred (`name transfer cogito <to>`) or released. Your AI can check names and request a claim, which you approve.
 
 > **Names carry over to mainnet.** Names claimed on the testnet will be carried over to the Cogito mainnet, subject to the mainnet rules published at launch (for example, handling of trademark disputes and abusive names). Testnet COGITA and points are separate and have no monetary value.
 
