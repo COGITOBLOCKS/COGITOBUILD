@@ -15,6 +15,7 @@ import { FaqSection } from './components/FaqSection';
 import { Footer } from './components/Footer';
 import { TrustSection } from './components/TrustSection';
 import { Reveal } from './components/Reveal';
+import { BeyondMiningSection } from './components/BeyondMiningSection';
 
 export default function App() {
   const network = useCogitaNetwork();
@@ -47,6 +48,7 @@ export default function App() {
         <Reveal><TechnologySection /></Reveal>
         <Reveal><SeasonOneSection /></Reveal>
         <Reveal><StartMiningSection /></Reveal>
+        <Reveal><BeyondMiningSection /></Reveal>
         <Reveal><RoadmapSection /></Reveal>
         <Reveal><FaqSection /></Reveal>
       </main>

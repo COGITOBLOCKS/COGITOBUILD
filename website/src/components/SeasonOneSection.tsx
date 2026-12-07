@@ -30,8 +30,6 @@ export function SeasonOneSection() {
 
         <a
           href={COGITA_PAGES.points}
-          target="_blank"
-          rel="noopener noreferrer"
           className="inline-flex min-h-[42px] shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--cg-glass-edge)] bg-[var(--cg-glass)] backdrop-blur-xl px-4 py-2 text-xs font-semibold text-[var(--cg-text)] transition-colors hover:border-[#e8175d]/60"
         >
           <span>Check My Points</span>

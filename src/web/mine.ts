@@ -187,6 +187,7 @@ async function setup(entropy: string, isNew: boolean) {
     await refresh();
     show('mine');
     toast('Mining is on. Copy the puzzle into any AI to start.');
+    if (WALLET_TABS.includes(location.hash.slice(1).toLowerCase())) setTimeout(openWalletTabFromHash, 3000);
   } catch (e) {
     const i = [...$('setupSteps').children].findIndex((li) => li.className === 'run');
     step(Math.max(0, i), 'err', (e as Error).message);
@@ -524,13 +525,27 @@ document.addEventListener('click', async (ev) => {
 $('wordsOk').addEventListener('change', (e) => (($('wordsGo') as HTMLButtonElement).disabled = !(e.target as HTMLInputElement).checked));
 $('answer').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') submit(); });
 
+// Deep links from other pages: /mine#stake, #send, #delegate, #team, #validator open that wallet tab.
+const WALLET_TABS = ['send', 'stake', 'delegate', 'team', 'validator'];
+function openWalletTabFromHash(): void {
+  const want = location.hash.slice(1).toLowerCase();
+  if (!WALLET_TABS.includes(want)) return;
+  if ($('v-mine').hidden) {
+    toast(`Create or open your wallet first. Then ${want === 'send' ? 'Send' : want[0].toUpperCase() + want.slice(1)} is in the "Send, stake and more" card.`);
+    return;
+  }
+  tab(want);
+  $('walletCard').scrollIntoView({ behavior: 'smooth' });
+}
+window.addEventListener('hashchange', openWalletTabFromHash);
+
 (async function main() {
   if (REF) {
     $('refStep').hidden = false;
     $('invited').hidden = false;
     $('invitedBy').textContent = /^cog(87|65)_/.test(REF) ? `${REF.slice(0, 12)}…` : `${REF.replace(/\.cog$/i, '')}.cog`;
   }
-  if (!saved) return show('welcome');
+  if (!saved) { show('welcome'); return openWalletTabFromHash(); }
   if (!saved.token) return setup(saved.entropy, false);
   renderStatic();
   show('mine');
@@ -542,6 +557,8 @@ $('answer').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key ==
     ($('sendAmt') as HTMLInputElement).value = PAY.amount;
     ($('sendMemo') as HTMLInputElement).value = PAY.memo;
     $('walletCard').scrollIntoView({ behavior: 'smooth' });
+  } else {
+    openWalletTabFromHash();
   }
   await renewIfNeeded();
 })();

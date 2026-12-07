@@ -7,6 +7,9 @@ No chain changes and no testnet reset.
 ### Changed
 - **New home page.** The node serves the redesigned website from `website/dist` at `/` once it has been built (`cd website && npm ci && npm run build`; Windows setup does this automatically). The classic home page stays at `/classic`, and `COGITO_NEW_SITE=0` puts it back at `/`. If `website/dist` is missing, `/` shows the classic page as before. Mining, Scan, Points and every other page are unchanged.
 - The new site's scripts and styles have hashed names and cache for a year; `robots.txt`, `sitemap.xml` and `site.webmanifest` are served from the build.
+- **Easier to find staking, payment links and teams.** The top menu on every page now has Stake, Pay and Teams (Whitepaper moved to the footer). The new home page adds a "Beyond mining" section for staking, delegation, validators, payment links and QR codes, teams, profiles and quests, plus the same menu and footer links.
+- **Deep links into the wallet:** `/mine#stake`, `#send`, `#delegate`, `#team` and `#validator` open that tab of the "Send, stake and more" card. Without a wallet open, the page says to create or open one first.
+- Same-site links on the new home page open in the same tab.
 - Tests: page checks use `/classic`; a new test covers the home page with and without the build and rejects path escapes (66 passing).
 
 ## [0.6.0] - 2026-12-07
