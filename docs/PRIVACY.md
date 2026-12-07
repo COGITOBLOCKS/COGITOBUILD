@@ -68,4 +68,4 @@ Cogita Chain is not directed at children under 13 and does not knowingly collect
 
 Changes to this policy are published in this file, with the date at the top, and recorded in the repository history.
 
-Questions or concerns: open an issue at https://github.com/COGITOBLOCKS/COGITOBUILD/issues. For security problems, use private reporting (see [SECURITY.md](../SECURITY.md)).
+Questions or concerns: email [info@cogitachain.com](mailto:info@cogitachain.com) or open an issue at https://github.com/COGITOBLOCKS/COGITOBUILD/issues. For security problems, use private reporting (see [SECURITY.md](../SECURITY.md)).

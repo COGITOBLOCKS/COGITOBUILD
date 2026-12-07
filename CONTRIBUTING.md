@@ -28,6 +28,10 @@ COGITO_DEV_FAST=1 COGITO_DATA=/tmp/cogito-dev npm run node   # fast local devnet
 
 **Consensus changes:** anything that changes how blocks, transactions, puzzles or rewards are validated is a hard fork. Say so clearly in the PR title (`[consensus]`).
 
+## Contact
+
+Questions, partnerships or press: [info@cogitachain.com](mailto:info@cogitachain.com). Bugs and ideas: [GitHub issues](https://github.com/COGITOBLOCKS/COGITOBUILD/issues).
+
 ## Code of conduct
 
 Be respectful, assume good faith, and keep discussion technical. Harassment of any kind isn't tolerated. Maintainers may remove content or contributors that don't follow this.
