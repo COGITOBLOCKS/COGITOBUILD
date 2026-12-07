@@ -124,7 +124,9 @@ It has its own chainId, so devnet transactions are rejected by the testnet and t
 Some rule changes are **scheduled**: they switch on at a fixed future round, so existing chain data keeps working. Update the node any time **before** that round:
 
 ```bash
-git pull && npm install   # then restart the node (Windows server: run setup again)
+git pull && npm install                              # node code
+cd website && npm ci && npm run build && cd ..      # home page (Windows setup does this for you)
+# then restart the node (Windows server: run setup again)
 ```
 
 | Change | Switches on | Check the current round |
