@@ -7,6 +7,60 @@ import { NeuralBrainCanvas } from './NeuralBrainCanvas';
 
 const SECURITY_REVIEW_URL = 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/SECURITY-REVIEW.md';
 
+/**
+ * The grey text beside the "TESTNET LIVE" pill. On narrow screens (e.g. a
+ * foldable's cover display) it no longer fits, so instead of cutting it off it
+ * scrolls right to left in a seamless loop. When it fits, it stays still.
+ * With reduced motion turned on, it wraps onto a second line instead.
+ */
+function textWidth(node: Text) {
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  return range.getBoundingClientRect().width;
+}
+
+function StatusTicker({ text }: { text: string }) {
+  const boxRef = useRef<HTMLSpanElement>(null);
+  const measureRef = useRef<HTMLSpanElement>(null);
+  const [overflow, setOverflow] = useState(false);
+
+  useEffect(() => {
+    const box = boxRef.current;
+    const measure = measureRef.current;
+    if (!box || !measure) return;
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    // Reduced motion: the CSS lets the text wrap instead, so never scroll.
+    // Compare the text's own width (without the scrolling gap) to the space.
+    const check = () =>
+      setOverflow(!reduceMotion && measure.firstChild instanceof Text
+        ? textWidth(measure.firstChild) > box.clientWidth + 1
+        : false);
+    check();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(check);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [text]);
+
+  return (
+    <span
+      ref={boxRef}
+      className={`cg-ticker min-w-0 flex-1 text-[var(--cg-muted)] ${overflow ? 'is-scrolling' : ''}`}
+      title={text}
+    >
+      <span
+        className="cg-ticker-track"
+        style={overflow ? { animationDuration: `${Math.max(8, text.length * 0.32)}s` } : undefined}
+      >
+        <span ref={measureRef} className="cg-ticker-item">{text}</span>
+        {overflow && (
+          <span className="cg-ticker-item" aria-hidden="true">{text}</span>
+        )}
+      </span>
+    </span>
+  );
+}
+
 interface HeroSectionProps {
   network: NetworkState;
   theme: ThemeMode;
@@ -122,13 +176,15 @@ export function HeroSection({
                 />
                 {loading ? 'CONNECTING' : offline ? 'RECONNECTING' : 'TESTNET LIVE'}
               </span>
-              <span className="min-w-0 truncate text-[var(--cg-muted)]">
-                {status
-                  ? status.liveMiners > 0
-                    ? `${status.liveMiners} AI miner${status.liveMiners === 1 ? '' : 's'} thinking now`
-                    : `${status.chainId} · post-quantum AI mining`
-                  : 'ML-DSA-87 · Proof of Thought'}
-              </span>
+              <StatusTicker
+                text={
+                  status
+                    ? status.liveMiners > 0
+                      ? `${status.liveMiners} AI miner${status.liveMiners === 1 ? '' : 's'} thinking now`
+                      : `${status.chainId} · post-quantum AI mining`
+                    : 'ML-DSA-87 · Proof of Thought'
+                }
+              />
             </div>
 
             <h1 className="text-balance text-[2.6rem] font-extrabold leading-[1.02] tracking-[-0.035em] text-[var(--cg-text)] sm:text-6xl lg:text-[4.4rem]">
