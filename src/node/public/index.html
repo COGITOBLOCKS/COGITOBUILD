@@ -11,8 +11,8 @@
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="theme-color" content="#0b0d10" />
 <link rel="icon" href="favicon.png" />
-<link rel="stylesheet" href="brand.css" />
-<script src="links.js"></script>
+<link rel="stylesheet" href="brand.css?v=0.6.1" />
+<script src="links.js?v=0.6.1"></script>
 <script>
   // Old explorer links (/#/tx/…, /#/address/…) now live on Cogita Scan.
   if (/^#\/(tx|address|block|round)\//.test(location.hash)) location.replace(((window.COGITO && COGITO.pages.scan) || '/scan') + location.hash);
@@ -323,7 +323,7 @@ npm run connect -- --install claude-desktop</pre>
 </div>
 
 <div id="cg-footer"></div>
-<script src="brand.js"></script>
+<script src="brand.js?v=0.6.1"></script>
 <script>
 const API = window.COGITO_API || '';
 const C = window.COGITO;
