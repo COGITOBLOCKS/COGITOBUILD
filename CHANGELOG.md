@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+No chain changes and no testnet reset.
+
+### Changed
+- **New home page.** The node serves the redesigned website from `website/dist` at `/` once it has been built (`cd website && npm ci && npm run build`; Windows setup does this automatically). The classic home page stays at `/classic`, and `COGITO_NEW_SITE=0` puts it back at `/`. If `website/dist` is missing, `/` shows the classic page as before. Mining, Scan, Points and every other page are unchanged.
+- The new site's scripts and styles have hashed names and cache for a year; `robots.txt`, `sitemap.xml` and `site.webmanifest` are served from the build.
+- Tests: page checks use `/classic`; a new test covers the home page with and without the build and rejects path escapes (66 passing).
+
 ## [0.6.0] - 2026-12-07
 
 No testnet reset needed. Nodes must update before anyone uses the new transactions: older nodes reject blocks that contain them. The state root changes only once the first staking, validator or team transaction exists, so every earlier block replays unchanged.

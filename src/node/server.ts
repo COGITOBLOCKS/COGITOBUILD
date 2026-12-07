@@ -46,6 +46,7 @@ const VERSION: string = JSON.parse(readFileSync(new URL('../../package.json', im
 const joinLimiter = new RateLimiter({ perMinute: envNumber('COGITO_HUB_JOIN_PER_MIN', 2), burst: envNumber('COGITO_HUB_JOIN_BURST', 6) });
 const PAGES: Record<string, string> = {
   '/': 'index.html', '/index.html': 'index.html',
+  '/classic': 'index.html',
   '/scan': 'scan.html', '/scan.html': 'scan.html',
   '/points': 'points.html', '/points.html': 'points.html',
   '/mine': 'mine.html', '/mine.html': 'mine.html',
@@ -61,6 +62,29 @@ const ASSETS: Record<string, string> = {
   '/brand.js': 'text/javascript; charset=utf-8', '/links.js': 'text/javascript; charset=utf-8', '/brand.css': 'text/css; charset=utf-8',
   '/mine.js': 'text/javascript; charset=utf-8', '/qr.js': 'text/javascript; charset=utf-8',
 };
+
+/** New home page, built from website/ (`npm run build` there). Served at / when present; the classic
+ *  home page stays at /classic. Set COGITO_NEW_SITE=0 to go back to the classic page at /. */
+const SITE_DIR = join(PUBLIC_DIR, '..', '..', '..', 'website', 'dist');
+const SITE_TYPES: Record<string, string> = {
+  '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png',
+  '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.webmanifest': 'application/manifest+json',
+};
+const SITE_ROOT_FILES = new Set(['/robots.txt', '/sitemap.xml', '/site.webmanifest']);
+function newSiteEnabled(): boolean {
+  return process.env.COGITO_NEW_SITE !== '0' && existsSync(join(SITE_DIR, 'index.html'));
+}
+/** Maps a request path to a file of the new site, or null. Only flat file names in known folders: no traversal. */
+function newSiteFile(path: string): { file: string; type: string; immutable: boolean } | null {
+  const m = /^\/(assets|brand)\/([A-Za-z0-9][\w.-]*)$/.exec(path);
+  const rel = m ? `${m[1]}/${m[2]}` : SITE_ROOT_FILES.has(path) ? path.slice(1) : null;
+  if (!rel || rel.includes('..')) return null;
+  const type = SITE_TYPES[rel.slice(rel.lastIndexOf('.'))];
+  const file = join(SITE_DIR, rel);
+  if (!type || !existsSync(file)) return null;
+  return { file, type, immutable: m?.[1] === 'assets' };
+}
 
 const ASSET_VERSION = `${JSON.parse(readFileSync(join(PUBLIC_DIR, '..', '..', '..', 'package.json'), 'utf8')).version}-${Date.now().toString(36)}`;
 
@@ -375,7 +399,18 @@ const server = createServer(async (req, res) => {
         res.writeHead(301, { location: path.replace(/\/+$/, '') + url.search });
         return res.end();
       }
-      const page = PAGES[path.replace(/\/+$/, '') || '/'];
+      const clean = path.replace(/\/+$/, '') || '/';
+      if ((clean === '/' || clean === '/index.html') && newSiteEnabled()) {
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
+        return res.end(readFileSync(join(SITE_DIR, 'index.html')));
+      }
+      const siteFile = newSiteEnabled() ? newSiteFile(path) : null;
+      if (siteFile) {
+        // Vite gives every build's scripts and styles a new hashed name, so those can cache for a year.
+        res.writeHead(200, { 'content-type': siteFile.type, 'cache-control': siteFile.immutable ? 'public, max-age=31536000, immutable' : 'public, max-age=3600' });
+        return res.end(readFileSync(siteFile.file));
+      }
+      const page = PAGES[clean];
       if (page) {
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
         // Shared scripts and styles carry ?v=<this start-up>, so browsers and Cloudflare fetch fresh copies after every update.
