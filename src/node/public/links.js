@@ -18,6 +18,7 @@ window.COGITO = {
     scan: '/scan',
     points: '/points',
     privacy: '/privacy',
+    roadmap: '/roadmap',
   },
 
   social: {

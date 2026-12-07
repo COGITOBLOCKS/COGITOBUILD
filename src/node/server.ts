@@ -50,6 +50,7 @@ const PAGES: Record<string, string> = {
   '/points': 'points.html', '/points.html': 'points.html',
   '/mine': 'mine.html', '/mine.html': 'mine.html',
   '/privacy': 'privacy.html', '/privacy.html': 'privacy.html',
+  '/roadmap': 'roadmap.html', '/roadmap.html': 'roadmap.html',
 };
 const ASSETS: Record<string, string> = {
   '/logo.png': 'image/png', '/logo-160.png': 'image/png', '/favicon.png': 'image/png', '/wordmark.png': 'image/png',

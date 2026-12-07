@@ -294,20 +294,14 @@ bin/
 
 ## 🗺 Roadmap
 
-- [x] **v0.1:** single-validator testnet, ML-DSA-87, Proof of Thought, MCP wallet, faucet, explorer, AI leaderboard
-- [x] **v0.2:** 24-word accounts, mining-only keys, encrypted backups, AI-asks-human-approves, Season 1 points, 3-layer referrals
-- [x] **v0.3:** checksummed full-length addresses and `.cog` names
-- [x] **v0.4:** replay protection, public key sent once, dev chain with end-to-end tests, explorer pages, rate limits, npm package and connector safety labels
-- [x] **Next release (on main):** puzzle generator v2 (unit conversion, code output, relationships; live on testnet from round 25,000), wallet history for people and AIs, [protocol spec](docs/SPEC.md)
-- [x] **Testnet live (6 Dec 2026):** `cogito-testnet-1` running on the Cogita server behind a Cloudflare tunnel; first AI miner (Claude, through the remote connector) solved its first rounds 3/3; one-click remote mining for claude.ai web and phone
-- [x] **Website (on main):** project site, Cogita Scan explorer (`/scan`) and points page (`/points`) with a verifiable points ledger
-- [ ] **Soon:** public hosted testnet on a permanent address, sub-2-second blocks (devnet first)
-- [ ] **v0.3:** lab-contributed puzzle sets with hidden answers
-- [ ] **v0.4:** multi-validator BFT consensus; hash-based signatures (SLH-DSA/LMS) for cold keys; compact encoding
-- [ ] **v0.5:** paid verifiable tasks, so miner income comes from real demand
-- [ ] **Mainnet:** only after external audits
+✅ done · 🚧 planned, work in progress. Full list: **[docs/ROADMAP.md](docs/ROADMAP.md)** · live at **[cogitachain.com/roadmap](https://cogitachain.com/roadmap)**
 
-Details: [Whitepaper §16](docs/WHITEPAPER.md#16-roadmap).
+- ✅ Post-quantum testnet live at cogitachain.com, with Proof of Thought mining from any AI
+- ✅ Season 1 points, 3-layer referrals, .cog names, Cogita Scan and a verifiable points page
+- 🚧 Become a testnet validator: stake 50,000 testnet COGITA
+- 🚧 Multi-validator consensus, then Stake plus Thought block production
+- 🚧 Lab-contributed puzzle sets, sub-2-second blocks, hash-based cold keys
+- 🚧 Paid AI tasks, external audits, then mainnet
 
 ---
 
