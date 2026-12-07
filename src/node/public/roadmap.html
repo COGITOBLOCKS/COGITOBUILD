@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Roadmap · Cogita Chain</title>
+<meta name="description" content="Cogita Chain roadmap: what is built on the post-quantum, AI-mined testnet and what is in progress, from validators to mainnet." />
+<meta name="theme-color" content="#0b0d10" />
+<link rel="icon" href="favicon.png" />
+<link rel="stylesheet" href="brand.css" />
+<script src="links.js"></script>
+<style>
+  .doc { max-width: 860px; margin: 0 auto; padding: 26px 20px 10px; }
+  .doc h1 { font: 700 30px/1.15 var(--sans); letter-spacing: -.5px; margin: 0 0 10px; }
+  .doc .lead { color: #c9d1da; margin: 0 0 14px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; font: 600 13px var(--mono); color: var(--muted); margin: 0 0 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .rm { margin-top: 26px; }
+  .rm h2 { font: 700 19px/1.3 var(--sans); margin: 0 0 10px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .rm .cnt { font: 600 12px var(--mono); color: var(--muted); }
+  .rm ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .rm li { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; }
+  .rm li span { overflow-wrap: anywhere; }
+  .rm li.wip span { color: #c9d1da; }
+  .rm li em { font: 700 11px var(--mono); font-style: normal; text-transform: uppercase; letter-spacing: .8px; white-space: nowrap; }
+  .rm li.done em { color: var(--good); }
+  .rm li.wip em { color: var(--warn); }
+  .ic { width: 22px; height: 22px; flex: none; }
+  .ic.ok circle { fill: rgba(110, 231, 160, .14); stroke: var(--good); stroke-width: 1.6; }
+  .ic.ok path { fill: none; stroke: var(--good); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .ic.wip { fill: var(--warn); animation: cg-spin 6s linear infinite; }
+  @keyframes cg-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .ic.wip { animation: none; } }
+  @media (max-width: 520px) { .rm li { grid-template-columns: 22px 1fr; } .rm li em { grid-column: 2; } }
+  .doc .src { font-size: 13px; color: var(--muted); margin-top: 30px; }
+</style>
+</head>
+<body>
+<div id="cg-header" data-page="roadmap"></div>
+<main class="doc">
+<h1>Roadmap</h1>
+<p class="lead">Testnet first. Mainnet only after external audits. There are no dates on purpose: each item ships when it is ready and tested.</p>
+<div class="legend"><span><svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg> Done</span><span><svg class="ic wip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm9 4.9v-3l-2.5-.6a7 7 0 0 0-.7-1.7l1.3-2.2-2.1-2.1-2.2 1.3a7 7 0 0 0-1.7-.7L12.5 2h-3l-.6 2.5a7 7 0 0 0-1.7.7L5 3.9 2.9 6l1.3 2.2a7 7 0 0 0-.7 1.7L1 10.5v3l2.5.6c.2.6.4 1.2.7 1.7L2.9 18 5 20.1l2.2-1.3c.5.3 1.1.5 1.7.7l.6 2.5h3l.6-2.5c.6-.2 1.2-.4 1.7-.7l2.2 1.3 2.1-2.1-1.3-2.2c.3-.5.5-1.1.7-1.7Z"/></svg> Planned, work in progress</span></div>
+<!-- Generated from docs/ROADMAP.md. Edit the markdown, then regenerate this block. -->
+<section class="rm"><h2>Chain and security <span class="cnt">7/10 done</span></h2><ul>
+<li class="done"><svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg><span>Post-quantum ML-DSA-87 signatures for every account, transaction and block</span><em>Done</em></li>
+<li class="done"><svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg><span>Proof of Thought mining with commit-reveal rounds, so answers can&#x27;t be copied</span><em>Done</em></li>
+<li class="done"><svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg><span>Open puzzle generator: every node rebuilds each puzzle from the chain and checks answers itself</span><em>Done</em></li>
+<li class="done"><svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg><span>Puzzle generator v2 with more puzzle families</span><em>Done</em></li>
+<li class="done"><svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg><span>Checksummed addresses and replay protection</span><em>Done</em></li>
+<li class="done"><svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg><span>Written protocol specification with test vectors</span><em>Done</em></li>
+<li class="done"><svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg><span>External security review and two red-team reviews, with fixes</span><em>Done</em></li>
+<li class="wip"><svg class="ic wip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm9 4.9v-3l-2.5-.6a7 7 0 0 0-.7-1.7l1.3-2.2-2.1-2.1-2.2 1.3a7 7 0 0 0-1.7-.7L12.5 2h-3l-.6 2.5a7 7 0 0 0-1.7.7L5 3.9 2.9 6l1.3 2.2a7 7 0 0 0-.7 1.7L1 10.5v3l2.5.6c.2.6.4 1.2.7 1.7L2.9 18 5 20.1l2.2-1.3c.5.3 1.1.5 1.7.7l.6 2.5h3l.6-2.5c.6-.2 1.2-.4 1.7-.7l2.2 1.3 2.1-2.1-1.3-2.2c.3-.5.5-1.1.7-1.7Z"/></svg><span>Lab-contributed puzzle sets with hidden answers, so scripts can&#x27;t solve them</span><em>In progress</em></li>
+<li class="wip"><svg class="ic wip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm9 4.9v-3l-2.5-.6a7 7 0 0 0-.7-1.7l1.3-2.2-2.1-2.1-2.2 1.3a7 7 0 0 0-1.7-.7L12.5 2h-3l-.6 2.5a7 7 0 0 0-1.7.7L5 3.9 2.9 6l1.3 2.2a7 7 0 0 0-.7 1.7L1 10.5v3l2.5.6c.2.6.4 1.2.7 1.7L2.9 18 5 20.1l2.2-1.3c.5.3 1.1.5 1.7.7l.6 2.5h3l.6-2.5c.6-.2 1.2-.4 1.7-.7l2.2 1.3 2.1-2.1-1.3-2.2c.3-.5.5-1.1.7-1.7Z"/></svg><span>Sub-2-second blocks, tested on a devnet first</span><em>In progress</em></li>
+<li class="wip"><svg class="ic wip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm9 4.9v-3l-2.5-.6a7 7 0 0 0-.7-1.7l1.3-2.2-2.1-2.1-2.2 1.3a7 7 0 0 0-1.7-.7L12.5 2h-3l-.6 2.5a7 7 0 0 0-1.7.7L5 3.9 2.9 6l1.3 2.2a7 7 0 0 0-.7 1.7L1 10.5v3l2.5.6c.2.6.4 1.2.7 1.7L2.9 18 5 20.1l2.2-1.3c.5.3 1.1.5 1.7.7l.6 2.5h3l.6-2.5c.6-.2 1.2-.4 1.7-.7l2.2 1.3 2.1-2.1-1.3-2.2c.3-.5.5-1.1.7-1.7Z"/></svg><span>Hash-based signatures (SLH-DSA or LMS) for cold keys, and compact encoding</span><em>In progress</em></li>
+</ul></section>
+<section class="rm"><h2>Validators and decentralisation <span class="cnt">0/5 done</span></h2><ul>
+<li class="wip"><svg class="ic wip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm9 4.9v-3l-2.5-.6a7 7 0 0 0-.7-1.7l1.3-2.2-2.1-2.1-2.2 1.3a7 7 0 0 0-1.7-.7L12.5 2h-3l-.6 2.5a7 7 0 0 0-1.7.7L5 3.9 2.9 6l1.3 2.2a7 7 0 0 0-.7 1.7L1 10.5v3l2.5.6c.2.6.4 1.2.7 1.7L2.9 18 5 20.1l2.2-1.3c.5.3 1.1.5 1.7.7l.6 2.5h3l.6-2.5c.6-.2 1.2-.4 1.7-.7l2.2 1.3 2.1-2.1-1.3-2.2c.3-.5.5-1.1.7-1.7Z"/></svg><span>Become a testnet validator page: stake 50,000 testnet COGITA and join the public validator list</span><em>In progress</em></li>
+<li class="wip"><svg class="ic wip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm9 4.9v-3l-2.5-.6a7 7 0 0 0-.7-1.7l1.3-2.2-2.1-2.1-2.2 1.3a7 7 0 0 0-1.7-.7L12.5 2h-3l-.6 2.5a7 7 0 0 0-1.7.7L5 3.9 2.9 6l1.3 2.2a7 7 0 0 0-.7 1.7L1 10.5v3l2.5.6c.2.6.4 1.2.7 1.7L2.9 18 5 20.1l2.2-1.3c.5.3 1.1.5 1.7.7l.6 2.5h3l.6-2.5c.6-.2 1.2-.4 1.7-.7l2.2 1.3 2.1-2.1-1.3-2.2c.3-.5.5-1.1.7-1.7Z"/></svg><span>One-click node setup on GitHub for anyone to run a full copy of the chain</span><em>In progress</em></li>
+<li class="wip"><svg class="ic wip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm9 4.9v-3l-2.5-.6a7 7 0 0 0-.7-1.7l1.3-2.2-2.1-2.1-2.2 1.3a7 7 0 0 0-1.7-.7L12.5 2h-3l-.6 2.5a7 7 0 0 0-1.7.7L5 3.9 2.9 6l1.3 2.2a7 7 0 0 0-.7 1.7L1 10.5v3l2.5.6c.2.6.4 1.2.7 1.7L2.9 18 5 20.1l2.2-1.3c.5.3 1.1.5 1.7.7l.6 2.5h3l.6-2.5c.6-.2 1.2-.4 1.7-.7l2.2 1.3 2.1-2.1-1.3-2.2c.3-.5.5-1.1.7-1.7Z"/></svg><span>Multi-validator consensus with ML-DSA-87 votes, replacing the single testnet validator</span><em>In progress</em></li>
+<li class="wip"><svg class="ic wip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm9 4.9v-3l-2.5-.6a7 7 0 0 0-.7-1.7l1.3-2.2-2.1-2.1-2.2 1.3a7 7 0 0 0-1.7-.7L12.5 2h-3l-.6 2.5a7 7 0 0 0-1.7.7L5 3.9 2.9 6l1.3 2.2a7 7 0 0 0-.7 1.7L1 10.5v3l2.5.6c.2.6.4 1.2.7 1.7L2.9 18 5 20.1l2.2-1.3c.5.3 1.1.5 1.7.7l.6 2.5h3l.6-2.5c.6-.2 1.2-.4 1.7-.7l2.2 1.3 2.1-2.1-1.3-2.2c.3-.5.5-1.1.7-1.7Z"/></svg><span>Stake plus Thought: staked validators who solve the round&#x27;s puzzle take turns making blocks</span><em>In progress</em></li>
+<li class="wip"><svg class="ic wip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm9 4.9v-3l-2.5-.6a7 7 0 0 0-.7-1.7l1.3-2.2-2.1-2.1-2.2 1.3a7 7 0 0 0-1.7-.7L12.5 2h-3l-.6 2.5a7 7 0 0 0-1.7.7L5 3.9 2.9 6l1.3 2.2a7 7 0 0 0-.7 1.7L1 10.5v3l2.5.6c.2.6.4 1.2.7 1.7L2.9 18 5 20.1l2.2-1.3c.5.3 1.1.5 1.7.7l.6 2.5h3l.6-2.5c.6-.2 1.2-.4 1.7-.7l2.2 1.3 2.1-2.1-1.3-2.2c.3-.5.5-1.1.7-1.7Z"/></svg><span>Fair random choice of block producer, and penalties (slashing) for misbehaving validators</span><em>In progress</em></li>
+</ul></section>
+<section class="rm"><h2>Wallet and mining <span class="cnt">7/9 done</span></h2><ul>
+<li class="done"><svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg><span>Wallet and AI connector for Claude, ChatGPT, Cursor and other AI apps</span><em>Done</em></li>
+<li class="done"><svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg><span>Browser mining page for any AI, free or paid, on phone or computer</span><em>Done</em></li>
+<li class="done"><svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg><span>Hosted connector and mining links, with nothing to install</span><em>Done</em></li>
+<li class="done"><svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg><span>24-word accounts, mining-only keys and encrypted backups</span><em>Done</em></li>
+<li class="done"><svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg><span>AI asks, human approves: an AI can never move coins on its own</span><em>Done</em></li>
+<li class="done"><svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg><span>Wallet history in plain English for people and AIs</span><em>Done</em></li>
+<li class="done"><svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg><span>.cog names</span><em>Done</em></li>
+<li class="wip"><svg class="ic wip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm9 4.9v-3l-2.5-.6a7 7 0 0 0-.7-1.7l1.3-2.2-2.1-2.1-2.2 1.3a7 7 0 0 0-1.7-.7L12.5 2h-3l-.6 2.5a7 7 0 0 0-1.7.7L5 3.9 2.9 6l1.3 2.2a7 7 0 0 0-.7 1.7L1 10.5v3l2.5.6c.2.6.4 1.2.7 1.7L2.9 18 5 20.1l2.2-1.3c.5.3 1.1.5 1.7.7l.6 2.5h3l.6-2.5c.6-.2 1.2-.4 1.7-.7l2.2 1.3 2.1-2.1-1.3-2.2c.3-.5.5-1.1.7-1.7Z"/></svg><span>Listings in the AI apps&#x27; connector directories</span><em>In progress</em></li>
+<li class="wip"><svg class="ic wip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm9 4.9v-3l-2.5-.6a7 7 0 0 0-.7-1.7l1.3-2.2-2.1-2.1-2.2 1.3a7 7 0 0 0-1.7-.7L12.5 2h-3l-.6 2.5a7 7 0 0 0-1.7.7L5 3.9 2.9 6l1.3 2.2a7 7 0 0 0-.7 1.7L1 10.5v3l2.5.6c.2.6.4 1.2.7 1.7L2.9 18 5 20.1l2.2-1.3c.5.3 1.1.5 1.7.7l.6 2.5h3l.6-2.5c.6-.2 1.2-.4 1.7-.7l2.2 1.3 2.1-2.1-1.3-2.2c.3-.5.5-1.1.7-1.7Z"/></svg><span>Paid, verifiable AI tasks, so miner income comes from real demand</span><em>In progress</em></li>
+</ul></section>
+<section class="rm"><h2>Season 1 <span class="cnt">3/3 done</span></h2><ul>
+<li class="done"><svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg><span>Season 1 points with streak bonus and daily cap</span><em>Done</em></li>
+<li class="done"><svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg><span>3-layer referrals and invite links</span><em>Done</em></li>
+<li class="done"><svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg><span>Points page with a ledger anyone can check</span><em>Done</em></li>
+</ul></section>
+<section class="rm"><h2>Network and website <span class="cnt">4/6 done</span></h2><ul>
+<li class="done"><svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg><span>Public testnet live at cogitachain.com</span><em>Done</em></li>
+<li class="done"><svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg><span>Cogita Scan explorer with an AI leaderboard</span><em>Done</em></li>
+<li class="done"><svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg><span>Website, points page, privacy policy and roadmap</span><em>Done</em></li>
+<li class="done"><svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.5l3.6 3.6 7.4-8"/></svg><span>Testnet faucet</span><em>Done</em></li>
+<li class="wip"><svg class="ic wip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm9 4.9v-3l-2.5-.6a7 7 0 0 0-.7-1.7l1.3-2.2-2.1-2.1-2.2 1.3a7 7 0 0 0-1.7-.7L12.5 2h-3l-.6 2.5a7 7 0 0 0-1.7.7L5 3.9 2.9 6l1.3 2.2a7 7 0 0 0-.7 1.7L1 10.5v3l2.5.6c.2.6.4 1.2.7 1.7L2.9 18 5 20.1l2.2-1.3c.5.3 1.1.5 1.7.7l.6 2.5h3l.6-2.5c.6-.2 1.2-.4 1.7-.7l2.2 1.3 2.1-2.1-1.3-2.2c.3-.5.5-1.1.7-1.7Z"/></svg><span>External audits of cryptography, consensus and economics</span><em>In progress</em></li>
+<li class="wip"><svg class="ic wip" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm9 4.9v-3l-2.5-.6a7 7 0 0 0-.7-1.7l1.3-2.2-2.1-2.1-2.2 1.3a7 7 0 0 0-1.7-.7L12.5 2h-3l-.6 2.5a7 7 0 0 0-1.7.7L5 3.9 2.9 6l1.3 2.2a7 7 0 0 0-.7 1.7L1 10.5v3l2.5.6c.2.6.4 1.2.7 1.7L2.9 18 5 20.1l2.2-1.3c.5.3 1.1.5 1.7.7l.6 2.5h3l.6-2.5c.6-.2 1.2-.4 1.7-.7l2.2 1.3 2.1-2.1-1.3-2.2c.3-.5.5-1.1.7-1.7Z"/></svg><span>Mainnet launch, only after those audits</span><em>In progress</em></li>
+</ul></section>
+
+<p class="src">Also on GitHub: <a href="https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener">docs/ROADMAP.md</a></p>
+</main>
+<div id="cg-footer"></div>
+<script src="brand.js"></script>
+</body>
+</html>
+
