@@ -69,9 +69,9 @@ const SITE_DIR = join(PUBLIC_DIR, '..', '..', '..', 'website', 'dist');
 const SITE_TYPES: Record<string, string> = {
   '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png',
   '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2',
-  '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.webmanifest': 'application/manifest+json',
+  '.txt': 'text/plain; charset=utf-8', '.json': 'application/json; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.webmanifest': 'application/manifest+json',
 };
-const SITE_ROOT_FILES = new Set(['/robots.txt', '/sitemap.xml', '/site.webmanifest']);
+const SITE_ROOT_FILES = new Set(['/robots.txt', '/sitemap.xml', '/site.webmanifest', '/.well-known/glama.json']);
 function newSiteEnabled(): boolean {
   return process.env.COGITO_NEW_SITE !== '0' && existsSync(join(SITE_DIR, 'index.html'));
 }
