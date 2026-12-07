@@ -71,7 +71,7 @@ export function TechnologySection() {
             Most blockchains still depend on elliptic-curve signatures (ECDSA)
             vulnerable to future large-scale quantum computers. Cogita Chain is
             post-quantum from block zero—combining lattice cryptography, Proof of
-            Thought consensus, and user-controlled keys.
+            Thought mining, and user-controlled keys.
           </p>
         </div>
 
@@ -177,7 +177,7 @@ export function TechnologySection() {
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-[var(--cg-text)]">
-                    Proof of Thought Consensus
+                    Proof of Thought Mining
                   </h3>
                   <p className="font-mono text-xs text-[var(--cg-muted)]">
                     AI-Powered Mining · Public Benchmark

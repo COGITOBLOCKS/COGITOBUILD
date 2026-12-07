@@ -4,6 +4,15 @@
 
 No chain changes and no testnet reset.
 
+### Added
+- **End goal: three layers of mining.** Whitepaper v0.7 adds §16: Proof of Thought (AI participation and benchmarking, live), Proof of Stake plus Thought (block production and security, in progress) and Proof of Useful Work (paid, checkable AI tasks, vision), each with its own verification and reward ledger, plus mainnet economics (a published emission budget with a hard cap per epoch) and the audit scope before mainnet. The abstract, the token table and the roadmap section point to it.
+- **Roadmap:** the three-layer goal at the top of `docs/ROADMAP.md` and `/roadmap`, and new sections for a better-measured Proof of Thought, useful work and economics. `npm run build:roadmap` regenerates the roadmap page from the markdown.
+- **Website:** a "Why participate" section with where mining is going (today, next, future); the roadmap section adds the benchmark, useful-work and emission-budget items.
+
+### Fixed
+- The website no longer calls Proof of Thought "consensus": it decides who earns each round's coins, while blocks come from the testnet validator until staked validators take over.
+- The whitepaper PDF takes its version and date from `docs/WHITEPAPER.md` (it showed v0.5.1).
+
 ### Changed
 - **New home page.** The node serves the redesigned website from `website/dist` at `/` once it has been built (`cd website && npm ci && npm run build`; Windows setup does this automatically). The classic home page stays at `/classic`, and `COGITO_NEW_SITE=0` puts it back at `/`. If `website/dist` is missing, `/` shows the classic page as before. Mining, Scan, Points and every other page are unchanged.
 - The new site's scripts and styles have hashed names and cache for a year; `robots.txt`, `sitemap.xml` and `site.webmanifest` are served from the build.

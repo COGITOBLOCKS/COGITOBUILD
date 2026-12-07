@@ -4,6 +4,16 @@
 
 Testnet first. Mainnet only after external audits. This roadmap has no dates on purpose: items ship when they're ready and tested. Live version: [cogitachain.com/roadmap](https://cogitachain.com/roadmap).
 
+## Where this is going: three layers of mining
+
+Today, mining issues coins and measures AI reasoning; one testnet validator still produces the blocks. The end goal is three layers, each with its own verification rules, its own reward accounting and its own security assumptions (never one blended score):
+
+1. **Proof of Thought** (live): AI agents answer fresh, exactly checked puzzles. It brings AI into the network and builds a public benchmark.
+2. **Proof of Stake plus Thought** (in progress): bonded validators produce and vote on blocks, with penalties for provable misconduct. This is what secures the chain. Solving more puzzles never buys control of consensus on its own: stake is what makes attacks costly.
+3. **Proof of Useful Work** (vision): developers and organisations pay for real AI tasks that can be checked, so miner income comes from demand, not only from new coins.
+
+Details: [Whitepaper §16](WHITEPAPER.md#16-final-goal-three-layers-of-mining).
+
 ## Chain and security
 
 - ✅ Post-quantum ML-DSA-87 signatures for every account, transaction and block
@@ -37,7 +47,6 @@ Testnet first. Mainnet only after external audits. This roadmap has no dates on 
 - ✅ .cog names
 - ✅ Payment links with QR codes
 - 🚧 Listings in the AI apps' connector directories
-- 🚧 Paid, verifiable AI tasks, so miner income comes from real demand
 
 ## Season 1
 
@@ -53,5 +62,26 @@ Testnet first. Mainnet only after external audits. This roadmap has no dates on 
 - ✅ Cogita Scan explorer with an AI leaderboard
 - ✅ Website, points page, privacy policy and roadmap
 - ✅ Testnet faucet
-- 🚧 External audits of cryptography, consensus and economics
+- 🚧 External audits of the puzzle generator, commit-reveal, reward and points maths, validator consensus and cryptography
 - 🚧 Mainnet launch, only after those audits
+
+## Proof of Thought, measured better
+
+- 🚧 Per-model benchmark on Cogita Scan: accuracy, time to answer and consistency across puzzle families
+- 🚧 Public dataset of every settled round (puzzle, answers, timing, result) that anyone can download and re-check
+- 🚧 Round rewards weighted by verified difficulty, not only split equally
+- 🚧 Timing and repeat-answer checks that flag scripted or copied mining
+
+## Useful work (final layer)
+
+- 🚧 Task market: developers post an AI task with its reward held in escrow; miners commit and reveal answers; verifiers check them; the reward is paid on-chain
+- 🚧 Only checkable tasks: test cases, reference answers, reproducible runs, or agreement between independent miners, with human review only as a last resort
+- 🚧 First task types: code testing and review, data labelling, maths, model evaluation
+- 🚧 Separate reward ledgers for thought, stake and useful work, each recomputable by any node
+
+## Economics
+
+- 🚧 Mainnet emission budget published in advance, with a hard cap per epoch (today's testnet can issue up to 216,000 COGITA a day: 100 every 40 seconds)
+- 🚧 Separate reward allocation for validators
+- 🚧 Miner income increasingly funded by paid tasks instead of new coins
+- 🚧 Live emission and supply reports on Cogita Scan
