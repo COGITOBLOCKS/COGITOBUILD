@@ -1,0 +1,352 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   Cogita Chain design tokens
+   Brand: signature pink #e8175d on deep ink, with violet + cyan light.
+   ========================================================================== */
+@layer base {
+  :root {
+    --cg-bg: #f6f7fa;
+    --cg-panel: #ffffff;
+    --cg-panel-2: #f0f3f7;
+    --cg-glass: rgba(255, 255, 255, 0.72);
+    --cg-glass-strong: rgba(255, 255, 255, 0.86);
+    --cg-glass-edge: rgba(15, 23, 42, 0.08);
+    --cg-glass-hi: rgba(255, 255, 255, 0.9);
+    --cg-terminal: #0f141c;
+    --cg-line: #dde3ec;
+    --cg-text: #0b1220;
+    --cg-text-soft: #334155;
+    --cg-muted: #526071;
+    --cg-accent: #d91456;
+    --cg-accent-bright: #e8175d;
+    --cg-accent-ink: #ffffff;
+    --cg-cyan: #0369a1;
+    --cg-violet: #6d28d9;
+    --cg-good: #15803d;
+    --cg-warn: #b45309;
+    --cg-bad: #b91c1c;
+    --cg-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 18px 50px -24px rgba(15, 23, 42, 0.25);
+    --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .dark {
+    --cg-bg: #07080b;
+    --cg-panel: #0f1318;
+    --cg-panel-2: #0c0f13;
+    --cg-glass: rgba(18, 22, 28, 0.56);
+    --cg-glass-strong: rgba(16, 20, 26, 0.78);
+    --cg-glass-edge: rgba(255, 255, 255, 0.075);
+    --cg-glass-hi: rgba(255, 255, 255, 0.06);
+    --cg-terminal: #0a0c0f;
+    --cg-line: #1f262f;
+    --cg-text: #eef2f6;
+    --cg-text-soft: #c3ccd6;
+    --cg-muted: #8f9aa7;
+    --cg-accent: #e8175d;
+    --cg-accent-bright: #f43f7d;
+    --cg-accent-ink: #ffffff;
+    --cg-cyan: #7cc7ff;
+    --cg-violet: #a78bfa;
+    --cg-good: #6ee7a0;
+    --cg-warn: #ffb86b;
+    --cg-bad: #ff7b7b;
+    --cg-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 24px 70px -30px rgba(0, 0, 0, 0.85);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 96px;
+    background-color: var(--cg-bg);
+    color: var(--cg-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: var(--cg-bg);
+    color: var(--cg-text);
+    letter-spacing: 0.003em;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.022em;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::selection {
+    background: rgba(232, 23, 93, 0.32);
+    color: #fff;
+  }
+
+  :focus-visible {
+    outline: 2px solid #7cc7ff;
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+}
+
+.tabular-nums { font-variant-numeric: tabular-nums; }
+.text-balance { text-wrap: balance; }
+
+/* ==========================================================================
+   Page atmosphere: fixed ambient light + fine grid, painted once
+   ========================================================================== */
+.cg-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 600px at 85% -10%, rgba(232, 23, 93, 0.10), transparent 60%),
+    radial-gradient(800px 600px at -10% 20%, rgba(109, 40, 217, 0.07), transparent 60%),
+    radial-gradient(900px 700px at 100% 100%, rgba(3, 105, 161, 0.06), transparent 60%);
+}
+.dark .cg-atmosphere {
+  background:
+    radial-gradient(1000px 700px at 85% -10%, rgba(232, 23, 93, 0.16), transparent 60%),
+    radial-gradient(900px 700px at -10% 25%, rgba(139, 92, 246, 0.10), transparent 60%),
+    radial-gradient(900px 800px at 100% 100%, rgba(124, 199, 255, 0.07), transparent 60%);
+}
+.cg-atmosphere::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 85%);
+}
+.dark .cg-atmosphere::after {
+  background-image:
+    linear-gradient(to right, rgba(124, 199, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(124, 199, 255, 0.04) 1px, transparent 1px);
+}
+
+.cg-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 70% 70% at 60% 40%, #000 20%, transparent 80%);
+}
+.dark .cg-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(124, 199, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(124, 199, 255, 0.06) 1px, transparent 1px);
+}
+
+.cg-hero-glow {
+  background:
+    radial-gradient(620px circle at 76% 34%, rgba(232, 23, 93, 0.12), transparent 65%),
+    radial-gradient(500px circle at 22% 18%, rgba(109, 40, 217, 0.07), transparent 65%);
+}
+.dark .cg-hero-glow {
+  background:
+    radial-gradient(680px circle at 76% 34%, rgba(232, 23, 93, 0.22), transparent 65%),
+    radial-gradient(520px circle at 18% 12%, rgba(139, 92, 246, 0.12), transparent 65%),
+    radial-gradient(480px circle at 88% 88%, rgba(124, 199, 255, 0.10), transparent 65%);
+}
+
+/* ==========================================================================
+   Surfaces: frosted glass with a lit top edge and a gradient hairline on hover
+   ========================================================================== */
+.cg-surface,
+.cg-glass {
+  position: relative;
+  background: var(--cg-glass);
+  border: 1px solid var(--cg-glass-edge);
+  box-shadow: var(--cg-shadow);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  transition:
+    border-color 260ms var(--ease-out),
+    transform 360ms var(--ease-out),
+    box-shadow 360ms var(--ease-out),
+    background-color 180ms ease;
+}
+.cg-surface::before,
+.cg-glass-edge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(140deg, rgba(232, 23, 93, 0.55), rgba(139, 92, 246, 0.35) 40%, rgba(124, 199, 255, 0.35) 70%, transparent);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 320ms var(--ease-out);
+  pointer-events: none;
+}
+.cg-surface:hover {
+  transform: translateY(-3px);
+  border-color: transparent;
+  box-shadow: var(--cg-shadow), 0 30px 80px -40px rgba(232, 23, 93, 0.45);
+}
+.cg-surface:hover::before { opacity: 1; }
+
+.cg-glass-strong {
+  background: var(--cg-glass-strong);
+  border: 1px solid var(--cg-glass-edge);
+  box-shadow: var(--cg-shadow);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+}
+
+/* ==========================================================================
+   Buttons
+   ========================================================================== */
+.cg-btn-primary {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(135deg, #ff3d7f 0%, #e8175d 50%, #b8104b 100%);
+  color: var(--cg-accent-ink);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 10px 30px -12px rgba(232, 23, 93, 0.7);
+  transition: transform 180ms var(--ease-out), box-shadow 220ms var(--ease-out), filter 180ms ease;
+}
+.cg-btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  z-index: -1;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: translateX(-160%) skewX(-20deg);
+  animation: cgSweep 4.2s var(--ease-out) infinite;
+}
+.cg-btn-primary:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.3) inset, 0 0 0 1px rgba(255, 92, 148, 0.6), 0 18px 46px -12px rgba(232, 23, 93, 0.85);
+}
+.cg-btn-primary:active { transform: translateY(0) scale(0.98); }
+
+.cg-btn-ghost {
+  background: var(--cg-glass);
+  border: 1px solid var(--cg-glass-edge);
+  color: var(--cg-text);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: border-color 200ms ease, background-color 200ms ease, transform 180ms var(--ease-out);
+}
+.cg-btn-ghost:hover {
+  border-color: rgba(124, 199, 255, 0.55);
+  transform: translateY(-2px);
+}
+
+@keyframes cgSweep {
+  0% { transform: translateX(-160%) skewX(-20deg); }
+  55%, 100% { transform: translateX(360%) skewX(-20deg); }
+}
+
+/* ==========================================================================
+   Typography helpers
+   ========================================================================== */
+.cg-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--cg-accent);
+}
+.dark .cg-eyebrow { color: #ff6b9d; }
+.cg-eyebrow::before {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, currentColor);
+}
+
+.cg-gradient-text {
+  background: linear-gradient(100deg, #ff4d8d 0%, #e8175d 35%, #8b5cf6 70%, #0284c7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.dark .cg-gradient-text {
+  background-image: linear-gradient(100deg, #ff5c94 0%, #e8175d 30%, #a78bfa 65%, #7cc7ff 100%);
+}
+
+/* ==========================================================================
+   Motion
+   ========================================================================== */
+@keyframes cgTraceFlow { 0% { stroke-dashoffset: 180; } 100% { stroke-dashoffset: 0; } }
+.cg-trace-animate { stroke-dasharray: 8 10; animation: cgTraceFlow 4s linear infinite; }
+
+@keyframes cgLensSweep {
+  0% { transform: translateX(-140%) skewX(-18deg); opacity: 0; }
+  30%, 70% { opacity: 0.65; }
+  100% { transform: translateX(240%) skewX(-18deg); opacity: 0; }
+}
+.cg-lens-sweep { animation: cgLensSweep 3.8s var(--ease-out) infinite; }
+.cg-lens-sweep-fast { animation: cgLensSweep 1.6s var(--ease-out) infinite; }
+
+@keyframes cgSpin { to { transform: rotate(360deg); } }
+.cg-spin-slow { animation: cgSpin 60s linear infinite; }
+.cg-spin-mid { animation: cgSpin 36s linear infinite reverse; }
+
+@keyframes cgFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+.cg-float { animation: cgFloat 7s ease-in-out infinite; }
+.cg-float-delay { animation: cgFloat 8s ease-in-out 1.2s infinite; }
+
+@keyframes cgPulseDot {
+  0% { box-shadow: 0 0 0 0 rgba(110, 231, 160, 0.55); }
+  70% { box-shadow: 0 0 0 8px rgba(110, 231, 160, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(110, 231, 160, 0); }
+}
+.cg-live-dot { animation: cgPulseDot 1.8s ease-out infinite; }
+
+/* Scroll reveal (only applied when JS + motion are available) */
+.cg-reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 900ms var(--ease-out), transform 900ms var(--ease-out);
+}
+.cg-reveal.is-visible { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .cg-trace-animate, .cg-lens-sweep, .cg-lens-sweep-fast, .cg-spin-slow, .cg-spin-mid,
+  .cg-float, .cg-float-delay, .cg-live-dot, .cg-btn-primary::after { animation: none !important; }
+  .cg-surface, .cg-btn-primary, .cg-btn-ghost { transition: none; }
+  .cg-surface:hover, .cg-btn-primary:hover, .cg-btn-ghost:hover { transform: none; }
+  .cg-reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* Section band: a soft tinted plane with a glowing divider, instead of a hard block */
+.cg-band {
+  background: linear-gradient(180deg, transparent, rgba(15, 23, 42, 0.025) 18%, rgba(15, 23, 42, 0.025) 82%, transparent);
+}
+.dark .cg-band {
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.018) 18%, rgba(255, 255, 255, 0.018) 82%, transparent);
+}
+.cg-band::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(1100px, 90%);
+  height: 1px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, rgba(232, 23, 93, 0.45), rgba(139, 92, 246, 0.35), transparent);
+}

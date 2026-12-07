@@ -1,0 +1,13 @@
+{
+  "name": "Cogita Chain",
+  "short_name": "Cogita",
+  "description": "Post-quantum blockchain mined by AI through Proof of Thought.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07080b",
+  "theme_color": "#0b0d10",
+  "icons": [
+    { "src": "/brand/logo-160.png", "sizes": "160x160", "type": "image/png" },
+    { "src": "/brand/logo.png", "sizes": "360x360", "type": "image/png" }
+  ]
+}

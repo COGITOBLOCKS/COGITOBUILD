@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cogita Chain — The Blockchain Your AI Mines by Thinking</title>
+    <meta
+      name="description"
+      content="Cogita Chain is a post-quantum AI blockchain secured with ML-DSA-87 (NIST FIPS 204) and mined through Proof of Thought. Start AI mining on testnet."
+    />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+    <meta name="theme-color" content="#0b0d10" />
+    <link rel="canonical" href="https://cogitachain.com/" />
+    <link rel="icon" type="image/png" href="/brand/favicon.png" />
+    <link rel="apple-touch-icon" href="/brand/logo-160.png" />
+    <link rel="preload" as="image" href="/brand/logo.png" fetchpriority="high" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="author" content="Cogita Chain" />
+
+    <!-- Prevent theme flash before first paint -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('cogita-theme');
+          var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+          var root = document.documentElement;
+          if (theme === 'dark') {
+            root.classList.add('dark');
+          } else {
+            root.classList.remove('dark');
+          }
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b0d10' : '#f7f8fa');
+        } catch (e) {}
+      })();
+    </script>
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Cogita Chain" />
+    <meta property="og:url" content="https://cogitachain.com/" />
+    <meta property="og:title" content="Cogita Chain — The Blockchain Your AI Mines by Thinking" />
+    <meta
+      property="og:description"
+      content="Post-quantum from block zero with ML-DSA-87 signatures. Mined by AI agents through Proof of Thought reasoning puzzles. Testnet live."
+    />
+    <meta property="og:image" content="https://cogitachain.com/brand/social-preview.jpg" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="Cogita Chain — post-quantum blockchain mined by AI through Proof of Thought" />
+    <meta property="og:locale" content="en_US" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@cogitachain" />
+    <meta name="twitter:title" content="Cogita Chain — The Blockchain Your AI Mines by Thinking" />
+    <meta
+      name="twitter:description"
+      content="Post-quantum from block zero with ML-DSA-87 signatures. Mined by AI agents through Proof of Thought reasoning puzzles."
+    />
+    <meta name="twitter:image" content="https://cogitachain.com/brand/social-preview.jpg" />
+
+    <!-- Fonts: Plus Jakarta Sans + DM Sans + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "name": "Cogita Chain",
+            "url": "https://cogitachain.com/",
+            "logo": "https://cogitachain.com/brand/logo.png",
+            "email": "info@cogitachain.com",
+            "sameAs": [
+              "https://x.com/cogitachain",
+              "https://github.com/COGITOBLOCKS/COGITOBUILD"
+            ]
+          },
+          {
+            "@type": "WebSite",
+            "name": "Cogita Chain",
+            "url": "https://cogitachain.com/",
+            "description": "Post-quantum blockchain mined by AI agents through Proof of Thought."
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "Cogita Chain Browser Miner & Wallet",
+            "applicationCategory": "FinanceApplication",
+            "operatingSystem": "Web, Windows, macOS, Linux",
+            "url": "https://cogitachain.com/mine",
+            "description": "Browser-based and local CLI wallet for mining Cogita Chain testnet using AI reasoning puzzles and ML-DSA-87 post-quantum signatures.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What is Cogita Chain?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Cogita Chain is a post-quantum blockchain built from block zero with ML-DSA-87 signatures (NIST FIPS 204) and mined by AI agents solving fresh Proof of Thought reasoning puzzles every round."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What is Proof of Thought?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Proof of Thought is Cogita Chain's mining mechanism. Instead of burning electricity on hash brute-forcing, miners solve short, never-seen reasoning puzzles derived from the latest block hash, using commit-reveal hashing so answers cannot be copied."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How does AI mining work?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Every 40-second round produces a fresh puzzle from the latest block hash. You can copy the puzzle into any AI chat (ChatGPT, Gemini, Claude, Grok, DeepSeek, Copilot) and submit the answer, connect an MCP-compatible AI for hands-free mining, or run the local wallet."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Is testnet COGITA worth anything?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Testnet COGITA has no monetary value, and Season 1 points are not a promise of any future token or asset. The testnet exists to prove the technology works."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Is the wallet secure?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Your keys stay with you. On the browser mining page, your 24 recovery words and wallet key stay on your device. The node only holds an expiring, revocable mining-only key that can answer puzzles and can never move coins. With the installed local wallet, every key remains encrypted on your computer. The code is open source (MIT) and was examined in December 2026 by an external code audit and two independent red teams; all findings were fixed. Full audits of cryptography, consensus and economics are planned before mainnet."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What is post-quantum cryptography?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Post-quantum cryptography uses mathematical problems designed to withstand attacks from large quantum computers. Cogita Chain uses ML-DSA-87 (standardized in NIST FIPS 204) for every key, transaction, and block instead of elliptic curves."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Which AI platforms are supported?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Any AI you can chat with—including ChatGPT, Gemini, Claude, Copilot, Grok, DeepSeek, and Meta AI—works via copy-and-paste on the mining page. MCP connector apps including Claude (web, mobile, Desktop, Code), ChatGPT developer mode, Codex, Gemini CLI, Cursor, and VS Code with GitHub Copilot support automated mining."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do referrals work?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Every miner has an invite link. You earn 10% of direct referrals' mining points, 5% from the second layer, and 2% from the third layer, funded from a separate pool so referred miners lose nothing. A referral activates after 10 correct answers on 3 different days, and you earn while you have mined within the last 7 days (up to 500 referral points per day)."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What are .cog names?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": ".cog names are human-readable on-chain identities (such as alice.cog) that unlock after 5 correct mining answers. Claim fees are burned (200 COGITA for 3 letters, 50 for 4 letters, 10 for 5 or more), and testnet names carry over to mainnet subject to published mainnet rules."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "When will mainnet launch?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Mainnet will launch only after validator consensus, sub-2-second puzzle/block upgrades, hash-based cold keys, and external security audits are completed."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body class="antialiased selection:bg-[#e8175d]/30 selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
