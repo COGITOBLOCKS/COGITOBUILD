@@ -1,0 +1,52 @@
+# Publishes server.json to the official MCP Registry (registry.modelcontextprotocol.io).
+# Run it by hand: GitHub → Actions → "Publish to MCP Registry" → Run workflow.
+# Sign-in uses GitHub's own identity token (OIDC), so no password or secret is needed.
+# Publishing the same version twice is refused: bump "version" in server.json first.
+name: Publish to MCP Registry
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # lets mcp-publisher prove this repo belongs to COGITOBLOCKS
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check server.json basics
+        run: |
+          name=$(jq -r .name server.json)
+          version=$(jq -r .version server.json)
+          desc_len=$(jq -r '.description | length' server.json)
+          echo "Publishing $name $version"
+          case "$name" in io.github.COGITOBLOCKS/*) ;; *) echo "::error::name must start with io.github.COGITOBLOCKS/ (case matters)"; exit 1;; esac
+          [ "$desc_len" -le 100 ] || { echo "::error::description is $desc_len characters (max 100)"; exit 1; }
+
+      - name: Check the logos are online
+        run: |
+          for url in $(jq -r '.icons[]?.src' server.json); do
+            curl -fsS -o /dev/null --max-time 20 "$url" && echo "ok  $url" || { echo "::error::icon not reachable: $url"; exit 1; }
+          done
+
+      - name: Install mcp-publisher
+        run: |
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar xz mcp-publisher
+          ./mcp-publisher --version
+
+      - name: Sign in to the registry
+        run: ./mcp-publisher login github-oidc
+
+      - name: Validate
+        run: ./mcp-publisher validate
+
+      - name: Publish
+        run: ./mcp-publisher publish
+
+      - name: Show the live listing
+        run: |
+          sleep 5
+          curl -fsS "https://registry.modelcontextprotocol.io/v0.1/servers?search=$(jq -r .name server.json)" | jq '[.servers[].server | {name, version}]' || true

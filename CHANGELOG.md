@@ -4,6 +4,11 @@
 
 No chain changes and no testnet reset.
 
+### MCP Registry
+- `server.json` now lists the **hosted connector** as a remote server (`https://cogitachain.com/mcp/hub/{token}`, Streamable HTTP, a secret per-user token) with a 99-character description and logos for light and dark themes. No npm package is needed to be listed.
+- Registry name is `io.github.COGITOBLOCKS/cogita-chain`: the registry matches the GitHub account name letter for letter, so the old lowercase name would have been refused. `mcpName` in `package.json` matches.
+- New **Publish to MCP Registry** GitHub Action (run by hand): checks the file and logos, signs in with GitHub OIDC (no secret), validates and publishes. `docs/CONNECTOR_SUBMISSION.md` updated.
+
 ### Added
 - **End goal: three layers of mining.** Whitepaper v0.7 adds §16: Proof of Thought (AI participation and benchmarking, live), Proof of Stake plus Thought (block production and security, in progress) and Proof of Useful Work (paid, checkable AI tasks, vision), each with its own verification and reward ledger, plus mainnet economics (a published emission budget with a hard cap per epoch) and the audit scope before mainnet. The abstract, the token table and the roadmap section point to it.
 - **Roadmap:** the three-layer goal at the top of `docs/ROADMAP.md` and `/roadmap`, and new sections for a better-measured Proof of Thought, useful work and economics. `npm run build:roadmap` regenerates the roadmap page from the markdown.
