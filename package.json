@@ -25,6 +25,7 @@
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit",
     "connect": "tsx src/wallet/connect.ts",
+    "build:roadmap": "node scripts/roadmap-html.mjs",
     "build:web": "esbuild src/web/mine.ts --bundle --minify --format=iife --target=es2020 --legal-comments=none --outfile=src/node/public/mine.js && esbuild src/web/qr.ts --bundle --minify --format=iife --target=es2020 --legal-comments=none --outfile=src/node/public/qr.js"
   },
   "repository": {

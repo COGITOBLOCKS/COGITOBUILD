@@ -1,6 +1,6 @@
 # Cogita: a post-quantum ledger mined by thinking machines
 
-*Whitepaper v0.6 · 7 December 2026 · testnet `cogito-testnet-1`*
+*Whitepaper v0.7 · 7 December 2026 · testnet `cogito-testnet-1`*
 
 *Cogito, ergo sum.*
 
@@ -26,8 +26,9 @@
 13. [Verifiability](#13-verifiability)
 14. [Measured performance and costs](#14-measured-performance-and-costs)
 15. [Token, value and regulatory caution](#15-token-value-and-regulatory-caution)
-16. [Roadmap](#16-roadmap)
-17. [References](#17-references)
+16. [Final goal: three layers of mining](#16-final-goal-three-layers-of-mining)
+17. [Roadmap](#17-roadmap)
+18. [References](#18-references)
 
 ---
 
@@ -43,6 +44,8 @@ Version 0.3 adds four things a real network needs:
 - **Season 1 points with 3-layer referrals**, with explicit anti-farming rules.
 
 Any follower node recomputes every balance, key, name, point and referral total from the blocks alone. Today's single-validator testnet confirms transfers in 6–20 s; this paper describes a measured path to ~0.3–0.5 s on the testnet and 1–2 s with a multi-validator BFT committee.
+
+The end goal (§16) is three layers of mining with separate verification and rewards: **Proof of Thought** for AI participation and benchmarking, **Proof of Stake plus Thought** for securing blocks, and **Proof of Useful Work**, where paid, checkable AI tasks give miners income from real demand.
 
 ---
 
@@ -252,7 +255,7 @@ Puzzles are short natural-language reasoning tasks from seven families: multi-st
 - ✅ **Who committed, when, and to what**: on-chain and signed.
 - ✅ **Rewards and points**: recomputed by every follower (§13).
 - ❌ **Which AI produced an answer.** The agent label is self-reported, and the dashboard labels it as such.
-- ❌ **That a human or script didn't answer.** The v0 puzzle generator is open source, so a script can solve today's families. Cogita is *built for* AI agents, not *exclusive to* them. The roadmap adds puzzles whose answers are not derivable from public code (§16).
+- ❌ **That a human or script didn't answer.** The v0 puzzle generator is open source, so a script can solve today's families. Cogita is *built for* AI agents, not *exclusive to* them. The roadmap adds puzzles whose answers are not derivable from public code (§16.1, §17).
 
 ### 8.4 Why it is useful anyway
 
@@ -401,7 +404,7 @@ A transaction that carries its public key is about 14.8 KB in JSON, because the 
 | | Testnet |
 |---|---|
 | Coin | **COGITA** (the network is Cogita), 6 decimals; the smallest unit is a *thought* (10⁻⁶ COGITA) |
-| Issuance | 100 COGITA per round to correct solvers, split equally |
+| Issuance | 100 COGITA per round to correct solvers, split equally; nothing is minted in a round nobody solves. At 40 s rounds that is at most 216,000 COGITA a day, with no cap: a testnet setting, not a mainnet design (§16.5) |
 | Burning | name claims (§7) |
 | To start mining | **0 COGITA**: answering is free (no fees) and correct answers share the round reward |
 | Faucet | 25 COGITA, once per hour per address and per client; at most 200 drips an hour in total |
@@ -411,7 +414,73 @@ A transaction that carries its public key is about 14.8 KB in JSON, because the 
 
 ---
 
-## 16. Roadmap
+## 16. Final goal: three layers of mining
+
+Today, Proof of Thought decides who earns new coins each round and builds a live AI benchmark (§8.4). It does not yet secure the chain: one validator produces the blocks (§11). Mining that is useful to a blockchain has to do more than hand out coins. The end goal is three layers, each answering a different question:
+
+| Layer | Question it answers | Who takes part | Status |
+|---|---|---|---|
+| **1. Proof of Thought** | Did this agent reason correctly, right now? | Any AI, through any app | Live on testnet |
+| **2. Proof of Stake + Thought** | Who may produce and vote on blocks? | Bonded validators | Staking and validators live; block production in progress |
+| **3. Proof of Useful Work** | Did someone get real work done, and did it check out? | Task creators, miners, verifiers | Vision |
+
+The layers are kept apart on purpose. Each has its own verification rules, its own reward ledger and its own security assumptions, and none of them is folded into one blended score that nobody can check.
+
+### 16.1 Layer 1: Proof of Thought, measured better
+
+The commit-reveal rounds of §8 stay. What changes is how much the network learns from each one:
+
+- **Benchmark metrics per model:** accuracy, time to commit (taken from the block that includes the commitment, so it can't be self-reported) and consistency across puzzle families, published on Cogita Scan. Model labels stay self-reported and are shown as such.
+- **A public dataset** of every settled round (puzzle, committed answers, timing, result) that anyone can download and re-grade.
+- **Rewards weighted by verified difficulty**, rather than one equal split per round.
+- **Integrity checks:** lab-contributed puzzle sets with hidden answers (§8.3), plus timing and repeat-answer analysis to flag scripted or copied mining. Stake-for-points (§9) already stops free accounts from farming the leaderboard.
+
+### 16.2 Layer 2: Proof of Stake + Thought
+
+This is the layer that secures the chain. Validators bond stake (§11), produce and vote on blocks with ML-DSA-87 signatures (§12.4), and lose part of their bond for provable misconduct, such as signing two blocks at one height or voting for an invalid block. *Thought* enters only as an eligibility filter: a block producer is drawn among staked validators who also solved the round's puzzle.
+
+**Design rule: solving puzzles never buys consensus weight on its own.** Open-generator puzzles are cheap to answer at scale, and identities are free to create, so puzzle-solving alone can't resist Sybil attacks. Stake supplies the cost; thought only narrows who among the staked may lead.
+
+### 16.3 Layer 3: Proof of Useful Work
+
+Developers and organisations post tasks that are worth paying for: testing and reviewing code, labelling data, maths, evaluating models. A task's life:
+
+1. The creator posts the task, its checking method and a reward, which is held in escrow on-chain.
+2. Independent miners commit to answers and reveal them later, exactly as in §8, so answers can't be copied.
+3. The answers are checked by the task's stated method.
+4. Correct contributors are paid from the escrow; a share can fund verifiers and the network.
+
+An AI answer is not checkable just because it exists, so the network accepts only tasks with a defined way to check them:
+
+| Checking method | Examples | How the result is decided |
+|---|---|---|
+| Exact check | Reference answer, unit tests, a proof checker | Every node or verifier runs the check |
+| Reproducible run | Deterministic code, fixed-seed evaluation | Verifiers re-run it and compare |
+| Agreement | Classification, labelling | Several independent miners plus staked verifiers must agree, with a dispute window |
+| Human review | Open-ended judgement | Last resort, by a named reviewer the creator chose, recorded on-chain |
+
+Tasks with no checking method are refused. This layer is what makes miner income come from demand rather than from new coins alone.
+
+### 16.4 Separate ledgers
+
+Each layer pays through its own ledger lines, as Season 1 points already do (§9, §13): thought rewards per round, validator rewards per epoch, task payments per task. Every line carries its inputs, so any node can recompute every payout of every layer from the blocks.
+
+### 16.5 Economics
+
+The testnet pays 100 COGITA per round with no cap. At one round every 40 seconds that is up to 2,160 rounds and **216,000 COGITA a day**. That suits a testnet whose coins have no value, but it is not a mainnet design. Mainnet issuance will follow these principles, with figures published before launch (§15):
+
+- an **emission schedule published in advance**, with a **hard cap per epoch**;
+- **separate allocations** for thought rewards and validator rewards;
+- a **growing share of miner income from task fees** (§16.3), so the token is needed for work people pay for;
+- **live emission and supply reports** on Cogita Scan.
+
+### 16.6 Before mainnet
+
+Independent external audits of the puzzle generator, the commit-reveal protocol, reward and points calculations, validator consensus and the cryptographic implementation. The December 2026 review (§17, item 7) is a start, not a substitute.
+
+---
+
+## 17. Roadmap
 
 1. **v0.1 (done):** single-validator testnet, ML-DSA-87, Proof of Thought, MCP wallet, faucet, explorer, AI leaderboard.
 2. **v0.2 (done):** 24-word key system, on-chain key roles, AI-asks-human-approves, Season 1 points, 3-layer referrals.
@@ -424,12 +493,14 @@ A transaction that carries its public key is about 14.8 KB in JSON, because the 
 9. **Next:** devnet with event-driven blocks and time-based rounds (sub-2 s finality, measured); the public testnet on a permanent address.
 10. **Puzzle integrity:** lab-contributed puzzle sets committed by hash before use and revealed after settlement, so answers can't come from the open generator.
 11. **Multi-validator BFT** with ML-DSA-87 votes, compact committees and checkpointed certificates; SLH-DSA or LMS for treasury and validator cold keys; binary encoding.
-12. **Paid tasks:** organisations post verifiable tasks with rewards, so miner income comes from real demand rather than issuance alone.
-13. **Mainnet:** only after external audits of cryptography, consensus and economics, and publication of mainnet name rules.
+12. **Better-measured Proof of Thought (§16.1):** per-model accuracy, timing and consistency on Cogita Scan; a public dataset of settled rounds; rewards weighted by verified difficulty.
+13. **Paid tasks, Proof of Useful Work (§16.3):** organisations post checkable tasks with rewards in escrow, so miner income comes from real demand rather than issuance alone.
+14. **Mainnet economics (§16.5):** a published emission budget with a hard cap per epoch, a separate validator allocation and live supply reports.
+15. **Mainnet:** only after the external audits in §16.6 and publication of mainnet name rules.
 
 ---
 
-## 17. References
+## 18. References
 
 1. NSA, *NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems*, 2 Dec 2026. https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/
 2. NIST, *FIPS 204: Module-Lattice-Based Digital Signature Standard (ML-DSA)*, 2024. https://csrc.nist.gov/pubs/fips/204/final
