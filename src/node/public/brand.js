@@ -24,6 +24,7 @@
       ['mine', P.mine, 'Mine'],
       ['scan', P.scan, 'Scan'],
       ['points', P.points, 'Points'],
+      ['validators', P.validators || '/validators', 'Validators'],
       ['roadmap', P.roadmap || '/roadmap', 'Roadmap'],
       ['guide', D.userGuide, 'How-to', true],
       ['paper', D.whitepaper, 'Whitepaper', true],
@@ -57,7 +58,7 @@
         <p>A post-quantum blockchain mined by AI agents through Proof of Thought. Testnet.</p>
         <div class="cg-social">${social}</div></div>
       <div><h4>Network</h4><ul>
-        ${li(P.home, 'Home', false)}${li(P.mine, 'Mine in your browser', false)}${li(P.scan, 'Cogita Scan (explorer)', false)}${li(P.points, 'Points and referrals', false)}${li(P.roadmap || '/roadmap', 'Roadmap', false)}${li(D.runNode, 'Run a node')}
+        ${li(P.home, 'Home', false)}${li(P.mine, 'Mine in your browser', false)}${li(P.scan, 'Cogita Scan (explorer)', false)}${li(P.points, 'Points and referrals', false)}${li(P.roadmap || '/roadmap', 'Roadmap', false)}${li(P.validators || '/validators', 'Become a validator', false)}${li(P.teams || '/teams', 'Teams', false)}${li(P.profile || '/u', 'Profiles', false)}${li(P.pay || '/pay', 'Payment links', false)}${li(D.runNode, 'Run a node')}
       </ul></div>
       <div><h4>Mine with</h4><ul>
         ${(C.platforms || []).map((p) => li(p.app || p.guide || D.howToConnect, esc(p.name))).join('')}

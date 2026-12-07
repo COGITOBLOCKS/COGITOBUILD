@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Payment link · Cogita Chain</title>
+<meta name="description" content="Pay or request testnet COGITA with a link or a QR code." />
+<meta name="theme-color" content="#0b0d10" />
+<link rel="icon" href="favicon.png" />
+<link rel="stylesheet" href="brand.css" />
+<script src="links.js"></script>
+<script src="qr.js"></script>
+<style>
+  .qr { width: 220px; max-width: 70vw; border-radius: 12px; overflow: hidden; }
+  .qr svg { display: block; width: 100%; height: auto; }
+  .payto { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+  .amt { font: 700 34px var(--mono); }
+</style>
+</head>
+<body>
+<div id="cg-header" data-page="pay"></div>
+<main class="pg">
+  <div id="request" hidden>
+    <h1>Payment request</h1>
+    <div class="box2 payto">
+      <div class="qr" id="qr"></div>
+      <div style="flex:1;min-width:220px">
+        <div class="muted">Pay</div>
+        <div class="amt" id="pAmt"></div>
+        <div style="margin:6px 0">to <b id="pTo"></b></div>
+        <div class="muted mono" id="pAddr" style="font-size:12px;overflow-wrap:anywhere"></div>
+        <div class="muted" id="pMemo" style="margin-top:6px"></div>
+      </div>
+    </div>
+    <div class="btns"><a class="btn pri" id="payNow" href="mine">Pay in my browser wallet</a><button class="btn" id="copyLink">Copy this link</button></div>
+    <p class="muted" style="font-size:14px">Scan the code with a phone camera, or pay from the installed wallet:</p>
+    <pre id="cli"></pre>
+    <p class="muted" style="font-size:13px">Testnet COGITA has no monetary value.</p>
+  </div>
+
+  <div id="make">
+    <h1>Payment links</h1>
+    <p class="lead">Make a link or QR code that anyone can open to pay you testnet COGITA. Handy for tips, bets with friends, or showing someone how sending works.</p>
+    <div class="box2">
+      <label class="lbl">Your address or name.cog</label><input id="mTo" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="alice.cog" />
+      <div class="grid2"><div><label class="lbl">Amount (optional)</label><input id="mAmt" inputmode="decimal" placeholder="10" /></div><div><label class="lbl">Note (optional)</label><input id="mMemo" maxlength="140" placeholder="coffee" /></div></div>
+      <div class="btns" style="margin-top:14px"><button class="btn pri" id="mGo">Make link</button></div>
+    </div>
+  </div>
+</main>
+<div id="cg-footer"></div>
+<script src="brand.js"></script>
+<script>
+const API = window.COGITO_API || '';
+const $ = (id) => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+const to = (q.get('to') || '').trim().slice(0, 120);
+const amount = Number(q.get('amount')) > 0 ? String(Number(q.get('amount'))) : '';
+const memo = (q.get('memo') || '').slice(0, 140);
+async function request() {
+  $('make').hidden = true;
+  $('request').hidden = false;
+  $('pTo').textContent = /^cog(87|65)_/.test(to) ? to.slice(0, 16) + '…' : (to.replace(/\.cog$/i, '') + '.cog');
+  $('pAmt').textContent = amount ? `${Number(amount).toLocaleString('en-US')} COGITA` : 'any amount';
+  $('pMemo').textContent = memo ? `“${memo}”` : '';
+  $('qr').innerHTML = window.COGITA_QR(location.href);
+  const p = new URLSearchParams({ pay: '1', to }); if (amount) p.set('amount', amount); if (memo) p.set('memo', memo);
+  $('payNow').href = `mine?${p}`;
+  $('cli').textContent = `npm run wallet -- send ${to} ${amount || '<amount>'}${memo ? ' ' + memo : ''}`;
+  try {
+    const r = await (await fetch(`${API}/api/resolve/${encodeURIComponent(to)}`)).json();
+    $('pAddr').textContent = r.address ? r.address : `⚠ ${r.error || 'unknown recipient'}`;
+  } catch { /* offline: the QR still works */ }
+  $('copyLink').onclick = async () => { try { await navigator.clipboard.writeText(location.href); $('copyLink').textContent = 'Copied'; } catch { prompt('Copy this link', location.href); } };
+}
+$('mGo').onclick = () => {
+  const p = new URLSearchParams({ to: $('mTo').value.trim() });
+  if (!p.get('to')) return $('mTo').focus();
+  if (Number($('mAmt').value) > 0) p.set('amount', String(Number($('mAmt').value)));
+  if ($('mMemo').value.trim()) p.set('memo', $('mMemo').value.trim());
+  location.search = p.toString();
+};
+try { const s = JSON.parse(localStorage.getItem('cogito.mine.v1') || 'null'); if (s?.account) $('mTo').value = s.account; } catch {}
+if (to) request();
+</script>
+</body>
+</html>
