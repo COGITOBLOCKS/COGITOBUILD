@@ -78,7 +78,7 @@ Done (in this repo):
 Needs Cogita:
 - [ ] **npm account**, then `npm publish --access public` from the repo root
 - [ ] **Permanent public testnet address** (a domain plus a named Cloudflare tunnel): the testnet must be reachable for users and reviewers
-- [ ] **Support contact**: a project email address (directories ask for verified contact details); GitHub issues work meanwhile
+- [x] **Support contact**: info@cogitachain.com (plus GitHub issues)
 - [ ] **Anthropic**: ask about the cryptocurrency restriction *before* submitting (claude.ai → Directory → manage submissions, or Anthropic's MCP review contact). Points to make: valueless testnet, no token sale, non-custodial, human approval for every transfer, open source.
 - [x] Privacy policy at a public web address: `https://cogitachain.com/privacy` (the node serves it; the GitHub link also works)
 

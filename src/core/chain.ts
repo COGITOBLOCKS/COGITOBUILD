@@ -1226,6 +1226,8 @@ export class Chain {
       online: !!hb && now - hb.last <= 2 * (DAY_MS / PARAMS.heartbeatsPerDay) + 5 * 60_000,
       uptimeTodayPercent: this.uptimePercent(address, today),
       uptime7dPercent: Math.round(last7.reduce((s, d) => s + this.uptimePercent(address, d), 0) / 7),
+      /** the last 7 full UTC days, oldest first, then today: [{ day, percent }] */
+      uptimeDays: [...last7].reverse().concat(today).map((d) => ({ day: d, percent: this.uptimePercent(address, d) })),
     };
   }
 
