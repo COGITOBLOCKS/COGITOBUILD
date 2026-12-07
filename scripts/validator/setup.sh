@@ -82,7 +82,7 @@ EOF
   launchctl load "$PLIST"
   ok 'Starts automatically at log-in (launchd: com.cogitachain.validator)'
   warn 'Keep this Mac awake: System Settings > Battery (or Energy) > prevent sleeping when the display is off.'
-elif have systemctl; then
+elif have systemctl && systemctl --user show-environment >/dev/null 2>&1; then
   UNIT="$HOME/.config/systemd/user/cogita-validator.service"
   mkdir -p "$(dirname "$UNIT")"
   cat > "$UNIT" <<EOF
@@ -113,7 +113,17 @@ EOF
   have loginctl && loginctl enable-linger "$USER" 2>/dev/null && ok 'Keeps running after you log out' || warn "To keep it running after log-out: sudo loginctl enable-linger $USER"
 else
   warn 'No launchd or systemd found: starting it in the background for now.'
-  (cd "$DIR" && COGITO_PEER="$PEER" COGITO_DATA="$DATA" COGITO_PORT="$PORT" COGITO_HOST=127.0.0.1 nohup "$NPM" run node >> "$DATA/node.log" 2>&1 &)
+  # Updating: stop the running node first, so the new code starts.
+  if have lsof; then lsof -ti "tcp:$PORT" -sTCP:LISTEN 2>/dev/null | xargs -r kill 2>/dev/null || true
+  elif have fuser; then fuser -k "$PORT/tcp" 2>/dev/null || true; fi
+  sleep 1
+  # Fully detached: no terminal, and stdin closed (with `curl | bash` it would otherwise read this script).
+  START="$DIR/start-validator.sh"
+  printf '#!/usr/bin/env bash\ncd "%s" && COGITO_PEER="%s" COGITO_DATA="%s" COGITO_PORT="%s" COGITO_HOST=127.0.0.1 exec "%s" run node >> "%s/node.log" 2>&1\n' "$DIR" "$PEER" "$DATA" "$PORT" "$NPM" "$DATA" > "$START"
+  chmod +x "$START"
+  if have setsid; then setsid "$START" < /dev/null > /dev/null 2>&1 & else nohup "$START" < /dev/null > /dev/null 2>&1 & fi
+  disown 2>/dev/null || true
+  warn "It won't start again after a reboot by itself: run $START (or add it to your startup programs)."
 fi
 
 # ---- 4. wait for the node, show the node key ----

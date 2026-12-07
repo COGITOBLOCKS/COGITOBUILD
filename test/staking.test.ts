@@ -18,6 +18,13 @@ function ok(r: { ok: boolean; error?: string }, msg = '') {
 function fails(r: { ok: boolean; error?: string }, re: RegExp) {
   assert.ok(!r.ok && re.test(r.error ?? ''), `expected ${re}, got ${JSON.stringify(r)}`);
 }
+/** A test chain whose clock runs ahead of the wall clock, so mempool checks (which use max(now, last block + 1))
+ *  see the simulated time, whatever minute the test happens to run. */
+function clockedNet() {
+  const net = new Net();
+  net.t = Math.max(net.t, Date.now() + 60_000);
+  return net;
+}
 /** Jump the simulated clock to just after the start of the next UTC day. */
 function nextDay(net: Net) {
   net.t = (Math.floor(net.t / DAY) + 1) * DAY + 1_000;
@@ -25,7 +32,7 @@ function nextDay(net: Net) {
 }
 
 test('staking locks coins, unstaking unlocks them after 7 days, and supply never changes', () => {
-  const net = new Net();
+  const net = clockedNet();
   const a = newAccount();
   const A = a.root.address;
   net.fund(A, 1_000 * C);
@@ -64,7 +71,7 @@ test('staking locks coins, unstaking unlocks them after 7 days, and supply never
 });
 
 test('validators: 50,000 COGITA bond, heartbeats prove a synced node, delegation, exit', () => {
-  const net = new Net();
+  const net = clockedNet();
   const v = newAccount();
   const d = newAccount();
   const V = v.root.address;
@@ -123,7 +130,7 @@ test('validators: 50,000 COGITA bond, heartbeats prove a synced node, delegation
 });
 
 test('daily staking points: only mined coins count, loyalty, cap, uptime gate, commission and validator points', () => {
-  const net = new Net();
+  const net = clockedNet();
   const s = newAccount(); // personal staker and delegator, earns by mining
   const v = newAccount(); // validator
   const S = s.root.address;
@@ -192,7 +199,7 @@ test('daily staking points: only mined coins count, loyalty, cap, uptime gate, c
 });
 
 test('daily staking cap and commission', () => {
-  const net = new Net();
+  const net = clockedNet();
   const whale = newAccount();
   const v = newAccount();
   const W = whale.root.address;
@@ -221,7 +228,7 @@ test('daily staking cap and commission', () => {
 });
 
 test('quests pay once, only after 5 correct answers; teams', () => {
-  const net = new Net();
+  const net = clockedNet();
   const a = newAccount();
   const b = newAccount();
   const A = a.root.address;
@@ -259,7 +266,7 @@ test('quests pay once, only after 5 correct answers; teams', () => {
 });
 
 test('before any v0.6 transaction the state root is exactly the old formula', () => {
-  const net = new Net();
+  const net = clockedNet();
   const a = newAccount();
   net.round([me(a)]);
   // Same as hashing only the account entries, as every block before v0.6 did.
