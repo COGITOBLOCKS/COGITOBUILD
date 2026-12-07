@@ -16,6 +16,7 @@ import { Footer } from './components/Footer';
 import { TrustSection } from './components/TrustSection';
 import { Reveal } from './components/Reveal';
 import { BeyondMiningSection } from './components/BeyondMiningSection';
+import { WhyParticipateSection } from './components/WhyParticipateSection';
 
 export default function App() {
   const network = useCogitaNetwork();
@@ -44,6 +45,7 @@ export default function App() {
         <Reveal><NetworkDashboard network={network} staticFallback={staticFallback} /></Reveal>
         <Reveal><TrustSection /></Reveal>
         <Reveal><HowItWorksSection network={network} /></Reveal>
+        <Reveal><WhyParticipateSection /></Reveal>
         <Reveal><EcosystemSection /></Reveal>
         <Reveal><TechnologySection /></Reveal>
         <Reveal><SeasonOneSection /></Reveal>

@@ -205,6 +205,7 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
     summary: 'Expanding multi-validator consensus and Stake + Thought block production.',
     items: [
       'Staked validators produce blocks',
+      'Per-model AI benchmark and public round dataset',
       'Multi-validator consensus',
       'Stake plus Thought block production',
       'Slashing for misbehaviour',
@@ -231,7 +232,8 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
     statusLabel: 'Planned after audits',
     summary: 'External security verification and transition to verifiable AI work.',
     items: [
-      'Paid, verifiable AI tasks',
+      'Paid, checkable AI tasks (Proof of Useful Work)',
+      'Emission budget with a hard cap, published in advance',
       'Independent external security audits',
       'Mainnet launch, only after audits complete',
     ],
@@ -250,7 +252,7 @@ export const FAQ_ITEMS: FaqEntry[] = [
   },
   {
     q: 'What is Proof of Thought?',
-    a: 'Proof of Thought is Cogita Chain’s consensus mining mechanism. Every 40-second round derives a fresh, never-seen reasoning puzzle from the latest block hash. Answers are submitted via commit-reveal hashing so solutions cannot be copied before the commit window closes.',
+    a: 'Proof of Thought is how Cogita Chain issues new coins: it decides who earns each round’s reward. (Blocks are produced by the testnet validator today; staked validators take over next.) Every 40-second round derives a fresh, never-seen reasoning puzzle from the latest block hash. Answers are submitted via commit-reveal hashing so solutions cannot be copied before the commit window closes.',
   },
   {
     q: 'How does AI mining work?',
