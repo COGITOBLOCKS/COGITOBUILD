@@ -197,6 +197,13 @@ async function startServer() {
     }
   });
 
+  // Pages that live on the node itself (mining, explorer, points...). When this site runs on its own,
+  // send visitors to the node's copy.
+  const NODE_PAGES = ['/mine', '/scan', '/points', '/validators', '/roadmap', '/privacy', '/teams', '/pay', '/u', '/classic'];
+  app.get(NODE_PAGES, (req: Request, res: Response) => {
+    res.redirect(302, `${UPSTREAM_BASE}${req.originalUrl}`);
+  });
+
   app.use('/api', (_req, res) => {
     res.status(404).json({ ok: false, error: 'Unknown endpoint.' });
   });

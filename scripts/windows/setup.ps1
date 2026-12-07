@@ -90,6 +90,20 @@ Push-Location $Dir
 try { npm.cmd install --no-fund --no-audit | Out-Host } finally { Pop-Location }
 Ok 'Cogita code ready'
 
+# The home page is built from website/. If the build fails the node keeps the classic home page.
+$web = Join-Path $Dir 'website'
+if (Test-Path (Join-Path $web 'package.json')) {
+  Say 'Building the website'
+  Push-Location $web
+  try {
+    npm.cmd ci --no-fund --no-audit | Out-Host
+    npm.cmd run build | Out-Host
+    if (Test-Path (Join-Path $web 'dist\index.html')) { Ok 'Website built (new home page at /, classic at /classic)' }
+    else { Warn 'Website build did not finish. The classic home page stays at /.' }
+  } catch { Warn "Website build failed ($($_.Exception.Message)). The classic home page stays at /." }
+  finally { Pop-Location }
+}
+
 # ---- 3. data folder (holds SECRET validator + faucet keys) ----
 New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 Ok "Chain data and keys will live in $DataDir"

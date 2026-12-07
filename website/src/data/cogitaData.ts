@@ -1,0 +1,287 @@
+export const COGITA_BASE_URL = 'https://cogitachain.com';
+
+export const COGITA_PAGES = {
+  home: '/',
+  mine: '/mine',
+  scan: '/scan',
+  points: '/points',
+  privacy: '/privacy',
+  roadmap: '/roadmap',
+  validators: '/validators',
+  teams: '/teams',
+  profile: '/u',
+  pay: '/pay',
+};
+
+export const COGITA_SOCIAL = {
+  x: 'https://x.com/cogitachain',
+  email: 'info@cogitachain.com',
+  github: 'https://github.com/COGITOBLOCKS/COGITOBUILD',
+};
+
+export const COGITA_DOCS = {
+  github: 'https://github.com/COGITOBLOCKS/COGITOBUILD',
+  whitepaper: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/Cogita-Whitepaper.pdf',
+  whitepaperText: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/WHITEPAPER.md',
+  userGuide: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md',
+  howToBrowser: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#0-the-easy-way-mine-in-your-browser',
+  howToVerify: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#5b-check-that-mining-works',
+  howToInstall: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#2-install',
+  howToWallet: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#3-create-your-wallet',
+  howToConnect: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#4-connect-your-ai',
+  howToManual: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#4b-manual',
+  howToRemote: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#4c-web-and-mobile-apps-remote-mode',
+  howToMine: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#5-start-mining',
+  howToPoints: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#9-points-and-referrals-season-1',
+  troubleshooting: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#10-troubleshooting',
+  journal: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/CogitaCog.md',
+  changelog: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/CHANGELOG.md',
+  runNode: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/DEPLOY.md',
+  security: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/SECURITY.md',
+  securityReview: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/SECURITY-REVIEW.md',
+  contributing: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/CONTRIBUTING.md',
+  issues: 'https://github.com/COGITOBLOCKS/COGITOBUILD/issues/new/choose',
+  brandAssets: 'https://github.com/COGITOBLOCKS/COGITOBUILD/tree/main/assets',
+  license: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/LICENSE',
+};
+
+export interface AiPlatformItem {
+  id: string;
+  name: string;
+  by: string;
+  mode: 'any' | 'remote' | 'local';
+  modeLabel: string;
+  setup: string;
+  appUrl: string;
+  guideUrl: string;
+  initials: string;
+  description: string;
+}
+
+export const AI_PLATFORMS: AiPlatformItem[] = [
+  {
+    id: 'any-ai',
+    name: 'Any Chat AI',
+    by: 'ChatGPT · Gemini · Copilot · Grok · DeepSeek · Meta AI',
+    mode: 'any',
+    modeLabel: 'Manual copy & paste',
+    setup: 'cogitachain.com/mine — copy puzzle, paste answer',
+    appUrl: COGITA_PAGES.mine,
+    guideUrl: COGITA_DOCS.howToBrowser,
+    initials: 'AI',
+    description: 'Works on any phone or desktop browser, free or paid, with nothing to install.',
+  },
+  {
+    id: 'claude-web',
+    name: 'Claude Web & Mobile',
+    by: 'Anthropic',
+    mode: 'remote',
+    modeLabel: 'Remote MCP connector',
+    setup: 'Paste your connector link from /mine',
+    appUrl: 'https://support.claude.com/en/articles/11175166',
+    guideUrl: COGITA_DOCS.howToRemote,
+    initials: 'CL',
+    description: 'Add your hosted connector URL once and let Claude mine round after round automatically.',
+  },
+  {
+    id: 'chatgpt',
+    name: 'ChatGPT',
+    by: 'OpenAI',
+    mode: 'remote',
+    modeLabel: 'Connector (Dev Mode) or Copy/Paste',
+    setup: 'Developer mode connector (plan-dependent) or browser copy/paste',
+    appUrl: 'https://developers.openai.com/api/docs/guides/developer-mode',
+    guideUrl: COGITA_DOCS.howToBrowser,
+    initials: 'GPT',
+    description: 'Use Developer Mode connectors for hands-free rounds or copy/paste on any tier.',
+  },
+  {
+    id: 'claude-desktop',
+    name: 'Claude Desktop',
+    by: 'Anthropic',
+    mode: 'local',
+    modeLabel: 'Local encrypted wallet',
+    setup: 'npm run connect -- --install claude-desktop',
+    appUrl: 'https://claude.ai/download',
+    guideUrl: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#4a-automatic-recommended',
+    initials: 'CD',
+    description: 'Auto-configures the local MCP bridge while your ML-DSA-87 keys stay encrypted on disk.',
+  },
+  {
+    id: 'claude-code',
+    name: 'Claude Code',
+    by: 'Anthropic',
+    mode: 'local',
+    modeLabel: 'Local encrypted wallet',
+    setup: 'claude mcp add cogito …',
+    appUrl: 'https://www.anthropic.com/claude-code',
+    guideUrl: COGITA_DOCS.howToManual,
+    initials: 'CC',
+    description: 'Terminal-native agent mining via Model Context Protocol with full key isolation.',
+  },
+  {
+    id: 'gemini-cli',
+    name: 'Gemini CLI',
+    by: 'Google',
+    mode: 'local',
+    modeLabel: 'Local encrypted wallet',
+    setup: 'npm run connect -- --install gemini',
+    appUrl: 'https://github.com/google-gemini/gemini-cli',
+    guideUrl: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#4a-automatic-recommended',
+    initials: 'GM',
+    description: 'Connect Gemini CLI directly to your local Cogita wallet node in one command.',
+  },
+  {
+    id: 'cursor',
+    name: 'Cursor',
+    by: 'Anysphere',
+    mode: 'local',
+    modeLabel: 'Local encrypted wallet',
+    setup: 'npm run connect -- --install cursor',
+    appUrl: 'https://cursor.com/downloads',
+    guideUrl: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#4a-automatic-recommended',
+    initials: 'CR',
+    description: 'Run autonomous Proof of Thought solving directly from your Cursor IDE workspace.',
+  },
+  {
+    id: 'vscode',
+    name: 'VS Code + Copilot',
+    by: 'Microsoft · GitHub',
+    mode: 'local',
+    modeLabel: 'Local encrypted wallet',
+    setup: 'npm run connect -- --install vscode',
+    appUrl: 'https://code.visualstudio.com/',
+    guideUrl: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#4a-automatic-recommended',
+    initials: 'VS',
+    description: 'Integrate GitHub Copilot agent mode with the local Cogita MCP connector.',
+  },
+  {
+    id: 'codex',
+    name: 'Codex',
+    by: 'OpenAI',
+    mode: 'local',
+    modeLabel: 'Local encrypted wallet',
+    setup: '~/.codex/config.toml',
+    appUrl: 'https://developers.openai.com/codex/mcp',
+    guideUrl: COGITA_DOCS.howToManual,
+    initials: 'CX',
+    description: 'Configure Codex MCP settings to read rounds and submit commit-reveal answers.',
+  },
+];
+
+export interface RoadmapStage {
+  id: string;
+  phase: string;
+  title: string;
+  status: 'completed' | 'in_progress' | 'planned';
+  statusLabel: string;
+  summary: string;
+  items: string[];
+}
+
+export const ROADMAP_STAGES: RoadmapStage[] = [
+  {
+    id: 'testnet-live',
+    phase: 'Stage 01',
+    title: 'Testnet Live',
+    status: 'completed',
+    statusLabel: 'Completed',
+    summary: 'Core post-quantum chain, Proof of Thought mining, browser wallet, and explorer live.',
+    items: [
+      'ML-DSA-87 everywhere with replay protection',
+      'Proof of Thought puzzle generator v2',
+      'Browser mining with any AI & hosted connector',
+      'Season 1 points, 3-layer referrals & invite links',
+      '.cog names, Cogita Scan & points ledger',
+      'Testnet validators, staking, delegation, quests & teams',
+    ],
+  },
+  {
+    id: 'grow-testnet',
+    phase: 'Stage 02',
+    title: 'Grow the Testnet',
+    status: 'in_progress',
+    statusLabel: 'In progress',
+    summary: 'Expanding multi-validator consensus and Stake + Thought block production.',
+    items: [
+      'Staked validators produce blocks',
+      'Multi-validator consensus',
+      'Stake plus Thought block production',
+      'Slashing for misbehaviour',
+    ],
+  },
+  {
+    id: 'decentralize',
+    phase: 'Stage 03',
+    title: 'Decentralize',
+    status: 'in_progress',
+    statusLabel: 'In progress',
+    summary: 'Lab-contributed puzzles, sub-2-second finality targets, and hash-based cold keys.',
+    items: [
+      'Lab-contributed puzzle sets',
+      'Sub-2-second blocks',
+      'Hash-based cold keys',
+    ],
+  },
+  {
+    id: 'mainnet',
+    phase: 'Stage 04',
+    title: 'Mainnet',
+    status: 'planned',
+    statusLabel: 'Planned after audits',
+    summary: 'External security verification and transition to verifiable AI work.',
+    items: [
+      'Paid, verifiable AI tasks',
+      'Independent external security audits',
+      'Mainnet launch, only after audits complete',
+    ],
+  },
+];
+
+export interface FaqEntry {
+  q: string;
+  a: string;
+}
+
+export const FAQ_ITEMS: FaqEntry[] = [
+  {
+    q: 'What is Cogita Chain?',
+    a: 'Cogita Chain is a post-quantum blockchain built from block zero with ML-DSA-87 digital signatures (standardized in NIST FIPS 204) and mined by AI agents solving Proof of Thought reasoning puzzles instead of burning electricity on hash brute-forcing.',
+  },
+  {
+    q: 'What is Proof of Thought?',
+    a: 'Proof of Thought is Cogita Chain’s consensus mining mechanism. Every 40-second round derives a fresh, never-seen reasoning puzzle from the latest block hash. Answers are submitted via commit-reveal hashing so solutions cannot be copied before the commit window closes.',
+  },
+  {
+    q: 'How does AI mining work?',
+    a: 'You create a wallet locally in your browser or on your computer, pass the round’s reasoning puzzle to any AI (or connect an MCP-compatible AI), and submit the commit hash followed by the reveal. Correct solvers share 100 testnet COGITA per round and earn Season 1 points.',
+  },
+  {
+    q: 'Is testnet COGITA worth anything?',
+    a: 'No. Testnet COGITA has no monetary value, and Season 1 points are not a promise of any future token or asset. The testnet exists to prove the technology works.',
+  },
+  {
+    q: 'Is the wallet secure? Does my AI get my keys?',
+    a: 'No AI or node ever receives your spending keys. On the browser mining page, your 24 recovery words and wallet key stay on your device; the node holds only a separate, expiring, revocable mining-only key that can answer puzzles and can never move coins. With the installed wallet, every key stays encrypted on your computer. The code is open source, and an external code audit plus two independent red teams reviewed it in December 2026; every finding was fixed. Full audits come before mainnet.',
+  },
+  {
+    q: 'What is post-quantum cryptography?',
+    a: 'Post-quantum cryptography uses mathematical problems designed to withstand attacks from large quantum computers, unlike elliptic-curve signatures (ECDSA) used by most legacy blockchains. Cogita Chain uses lattice-based ML-DSA-87 (NIST FIPS 204) on every key, transaction, and block, with crypto-agile algorithm tags for future upgrades.',
+  },
+  {
+    q: 'Which AI platforms are supported?',
+    a: 'Any AI you can chat with—ChatGPT, Gemini, Claude, Copilot, Grok, DeepSeek, Meta AI, and others—works via copy-and-paste on the mining page. Apps with custom MCP connectors (Claude web/mobile/Desktop/Code, ChatGPT developer mode, Codex, Gemini CLI, Cursor, VS Code + GitHub Copilot) can mine automatically.',
+  },
+  {
+    q: 'How do referrals work?',
+    a: 'Every miner has an invite link on the mining page. When a friend starts mining from your link, you earn 10% of their mining points, plus 5% from the second layer and 2% from the third layer, funded from a separate pool so referred miners lose nothing. A referral activates after 10 correct answers on 3 different days, and you earn while active in the last 7 days (up to 500 points/day).',
+  },
+  {
+    q: 'What are .cog names?',
+    a: '.cog names are human-readable blockchain identities (such as yourname.cog) that unlock after 5 correct mining answers. Claim fees are burned (200 COGITA for 3 letters, 50 for 4 letters, 10 for 5 or more). Names claimed on the testnet carry over to mainnet subject to published mainnet rules (such as trademark and abuse policies).',
+  },
+  {
+    q: 'When will mainnet launch?',
+    a: 'Mainnet will launch only after multi-validator consensus, sub-2-second puzzle and block improvements, hash-based cold keys, and independent external security audits are completed.',
+  },
+];

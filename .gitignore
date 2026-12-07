@@ -1,5 +1,6 @@
 node_modules/
 data/
+!website/src/data/
 *.log
 .env
 .claude/

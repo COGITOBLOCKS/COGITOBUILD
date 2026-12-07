@@ -202,7 +202,7 @@ test('mining: a full Proof of Thought round through the MCP wallet', { timeout: 
 });
 
 test('website, scan and points pages are served, and the points API checks out', async () => {
-  for (const [path, marker] of [['/', 'by thinking'], ['/scan', 'Cogita Scan'], ['/points', 'Season 1 points']]) {
+  for (const [path, marker] of [['/classic', 'by thinking'], ['/scan', 'Cogita Scan'], ['/points', 'Season 1 points']]) {
     const r = await fetch(`${NODE}${path}`);
     assert.equal(r.status, 200, path);
     assert.match(r.headers.get('content-type') ?? '', /text\/html/);
@@ -225,9 +225,27 @@ test('website, scan and points pages are served, and the points API checks out',
   assert.match(missing.body.error, /nobody-here\.cog/);
 });
 
+test('home page: the new website when website/dist is built, else the classic page; no path escapes', async () => {
+  const { existsSync } = await import('node:fs');
+  const built = existsSync(join(ROOT, 'website', 'dist', 'index.html'));
+  const home = await fetch(`${NODE}/`);
+  assert.equal(home.status, 200);
+  const html = await home.text();
+  if (built) {
+    assert.ok(html.includes('id="root"') && html.includes('by Thinking'), '/ serves the new website');
+    assert.equal((await fetch(`${NODE}/brand/logo.png`)).status, 200);
+    assert.equal((await fetch(`${NODE}/robots.txt`)).status, 200);
+  } else {
+    assert.ok(html.includes('id="cg-header"'), '/ falls back to the classic home page');
+  }
+  for (const bad of ['/assets/..%2fpackage.json', '/brand/..%2f..%2fpackage.json', '/assets/missing.js']) {
+    assert.equal((await fetch(`${NODE}${bad}`)).status, 404, bad);
+  }
+});
+
 test('every page has the shared top navigation; /privacy matches docs/PRIVACY.md', async () => {
   const { readFileSync } = await import('node:fs');
-  for (const path of ['/', '/mine', '/scan', '/points', '/privacy', '/roadmap', '/validators', '/u', '/pay', '/teams']) {
+  for (const path of ['/classic', '/mine', '/scan', '/points', '/privacy', '/roadmap', '/validators', '/u', '/pay', '/teams']) {
     const html = await (await fetch(`${NODE}${path}`)).text();
     assert.ok(html.includes('id="cg-header"') && html.includes('brand.js') && html.includes('links.js'), `${path} has the shared header`);
     assert.ok(html.includes('id="cg-footer"'), `${path} has the shared footer`);
