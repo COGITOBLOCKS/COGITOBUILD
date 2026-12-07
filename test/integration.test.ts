@@ -250,9 +250,9 @@ test('every page has the shared top navigation; /privacy matches docs/PRIVACY.md
     assert.ok(html.includes('id="cg-header"') && html.includes('brand.js') && html.includes('links.js'), `${path} has the shared header`);
     assert.ok(html.includes('id="cg-footer"'), `${path} has the shared footer`);
   }
-  // The header links come from brand.js: Home, Mine, Scan, Points, How-to, Whitepaper, GitHub.
+  // The header links come from brand.js: Home, Mine, Stake, Pay, Teams, Scan, Points, Validators, Roadmap, How-to, GitHub.
   const brand = await (await fetch(`${NODE}/brand.js`)).text();
-  for (const label of ["'Home'", "'Mine'", "'Scan'", "'Points'", "'Validators'", "'Roadmap'", "'How-to'", "'Whitepaper'", 'GitHub']) assert.ok(brand.includes(label), `nav has ${label}`);
+  for (const label of ["'Home'", "'Mine'", "'Stake'", "'Pay'", "'Teams'", "'Scan'", "'Points'", "'Validators'", "'Roadmap'", "'How-to'", 'GitHub']) assert.ok(brand.includes(label), `nav has ${label}`);
   // Every section heading of the policy appears on the page, so the two can't drift apart unnoticed.
   const md = readFileSync(new URL('../docs/PRIVACY.md', import.meta.url), 'utf8');
   const page = await (await fetch(`${NODE}/privacy`)).text();

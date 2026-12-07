@@ -199,8 +199,6 @@ export function StartMiningSection() {
 
             <a
               href={COGITA_PAGES.mine}
-              target="_blank"
-              rel="noopener noreferrer"
               className="cg-btn-primary mt-6 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-bold"
             >
               <span>Open the Mining Page</span>

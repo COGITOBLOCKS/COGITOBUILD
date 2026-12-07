@@ -13,13 +13,15 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: 'mine', label: 'Mine', href: COGITA_PAGES.mine, external: true },
-  { id: 'scan', label: 'Scan', href: COGITA_PAGES.scan, external: true },
-  { id: 'points', label: 'Points', href: COGITA_PAGES.points, external: true },
-  { id: 'validators', label: 'Validators', href: COGITA_PAGES.validators, external: true },
-  { id: 'roadmap', label: 'Roadmap', href: COGITA_PAGES.roadmap, external: true },
+  { id: 'mine', label: 'Mine', href: COGITA_PAGES.mine },
+  { id: 'stake', label: 'Stake', href: `${COGITA_PAGES.mine}#stake` },
+  { id: 'pay', label: 'Pay', href: COGITA_PAGES.pay },
+  { id: 'teams', label: 'Teams', href: COGITA_PAGES.teams },
+  { id: 'scan', label: 'Scan', href: COGITA_PAGES.scan },
+  { id: 'points', label: 'Points', href: COGITA_PAGES.points },
+  { id: 'validators', label: 'Validators', href: COGITA_PAGES.validators },
+  { id: 'roadmap', label: 'Roadmap', href: COGITA_PAGES.roadmap },
   { id: 'howto', label: 'How-to', href: COGITA_DOCS.userGuide, external: true },
-  { id: 'whitepaper', label: 'Whitepaper', href: COGITA_DOCS.whitepaper, external: true },
   { id: 'github', label: 'GitHub', href: COGITA_DOCS.github, external: true, icon: 'github' },
 ];
 
@@ -72,7 +74,7 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
 
         {/* Full Cogita Chain Navigation Menu */}
         <nav
-          className="hidden items-center gap-1 rounded-xl px-1 lg:flex"
+          className="hidden items-center gap-0.5 rounded-xl px-1 xl:flex"
           aria-label="Primary navigation"
         >
           {NAV_ITEMS.map((item) => (
@@ -83,7 +85,7 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
                 ? { target: '_blank', rel: 'noopener noreferrer' }
                 : {})}
               aria-current={item.isActive ? 'page' : undefined}
-              className={`group relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors duration-150 hover:bg-[var(--cg-glass-hi)] xl:px-3 xl:text-[14px] ${
+              className={`group relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors duration-150 hover:bg-[var(--cg-glass-hi)] 2xl:px-3 2xl:text-[14px] ${
                 item.isActive
                   ? 'text-[var(--cg-text)]'
                   : 'text-[var(--cg-muted)] hover:text-[var(--cg-text)]'
@@ -123,8 +125,6 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
 
           <a
             href={COGITA_PAGES.mine}
-            target="_blank"
-            rel="noopener noreferrer"
             className="cg-btn-primary hidden min-h-[42px] shrink-0 items-center whitespace-nowrap rounded-xl px-5 py-2 text-sm font-bold sm:inline-flex"
           >
             Start Mining
@@ -136,7 +136,7 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav-drawer"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--cg-glass-edge)] bg-[var(--cg-glass)] backdrop-blur-xl text-[var(--cg-text)] lg:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--cg-glass-edge)] bg-[var(--cg-glass)] backdrop-blur-xl text-[var(--cg-text)] xl:hidden"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -147,7 +147,7 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
       {mobileOpen && (
         <div
           id="mobile-nav-drawer"
-          className="cg-glass-strong mx-auto mt-2 max-w-[1320px] rounded-2xl px-4 py-4 lg:hidden"
+          className="cg-glass-strong mx-auto mt-2 max-w-[1320px] rounded-2xl px-4 py-4 xl:hidden"
         >
           <nav className="grid grid-cols-2 gap-1.5 sm:grid-cols-3" aria-label="Mobile navigation">
             {NAV_ITEMS.map((item) => (
@@ -173,8 +173,6 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
           </nav>
           <a
             href={COGITA_PAGES.mine}
-            target="_blank"
-            rel="noopener noreferrer"
             onClick={() => setMobileOpen(false)}
             className="cg-btn-primary mt-3 flex min-h-[44px] items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold"
           >
