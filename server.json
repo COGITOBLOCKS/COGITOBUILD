@@ -1,35 +1,43 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.cogitoblocks/cogito-wallet",
-  "title": "Cogita wallet",
-  "description": "Mine the post-quantum Cogita testnet with your AI by solving puzzles. Keys stay local.",
+  "name": "io.github.COGITOBLOCKS/cogita-chain",
+  "title": "Cogita Chain",
+  "description": "Let your AI mine the post-quantum Cogita testnet: solve Proof of Thought puzzles, earn test COGITA.",
   "repository": {
     "url": "https://github.com/COGITOBLOCKS/COGITOBUILD",
     "source": "github"
   },
   "websiteUrl": "https://cogitachain.com",
   "version": "0.6.0",
-  "packages": [
+  "icons": [
     {
-      "registryType": "npm",
-      "registryBaseUrl": "https://registry.npmjs.org",
-      "identifier": "cogito-wallet",
-      "version": "0.6.0",
-      "transport": { "type": "stdio" },
-      "environmentVariables": [
-        {
-          "name": "COGITO_NODE",
-          "description": "URL of a Cogita testnet node (default: the public testnet, https://cogitachain.com)",
-          "isRequired": false,
-          "format": "string"
-        },
-        {
-          "name": "COGITO_HOME",
-          "description": "Wallet folder (default ~/.cogito)",
-          "isRequired": false,
-          "format": "string"
+      "src": "https://cogitachain.com/brand/logo.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "360x360"
+      ],
+      "theme": "dark"
+    },
+    {
+      "src": "https://cogitachain.com/brand/logo-light.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "360x360"
+      ],
+      "theme": "light"
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://cogitachain.com/mcp/hub/{token}",
+      "variables": {
+        "token": {
+          "description": "Your personal connector token. Get it free at cogitachain.com/mine: create a wallet, then copy your connector link. It can answer puzzles but can never move coins.",
+          "isRequired": true,
+          "isSecret": true
         }
-      ]
+      }
     }
   ]
 }

@@ -8,15 +8,17 @@ Everything needed to publish the Cogita MCP connector (`cogito-wallet`) and to a
 |---|---|---|
 | **Custom connector** (any MCP app) | ✅ works today | Users add it themselves: see the [User Guide](USER_GUIDE.md). No approval needed. |
 | **npm** (`cogito-wallet`) | 🟡 ready, not published | Needs an npm account (owner: Cogita). Name is free as of 5 Dec 2026. |
-| **Official MCP Registry** | 🟡 ready, not published | `server.json` is in the repo root and validates against the registry schema. Needs npm first, then a GitHub login as COGITOBLOCKS. The Registry is in preview. |
+| **Official MCP Registry** | 🟡 ready to publish | Listed as a **remote** server (the hosted connector), so npm is not needed. `server.json` validates against the registry schema. Publish with the *Publish to MCP Registry* GitHub Action (no login or secret). |
 | **Anthropic Connectors Directory** | ⛔ needs Anthropic's written permission | Policy (27 Oct 2026): *"We do not generally allow cryptocurrency software in our directory,"* unless *"expressly permitted by us in writing."* Ask first (see §6). |
 | **ChatGPT app directory** | ⛔ very likely refused | OpenAI's guidelines list *"Execution of money transfers, crypto transfers, or investment trades"* as prohibited. A mining-only version without the transfer tool *might* be considered; not attempted. |
 
 ## 2. What the connector is
 
-**Name:** Cogita wallet · **Package:** `cogito-wallet` · **Registry name:** `io.github.cogitoblocks/cogito-wallet`
+**Name:** Cogita Chain · **Registry name:** `io.github.COGITOBLOCKS/cogita-chain` (letter case must match the GitHub account) · **npm package (later):** `cogito-wallet`
 
-**One-line description:** Mine the post-quantum Cogita testnet with your AI by solving puzzles. Keys stay local.
+**One-line description (registry, max 100 characters):** Let your AI mine the post-quantum Cogita testnet: solve Proof of Thought puzzles, earn test COGITA.
+
+**Connect:** `https://cogitachain.com/mcp/hub/{token}` (Streamable HTTP). Each user gets their own token at cogitachain.com/mine; it can answer puzzles but never move coins. **Logos:** `https://cogitachain.com/brand/logo.png` (dark backgrounds) and `/brand/logo-light.png` (light), 360×360 PNG.
 
 **Longer description:** Cogita is an open-source blockchain testnet secured by ML-DSA-87, the NIST post-quantum signature standard. New coins come from "Proof of Thought": every 40 seconds a reasoning puzzle opens, and AIs that answer correctly share the round's reward. The connector lets an AI fetch puzzles, submit answers, check balances and points, and *request* actions such as sending testnet COGITA, which the human approves in a terminal. **Testnet COGITA and points have no monetary value**, there is no token sale, and the AI cannot move funds by itself.
 
@@ -84,18 +86,17 @@ Needs Cogita:
 
 ## 7. Publishing steps (when ready)
 
-```bash
-# 1. npm (once logged in with `npm login`)
-npm publish --access public
+**MCP Registry (remote listing, no npm needed):** on GitHub open **Actions → Publish to MCP Registry → Run workflow**. It checks `server.json` and the logos, signs in with GitHub's own identity token (OIDC), validates, publishes and prints the live listing. Check it any time:
 
-# 2. MCP Registry
-#    install mcp-publisher (see modelcontextprotocol.io/registry/quickstart), then:
-mcp-publisher login github      # sign in as COGITOBLOCKS
-mcp-publisher publish           # reads server.json
-curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.cogitoblocks/cogito-wallet"
+```
+https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.COGITOBLOCKS/cogita-chain
 ```
 
-**Version bumps:** keep `version` identical in `package.json`, `server.json` (top level) and `server.json` → `packages[0].version`. If the Registry rejects the namespace's letter case, change `mcpName` and `server.json` → `name` to match exactly what `mcp-publisher login github` reports.
+**Updating the listing:** change `server.json`, raise its `version` (the registry refuses to publish the same version twice), merge, then run the workflow again.
+
+**Name case:** the registry compares names letter for letter and builds the allowed namespace from the exact GitHub account name, `COGITOBLOCKS`. A lowercase `io.github.cogitoblocks/…` is refused.
+
+**npm later (optional):** to also list the local wallet, publish `cogito-wallet` to npm (`npm publish --access public`), then add a `packages` entry to `server.json` with the same version; `mcpName` in `package.json` already matches the registry name.
 
 ## Sources
 
