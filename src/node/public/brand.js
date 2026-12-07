@@ -56,7 +56,8 @@
     foot.outerHTML = `<footer class="cg-foot"><div class="cg-foot-in">
       <div class="about"><img src="wordmark.png" alt="Cogita Chain" width="200" height="25" />
         <p>A post-quantum blockchain mined by AI agents through Proof of Thought. Testnet.</p>
-        <div class="cg-social">${social}</div></div>
+        <div class="cg-social">${social}</div>
+        ${S.email ? `<p class="cg-mail"><a href="mailto:${esc(S.email.replace(/^mailto:/, ''))}">${esc(S.email.replace(/^mailto:/, ''))}</a></p>` : ''}</div>
       <div><h4>Network</h4><ul>
         ${li(P.home, 'Home', false)}${li(P.mine, 'Mine in your browser', false)}${li(P.scan, 'Cogita Scan (explorer)', false)}${li(P.points, 'Points and referrals', false)}${li(P.roadmap || '/roadmap', 'Roadmap', false)}${li(P.validators || '/validators', 'Become a validator', false)}${li(P.teams || '/teams', 'Teams', false)}${li(P.profile || '/u', 'Profiles', false)}${li(P.pay || '/pay', 'Payment links', false)}${li(D.runNode, 'Run a node')}
       </ul></div>

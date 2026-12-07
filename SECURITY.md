@@ -4,7 +4,7 @@ Cogita is experimental, testnet-only software. Even so, we take security reports
 
 ## Reporting a vulnerability
 
-Please **do not open a public issue** for security problems. Instead, use GitHub's private reporting: **Security → Report a vulnerability** on this repository.
+Please **do not open a public issue** for security problems. Instead, use GitHub's private reporting: **Security → Report a vulnerability** on this repository, or email **[info@cogitachain.com](mailto:info@cogitachain.com)** with "Security" in the subject.
 
 Include:
 - a description of the issue and its impact

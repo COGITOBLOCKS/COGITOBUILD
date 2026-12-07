@@ -424,3 +424,7 @@ Validators don't produce blocks yet; that's the next step on the [roadmap](ROADM
 **Where are the exact rules?** The [protocol spec](SPEC.md) describes transactions, blocks, rounds and commitments byte by byte, for anyone building a wallet or node.
 
 **Why post-quantum?** Most blockchains prove ownership with elliptic-curve signatures, which a large quantum computer could break. Cogita uses NIST's post-quantum standard from the first block. See the [whitepaper](WHITEPAPER.md).
+
+## Contact
+
+Questions or problems: [info@cogitachain.com](mailto:info@cogitachain.com) or [open an issue](https://github.com/COGITOBLOCKS/COGITOBUILD/issues). Never send your 24 words or backup to anyone, including us.
