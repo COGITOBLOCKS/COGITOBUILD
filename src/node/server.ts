@@ -62,6 +62,8 @@ const ASSETS: Record<string, string> = {
   '/mine.js': 'text/javascript; charset=utf-8', '/qr.js': 'text/javascript; charset=utf-8',
 };
 
+const ASSET_VERSION = `${JSON.parse(readFileSync(join(PUBLIC_DIR, '..', '..', '..', 'package.json'), 'utf8')).version}-${Date.now().toString(36)}`;
+
 const DOWNLOADS: Record<string, { file: string; type: string }> = {
   '/downloads/cogita-validator-windows.cmd': { file: 'cogita-validator-windows.cmd', type: 'application/octet-stream' },
   '/downloads/cogita-validator.sh': { file: 'setup.sh', type: 'text/x-shellscript; charset=utf-8' },
@@ -376,7 +378,8 @@ const server = createServer(async (req, res) => {
       const page = PAGES[path.replace(/\/+$/, '') || '/'];
       if (page) {
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
-        return res.end(readFileSync(join(PUBLIC_DIR, page)));
+        // Shared scripts and styles carry ?v=<this start-up>, so browsers and Cloudflare fetch fresh copies after every update.
+        return res.end(readFileSync(join(PUBLIC_DIR, page), 'utf8').replace(/\?v=[\w.-]+"/g, `?v=${ASSET_VERSION}"`));
       }
       // One-click validator node installers (served as downloads, from scripts/validator).
       const dl = DOWNLOADS[path];
