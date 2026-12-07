@@ -33,7 +33,7 @@ window.COGITO = {
     medium: '',     // blog
     reddit: '',
     farcaster: '',
-    email: '',      // e.g. 'hello@yourdomain.com'
+    email: 'info@cogitachain.com',
     github: 'https://github.com/COGITOBLOCKS/COGITOBUILD',
   },
 

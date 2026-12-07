@@ -43,10 +43,11 @@
     "claude",
     "chatgpt"
   ],
-  "author": "COGITOBLOCKS",
+  "author": "COGITOBLOCKS <info@cogitachain.com>",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/COGITOBLOCKS/COGITOBUILD/issues"
+    "url": "https://github.com/COGITOBLOCKS/COGITOBUILD/issues",
+    "email": "info@cogitachain.com"
   },
   "homepage": "https://cogitachain.com",
   "dependencies": {
