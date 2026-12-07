@@ -20,6 +20,16 @@ interface Saved { entropy: string; account: string; token?: string; model?: stri
 
 /** Invite link: /mine?ref=name.cog (or an address). Applied once, when a wallet with no answers yet is set up. */
 const REF = (new URLSearchParams(location.search).get('ref') ?? '').trim().slice(0, 120);
+/** Payment link: /mine?pay=1&to=name.cog&amount=10&memo=… opens the Send tab filled in (from /pay). */
+const PAY = (() => {
+  const q = new URLSearchParams(location.search);
+  return q.get('pay') ? { to: (q.get('to') ?? '').slice(0, 120), amount: (q.get('amount') ?? '').slice(0, 20), memo: (q.get('memo') ?? '').slice(0, 140) } : null;
+})();
+const UNIT = 1_000_000;
+const QUEST_LABELS: Record<string, string> = {
+  first_send: 'Send COGITA to someone', first_stake: 'Stake for the first time', delegate: 'Delegate to a validator', name: 'Claim a .cog name',
+  team: 'Join a team', streak_week: 'Mine on 7 different days', invite: 'Invite a friend who keeps mining', validator: 'Become a validator',
+};
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -339,11 +349,125 @@ async function submit() {
   }
 }
 
+// ---------- wallet: send, stake, delegate, team, validator, quests ----------
+
+let profile: any = null;
+const cogi = (u: number) => (u / UNIT).toLocaleString('en-US', { maximumFractionDigits: 6 });
+const units = (id: string) => {
+  const v = Number(($(id) as HTMLInputElement).value.replace(/,/g, ''));
+  if (!(v > 0)) throw new Error('Enter an amount');
+  return Math.round(v * UNIT);
+};
+
+function tab(name: string) {
+  document.querySelectorAll<HTMLElement>('.tab').forEach((t) => t.classList.toggle('on', t.dataset.tab === name));
+  document.querySelectorAll<HTMLElement>('.pane').forEach((p) => (p.hidden = p.dataset.pane !== name));
+}
+
+async function resolve(input: string): Promise<string> {
+  const q = input.trim();
+  if (!q) throw new Error('Enter an address or a name.cog');
+  return (await api(`/api/resolve/${encodeURIComponent(q)}`)).address;
+}
+
+async function walletTx(payload: TxPayload, done: string) {
+  if (!saved) return;
+  try {
+    const r = await sendRootTx(saved.entropy, payload);
+    toast(`${done} Confirms in the next block.`);
+    await waitFor(async () => (await api(`/api/tx/${r.hash}`)).status === 'confirmed', 60_000);
+    await refreshWallet();
+  } catch (e) {
+    toast((e as Error).message, true);
+  }
+}
+
+async function refreshWallet() {
+  if (!saved) return;
+  try {
+    const [p, v] = await Promise.all([api(`/api/profile/${saved.account}`).catch(() => null), api('/api/validators').catch(() => null)]);
+    profile = p;
+    const st = p?.staking;
+    $('stakeSummary').innerHTML = st ? [
+      `<div>Staked: <b>${st.self ? cogi(st.self.units) : '0'} COGITA</b>${st.self ? ` <span class="muted">(+${st.self.loyaltyPercent}% loyalty)</span>` : ''}</div>`,
+      ...st.delegations.map((d: any) => `<div>Delegated: <b>${cogi(d.units)}</b> → ${esc(d.moniker ?? d.validator.slice(0, 14))}${d.validatorActive ? '' : ' <span class="err">(exited)</span>'}</div>`),
+      ...st.unbonding.map((u: any) => `<div class="muted">Unlocking ${cogi(u.units)} on ${new Date(u.releaseAt).toLocaleString()}</div>`),
+      `<div class="muted">Earns points on ${cogi(st.eligibleUnits)} COGITA (you've mined ${cogi(st.minedUnits)}). Staking points so far: ${p.points.staking}</div>`,
+    ].join('') : '';
+    $('teamNow').innerHTML = st?.team ? `<div>Your team: <b><a href="teams#${esc(st.team)}">${esc(st.team)}</a></b></div>` : '';
+    const val = st?.validator;
+    $('valNow').innerHTML = val ? `<div>You are validator <b>${esc(val.moniker)}</b> · ${val.status === 'active' ? (val.online ? '<span class="ok">node online</span>' : '<span class="err">node offline</span>') : 'exited'} · uptime today ${val.uptimeTodayPercent}%</div>` : '';
+    const sel = $('delVal') as HTMLSelectElement;
+    const keep = sel.value;
+    const list = (v?.validators ?? []).filter((x: any) => x.status === 'active');
+    sel.innerHTML = list.length ? list.map((x: any) => `<option value="${esc(x.address)}">${esc(x.moniker)} · ${x.online ? 'online' : 'offline'} · ${cogi(x.bondUnits + x.delegatedUnits)} staked</option>`).join('') : '<option value="">No validators yet</option>';
+    if (keep) sel.value = keep;
+    $('quests').innerHTML = (p?.quests ?? []).map((q: any) => `<div class="quest ${q.done ? 'done' : q.pending ? 'pending' : ''}"><b>${q.done ? '✓ ' : ''}+${q.points}</b>${esc(QUEST_LABELS[q.quest] ?? q.quest)}${q.pending ? '<div class="muted" style="font-size:12px">counts after 5 correct answers</div>' : ''}</div>`).join('');
+    const who = p?.name ? `${p.name}.cog` : saved.account;
+    ($('profileLink') as HTMLAnchorElement).href = `u#${encodeURIComponent(who)}`;
+    ($('payLink') as HTMLAnchorElement).href = `pay?to=${encodeURIComponent(who)}`;
+  } catch {
+    /* the mining view keeps working without this card */
+  }
+}
+
+async function walletAct(act: string) {
+  try {
+    switch (act) {
+      case 'send': {
+        const to = await resolve(($('sendTo') as HTMLInputElement).value);
+        const amount = units('sendAmt');
+        const memo = ($('sendMemo') as HTMLInputElement).value.trim() || undefined;
+        if (!confirm(`Send ${cogi(amount)} COGITA to ${($('sendTo') as HTMLInputElement).value.trim()}?`)) return;
+        return walletTx({ type: 'transfer', to, amount, memo }, `Sent ${cogi(amount)} COGITA.`);
+      }
+      case 'stake': return walletTx({ type: 'stake', amount: units('stakeAmt') }, 'Staked.');
+      case 'unstake': {
+        const amount = units('stakeAmt');
+        if (!confirm(`Unstake ${cogi(amount)} COGITA? It returns to your balance in 7 days.`)) return;
+        return walletTx({ type: 'unstake', amount }, 'Unstaking: back in 7 days.');
+      }
+      case 'delegate':
+      case 'undelegate': {
+        const validator = ($('delVal') as HTMLSelectElement).value;
+        if (!validator) throw new Error('Pick a validator');
+        const amount = units('delAmt');
+        if (act === 'undelegate' && !confirm(`Undelegate ${cogi(amount)} COGITA? It returns to your balance in 7 days.`)) return;
+        return walletTx({ type: act === 'delegate' ? 'stake' : 'unstake', amount, validator }, act === 'delegate' ? 'Delegated.' : 'Undelegating: back in 7 days.');
+      }
+      case 'teamJoin': {
+        const team = ($('teamName') as HTMLInputElement).value.trim().toLowerCase().replace(/\.cog$/, '');
+        return walletTx({ type: 'team_join', team }, `Joined ${team}.`);
+      }
+      case 'teamLeave': return walletTx({ type: 'team_leave' }, 'Left your team.');
+      case 'valRegister': {
+        const moniker = ($('valName') as HTMLInputElement).value.trim();
+        const website = ($('valSite') as HTMLInputElement).value.trim();
+        if (!confirm(`Become a testnet validator? This locks 50,000 COGITA as your bond (it unlocks 7 days after you stop).`)) return;
+        return walletTx({ type: 'validator_register', moniker, website: website && website !== 'https://' ? website : undefined }, 'You are a testnet validator. Now link your node.');
+      }
+      case 'valLink': {
+        const pk = ($('valKey') as HTMLTextAreaElement).value.replace(/\s+/g, '');
+        if (!/^[0-9a-f]{100,}$/.test(pk)) throw new Error('That is not a node key: copy the whole key your validator node shows.');
+        return walletTx({ type: 'key_add', role: 'mining', alg: 'ML-DSA-87', publicKey: pk, label: 'validator node' }, 'Node linked: it sends a heartbeat every 30 minutes.');
+      }
+      case 'valExit': {
+        if (!confirm('Stop being a validator? Your 50,000 COGITA bond unlocks in 7 days. You cannot register this account again.')) return;
+        return walletTx({ type: 'validator_exit' }, 'Validator stopped.');
+      }
+    }
+  } catch (e) {
+    toast((e as Error).message, true);
+  }
+}
+
 // ---------- wiring ----------
 
 document.addEventListener('click', async (ev) => {
-  const el = (ev.target as HTMLElement).closest('[data-act],[data-m],[data-copy]') as HTMLElement | null;
+  const el = (ev.target as HTMLElement).closest('[data-act],[data-m],[data-copy],[data-tab]') as HTMLElement | null;
   if (!el) return;
+  if (el.dataset.tab) return tab(el.dataset.tab);
+  if (el.dataset.act && ['send', 'stake', 'unstake', 'delegate', 'undelegate', 'teamJoin', 'teamLeave', 'valRegister', 'valLink', 'valExit'].includes(el.dataset.act)) return walletAct(el.dataset.act);
   if (el.dataset.m !== undefined) {
     saved!.model = el.dataset.m;
     save(saved!);
@@ -411,6 +535,15 @@ $('answer').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key ==
   renderStatic();
   show('mine');
   await refresh();
+  refreshWallet();
+  if (PAY) {
+    tab('send');
+    ($('sendTo') as HTMLInputElement).value = PAY.to;
+    ($('sendAmt') as HTMLInputElement).value = PAY.amount;
+    ($('sendMemo') as HTMLInputElement).value = PAY.memo;
+    $('walletCard').scrollIntoView({ behavior: 'smooth' });
+  }
   await renewIfNeeded();
 })();
+setInterval(() => { if (saved?.token && !$('v-mine').hidden) refreshWallet(); }, 30_000);
 setInterval(() => { if (saved?.token && !$('v-mine').hidden) refresh(); }, 4000);

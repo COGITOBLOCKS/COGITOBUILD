@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Become a testnet validator · Cogita Chain</title>
+<meta name="description" content="Run a Cogita Chain testnet validator: stake 50,000 testnet COGITA, run the one-click node on Windows, Mac or Linux, and prove uptime with post-quantum heartbeats." />
+<meta name="theme-color" content="#0b0d10" />
+<link rel="icon" href="favicon.png" />
+<link rel="stylesheet" href="brand.css" />
+<script src="links.js"></script>
+</head>
+<body>
+<div id="cg-header" data-page="validators"></div>
+<main class="pg">
+  <h1>Become a testnet validator</h1>
+  <p class="lead">Validators run a full copy of Cogita Chain and stake testnet COGITA to show they are committed. Every 30 minutes your node signs a post-quantum heartbeat naming a recent block, which builds a public uptime record.</p>
+  <div class="note"><b>What validators do today:</b> stake, run a synced node and build an uptime record. <b>Block production by staked validators comes next</b> (see the <a href="roadmap">roadmap</a>); until then the main Cogita node makes the blocks. Testnet COGITA and points have no monetary value.</div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v" id="kActive">…</div><div class="l">active validators</div></div>
+    <div class="kpi"><div class="v" id="kOnline">…</div><div class="l">online now</div></div>
+    <div class="kpi"><div class="v" id="kStake">…</div><div class="l">COGITA staked with validators</div></div>
+    <div class="kpi"><div class="v" id="kBond">50,000</div><div class="l">COGITA bond to join</div></div>
+  </div>
+
+  <h2>Validators</h2>
+  <div class="tblw"><table class="tbl">
+    <thead><tr><th>Validator</th><th>Status</th><th class="num">Uptime today</th><th class="num">Uptime 7 days</th><th class="num">Total stake</th><th class="num">Delegators</th><th></th></tr></thead>
+    <tbody id="list"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
+  </table></div>
+  <p class="muted" style="font-size:14px">Anyone can back a validator: open the <a href="mine">mining page</a>, then the <b>Delegate</b> tab.</p>
+
+  <h2>What you need</h2>
+  <div class="grid2">
+    <div class="box2"><b>50,000 testnet COGITA</b><p class="muted" style="margin:6px 0 0">Locked as your bond. Earn it by mining: every correct answer shares 100 COGITA per round. It unlocks 7 days after you stop validating.</p></div>
+    <div class="box2"><b>A computer that stays on</b><p class="muted" style="margin:6px 0 0">Windows, Mac or Linux, online most of the day. 2 GB of free memory and a normal internet connection are plenty.</p></div>
+  </div>
+
+  <h2>Set it up</h2>
+  <ol class="steps">
+    <li><b>Install the validator node.</b> One click, on the computer that will stay on.
+      <div class="btns" style="margin-top:10px">
+        <a class="btn pri" href="/downloads/cogita-validator-windows.cmd" download>Windows: download and double-click</a>
+        <a class="btn" href="/downloads/cogita-validator.sh" download>Mac / Linux script</a>
+      </div>
+      <p class="muted" style="margin:10px 0 4px;font-size:14px">Mac or Linux: or paste this into Terminal:</p>
+      <pre>curl -fsSL https://cogitachain.com/downloads/cogita-validator.sh | bash</pre>
+      <p class="muted" style="margin:6px 0 0;font-size:14px">It installs what's needed, downloads the open-source code from <a id="gh" href="#" target="_blank" rel="noopener">GitHub</a>, syncs the whole chain, starts again after a restart, and shows your <b>node key</b> at the end.</p></li>
+    <li><b>Register as a validator</b> from your wallet: on the <a href="mine">mining page</a> open the <b>Validator</b> tab, give your validator a name and press <b>Register</b>. This locks 50,000 COGITA.
+      <pre>npm run wallet -- validator register "My Cogita node"</pre></li>
+    <li><b>Link your node.</b> Copy the node key the setup showed (also saved in <code>validator-node-key.txt</code>) and paste it in the Validator tab, then press <b>Link node</b>. The node key can only sign heartbeats: it can never move your coins.
+      <pre>npm run wallet -- validator link &lt;node key&gt;</pre></li>
+    <li><b>Done.</b> Your node signs a heartbeat every 30 minutes and appears <span class="ok">online</span> above within the hour.</li>
+  </ol>
+
+  <h2>Points</h2>
+  <div class="grid2">
+    <div class="box2"><b>For validators</b><ul class="muted" style="margin:6px 0 0;padding-left:18px"><li><b>100 points a day</b> when your node's uptime that day is at least 80%</li><li><b>10% of your delegators' staking points</b>, from a separate pool (they lose nothing)</li><li>A one-time <b>200-point</b> quest</li></ul></div>
+    <div class="box2"><b>For delegators</b><ul class="muted" style="margin:6px 0 0;padding-left:18px"><li><b>1 point per 100 COGITA</b> a day, +10% per full week (up to +50%)</li><li>Only on days the validator was online at least 80%</li><li>Only coins you earned by mining count, up to 300 points a day across all your stakes</li></ul></div>
+  </div>
+  <p class="muted" style="font-size:14px">Leaving: stop validating from the Validator tab (or <code>validator exit</code>). Your bond unlocks after 7 days. An account can register only once.</p>
+</main>
+<div id="cg-footer"></div>
+<script src="brand.js"></script>
+<script>
+const API = window.COGITO_API || '';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cogi = (u) => Math.round(u / 1e6).toLocaleString('en-US');
+$('gh').href = (window.COGITO.docs || {}).github || '#';
+async function load() {
+  try {
+    const r = await (await fetch(`${API}/api/validators`, { cache: 'no-store' })).json();
+    const vs = r.validators;
+    const active = vs.filter((v) => v.status === 'active');
+    $('kActive').textContent = active.length;
+    $('kOnline').textContent = active.filter((v) => v.online).length;
+    $('kStake').textContent = cogi(vs.reduce((s, v) => s + v.bondUnits + v.delegatedUnits, 0));
+    $('kBond').textContent = r.rules.bondCogi.toLocaleString('en-US');
+    $('list').innerHTML = vs.length ? vs.map((v) => `<tr>
+      <td><a href="u#${encodeURIComponent(v.name ? v.name + '.cog' : v.address)}"><b>${esc(v.moniker)}</b></a>${v.website ? ` <a class="muted" href="${esc(v.website)}" target="_blank" rel="noopener nofollow">↗</a>` : ''}<div class="muted mono" style="font-size:12px">${esc(v.name ? v.name + '.cog' : v.address.slice(0, 18) + '…')}</div></td>
+      <td>${v.status !== 'active' ? '<span class="muted">exited</span>' : v.online ? '<span class="dot on"></span>online' : '<span class="dot off"></span>offline'}</td>
+      <td class="num">${v.uptimeTodayPercent}%</td><td class="num">${v.uptime7dPercent}%</td>
+      <td class="num">${cogi(v.bondUnits + v.delegatedUnits)}</td><td class="num">${v.delegators}</td>
+      <td>${v.status === 'active' ? '<a class="btn" href="mine">Delegate</a>' : ''}</td></tr>`).join('')
+      : '<tr><td colspan="7" class="muted">No validators yet. Be the first: follow the steps below.</td></tr>';
+  } catch {
+    $('list').innerHTML = '<tr><td colspan="7" class="err">Could not reach the node. Try again in a moment.</td></tr>';
+  }
+}
+load();
+setInterval(load, 60_000);
+</script>
+</body>
+</html>

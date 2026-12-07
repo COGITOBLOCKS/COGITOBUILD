@@ -27,6 +27,22 @@
   .lead { color: var(--muted); font-size: 17px; margin: 0 0 18px; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 14px; }
   .card.hero { border-color: var(--accent); }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 14px; }
+  .tab { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px; font: 600 13px var(--mono); cursor: pointer; width: auto; }
+  .tab.on { color: var(--text); border-color: var(--accent); background: rgba(232, 23, 93, .1); }
+  .lbl { display: block; font: 600 12px var(--mono); color: var(--muted); margin: 0 0 5px; }
+  .pane input, .pane select, .pane textarea { width: 100%; box-sizing: border-box; }
+  .pane select, .pane textarea { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 11px 12px; font: 14px var(--sans); }
+  .pane textarea { font: 12px var(--mono); resize: vertical; }
+  .small-note { font-size: 14px; }
+  .mini { font-size: 14px; margin: 0 0 12px; display: grid; gap: 4px; }
+  .mini:empty { display: none; }
+  .quests { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .quest { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+  .quest b { display: block; font: 700 13px var(--mono); }
+  .quest.done { border-color: var(--good); } .quest.done b { color: var(--good); }
+  .quest.pending b { color: var(--warn); }
+
   button { font: 700 16px var(--sans); border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: #fff; padding: 14px 18px; cursor: pointer; }
   button.ghost { background: transparent; color: var(--text); border-color: var(--line); font-weight: 600; }
   button.small { padding: 8px 12px; font-size: 14px; }
@@ -196,6 +212,63 @@
     <div class="card">
       <h2>Your recent rounds</h2>
       <div style="overflow-x:auto"><table><thead><tr><th>Round</th><th>Answer</th><th>Result</th><th class="num">COGITA</th><th class="num">Pts</th></tr></thead><tbody id="rounds"></tbody></table></div>
+    </div>
+
+    <div class="card" id="walletCard">
+      <h2>Send, stake and more</h2>
+      <div class="tabs" role="tablist">
+        <button class="tab on" data-tab="send">Send</button>
+        <button class="tab" data-tab="stake">Stake</button>
+        <button class="tab" data-tab="delegate">Delegate</button>
+        <button class="tab" data-tab="team">Team</button>
+        <button class="tab" data-tab="validator">Validator</button>
+      </div>
+
+      <div class="pane" data-pane="send">
+        <label class="lbl">To (address or name.cog)</label><input id="sendTo" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="alice.cog" />
+        <div class="row" style="margin-top:8px"><div style="flex:1"><label class="lbl">Amount (COGITA)</label><input id="sendAmt" inputmode="decimal" placeholder="10" /></div><div style="flex:2"><label class="lbl">Note (optional)</label><input id="sendMemo" maxlength="140" placeholder="thanks!" /></div></div>
+        <button class="big" data-act="send" style="margin-top:10px">Send</button>
+        <p class="muted small-note">Want to be paid? Share your <a id="payLink" href="pay">payment link and QR code</a>.</p>
+      </div>
+
+      <div class="pane" data-pane="stake" hidden>
+        <p class="muted small-note" style="margin-top:0">Lock COGITA and earn Season 1 points every day: <b>1 point per 100 COGITA</b>, +10% for each full week you keep it staked (up to +50%), up to 300 a day. Only coins you earned by <b>mining</b> count, so mine first. Unstaking takes <b>7 days</b>.</p>
+        <div id="stakeSummary" class="mini"></div>
+        <label class="lbl">Amount (COGITA)</label><input id="stakeAmt" inputmode="decimal" placeholder="100" />
+        <div class="row" style="margin-top:10px"><button class="big" data-act="stake">Stake</button><button class="big ghost" data-act="unstake">Unstake</button></div>
+      </div>
+
+      <div class="pane" data-pane="delegate" hidden>
+        <p class="muted small-note" style="margin-top:0">Back a testnet validator with your COGITA. You earn staking points on days its node was online at least 80% of the day; it earns 10% on top, from a separate pool. Undelegating takes 7 days. <a href="validators">See all validators →</a></p>
+        <label class="lbl">Validator</label><select id="delVal"><option value="">Loading validators…</option></select>
+        <label class="lbl" style="margin-top:8px">Amount (COGITA)</label><input id="delAmt" inputmode="decimal" placeholder="100" />
+        <div class="row" style="margin-top:10px"><button class="big" data-act="delegate">Delegate</button><button class="big ghost" data-act="undelegate">Undelegate</button></div>
+      </div>
+
+      <div class="pane" data-pane="team" hidden>
+        <p class="muted small-note" style="margin-top:0">Mine together: teams have their own leaderboard. Typing a new name creates the team. <a href="teams">See all teams →</a></p>
+        <div id="teamNow" class="mini"></div>
+        <label class="lbl">Team name</label><input id="teamName" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="deep-thinkers" />
+        <div class="row" style="margin-top:10px"><button class="big" data-act="teamJoin">Join team</button><button class="big ghost" data-act="teamLeave">Leave team</button></div>
+      </div>
+
+      <div class="pane" data-pane="validator" hidden>
+        <div id="valNow" class="mini"></div>
+        <p class="muted small-note" style="margin-top:0">Run a validator node and lock <b>50,000 COGITA</b> as your bond. <a href="validators">How it works and the one-click setup →</a></p>
+        <label class="lbl">1. Validator name</label><input id="valName" maxlength="32" placeholder="My Cogita node" />
+        <label class="lbl" style="margin-top:8px">Website (optional, https://)</label><input id="valSite" maxlength="100" placeholder="https://" />
+        <button class="big" data-act="valRegister" style="margin-top:10px">Register as validator</button>
+        <label class="lbl" style="margin-top:16px">2. Link your node: paste the node key it shows</label><textarea id="valKey" rows="3" spellcheck="false" placeholder="the long key from your validator node"></textarea>
+        <button class="big ghost" data-act="valLink" style="margin-top:10px">Link node</button>
+        <button class="ghost small" data-act="valExit" style="margin-top:14px">Stop validating (bond unlocks in 7 days)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Quests</h2>
+      <p class="muted small-note" style="margin-top:0">One-time points. They count once you have 5 correct answers.</p>
+      <div id="quests" class="quests"></div>
+      <p style="margin-bottom:0"><a id="profileLink" href="u">Your public profile →</a></p>
     </div>
 
     <div class="card">

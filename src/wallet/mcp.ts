@@ -18,7 +18,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { PARAMS } from '../core/params.ts';
 import {
-  NODE_URL, accountAddress, checkName, describeTx, getAccountTxs, resolveRecipient, commitAnswer, getAccount, getPuzzle, getStatus, miningReadiness, myRecentRounds, requestApproval, requestFaucet,
+  NODE_URL, getProfile, getValidators, accountAddress, checkName, describeTx, getAccountTxs, resolveRecipient, commitAnswer, getAccount, getPuzzle, getStatus, miningReadiness, myRecentRounds, requestApproval, requestFaucet,
   revealDue, walletHome, walletCmd,
 } from './client.ts';
 
@@ -302,6 +302,48 @@ function buildServer(defaultClient?: string): McpServer {
         if (!r.available) throw new Error(r.problem ? `invalid name: ${r.problem}` : r.reserved ? 'that name is reserved' : 'that name is already taken');
         const a = requestApproval({ kind: 'name', name: r.name, requestedBy: clientName() ?? 'AI' });
         return text({ status: 'waiting for the user', requestId: a.id, cost: `${r.priceCogi} ${PARAMS.ticker} (burned)`, tellTheUser: `To claim ${r.name}.cog, run in a terminal: ${walletCmd(`approve ${a.id}`)}` });
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    'cogito_staking',
+    {
+      annotations: { title: 'Staking, validators and quests', ...HINTS.read },
+      title: 'Staking, validators and quests',
+      description: `Show this account's staking (personal stake, delegations to validators, coins unlocking), its quests and team, and the list of testnet validators to delegate to. Staking earns daily Season 1 points on coins earned by mining. Unstaking takes ${PARAMS.unbondingMs / 86_400_000} days.`,
+      inputSchema: {},
+    },
+    async () => {
+      try {
+        const [p, v] = await Promise.all([getProfile(needAccount()), getValidators()]);
+        return text({ staking: p.staking, points: p.points, quests: p.quests, validators: v.validators.map((x: any) => ({ moniker: x.moniker, address: x.address, status: x.status, online: x.online, uptime7dPercent: x.uptime7dPercent, totalStakeCogi: (x.bondUnits + x.delegatedUnits) / 10 ** PARAMS.decimals })) });
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    'cogito_request_stake',
+    {
+      annotations: { title: 'Stake or delegate COGITA (needs user approval)', ...HINTS.request },
+      title: 'Stake or delegate COGITA (needs user approval)',
+      description: `Ask to stake COGITA (locks it for daily points), to delegate it to a testnet validator, or to unstake. Unstaking takes ${PARAMS.unbondingMs / 86_400_000} days to unlock. Creates a request the user approves in their terminal; nothing moves until they do.`,
+      inputSchema: {
+        action: z.enum(['stake', 'unstake']).describe('stake = lock coins; unstake = start unlocking them'),
+        amount: z.number().positive().describe(`Amount of ${PARAMS.ticker}, at least 1`),
+        validator: z.string().optional().describe('Validator address or name.cog to delegate to (or undelegate from). Leave out for personal staking.'),
+      },
+    },
+    async ({ action, amount, validator }) => {
+      try {
+        if (amount < 1) throw new Error(`at least 1 ${PARAMS.ticker}`);
+        const v = validator ? await resolveRecipient(validator) : null;
+        const a = requestApproval({ kind: action, amount, validator: v?.address, toName: v?.name ? `${v.name}` : undefined, requestedBy: clientName() ?? 'AI' });
+        return text({ status: 'waiting for the user', requestId: a.id, tellTheUser: `To ${action} ${amount} ${PARAMS.ticker}${v ? ` ${action === 'stake' ? 'with' : 'from'} validator ${v.name ? `${v.name}.cog` : v.address}` : ''}, run in a terminal: ${walletCmd(`approve ${a.id}`)}` });
       } catch (e) {
         return fail(e);
       }

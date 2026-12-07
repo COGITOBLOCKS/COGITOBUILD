@@ -117,6 +117,13 @@ Tx {
 | `name_claim` | `name` | see §10 |
 | `name_transfer` | `name`, `to`: address | |
 | `name_release` | `name` | |
+| `stake` | `amount` ≥ 1 COGITA, `validator?`: address | root or device key; with `validator` the target must be an active validator |
+| `unstake` | `amount` ≥ 1 COGITA, `validator?`: address | creates an unbonding entry released at `timestamp + 7 days` |
+| `validator_register` | `moniker` (3–32 letters, digits, spaces, `.` `_` `-`), `website?` (https, ≤ 100) | root key; locks 50,000 COGITA; once per account |
+| `validator_exit` | – | root key; bond starts unbonding |
+| `heartbeat` | `height`, `hash`: 64 hex | any key of an active validator account; `hash` must equal the hash at `height`, one of the last 30 blocks; at most one per 25 minutes |
+| `team_join` | `team` (name rules, §10) | one team at a time; created on first join; reserved names refused |
+| `team_leave` | – | an empty team is removed |
 
 ### 5.3 Signing bytes and hash
 
@@ -176,8 +183,12 @@ entries   = for every account with balance ≠ 0, nonce ≠ 0, ≥ 1 key, a refe
             sorted by address:
             [address, balance, nonce, referrer | null, rootKey {alg, publicKey} | null,
              keys sorted by address (full key records), names in claim order]
-stateRoot = SHA3( canonicalJson(entries) )
+stateRoot = SHA3( canonicalJson(entries) )                      while no v0.6 state exists
+stateRoot = SHA3( canonicalJson(entries) | "|COGITO_STATE_V06|" |
+                  canonicalJson({ selfStakes, delegations, validators, unbonding, teams }) )   once any exists
 ```
+
+Maps are written as `[key, value]` pairs sorted by key; `unbonding` keeps insertion order. At the end of every block, after its transactions: unbonding entries with `releaseAt ≤ block.timestamp` are paid back, then the round settles (§9), then (derived only) the daily staking credits run at the first block of each new UTC day.
 
 A key record is `{address, role, alg, publicKey, expiresAt?, dailyLimitUnits?, label?, addedAtHeight, spentDay, spentUnits}`.
 

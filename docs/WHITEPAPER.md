@@ -1,6 +1,6 @@
 # Cogita: a post-quantum ledger mined by thinking machines
 
-*Whitepaper v0.5.1 · 7 December 2026 · testnet `cogito-testnet-1`*
+*Whitepaper v0.6 · 7 December 2026 · testnet `cogito-testnet-1`*
 
 *Cogito, ergo sum.*
 
@@ -316,6 +316,10 @@ Block validity also requires strictly increasing timestamps, at most 15 s ahead 
 
 This is deliberately simple. A single validator can censor or stop the chain but cannot forge state. Mainnet requires a multi-validator BFT protocol (§12.4) and an external audit.
 
+**Testnet validators and staking (v0.6).** The path away from one validator starts with stake and a public uptime record. Anyone can register a validator by locking a **50,000 COGITA** bond, earned in practice by mining (the faucet pays 25 COGITA an hour). Its node is an ordinary follower that signs a **heartbeat** every 30 minutes; a heartbeat must name one of the last 30 block hashes, so the node has to be following the chain, not just switched on. This is an uptime record, not yet a proof of a full node (a light client could read the tip from the API); the check becomes real once validators produce and vote on blocks, when a node that isn't fully synced simply can't take part. Other accounts can **delegate** to a validator, and any account can **stake** on its own. Unstaking and exiting take 7 days. In this phase validators do not yet produce blocks: the next step is for staked validators to take turns producing blocks with BFT votes, then for leaders to be drawn among staked validators who also solved the round's puzzle (*stake plus thought*). Stake supplies the cost that Sybil resistance needs; open-generator puzzles can't on their own, because they are cheap to answer.
+
+Staking pays **Season 1 points only, never new coins**, so it doesn't dilute mining rewards: 1 point per 100 COGITA staked per day, +10% per full week held (up to +50%), capped at 300 a day, and **only on coins the account earned by mining**. Delegations earn only on days their validator had at least 80% uptime; validators earn 100 points on such days plus 10% of their delegators' staking points from a separate pool. Every credit is a ledger line with its inputs, checked by the points page.
+
 ---
 
 ## 12. Fast finality
@@ -416,11 +420,12 @@ A transaction that carries its public key is about 14.8 KB in JSON, because the 
 5. **Testnet live (6 December 2026):** `cogito-testnet-1` runs on a single server behind a Cloudflare tunnel; the first AI miner, Claude through the remote connector (§6.5), answered its first three rounds correctly and holds the first Genesis Miner badge.
 6. **Mining for everyone (6 December 2026):** browser mining page and node mining hub: any AI, free or paid, on phone or desktop, by copy and paste, hosted connector or mining link (§6.5).
 7. **v0.5 hardening (6 December 2026):** external audit and two red teams; indexed mempool (2× throughput), all-or-nothing blocks, one-validator guard, trusted client IPs with IPv6 /64 grouping, faucet hourly cap, lighter hub sign-ups, stake-for-points, strict keystores; five traffic bots with three daily stress tests, ready to switch on for the live testnet.
-8. **Next:** devnet with event-driven blocks and time-based rounds (sub-2 s finality, measured); the public testnet on a permanent address.
-9. **Puzzle integrity:** lab-contributed puzzle sets committed by hash before use and revealed after settlement, so answers can't come from the open generator.
-10. **Multi-validator BFT** with ML-DSA-87 votes, compact committees and checkpointed certificates; SLH-DSA or LMS for treasury and validator cold keys; binary encoding.
-11. **Paid tasks:** organisations post verifiable tasks with rewards, so miner income comes from real demand rather than issuance alone.
-12. **Mainnet:** only after external audits of cryptography, consensus and economics, and publication of mainnet name rules.
+8. **v0.6 staking and validators (7 December 2026):** personal staking and delegation with 7-day unbonding; testnet validators with a 50,000 COGITA bond and synced-node heartbeats; one-click validator nodes for Windows, Mac and Linux; quests, teams, public profiles and payment links.
+9. **Next:** devnet with event-driven blocks and time-based rounds (sub-2 s finality, measured); the public testnet on a permanent address.
+10. **Puzzle integrity:** lab-contributed puzzle sets committed by hash before use and revealed after settlement, so answers can't come from the open generator.
+11. **Multi-validator BFT** with ML-DSA-87 votes, compact committees and checkpointed certificates; SLH-DSA or LMS for treasury and validator cold keys; binary encoding.
+12. **Paid tasks:** organisations post verifiable tasks with rewards, so miner income comes from real demand rather than issuance alone.
+13. **Mainnet:** only after external audits of cryptography, consensus and economics, and publication of mainnet name rules.
 
 ---
 

@@ -20,7 +20,7 @@ import { RateLimiter, envNumber } from './ratelimit.ts';
 import { nativeStatus } from '../core/native-mldsa.ts';
 import { loadNodeKeys, saveNodeKeys } from './keystore.ts';
 import { clientIpConfig, clientIpFrom } from './clientip.ts';
-import { buildTx, txHash, nameProblem, namePriceUnits, normalizeName, type Tx } from '../core/tx.ts';
+import { buildTx, buildTxFor, txHash, nameProblem, namePriceUnits, normalizeName, type Tx } from '../core/tx.ts';
 import { Hub, cleanAnswer, roundSeconds } from './hub.ts';
 import { hubMcpHandler } from './hub-mcp.ts';
 
@@ -51,11 +51,20 @@ const PAGES: Record<string, string> = {
   '/mine': 'mine.html', '/mine.html': 'mine.html',
   '/privacy': 'privacy.html', '/privacy.html': 'privacy.html',
   '/roadmap': 'roadmap.html', '/roadmap.html': 'roadmap.html',
+  '/validators': 'validators.html', '/validators.html': 'validators.html',
+  '/u': 'profile.html', '/profile.html': 'profile.html',
+  '/pay': 'pay.html', '/pay.html': 'pay.html',
+  '/teams': 'teams.html', '/teams.html': 'teams.html',
 };
 const ASSETS: Record<string, string> = {
   '/logo.png': 'image/png', '/logo-160.png': 'image/png', '/favicon.png': 'image/png', '/wordmark.png': 'image/png',
   '/brand.js': 'text/javascript; charset=utf-8', '/links.js': 'text/javascript; charset=utf-8', '/brand.css': 'text/css; charset=utf-8',
-  '/mine.js': 'text/javascript; charset=utf-8',
+  '/mine.js': 'text/javascript; charset=utf-8', '/qr.js': 'text/javascript; charset=utf-8',
+};
+
+const DOWNLOADS: Record<string, { file: string; type: string }> = {
+  '/downloads/cogita-validator-windows.cmd': { file: 'cogita-validator-windows.cmd', type: 'application/octet-stream' },
+  '/downloads/cogita-validator.sh': { file: 'setup.sh', type: 'text/x-shellscript; charset=utf-8' },
 };
 
 mkdirSync(DATA, { recursive: true });
@@ -192,6 +201,49 @@ if (!PEER && validator) {
   log(`follower of ${PEER}`);
 }
 
+// ---------- testnet validator node: heartbeats (follower mode) ----------
+// The node keeps its own key (a mining-role key: it can sign heartbeats but can never move coins).
+// The owner links it once from their wallet; after that, every 30 minutes the node proves it is
+// online and synced by signing a heartbeat that names a recent block.
+
+const NODE_KEY_FILE = join(DATA, 'validator-node-key.json');
+function nodeKey(): KeyPair {
+  if (!existsSync(NODE_KEY_FILE)) {
+    const k = generateKeyPair();
+    writeFileSync(NODE_KEY_FILE, JSON.stringify({ alg: k.alg, seed: k.seed, address: k.address, note: 'Validator node key: signs heartbeats only, cannot move coins. Keep this file private.' }, null, 2), { mode: 0o600 });
+    writeFileSync(join(DATA, 'validator-node-key.txt'), k.publicKey + '\n');
+  }
+  const j = JSON.parse(readFileSync(NODE_KEY_FILE, 'utf8'));
+  return keyPairFromSeed(j.seed, j.alg);
+}
+const NODE = PEER ? nodeKey() : null;
+const hbState = { linkedAccount: null as string | null, lastSent: 0, lastResult: '' };
+function startValidatorHeartbeats() {
+  const beat = async () => {
+    try {
+      const account = chain.accountForKey(NODE!.address);
+      hbState.linkedAccount = account;
+      const v = account ? chain.validators.get(account) : undefined;
+      if (!account) hbState.lastResult = 'node key not linked to an account yet';
+      else if (v?.status !== 'active') hbState.lastResult = 'linked account is not an active validator';
+      else if (Date.now() - hbState.lastSent >= 30 * 60_000 && Date.now() - chain.tipTimestamp < 120_000) {
+        const a = chain.getAccount(account);
+        const tx = buildTxFor(account, NODE!, a.nonce, { type: 'heartbeat', height: chain.height, hash: chain.tipHash }, chain.genesisHash, { keyKnown: true });
+        const r = (await (await fetch(`${PEER}/api/tx`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(tx), signal: AbortSignal.timeout(15_000) })).json()) as { ok: boolean; error?: string };
+        if (r.ok || /too soon/.test(r.error ?? '')) hbState.lastSent = Date.now();
+        hbState.lastResult = r.ok ? `heartbeat sent at height ${tx.payload.type === 'heartbeat' ? tx.payload.height : ''}` : `heartbeat not accepted: ${r.error}`;
+        log(hbState.lastResult);
+      }
+    } catch (e) {
+      hbState.lastResult = `heartbeat error: ${(e as Error).message}`;
+    }
+    setTimeout(beat, 60_000);
+  };
+  setTimeout(beat, 10_000);
+  log(`validator node key ${NODE!.address} (public key in ${join(DATA, 'validator-node-key.txt')})`);
+}
+if (PEER) startValidatorHeartbeats();
+
 // ---------- faucet ----------
 
 const lastDrip = new Map<string, number>();
@@ -326,6 +378,12 @@ const server = createServer(async (req, res) => {
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
         return res.end(readFileSync(join(PUBLIC_DIR, page)));
       }
+      // One-click validator node installers (served as downloads, from scripts/validator).
+      const dl = DOWNLOADS[path];
+      if (dl) {
+        res.writeHead(200, { 'content-type': dl.type, 'content-disposition': `attachment; filename="${path.split('/').pop()}"`, 'cache-control': 'no-cache' });
+        return res.end(readFileSync(join(PUBLIC_DIR, '..', '..', '..', 'scripts', 'validator', dl.file)));
+      }
       const asset = ASSETS[path];
       if (asset) {
         // Scripts and styles revalidate on every load so a site update shows up at once; images cache for a day.
@@ -358,6 +416,9 @@ const server = createServer(async (req, res) => {
         liveMiners: chain.liveMiners().length,
         totalMiners: chain.miners.size,
         roundsSettled: chain.rounds.size,
+        stakedCogi: chain.lockedUnits() / 10 ** PARAMS.decimals,
+        validators: { active: [...chain.validators.values()].filter((v) => v.status === 'active').length, bondCogi: PARAMS.validatorBondUnits / 10 ** PARAMS.decimals },
+        teams: chain.teams.size,
       });
     }
 
@@ -450,6 +511,30 @@ const server = createServer(async (req, res) => {
       const address = isAddress(q) ? q : chain.resolveName(normalizeName(q));
       if (!address) return send(res, 404, { error: /^cog(87|65)_/.test(q) ? `invalid address: ${addressProblem(q)}` : `no account owns ${normalizeName(q)}.cog` });
       return send(res, 200, { ...chain.pointsReport(address), chainId: PARAMS.chainId, height: chain.height, serverTime: Date.now() });
+    }
+    if (req.method === 'GET' && path === '/api/validators') {
+      return send(res, 200, {
+        rules: { bondCogi: PARAMS.validatorBondUnits / 10 ** PARAMS.decimals, unbondingDays: PARAMS.unbondingMs / 86_400_000, heartbeatsPerDay: PARAMS.heartbeatsPerDay, minUptimePercent: PARAMS.validatorMinUptimePercent, dailyPoints: PARAMS.validatorDailyPoints, commissionPercent: PARAMS.validatorCommissionPercent },
+        producesBlocks: false,
+        validators: chain.validatorList(),
+      });
+    }
+    if (req.method === 'GET' && (m = path.match(/^\/api\/profile\/([^/]+)$/))) {
+      const q = decodeURIComponent(m[1]).trim();
+      const address = isAddress(q) ? q : chain.resolveName(normalizeName(q));
+      if (!address) return send(res, 404, { error: /^cog(87|65)_/.test(q) ? `invalid address: ${addressProblem(q)}` : `no account owns ${normalizeName(q)}.cog` });
+      return send(res, 200, { ...chain.profile(address), height: chain.height, serverTime: Date.now() });
+    }
+    if (req.method === 'GET' && path === '/api/teams') return send(res, 200, chain.teamList());
+    if (req.method === 'GET' && (m = path.match(/^\/api\/team\/([^/]+)$/))) {
+      const t = chain.teamView(normalizeName(decodeURIComponent(m[1])));
+      return t ? send(res, 200, t) : send(res, 404, { error: 'no such team' });
+    }
+    if (req.method === 'GET' && path === '/api/node') {
+      // This node's own validator setup (follower nodes only). Public key only: never the secret.
+      if (!NODE) return send(res, 200, { mode: 'validator', note: 'the main block producer' });
+      const account = chain.accountForKey(NODE.address);
+      return send(res, 200, { mode: 'follower', peer: PEER, height: chain.height, nodeKeyAddress: NODE.address, nodePublicKey: NODE.publicKey, linkedAccount: account, validator: account ? chain.validators.get(account) ?? null : null, lastHeartbeatSent: hbState.lastSent || null, status: hbState.lastResult });
     }
     if (req.method === 'GET' && path === '/api/leaderboard') return send(res, 200, chain.leaderboard());
     if (req.method === 'GET' && path === '/api/miners/live') return send(res, 200, chain.liveMiners().map((m) => ({ ...m, streak: chain.currentStreak(m) })));
