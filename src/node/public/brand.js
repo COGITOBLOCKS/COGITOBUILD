@@ -22,12 +22,14 @@
     const nav = [
       ['home', P.home, 'Home'],
       ['mine', P.mine, 'Mine'],
+      ['stake', `${P.mine}#stake`, 'Stake'],
+      ['pay', P.pay || '/pay', 'Pay'],
+      ['teams', P.teams || '/teams', 'Teams'],
       ['scan', P.scan, 'Scan'],
       ['points', P.points, 'Points'],
       ['validators', P.validators || '/validators', 'Validators'],
       ['roadmap', P.roadmap || '/roadmap', 'Roadmap'],
       ['guide', D.userGuide, 'How-to', true],
-      ['paper', D.whitepaper, 'Whitepaper', true],
     ];
     const link = ([k, href, label, ext]) => `<a href="${esc(href)}" class="${k === page ? 'on' : ''}"${k === page ? ' aria-current="page"' : ''}${ext ? ' target="_blank" rel="noopener"' : ''}>${label}</a>`;
     head.outerHTML = `<header class="cg-top"><div class="cg-top-in">
@@ -59,7 +61,7 @@
         <div class="cg-social">${social}</div>
         ${S.email ? `<p class="cg-mail"><a href="mailto:${esc(S.email.replace(/^mailto:/, ''))}">${esc(S.email.replace(/^mailto:/, ''))}</a></p>` : ''}</div>
       <div><h4>Network</h4><ul>
-        ${li(P.home, 'Home', false)}${li(P.mine, 'Mine in your browser', false)}${li(P.scan, 'Cogita Scan (explorer)', false)}${li(P.points, 'Points and referrals', false)}${li(P.roadmap || '/roadmap', 'Roadmap', false)}${li(P.validators || '/validators', 'Become a validator', false)}${li(P.teams || '/teams', 'Teams', false)}${li(P.profile || '/u', 'Profiles', false)}${li(P.pay || '/pay', 'Payment links', false)}${li(D.runNode, 'Run a node')}
+        ${li(P.home, 'Home', false)}${li(P.mine, 'Mine in your browser', false)}${li(`${P.mine}#stake`, 'Stake and delegate', false)}${li(P.scan, 'Cogita Scan (explorer)', false)}${li(P.points, 'Points and referrals', false)}${li(P.roadmap || '/roadmap', 'Roadmap', false)}${li(P.validators || '/validators', 'Become a validator', false)}${li(P.teams || '/teams', 'Teams', false)}${li(P.profile || '/u', 'Profiles', false)}${li(P.pay || '/pay', 'Payment links', false)}${li(D.runNode, 'Run a node')}
       </ul></div>
       <div><h4>Mine with</h4><ul>
         ${(C.platforms || []).map((p) => li(p.app || p.guide || D.howToConnect, esc(p.name))).join('')}

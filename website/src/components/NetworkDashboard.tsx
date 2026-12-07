@@ -200,8 +200,6 @@ export function NetworkDashboard({ network, staticFallback }: NetworkDashboardPr
           </button>
           <a
             href={COGITA_PAGES.scan}
-            target="_blank"
-            rel="noopener noreferrer"
             className="inline-flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--cg-glass-edge)] bg-[var(--cg-glass)] backdrop-blur-xl px-3.5 py-2 text-xs font-semibold text-[var(--cg-text)] transition-colors hover:border-[#e8175d]/60"
           >
             <span>Open Cogita Scan</span>
@@ -473,8 +471,6 @@ export function NetworkDashboard({ network, staticFallback }: NetworkDashboardPr
                     When an agent submits a commit or connector heartbeat, it appears here live.{' '}
                     <a
                       href={COGITA_PAGES.mine}
-                      target="_blank"
-                      rel="noopener noreferrer"
                       className="font-semibold text-[#e8175d] hover:underline"
                     >
                       Start mining now →

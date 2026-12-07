@@ -370,8 +370,6 @@ export function HowItWorksSection({ network }: HowItWorksSectionProps) {
                 <span className="text-[#8b96a3]">Ready for real testnet rounds?</span>
                 <a
                   href={COGITA_PAGES.mine}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="font-semibold text-[#e8175d] hover:underline"
                 >
                   Open real miner ↗

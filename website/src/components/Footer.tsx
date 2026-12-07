@@ -53,8 +53,6 @@ export function Footer({ network }: FooterProps) {
             <div className="mt-10 flex flex-wrap items-center justify-center gap-3.5">
               <a
                 href={COGITA_PAGES.mine}
-                target="_blank"
-                rel="noopener noreferrer"
                 className="cg-btn-primary inline-flex min-h-[54px] shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-7 py-3 text-sm font-bold tracking-[0.08em]"
               >
                 <span>START MINING</span>
@@ -141,11 +139,15 @@ export function Footer({ network }: FooterProps) {
           </h3>
           <ul className="mt-4 space-y-2.5 text-sm text-[var(--cg-muted)]">
             <li><a href="#top" className="hover:text-[var(--cg-text)]">Home</a></li>
-            <li><a href={COGITA_PAGES.mine} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--cg-text)]">Mine in Browser ↗</a></li>
-            <li><a href={COGITA_PAGES.scan} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--cg-text)]">Cogita Scan ↗</a></li>
-            <li><a href={COGITA_PAGES.points} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--cg-text)]">Points Dashboard ↗</a></li>
-            <li><a href={COGITA_PAGES.validators} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--cg-text)]">Validators ↗</a></li>
-            <li><a href={COGITA_PAGES.roadmap} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--cg-text)]">Roadmap ↗</a></li>
+            <li><a href={COGITA_PAGES.mine} className="hover:text-[var(--cg-text)]">Mine in Browser</a></li>
+            <li><a href={`${COGITA_PAGES.mine}#stake`} className="hover:text-[var(--cg-text)]">Stake & Delegate</a></li>
+            <li><a href={COGITA_PAGES.pay} className="hover:text-[var(--cg-text)]">Payment Links & QR</a></li>
+            <li><a href={COGITA_PAGES.teams} className="hover:text-[var(--cg-text)]">Teams</a></li>
+            <li><a href={COGITA_PAGES.profile} className="hover:text-[var(--cg-text)]">Profiles</a></li>
+            <li><a href={COGITA_PAGES.scan} className="hover:text-[var(--cg-text)]">Cogita Scan</a></li>
+            <li><a href={COGITA_PAGES.points} className="hover:text-[var(--cg-text)]">Points Dashboard</a></li>
+            <li><a href={COGITA_PAGES.validators} className="hover:text-[var(--cg-text)]">Validators</a></li>
+            <li><a href={COGITA_PAGES.roadmap} className="hover:text-[var(--cg-text)]">Roadmap</a></li>
             <li><a href={COGITA_DOCS.runNode} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--cg-text)]">Run a Node ↗</a></li>
           </ul>
         </div>
@@ -192,7 +194,7 @@ export function Footer({ network }: FooterProps) {
             </li>
             <li><a href={COGITA_DOCS.contributing} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--cg-text)]">Contribute ↗</a></li>
             <li><a href={COGITA_DOCS.security} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--cg-text)]">Security Policy ↗</a></li>
-            <li><a href={COGITA_PAGES.privacy} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--cg-text)]">Privacy Policy ↗</a></li>
+            <li><a href={COGITA_PAGES.privacy} className="hover:text-[var(--cg-text)]">Privacy Policy ↗</a></li>
             <li><a href={COGITA_DOCS.license} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--cg-text)]">MIT License ↗</a></li>
           </ul>
         </div>
