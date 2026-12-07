@@ -23,7 +23,20 @@ export type TxPayload =
   /** Claim a Cogita name (burns COGITA by length). Root or device key. */
   | { type: 'name_claim'; name: string }
   | { type: 'name_transfer'; name: string; to: string }
-  | { type: 'name_release'; name: string };
+  | { type: 'name_release'; name: string }
+  /** Lock COGITA. With `validator`, a delegation to that validator; without, personal staking. Root or device key. */
+  | { type: 'stake'; amount: number; validator?: string }
+  /** Start unlocking staked COGITA: it returns to the balance after PARAMS.unbondingMs. Root or device key. */
+  | { type: 'unstake'; amount: number; validator?: string }
+  /** Become a testnet validator: locks PARAMS.validatorBondUnits as the bond. Root key only. */
+  | { type: 'validator_register'; moniker: string; website?: string }
+  /** Stop validating: the bond starts unbonding. Root key only. */
+  | { type: 'validator_exit' }
+  /** The validator's node is online and synced: names a recent block. Any key of the validator account (its node uses a mining key). */
+  | { type: 'heartbeat'; height: number; hash: string }
+  /** Join a team (created on first join). One team at a time. Root or device key. */
+  | { type: 'team_join'; team: string }
+  | { type: 'team_leave' };
 
 export interface Tx {
   chainId: string;
@@ -165,6 +178,25 @@ export function checkTxStateless(tx: Tx, opts: { verifySignature?: boolean } = {
     case 'name_transfer':
       if (nameProblem(p.name)) return `bad name: ${nameProblem(p.name)}`;
       if (!isAddress(p.to)) return 'bad recipient';
+      break;
+    case 'stake':
+    case 'unstake':
+      if (!Number.isSafeInteger(p.amount) || p.amount < PARAMS.minStakeUnits) return `amount must be at least ${PARAMS.minStakeUnits / 10 ** PARAMS.decimals} ${PARAMS.ticker}`;
+      if (p.validator !== undefined && !isAddress(p.validator)) return 'bad validator address';
+      break;
+    case 'validator_register':
+      if (typeof p.moniker !== 'string' || p.moniker.trim() !== p.moniker || p.moniker.length < 3 || p.moniker.length > PARAMS.validatorMonikerMax || !/^[\p{L}\p{N} ._-]+$/u.test(p.moniker)) return `moniker must be 3–${PARAMS.validatorMonikerMax} letters, digits, spaces, dots, dashes or underscores`;
+      if (p.website !== undefined && (typeof p.website !== 'string' || p.website.length > 100 || !/^https:\/\/[^\s<>"']+$/.test(p.website))) return 'website must be an https:// address up to 100 characters';
+      break;
+    case 'validator_exit':
+    case 'team_leave':
+      break;
+    case 'heartbeat':
+      if (!Number.isSafeInteger(p.height) || p.height < 1) return 'bad heartbeat height';
+      if (typeof p.hash !== 'string' || !/^[0-9a-f]{64}$/.test(p.hash)) return 'bad heartbeat hash';
+      break;
+    case 'team_join':
+      if (nameProblem(p.team)) return `bad team name: ${nameProblem(p.team)}`;
       break;
     default:
       return 'unknown tx type';

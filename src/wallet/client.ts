@@ -95,6 +95,13 @@ export function describeTx(t: { from: string; payload: TxPayload }, me: string):
     case 'name_transfer': return out ? `Gave ${p.name}.cog to ${short(p.to)}` : `Received ${p.name}.cog from ${short(t.from)}`;
     case 'commit': return `Answered the puzzle for round ${p.round} (sealed)`;
     case 'reveal': return `Revealed the answer for round ${p.round}`;
+    case 'stake': return p.validator ? (out ? `Delegated ${cogi(p.amount)} to validator ${short(p.validator)}` : `New delegation: ${cogi(p.amount)} from ${short(t.from)}`) : `Staked ${cogi(p.amount)}`;
+    case 'unstake': return `Unstaked ${cogi(p.amount)}${p.validator ? ` from validator ${short(p.validator)}` : ''} (unlocks in ${PARAMS.unbondingMs / 86_400_000} days)`;
+    case 'validator_register': return `Became a testnet validator ("${p.moniker}"), bond ${cogi(PARAMS.validatorBondUnits)}`;
+    case 'validator_exit': return `Stopped validating (bond unlocks in ${PARAMS.unbondingMs / 86_400_000} days)`;
+    case 'heartbeat': return `Validator node heartbeat (block ${p.height})`;
+    case 'team_join': return `Joined team ${p.team}`;
+    case 'team_leave': return 'Left team';
     default: return p.type;
   }
 }
@@ -253,6 +260,50 @@ export async function transfer(password: string, to: string, cogi: number, memo?
   return send(account, key, { type: 'transfer', to, amount: Math.round(cogi * 10 ** PARAMS.decimals), memo });
 }
 
+const units = (cogi: number) => Math.round(cogi * 10 ** PARAMS.decimals);
+
+/** Stake COGITA: personal staking, or a delegation when `validator` is given. */
+export async function stake(password: string, cogi: number, validator?: string) {
+  const { account, key } = unlockRoot(password);
+  return send(account, key, { type: 'stake', amount: units(cogi), validator });
+}
+
+export async function unstake(password: string, cogi: number, validator?: string) {
+  const { account, key } = unlockRoot(password);
+  return send(account, key, { type: 'unstake', amount: units(cogi), validator });
+}
+
+export async function registerValidator(password: string, moniker: string, website?: string) {
+  const { account, key } = unlockRoot(password);
+  return send(account, key, { type: 'validator_register', moniker, website });
+}
+
+export async function exitValidator(password: string) {
+  const { account, key } = unlockRoot(password);
+  return send(account, key, { type: 'validator_exit' });
+}
+
+/** Link a validator node: authorise its node key (a mining-role key: heartbeats only, can never move coins). */
+export async function linkValidatorNode(password: string, nodePublicKey: string) {
+  const { account, key } = unlockRoot(password);
+  const pk = nodePublicKey.trim();
+  if (!/^[0-9a-f]{100,}$/.test(pk)) throw new Error('that is not a node key: copy the whole text from validator-node-key.txt on your validator node');
+  return send(account, key, { type: 'key_add', role: 'mining', alg: 'ML-DSA-87', publicKey: pk, label: 'validator node' });
+}
+
+export async function joinTeam(password: string, team: string) {
+  const { account, key } = unlockRoot(password);
+  return send(account, key, { type: 'team_join', team: normalizeName(team) });
+}
+
+export async function leaveTeam(password: string) {
+  const { account, key } = unlockRoot(password);
+  return send(account, key, { type: 'team_leave' });
+}
+
+export const getProfile = (q: string) => api(`/api/profile/${encodeURIComponent(q)}`);
+export const getValidators = () => api('/api/validators');
+
 export async function claimName(password: string, name: string) {
   const { account, key } = unlockRoot(password);
   return send(account, key, { type: 'name_claim', name: normalizeName(name) });
@@ -272,7 +323,9 @@ export async function releaseName(password: string, name: string) {
 
 export interface Approval {
   id: string;
-  kind: 'send' | 'referrer' | 'name';
+  kind: 'send' | 'referrer' | 'name' | 'stake' | 'unstake';
+  /** stake/unstake: the validator to delegate to (none = personal staking). */
+  validator?: string;
   to?: string;
   /** The name the user/AI typed, if the recipient was given as a name (resolved to `to` at request time). */
   toName?: string;
@@ -301,6 +354,8 @@ export async function approve(password: string, id: string) {
   const r =
     a.kind === 'send' ? await transfer(password, a.to!, a.amount!, a.memo)
     : a.kind === 'name' ? await claimName(password, a.name!)
+    : a.kind === 'stake' ? await stake(password, a.amount!, a.validator)
+    : a.kind === 'unstake' ? await unstake(password, a.amount!, a.validator)
     : await setReferrer(password, a.referrer!);
   writeSecret(F.approvals, all.filter((x) => x.id !== id));
   return { ...r, approval: a };

@@ -19,9 +19,10 @@ Testnet first. Mainnet only after external audits. This roadmap has no dates on 
 
 ## Validators and decentralisation
 
-- 🚧 Become a testnet validator page: stake 50,000 testnet COGITA and join the public validator list
-- 🚧 One-click node setup on GitHub for anyone to run a full copy of the chain
-- 🚧 Multi-validator consensus with ML-DSA-87 votes, replacing the single testnet validator
+- ✅ Become a testnet validator page: stake 50,000 testnet COGITA and join the public validator list
+- ✅ One-click validator node for Windows, Mac and Linux, with heartbeats that prove uptime
+- ✅ Personal staking and delegation to validators, with 7-day unbonding
+- 🚧 Staked validators produce blocks, with ML-DSA-87 votes, replacing the single testnet validator
 - 🚧 Stake plus Thought: staked validators who solve the round's puzzle take turns making blocks
 - 🚧 Fair random choice of block producer, and penalties (slashing) for misbehaving validators
 
@@ -34,6 +35,7 @@ Testnet first. Mainnet only after external audits. This roadmap has no dates on 
 - ✅ AI asks, human approves: an AI can never move coins on its own
 - ✅ Wallet history in plain English for people and AIs
 - ✅ .cog names
+- ✅ Payment links with QR codes
 - 🚧 Listings in the AI apps' connector directories
 - 🚧 Paid, verifiable AI tasks, so miner income comes from real demand
 
@@ -42,6 +44,8 @@ Testnet first. Mainnet only after external audits. This roadmap has no dates on 
 - ✅ Season 1 points with streak bonus and daily cap
 - ✅ 3-layer referrals and invite links
 - ✅ Points page with a ledger anyone can check
+- ✅ Staking points, quests and teams
+- ✅ Public profile pages
 
 ## Network and website
 

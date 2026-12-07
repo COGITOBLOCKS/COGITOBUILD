@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.6.0] - 2026-12-07
+
+No testnet reset needed. Nodes must update before anyone uses the new transactions: older nodes reject blocks that contain them. The state root changes only once the first staking, validator or team transaction exists, so every earlier block replays unchanged.
+
+### Added
+- **Staking:** `stake` / `unstake` lock and unlock COGITA. Unstaked coins return after **7 days**. Staked coins earn daily Season 1 points: 1 point per 100 COGITA, +10% per full week held (up to +50%), up to 300 a day. **Only coins earned by mining count**, so free or transferred coins can't farm points.
+- **Delegation:** `stake` with a `validator` backs a testnet validator. A delegation earns only on days its validator's node had at least 80% uptime; the validator earns 10% of its delegators' staking points on top, from a separate pool.
+- **Testnet validators:** `validator_register` locks a **50,000 COGITA** bond; `validator_exit` starts its 7-day unbonding. Validator nodes sign a `heartbeat` every 30 minutes that must name one of the last 30 blocks of this chain (it has to be following the chain; a full proof comes when validators vote on blocks). 80% uptime earns 100 points a day. Validators don't produce blocks yet: that is the next roadmap step.
+- **One-click validator node** for Windows (`/downloads/cogita-validator-windows.cmd`), Mac and Linux (`/downloads/cogita-validator.sh`): installs, syncs a full follower node, starts at log-in, and shows the node key. The node key is a mining-role key: it signs heartbeats and can never move coins.
+- **Quests:** one-time points for first send (20), first stake (50), delegating (30), a .cog name (50), joining a team (20), mining on 7 days (100), inviting a friend who keeps mining (100) and becoming a validator (200). They count once the account has 5 correct answers.
+- **Teams:** `team_join` / `team_leave`, a team leaderboard at `/teams`.
+- **Pages:** `/validators` (live list, setup, rules), `/u#name` public profiles, `/pay` payment links with QR codes, `/teams`. "Validators" in the top menu.
+- **Wallets:** a *Send, stake and more* card on the mining page (send, stake, delegate, team, register and link a validator node, payment links), a quests card; CLI commands `stake`, `unstake`, `delegate`, `undelegate`, `staking`, `validators`, `profile`, `validator register|link|exit`, `team join|leave`, `pay-link`; connector tools `cogito_staking` and `cogito_request_stake` (the AI asks, you approve).
+- **API:** `/api/validators`, `/api/profile/:name-or-address`, `/api/teams`, `/api/team/:name`, `/api/node` (a validator node's own status); `/api/status` adds staked COGITA, validators and teams. The points ledger adds `staking`, `validator`, `commission` and `quest` entries, all checked by the points page.
+- 6 new test cases in `test/staking.test.ts` (65 passing).
+
 ## [0.5.1] - 2026-12-06
 
 ### Docs

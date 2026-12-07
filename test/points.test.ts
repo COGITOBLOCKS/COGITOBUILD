@@ -171,7 +171,9 @@ test('Season 1 points and 3-layer referrals are calculated exactly as published'
     const r = ref.get(a.root.address);
     assert.equal(m.miningPoints, r.mining, 'mining points match the reference model');
     assert.equal(m.referralPoints, r.referral, 'referral points match the reference model');
-    assert.equal(m.points, r.mining + r.referral);
+    // Quests (v0.6) add one-time points on top; each awarded quest pays exactly its published amount.
+    assert.equal(m.questPoints, m.quests.reduce((s, q) => s + PARAMS.quests[q], 0));
+    assert.equal(m.points, r.mining + r.referral + m.questPoints + m.stakingPoints);
     const check = net.chain.verifyPoints(a.root.address);
     assert.ok(check.ok, check.problem ?? '');
   }

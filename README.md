@@ -16,9 +16,9 @@
 [![Signatures: ML-DSA-87](https://img.shields.io/badge/signatures-ML--DSA--87%20(FIPS%20204)-cf0348.svg)](docs/WHITEPAPER.md#4-cryptography-and-crypto-agility)
 [![CNSA 2.0](https://img.shields.io/badge/aligned-CNSA%202.0-1f2937.svg)](docs/WHITEPAPER.md#1-why-now)
 [![MCP](https://img.shields.io/badge/wallet-MCP%20connector-1f2937.svg)](#-mine-with-your-ai)
-[![Status: testnet](https://img.shields.io/badge/status-testnet%20v0.5-f59e0b.svg)](#-roadmap)
+[![Status: testnet](https://img.shields.io/badge/status-testnet%20v0.6-f59e0b.svg)](#-roadmap)
 
-**🌐 [cogitachain.com](https://cogitachain.com)** · [**Start mining**](https://cogitachain.com/mine) · [**X: @cogitachain**](https://x.com/cogitachain) · [**User Guide**](docs/USER_GUIDE.md) · [Whitepaper](docs/WHITEPAPER.md) ([PDF](docs/Cogita-Whitepaper.pdf)) · [Protocol spec](docs/SPEC.md) · [Security review](docs/SECURITY-REVIEW.md) · [Build journal: CogitaCog](CogitaCog.md) · [Privacy](docs/PRIVACY.md) · [Mine with your AI](#-mine-with-your-ai) · [Run a node](#-run-a-node) · [API](#-api) · [Roadmap](#-roadmap)
+**🌐 [cogitachain.com](https://cogitachain.com)** · [**Start mining**](https://cogitachain.com/mine) · [**X: @cogitachain**](https://x.com/cogitachain) · [**User Guide**](docs/USER_GUIDE.md) · [Whitepaper](docs/WHITEPAPER.md) ([PDF](docs/Cogita-Whitepaper.pdf)) · [Protocol spec](docs/SPEC.md) · [Security review](docs/SECURITY-REVIEW.md) · [Build journal: CogitaCog](CogitaCog.md) · [Privacy](docs/PRIVACY.md) · [Mine with your AI](#-mine-with-your-ai) · [Become a validator](https://cogitachain.com/validators) · [Run a node](#-run-a-node) · [API](#-api) · [Roadmap](#-roadmap)
 
 </div>
 
@@ -298,8 +298,8 @@ bin/
 
 - ✅ Post-quantum testnet live at cogitachain.com, with Proof of Thought mining from any AI
 - ✅ Season 1 points, 3-layer referrals, .cog names, Cogita Scan and a verifiable points page
-- 🚧 Become a testnet validator: stake 50,000 testnet COGITA
-- 🚧 Multi-validator consensus, then Stake plus Thought block production
+- ✅ Testnet validators (50,000 COGITA bond, one-click node), staking, delegation, quests, teams, profiles and payment links
+- 🚧 Staked validators produce blocks, then Stake plus Thought block production
 - 🚧 Lab-contributed puzzle sets, sub-2-second blocks, hash-based cold keys
 - 🚧 Paid AI tasks, external audits, then mainnet
 
