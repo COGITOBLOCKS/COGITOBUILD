@@ -69,6 +69,38 @@ export const PARAMS = {
   faucetCooldownMs: DEV_FAST ? 2_000 : 60 * 60 * 1000,
   /** Initial faucet treasury. */
   faucetGenesisUnits: 1_000_000_000_000, // 1,000,000 COGITA
+  // ---- staking, delegation and testnet validators (v0.6) ----
+  /** Smallest stake, delegation or unstake. */
+  minStakeUnits: 1_000_000, // 1 COGITA
+  /** Locked by validator_register as the validator's own bond. */
+  validatorBondUnits: 50_000_000_000, // 50,000 COGITA
+  /** Unstaked coins (and an exiting validator's bond) unlock this long after the unstake. */
+  unbondingMs: 7 * 24 * 60 * 60 * 1000,
+  /** A validator node proves it is online and synced by signing a heartbeat at most this often. */
+  heartbeatMinIntervalMs: 25 * 60 * 1000,
+  /** Heartbeats expected per day (one every 30 minutes); uptime = heartbeats that day ÷ this, at most 100%. */
+  heartbeatsPerDay: 48,
+  /** A heartbeat must name a block hash from at most this many blocks ago. */
+  heartbeatMaxAgeBlocks: 30,
+  // Staking points (derived, not consensus): credited once a day at the first block of the next UTC day.
+  /** Points per 100 eligible COGITA staked per day. Only coins earned by mining count as eligible. */
+  stakingPointsPer100: 1,
+  /** +10% per full week a stake has been held, up to +50%. */
+  stakingLoyaltyPercentPerWeek: 10,
+  stakingLoyaltyMaxPercent: 50,
+  stakingDailyCap: 300,
+  /** A delegation earns only on days its validator had at least this uptime (percent). */
+  validatorMinUptimePercent: 80,
+  /** Daily points for a validator with the minimum uptime. */
+  validatorDailyPoints: 100,
+  /** Validators also earn this share of their delegators' staking points, from a separate pool. */
+  validatorCommissionPercent: 10,
+  validatorMonikerMax: 32,
+  // ---- quests (derived points, once each; count after questMinSolves correct answers) ----
+  questMinSolves: 5,
+  quests: {
+    first_send: 20, first_stake: 50, delegate: 30, name: 50, team: 20, streak_week: 100, invite: 100, validator: 200,
+  } as Record<string, number>,
   maxTxPerBlock: 500,
   maxPendingPerAccount: 8,
   /**

@@ -19,6 +19,10 @@ window.COGITO = {
     points: '/points',
     privacy: '/privacy',
     roadmap: '/roadmap',
+    validators: '/validators',
+    teams: '/teams',
+    profile: '/u',
+    pay: '/pay',
   },
 
   social: {

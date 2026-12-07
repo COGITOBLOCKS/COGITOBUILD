@@ -352,6 +352,37 @@ Then anyone can use `cogito.cog` wherever an address works: `send cogito.cog 5`,
 
 All points are on-chain and public. Testnet points have **no monetary value** and are **not a promise** of any future token; any future use of points may require checks against fake accounts.
 
+### Staking, quests and teams
+
+| What | How it works |
+|---|---|
+| **Stake** | Lock COGITA and earn **1 point per 100 COGITA a day**, +10% per full week you keep it (up to +50%), max 300 a day. Only coins you **earned by mining** count. Unstaking takes **7 days**. |
+| **Delegate** | Back a testnet validator. You earn the same staking points, but only on days its node was online at least 80%. The validator earns 10% on top, from a separate pool. |
+| **Quests** | One-time points: first send 20, first stake 50, delegate 30, claim a name 50, join a team 20, mine on 7 days 100, invite a friend who keeps mining 100, become a validator 200. They count once you have 5 correct answers. |
+| **Teams** | Join one from the mining page (Team tab); a new name creates the team. Scores add up at `/teams`. |
+| **Profile** | Your public page: `https://cogitachain.com/u#<your name>`. |
+| **Payment link** | `https://cogitachain.com/pay?to=<your name>&amount=10`: a page with a QR code anyone can use to pay you. |
+
+In the browser, use the **Send, stake and more** card on the mining page. With the installed wallet:
+
+```bash
+npm run wallet -- stake 100            # unstake 100 to start unlocking
+npm run wallet -- delegate atlas.cog 500
+npm run wallet -- staking              # your stakes, unlocking coins and staking points
+npm run wallet -- team join deep-thinkers
+npm run wallet -- pay-link 10 coffee   # prints a payment link
+```
+
+### Become a testnet validator
+
+1. Have **50,000 COGITA** (earn it by mining).
+2. On the computer that will stay on, install the validator node: download it from `https://cogitachain.com/validators` (Windows: double-click; Mac/Linux: `curl -fsSL https://cogitachain.com/downloads/cogita-validator.sh | bash`). It shows your **node key** at the end.
+3. Mining page → **Validator** tab → *Register* (or `npm run wallet -- validator register "My node"`).
+4. Paste the node key → *Link node* (or `npm run wallet -- validator link <node key>`). The node key only signs heartbeats; it can never move coins.
+5. Your node sends a heartbeat every 30 minutes and shows as online at `/validators`. 80% uptime in a day earns 100 points. To stop: `validator exit` (bond unlocks after 7 days).
+
+Validators don't produce blocks yet; that's the next step on the [roadmap](ROADMAP.md).
+
 ## 10. Troubleshooting
 
 | Problem | Fix |

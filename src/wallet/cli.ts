@@ -7,7 +7,7 @@ import { normalizeName, nameProblem } from '../core/tx.ts';
 import { isBackupString, isValidMnemonic } from '../core/keys.ts';
 import {
   NODE_URL, accountAddress, approve, authorizeMining, backupString, commitAnswer, createAccount, getAccount, getAccountTxs, describeTx, getPuzzle, getStatus,
-  hasWallet, importAccount, checkName, claimName, transferName, releaseName, resolveRecipient, listApprovals, miningReadiness, miningSigner, myRecentRounds, reject, requestFaucet, revealDue, revealWords, revokeKey,
+  hasWallet, stake, unstake, getProfile, getValidators, registerValidator, linkValidatorNode, exitValidator, joinTeam, leaveTeam, importAccount, checkName, claimName, transferName, releaseName, resolveRecipient, listApprovals, miningReadiness, miningSigner, myRecentRounds, reject, requestFaucet, revealDue, revealWords, revokeKey,
   setReferrer, transfer, waitForTx, walletHome, walletCmd,
 } from './client.ts';
 import { banner, crimson, muted, ok, bad, bold } from './brand.ts';
@@ -65,6 +65,12 @@ const CMDS: [string, string][] = [
   ['authorize-mining [days]', 'let your AI mine for N days (default 30)'],
   ['keys · revoke <key>', 'list or remove authorised keys'],
   ['refer <address> · referral', 'set who referred you · your referral stats'],
+  ['stake <amount> · unstake <amount>', `lock ${PARAMS.ticker} for daily points (unlock takes ${PARAMS.unbondingMs / 86_400_000} days)`],
+  ['delegate <validator> <amount> · undelegate <validator> <amount>', 'back a testnet validator and share its points'],
+  ['staking · validators · profile [name]', 'your stakes · the validator list · a public profile'],
+  ['validator register "<name>" [https://site] · validator link <node key> · validator exit', `become a testnet validator (locks ${PARAMS.validatorBondUnits / 10 ** PARAMS.decimals} ${PARAMS.ticker})`],
+  ['team join <team> · team leave', 'join or leave a team'],
+  ['pay-link <amount> [memo]', 'a link (and QR page) others can use to pay you'],
   ['approvals · approve <id> · reject <id>', 'requests your AI made that need you'],
   ['puzzle · answer "<answer>" · status', 'mine by hand'],
 ];
@@ -261,7 +267,7 @@ try {
       console.log(banner('approvals'));
       if (!list.length) console.log(muted('  Nothing waiting.'));
       for (const a of list)
-        console.log(`  ${crimson(a.id)}  ${a.kind === 'send' ? `send ${a.amount} ${PARAMS.ticker} → ${a.toName ? `${a.toName}.cog (${shortAddress(a.to!)})` : a.to}${a.memo ? ` "${a.memo}"` : ''}` : a.kind === 'name' ? `claim ${a.name}.cog` : `set referrer ${a.referrer}`}  ${muted(`asked by ${a.requestedBy}`)}`);
+        console.log(`  ${crimson(a.id)}  ${a.kind === 'send' ? `send ${a.amount} ${PARAMS.ticker} → ${a.toName ? `${a.toName}.cog (${shortAddress(a.to!)})` : a.to}${a.memo ? ` "${a.memo}"` : ''}` : a.kind === 'name' ? `claim ${a.name}.cog` : a.kind === 'stake' || a.kind === 'unstake' ? `${a.kind === 'stake' ? (a.validator ? 'delegate' : 'stake') : (a.validator ? 'undelegate' : 'unstake')} ${a.amount} ${PARAMS.ticker}${a.validator ? ` ${a.validator ? (a.toName ? `→ ${a.toName}` : `→ ${shortAddress(a.validator)}`) : ''}` : ''}` : `set referrer ${a.referrer}`}  ${muted(`asked by ${a.requestedBy}`)}`);
       if (list.length) console.log(muted('\n  approve <id>  or  reject <id>'));
       break;
     }
@@ -304,6 +310,88 @@ try {
         console.log(`  round ${String(r.round).padEnd(6)} ${String(r.yourAnswer).slice(0, 24).padEnd(26)} ${res}`);
       }
       if (!miningSigner()) console.log(muted('  No wallet yet: run `create`.'));
+      break;
+    }
+    case 'stake':
+    case 'unstake': {
+      const amount = Number(args[0]);
+      if (!(amount >= 1)) throw new Error(`usage: ${cmd} <amount>   (at least 1 ${PARAMS.ticker})`);
+      const r = await (cmd === 'stake' ? stake : unstake)(await password(), amount);
+      await confirmTx(r.hash, cmd === 'stake' ? `Staked ${amount} ${PARAMS.ticker}` : `Unstaking ${amount} ${PARAMS.ticker}: back in your balance in ${PARAMS.unbondingMs / 86_400_000} days`);
+      break;
+    }
+    case 'delegate':
+    case 'undelegate': {
+      const [who, amt] = args;
+      const amount = Number(amt);
+      if (!who || !(amount >= 1)) throw new Error(`usage: ${cmd} <validator address | name.cog> <amount>`);
+      const v = await resolveRecipient(who);
+      const r = await (cmd === 'delegate' ? stake : unstake)(await password(), amount, v.address);
+      await confirmTx(r.hash, cmd === 'delegate' ? `Delegated ${amount} ${PARAMS.ticker} to ${v.name ? `${v.name}.cog` : shortAddress(v.address)}` : `Undelegating ${amount} ${PARAMS.ticker}: back in ${PARAMS.unbondingMs / 86_400_000} days`);
+      break;
+    }
+    case 'staking': {
+      const p = await getProfile(needAccount());
+      const st = p.staking;
+      const c = (u: number) => `${(u / 10 ** PARAMS.decimals).toLocaleString('en-US')} ${PARAMS.ticker}`;
+      console.log(banner('staking'));
+      line('staked', st.self ? `${c(st.self.units)} ${muted(`(+${st.self.loyaltyPercent}% loyalty)`)}` : muted('nothing'));
+      for (const d of st.delegations) line('delegated', `${c(d.units)} → ${d.moniker ?? shortAddress(d.validator)}${d.validatorActive ? '' : bad(' (exited)')}`);
+      for (const u of st.unbonding) line('unlocking', `${c(u.units)} on ${new Date(u.releaseAt).toISOString().slice(0, 16).replace('T', ' ')} UTC`);
+      line('earns points on', `${c(st.eligibleUnits)} ${muted(`(coins you mined: ${c(st.minedUnits)})`)}`);
+      line('staking points', String(p.points.staking));
+      if (st.validator) line('validator', `${st.validator.moniker} · ${st.validator.online ? ok('online') : bad('offline')} · uptime today ${st.validator.uptimeTodayPercent}%`);
+      if (st.team) line('team', st.team);
+      break;
+    }
+    case 'validators': {
+      const r = await getValidators();
+      console.log(banner('validators'));
+      if (!r.validators.length) console.log(muted(`  None yet. Become the first: validator register "<name>" (locks ${r.rules.bondCogi} ${PARAMS.ticker}).`));
+      for (const v of r.validators) console.log(`  ${v.status === 'active' ? (v.online ? ok('●') : bad('●')) : muted('○')} ${bold(v.moniker.padEnd(24))} ${muted(shortAddress(v.address))}  stake ${((v.bondUnits + v.delegatedUnits) / 10 ** PARAMS.decimals).toLocaleString('en-US')}  uptime 7d ${v.uptime7dPercent}%`);
+      break;
+    }
+    case 'profile': {
+      const p = await getProfile(args[0] ?? needAccount());
+      console.log(banner('profile'));
+      line('account', p.name ? `${p.name}.cog` : shortAddress(p.address));
+      line('points', `${p.points.total}${p.points.rank ? muted(` (rank #${p.points.rank})`) : ''}`);
+      line('mining', `${p.mining.solves} correct · best streak ${p.mining.bestStreak} · ${p.mining.lastAgent ?? 'no AI yet'}`);
+      line('quests', p.quests.map((q: any) => (q.done ? ok(`✔ ${q.quest}`) : q.pending ? `… ${q.quest}` : muted(q.quest))).join('  '));
+      if (p.staking.team) line('team', p.staking.team);
+      console.log(muted(`  ${NODE_URL}/u#${p.name ?? p.address}`));
+      break;
+    }
+    case 'validator': {
+      const [sub, ...rest] = args;
+      if (sub === 'register') {
+        const [moniker, website] = rest;
+        if (!moniker) throw new Error('usage: validator register "<name>" [https://your-site]');
+        console.log(muted(`  This locks ${PARAMS.validatorBondUnits / 10 ** PARAMS.decimals} ${PARAMS.ticker} as your validator bond (unlocks ${PARAMS.unbondingMs / 86_400_000} days after you exit).`));
+        await confirmTx((await registerValidator(await password(), moniker, website)).hash, `You are a testnet validator: ${moniker}`);
+      } else if (sub === 'link') {
+        if (!rest[0]) throw new Error('usage: validator link <the node key from validator-node-key.txt on your node>');
+        await confirmTx((await linkValidatorNode(await password(), rest[0])).hash, 'Validator node linked: it sends a heartbeat every 30 minutes');
+      } else if (sub === 'exit') {
+        await confirmTx((await exitValidator(await password())).hash, `Validator stopped: your bond unlocks in ${PARAMS.unbondingMs / 86_400_000} days`);
+      } else throw new Error('usage: validator register "<name>" [https://site] | validator link <node key> | validator exit');
+      break;
+    }
+    case 'team': {
+      const [sub, team] = args;
+      if (sub === 'join' && team) await confirmTx((await joinTeam(await password(), team)).hash, `Joined team ${normalizeName(team)}`);
+      else if (sub === 'leave') await confirmTx((await leaveTeam(await password())).hash, 'Left your team');
+      else throw new Error('usage: team join <team> | team leave');
+      break;
+    }
+    case 'pay-link': {
+      const [amt, ...memo] = args;
+      const me = needAccount();
+      const p = await getProfile(me).catch(() => null);
+      const q = new URLSearchParams({ to: p?.name ? `${p.name}.cog` : me });
+      if (Number(amt) > 0) q.set('amount', String(Number(amt)));
+      if (memo.length) q.set('memo', memo.join(' ').slice(0, 140));
+      console.log(`${NODE_URL}/pay?${q}`);
       break;
     }
     default:

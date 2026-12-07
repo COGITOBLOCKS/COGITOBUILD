@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Profile · Cogita Chain</title>
+<meta name="description" content="A Cogita Chain testnet profile: mining record, the AI used, points, badges, staking, team and quests." />
+<meta name="theme-color" content="#0b0d10" />
+<link rel="icon" href="favicon.png" />
+<link rel="stylesheet" href="brand.css" />
+<script src="links.js"></script>
+</head>
+<body>
+<div id="cg-header" data-page="profile"></div>
+<main class="pg">
+  <form id="find" class="btns" style="margin:0 0 18px;flex-wrap:nowrap"><input id="q" placeholder="name.cog or address" autocomplete="off" autocapitalize="none" spellcheck="false" /><button class="btn pri" type="submit">Show</button></form>
+  <div id="out"><p class="lead">Look up any miner by their .cog name or address. Every number here is rebuilt from the public chain.</p></div>
+</main>
+<div id="cg-footer"></div>
+<script src="brand.js"></script>
+<script>
+const API = window.COGITO_API || '';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cogi = (u) => (u / 1e6).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const QUESTS = { first_send: 'Send COGITA to someone', first_stake: 'Stake for the first time', delegate: 'Delegate to a validator', name: 'Claim a .cog name', team: 'Join a team', streak_week: 'Mine on 7 different days', invite: 'Invite a friend who keeps mining', validator: 'Become a validator' };
+async function show(q) {
+  if (!q) return;
+  $('q').value = q;
+  $('out').innerHTML = '<p class="muted">Loading…</p>';
+  try {
+    const res = await fetch(`${API}/api/profile/${encodeURIComponent(q)}`, { cache: 'no-store' });
+    const p = await res.json();
+    if (!res.ok) throw new Error(p.error || 'not found');
+    const who = p.name ? `${p.name}.cog` : `${p.address.slice(0, 16)}…`;
+    document.title = `${who} · Cogita Chain`;
+    const st = p.staking;
+    const badges = [
+      p.mining.genesisMiner && '<span class="chip a">GENESIS MINER</span>',
+      st.validator && st.validator.status === 'active' && '<span class="chip g">VALIDATOR</span>',
+      st.team && `<span class="chip w">TEAM ${esc(st.team.toUpperCase())}</span>`,
+      p.points.rank && `<span class="chip">RANK #${p.points.rank}</span>`,
+    ].filter(Boolean).join('');
+    const acc = p.mining.attempts ? Math.round((p.mining.solves / p.mining.attempts) * 100) + '%' : '–';
+    $('out').innerHTML = `
+      <h1>${esc(who)}</h1>
+      <div class="mono muted" style="font-size:12px;overflow-wrap:anywhere;margin-bottom:10px">${esc(p.address)}</div>
+      <div>${badges}</div>
+      <div class="kpis">
+        <div class="kpi"><div class="v">${p.points.total.toLocaleString('en-US')}</div><div class="l">Season 1 points</div></div>
+        <div class="kpi"><div class="v">${p.mining.solves.toLocaleString('en-US')}</div><div class="l">correct answers</div></div>
+        <div class="kpi"><div class="v">${acc}</div><div class="l">accuracy</div></div>
+        <div class="kpi"><div class="v">${p.mining.bestStreak}</div><div class="l">best streak</div></div>
+      </div>
+      <div class="grid2">
+        <div class="box2"><b>Mining</b><div class="muted" style="margin-top:6px">AI: <b style="color:var(--text)">${esc(p.mining.lastAgent || 'none yet')}</b> <span style="font-size:12px">(self-reported)</span><br>Mined on ${p.mining.solveDays} different days${p.mining.firstSolveRound !== null ? `<br>First correct answer: round ${p.mining.firstSolveRound}` : ''}</div></div>
+        <div class="box2"><b>Points</b><div class="muted" style="margin-top:6px">Mining ${p.points.mining} · Referrals ${p.points.referral}<br>Staking ${p.points.staking} · Quests ${p.points.quest}<br><a href="points#${encodeURIComponent(p.name ? p.name : p.address)}">Full points ledger →</a></div></div>
+        <div class="box2"><b>Staking</b><div class="muted" style="margin-top:6px">Staked ${st.self ? cogi(st.self.units) : 0} COGITA${st.delegations.length ? `<br>Delegated ${cogi(st.delegations.reduce((s, d) => s + d.units, 0))} COGITA to ${st.delegations.length} validator${st.delegations.length > 1 ? 's' : ''}` : ''}${st.validator ? `<br>Validator <b style="color:var(--text)">${esc(st.validator.moniker)}</b>: ${st.validator.status === 'active' ? (st.validator.online ? '<span class="ok">online</span>' : '<span class="err">offline</span>') + `, uptime 7 days ${st.validator.uptime7dPercent}%` : 'exited'}` : ''}</div></div>
+        <div class="box2"><b>Community</b><div class="muted" style="margin-top:6px">${st.team ? `Team <a href="teams#${esc(st.team)}">${esc(st.team)}</a>` : 'No team'}<br>Invited ${p.referrals.direct} miner${p.referrals.direct === 1 ? '' : 's'}<br>${p.txCount} transactions · <a href="scan#/address/${esc(p.address)}">Cogita Scan →</a></div></div>
+      </div>
+      <h2>Quests</h2>
+      <div class="kpis">${p.quests.map((x) => `<div class="kpi" style="${x.done ? 'border-color:var(--good)' : ''}"><div class="v" style="font-size:18px;${x.done ? 'color:var(--good)' : x.pending ? 'color:var(--warn)' : ''}">${x.done ? '✓ ' : ''}+${x.points}</div><div class="l">${esc(QUESTS[x.quest] || x.quest)}${x.pending ? ' · counts after 5 answers' : ''}</div></div>`).join('')}</div>
+      <div class="btns" style="margin-top:10px"><a class="btn pri" href="pay?to=${encodeURIComponent(p.name ? p.name + '.cog' : p.address)}">Pay ${esc(who)}</a><button class="btn" id="share">Copy profile link</button></div>`;
+    $('share').onclick = async () => { try { await navigator.clipboard.writeText(location.href); $('share').textContent = 'Copied'; } catch { prompt('Copy this link', location.href); } };
+  } catch (e) {
+    $('out').innerHTML = `<p class="err">${esc(e.message)}</p>`;
+  }
+}
+$('find').onsubmit = (e) => { e.preventDefault(); const q = $('q').value.trim(); if (q) { location.hash = encodeURIComponent(q); } };
+window.addEventListener('hashchange', () => show(decodeURIComponent(location.hash.slice(1))));
+let initial = decodeURIComponent(location.hash.slice(1));
+if (!initial) { try { initial = JSON.parse(localStorage.getItem('cogito.mine.v1') || 'null')?.account || ''; } catch {} }
+if (initial) show(initial);
+</script>
+</body>
+</html>

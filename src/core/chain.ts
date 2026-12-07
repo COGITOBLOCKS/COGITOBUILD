@@ -119,6 +119,14 @@ export interface MinerStats {
   genesisMiner: boolean;
   firstSolveRound: number | null;
   lastActiveHeight: number;
+  /** Staking, validator and commission points (v0.6). Included in `points`. */
+  stakingPoints: number;
+  /** One-time quest points. Included in `points`. */
+  questPoints: number;
+  /** Quests whose event happened (awarded once the account has PARAMS.questMinSolves correct answers). */
+  questFlags: string[];
+  /** Quests already awarded. */
+  quests: string[];
 }
 
 export interface AgentStats {
@@ -178,13 +186,61 @@ export type PointsEntry =
       /** you had not solved a puzzle in the last 7 days when the referee earned */
       reason: 'referrer_inactive';
       wouldHaveEarned: number;
-    };
+    }
+  | {
+      /** Daily staking credit for one stake: personal (validator null) or a delegation. */
+      kind: 'staking';
+      day: string; height: number; ts: number;
+      validator: string | null;
+      stakedUnits: number;
+      /** the part of this stake backed by coins you earned by mining */
+      eligibleUnits: number;
+      /** floor(eligible COGITA ÷ 100) × stakingPointsPer100 */
+      base: number;
+      /** +10% per full week held, up to +50% */
+      loyaltyPercent: number;
+      /** floor(base × (100 + loyaltyPercent) ÷ 100); 0 when the validator's uptime was too low */
+      raw: number;
+      /** the validator's uptime that day, in percent (delegations only) */
+      uptimePercent: number | null;
+      capRoom: number;
+      points: number;
+    }
+  | { kind: 'validator'; day: string; height: number; ts: number; uptimePercent: number; points: number }
+  | { kind: 'commission'; day: string; height: number; ts: number; from: string; percent: number; sourcePoints: number; points: number }
+  | { kind: 'quest'; height: number; ts: number; quest: string; points: number };
 
 /** Older ledger entries are folded into this so totals still add up when the list is trimmed. */
 export interface LedgerCarry {
   entries: number;
   mining: number;
   referral: number;
+  staking: number;
+  quest: number;
+}
+
+export interface ValidatorRecord {
+  address: string;
+  moniker: string;
+  website?: string;
+  bondUnits: number;
+  registeredAtHeight: number;
+  status: 'active' | 'exited';
+  exitedAtHeight?: number;
+}
+
+interface StakeRecord {
+  units: number;
+  /** timestamp the stake was first opened (loyalty bonus); reset when it falls to 0 */
+  since: number;
+}
+
+interface UnbondingRecord {
+  owner: string;
+  units: number;
+  releaseAt: number;
+  /** what is unlocking: personal stake, a delegation (validator address) or a validator bond */
+  source: 'stake' | 'bond' | string;
 }
 
 export type ReferralStatus = 'earning' | 'waiting' | 'not_started';
@@ -192,6 +248,11 @@ export type ReferralStatus = 'earning' | 'waiting' | 'not_started';
 const LEDGER_MAX = 1_000;
 const DAY_MS = 86_400_000;
 export const GENESIS_MISMATCH = 'transaction was signed for a different Cogita chain (genesis mismatch): an old testnet or another network';
+
+/** UTC day as YYYY-MM-DD. */
+function dayKey(ts: number): string {
+  return new Date(Math.floor(ts / DAY_MS) * DAY_MS).toISOString().slice(0, 10);
+}
 
 export function agentLabel(agent?: AgentInfo): string {
   const model = agent?.model?.trim();
@@ -239,6 +300,23 @@ export class Chain {
    */
   private referralCarry = new Map<string, number>();
   burnedUnits = 0;
+  // ---- staking, validators and teams (consensus state, in stateRoot once any exists) ----
+  /** account → personal stake */
+  private selfStakes = new Map<string, StakeRecord>();
+  /** delegator → validator → delegation */
+  private delegations = new Map<string, Map<string, StakeRecord>>();
+  readonly validators = new Map<string, ValidatorRecord>();
+  private unbonding: UnbondingRecord[] = [];
+  /** team → founder, members (join order) */
+  readonly teams = new Map<string, { founder: string; members: string[]; createdAtHeight: number }>();
+  private memberTeam = new Map<string, string>();
+  // ---- derived (not consensus) ----
+  /** validator → heartbeat history */
+  private heartbeats = new Map<string, { last: number; total: number; days: Record<string, number> }>();
+  /** account → COGITA received as round rewards (only mined coins count for staking points) */
+  private minedUnits = new Map<string, number>();
+  /** UTC day of the last staking credit run (-1 = not started) */
+  private stakeDay = -1;
   /** Pending transactions in arrival order. Read-only outside this class: change it only through
    *  addPending() / setMempool(), which keep the hash index and per-sender counts in step. */
   mempool: Tx[] = [];
@@ -386,9 +464,9 @@ export class Chain {
     const p = tx.payload;
     const hash = txHash(tx);
     const allowed: Record<string, string[]> = {
-      root: ['transfer', 'commit', 'reveal', 'key_add', 'key_remove', 'set_referrer', 'name_claim', 'name_transfer', 'name_release'],
-      device: ['transfer', 'commit', 'reveal', 'key_remove', 'set_referrer', 'name_claim', 'name_transfer', 'name_release'],
-      mining: ['commit', 'reveal', 'key_remove'],
+      root: ['transfer', 'commit', 'reveal', 'key_add', 'key_remove', 'set_referrer', 'name_claim', 'name_transfer', 'name_release', 'stake', 'unstake', 'validator_register', 'validator_exit', 'heartbeat', 'team_join', 'team_leave'],
+      device: ['transfer', 'commit', 'reveal', 'key_remove', 'set_referrer', 'name_claim', 'name_transfer', 'name_release', 'stake', 'unstake', 'heartbeat', 'team_join', 'team_leave'],
+      mining: ['commit', 'reveal', 'key_remove', 'heartbeat'],
     };
     if (!allowed[auth.role].includes(p.type)) return `a ${auth.role} key cannot sign ${p.type} transactions`;
 
@@ -410,6 +488,7 @@ export class Chain {
         auth.key.spentUnits += p.amount;
       }
       this.indexAccountTx(p.to, hash);
+      if (p.to !== tx.from) this.questEvent(tx.from, 'first_send', height, timestamp);
     } else if (p.type === 'commit') {
       if (p.round !== Chain.commitRound(height)) return `commit window for round ${p.round} is not open (open round: ${Chain.commitRound(height)})`;
       if (this.commits.get(p.round)?.has(tx.from)) return 'already committed this round';
@@ -484,6 +563,7 @@ export class Chain {
       this.burnedUnits += price;
       a.names.push(p.name);
       this.names.set(p.name, { owner: tx.from, claimedAtHeight: height });
+      this.questEvent(tx.from, 'name', height, timestamp);
     } else if (p.type === 'name_transfer') {
       if (this.names.get(p.name)?.owner !== tx.from) return 'you do not own this name';
       if (p.to === tx.from) return 'already yours';
@@ -500,11 +580,95 @@ export class Chain {
       const a = this.account(tx.from);
       a.names = a.names.filter((n) => n !== p.name);
       this.names.delete(p.name);
+    } else if (p.type === 'stake') {
+      if (acct.balance < p.amount) return 'insufficient balance';
+      if (p.validator !== undefined) {
+        const v = this.validators.get(p.validator);
+        if (!v) return 'not a registered validator';
+        if (v.status !== 'active') return 'this validator has exited';
+      }
+      if (!apply) return null;
+      this.account(tx.from).balance -= p.amount;
+      const rec = p.validator === undefined ? this.selfStakeRecord(tx.from) : this.delegationRecord(tx.from, p.validator);
+      if (rec.units === 0) rec.since = timestamp;
+      rec.units += p.amount;
+      if (p.validator !== undefined) this.indexAccountTx(p.validator, hash);
+      this.questEvent(tx.from, p.validator === undefined ? 'first_stake' : 'delegate', height, timestamp);
+      if (p.validator !== undefined) this.questEvent(tx.from, 'first_stake', height, timestamp);
+    } else if (p.type === 'unstake') {
+      const rec = p.validator === undefined ? this.selfStakes.get(tx.from) : this.delegations.get(tx.from)?.get(p.validator);
+      if (!rec || rec.units < p.amount) return `only ${((rec?.units ?? 0) / 10 ** PARAMS.decimals).toLocaleString('en-US')} ${PARAMS.ticker} staked${p.validator ? ' with this validator' : ''}`;
+      if (!apply) return null;
+      rec.units -= p.amount;
+      if (rec.units === 0) {
+        if (p.validator === undefined) this.selfStakes.delete(tx.from);
+        else {
+          const d = this.delegations.get(tx.from)!;
+          d.delete(p.validator);
+          if (!d.size) this.delegations.delete(tx.from);
+        }
+      }
+      this.unbonding.push({ owner: tx.from, units: p.amount, releaseAt: timestamp + PARAMS.unbondingMs, source: p.validator ?? 'stake' });
+    } else if (p.type === 'validator_register') {
+      if (this.validators.get(tx.from)?.status === 'active') return 'already a validator';
+      if (this.validators.has(tx.from)) return 'this account was a validator before: use a new account to register again';
+      if (acct.balance < PARAMS.validatorBondUnits) return `becoming a validator locks ${(PARAMS.validatorBondUnits / 10 ** PARAMS.decimals).toLocaleString('en-US')} ${PARAMS.ticker}; balance too low`;
+      if (!apply) return null;
+      this.account(tx.from).balance -= PARAMS.validatorBondUnits;
+      this.validators.set(tx.from, { address: tx.from, moniker: p.moniker, website: p.website, bondUnits: PARAMS.validatorBondUnits, registeredAtHeight: height, status: 'active' });
+      this.questEvent(tx.from, 'validator', height, timestamp);
+    } else if (p.type === 'validator_exit') {
+      const v = this.validators.get(tx.from);
+      if (v?.status !== 'active') return 'not an active validator';
+      if (!apply) return null;
+      this.unbonding.push({ owner: tx.from, units: v.bondUnits, releaseAt: timestamp + PARAMS.unbondingMs, source: 'bond' });
+      v.bondUnits = 0;
+      v.status = 'exited';
+      v.exitedAtHeight = height;
+    } else if (p.type === 'heartbeat') {
+      if (this.validators.get(tx.from)?.status !== 'active') return 'heartbeats are only for active validators';
+      // The block named must be on this chain and recent: proof the node is synced, not just alive.
+      if (p.height >= height || p.height < height - PARAMS.heartbeatMaxAgeBlocks) return `heartbeat must name one of the last ${PARAMS.heartbeatMaxAgeBlocks} blocks`;
+      if (this.hashes[p.height] !== p.hash) return 'heartbeat block hash does not match this chain';
+      const hb = this.heartbeats.get(tx.from);
+      if (hb && timestamp - hb.last < PARAMS.heartbeatMinIntervalMs) return `too soon: one heartbeat every ${PARAMS.heartbeatMinIntervalMs / 60_000} minutes`;
+      if (!apply) return null;
+      const rec = hb ?? { last: 0, total: 0, days: {} as Record<string, number> };
+      rec.last = timestamp;
+      rec.total++;
+      const day = dayKey(timestamp);
+      rec.days[day] = (rec.days[day] ?? 0) + 1;
+      const keys = Object.keys(rec.days).sort();
+      for (const k of keys.slice(0, Math.max(0, keys.length - 35))) delete rec.days[k];
+      this.heartbeats.set(tx.from, rec);
+    } else if (p.type === 'team_join') {
+      if (this.memberTeam.has(tx.from)) return `already in team ${this.memberTeam.get(tx.from)}: leave it first`;
+      if (!this.teams.has(p.team) && PARAMS.reservedNames.includes(p.team)) return 'this team name is reserved';
+      if (!apply) return null;
+      let t = this.teams.get(p.team);
+      if (!t) this.teams.set(p.team, (t = { founder: tx.from, members: [], createdAtHeight: height }));
+      t.members.push(tx.from);
+      this.memberTeam.set(tx.from, p.team);
+      this.questEvent(tx.from, 'team', height, timestamp);
+    } else if (p.type === 'team_leave') {
+      const name = this.memberTeam.get(tx.from);
+      if (!name) return 'not in a team';
+      if (!apply) return null;
+      const t = this.teams.get(name)!;
+      t.members = t.members.filter((m) => m !== tx.from);
+      if (!t.members.length) this.teams.delete(name);
+      this.memberTeam.delete(tx.from);
     }
     const from = this.account(tx.from);
     if (auth.role === 'root' && tx.publicKey !== undefined && !from.rootKey) from.rootKey = { alg: tx.alg, publicKey: tx.publicKey };
     from.nonce++;
     this.indexAccountTx(tx.from, hash);
+    return null;
+  }
+
+  /** The account that registered `keyAddress` as one of its keys (a validator node finds its owner this way). */
+  accountForKey(keyAddress: string): string | null {
+    for (const [addr, a] of this.accounts) if (a.keys.has(keyAddress)) return addr;
     return null;
   }
 
@@ -598,6 +762,7 @@ export class Chain {
 
     for (const addr of solverAddrs) {
       this.account(addr).balance += rewardEach;
+      this.minedUnits.set(addr, (this.minedUnits.get(addr) ?? 0) + rewardEach);
       const agent = agentLabel(commits.get(addr)?.agent);
       const m = this.minerStats(addr);
       m.solves++;
@@ -633,7 +798,13 @@ export class Chain {
         const solvedSoFar = [...this.miners.values()].filter((x) => x.firstSolveRound !== null).length;
         m.genesisMiner = solvedSoFar <= PARAMS.genesisMinerSlots;
       }
-      if (!m.activated && m.solves >= PARAMS.referralActivationSolves && m.solveDays >= PARAMS.referralActivationDays) m.activated = true;
+      if (!m.activated && m.solves >= PARAMS.referralActivationSolves && m.solveDays >= PARAMS.referralActivationDays) {
+        m.activated = true;
+        const ref = this.accounts.get(addr)?.referrer;
+        if (ref) this.questEvent(ref, 'invite', height, timestamp);
+      }
+      if (m.solveDays >= 7) this.questEvent(addr, 'streak_week', height, timestamp);
+      else this.awardQuests(addr, height, timestamp);
       this.agentStats(agent).solves++;
       solvers.push({ address: addr, agent, points: earned });
     }
@@ -685,13 +856,15 @@ export class Chain {
 
   private record(address: string, e: PointsEntry) {
     let l = this.ledgers.get(address);
-    if (!l) this.ledgers.set(address, (l = { carry: { entries: 0, mining: 0, referral: 0 }, entries: [] }));
+    if (!l) this.ledgers.set(address, (l = { carry: { entries: 0, mining: 0, referral: 0, staking: 0, quest: 0 }, entries: [] }));
     l.entries.push(e);
     if (l.entries.length > LEDGER_MAX) {
       for (const old of l.entries.splice(0, l.entries.length - LEDGER_MAX)) {
         l.carry.entries++;
         if (old.kind === 'mining') l.carry.mining += old.points;
         else if (old.kind === 'referral') l.carry.referral += old.points;
+        else if (old.kind === 'staking' || old.kind === 'validator' || old.kind === 'commission') l.carry.staking += old.points;
+        else if (old.kind === 'quest') l.carry.quest += old.points;
       }
     }
   }
@@ -699,7 +872,7 @@ export class Chain {
   /** Points ledger for an account (newest first), with the carry for trimmed older entries. */
   pointsLedger(address: string, limit = LEDGER_MAX): { carry: LedgerCarry; total: number; entries: PointsEntry[] } {
     const l = this.ledgers.get(address);
-    if (!l) return { carry: { entries: 0, mining: 0, referral: 0 }, total: 0, entries: [] };
+    if (!l) return { carry: { entries: 0, mining: 0, referral: 0, staking: 0, quest: 0 }, total: 0, entries: [] };
     return { carry: { ...l.carry }, total: l.carry.entries + l.entries.length, entries: l.entries.slice(-limit).reverse() };
   }
 
@@ -709,6 +882,8 @@ export class Chain {
     const m = this.miners.get(address);
     let mining = l?.carry.mining ?? 0;
     let referral = l?.carry.referral ?? 0;
+    let staking = l?.carry.staking ?? 0;
+    let quest = l?.carry.quest ?? 0;
     for (const e of l?.entries ?? []) {
       if (e.kind === 'mining') {
         // Each entry must also be internally consistent with the published formula.
@@ -720,10 +895,22 @@ export class Chain {
         const h = e.carryIn + e.sourcePoints * e.percent;
         if (e.percent !== PARAMS.referralPercents[e.layer - 1] || e.raw !== Math.floor(h / 100) || e.carryOut !== h % 100 || e.points !== Math.min(e.raw, e.capRoom)) return { ok: false, mining, referral, problem: `round ${e.round}: referral entry does not match the formula` };
         referral += e.points;
+      } else if (e.kind === 'staking') {
+        const base = Math.floor(e.eligibleUnits / (100 * 10 ** PARAMS.decimals)) * PARAMS.stakingPointsPer100;
+        const full = Math.floor((base * (100 + e.loyaltyPercent)) / 100);
+        const offline = e.uptimePercent !== null && e.uptimePercent < PARAMS.validatorMinUptimePercent;
+        if (e.base !== base || e.raw !== (offline ? 0 : full) || e.eligibleUnits > e.stakedUnits || e.points !== Math.min(e.raw, e.capRoom)) return { ok: false, mining, referral, staking, quest, problem: `${e.day}: staking entry does not match the formula` };
+        staking += e.points;
+      } else if (e.kind === 'validator' || e.kind === 'commission') {
+        if (e.kind === 'commission' && e.points !== Math.floor((e.sourcePoints * e.percent) / 100)) return { ok: false, mining, referral, staking, quest, problem: `${e.day}: commission entry does not match the formula` };
+        staking += e.points;
+      } else if (e.kind === 'quest') {
+        if (e.points !== PARAMS.quests[e.quest]) return { ok: false, mining, referral, staking, quest, problem: `quest ${e.quest}: wrong points` };
+        quest += e.points;
       }
     }
-    const ok = mining === (m?.miningPoints ?? 0) && referral === (m?.referralPoints ?? 0) && mining + referral === (m?.points ?? 0);
-    return { ok, mining, referral, problem: ok ? null : 'ledger total differs from the account total' };
+    const ok = mining === (m?.miningPoints ?? 0) && referral === (m?.referralPoints ?? 0) && staking === (m?.stakingPoints ?? 0) && quest === (m?.questPoints ?? 0) && mining + referral + staking + quest === (m?.points ?? 0);
+    return { ok, mining, referral, staking, quest, problem: ok ? null : 'ledger total differs from the account total' };
   }
 
   /** Who referred `address`, up to 3 layers. */
@@ -797,7 +984,9 @@ export class Chain {
       address,
       name: this.primaryName(address),
       known: this.accounts.has(address) || !!m,
-      totals: { points: m?.points ?? 0, miningPoints: m?.miningPoints ?? 0, referralPoints: m?.referralPoints ?? 0, rank, rankedMiners: ranked.length },
+      totals: { points: m?.points ?? 0, miningPoints: m?.miningPoints ?? 0, referralPoints: m?.referralPoints ?? 0, stakingPoints: m?.stakingPoints ?? 0, questPoints: m?.questPoints ?? 0, rank, rankedMiners: ranked.length },
+      staking: this.stakingInfo(address, now),
+      quests: Object.entries(PARAMS.quests).map(([q, pts]) => ({ quest: q, points: pts, done: !!m?.quests.includes(q), pending: !m?.quests.includes(q) && !!m?.questFlags.includes(q) })),
       mining: {
         solves: m?.solves ?? 0, attempts: m?.attempts ?? 0, accuracy: m?.attempts ? m.solves / m.attempts : null,
         streak: continues ? m!.streak : 0, bestStreak: m?.bestStreak ?? 0, lastSolvedRound: m?.lastSolvedRound ?? null,
@@ -824,7 +1013,7 @@ export class Chain {
       upline: this.upline(address).map((a, i) => ({ layer: i + 1, address: a, name: this.primaryName(a) })),
       canSetReferrer: !this.accounts.get(address)?.referrer && (m?.solves ?? 0) === 0,
       downline: this.downline(address),
-      ledger: { ...ledger, entries: ledger.entries.map((e) => (e.kind === 'mining' ? e : { ...e, fromName: this.primaryName(e.from) })) },
+      ledger: { ...ledger, entries: ledger.entries.map((e) => ('from' in e ? { ...e, fromName: this.primaryName(e.from) } : e.kind === 'staking' && e.validator ? { ...e, validatorName: this.validators.get(e.validator)?.moniker ?? null } : e)) },
       check: this.verifyPoints(address),
       rules: {
         pointsPerDifficulty: PARAMS.pointsPerDifficulty, streakBonus: PARAMS.streakBonus, streakBonusMax: PARAMS.streakBonusMax,
@@ -832,6 +1021,9 @@ export class Chain {
         referralPercents: PARAMS.referralPercents, referralDailyCap: PARAMS.referralDailyCap,
         referralActivationSolves: PARAMS.referralActivationSolves, referralActivationDays: PARAMS.referralActivationDays,
         referrerActiveDays: PARAMS.referrerActiveWindowMs / DAY_MS, genesisMinerSlots: PARAMS.genesisMinerSlots, minMiningStake: PARAMS.minMiningStakeUnits / 10 ** PARAMS.decimals,
+        stakingPointsPer100: PARAMS.stakingPointsPer100, stakingLoyaltyPercentPerWeek: PARAMS.stakingLoyaltyPercentPerWeek, stakingLoyaltyMaxPercent: PARAMS.stakingLoyaltyMaxPercent,
+        stakingDailyCap: PARAMS.stakingDailyCap, validatorMinUptimePercent: PARAMS.validatorMinUptimePercent, validatorDailyPoints: PARAMS.validatorDailyPoints,
+        validatorCommissionPercent: PARAMS.validatorCommissionPercent, validatorBond: PARAMS.validatorBondUnits / 10 ** PARAMS.decimals, unbondingDays: PARAMS.unbondingMs / DAY_MS, questMinSolves: PARAMS.questMinSolves,
       },
     };
   }
@@ -844,6 +1036,7 @@ export class Chain {
         lastSolvedRound: null, lastSolveTs: 0, solveDays: 0, lastSolveDay: -1, pointsDay: -1, pointsToday: 0,
         referralDay: -1, referralToday: 0, directReferrals: 0, activated: false, lastAgent: 'unknown agent',
         genesisMiner: false, firstSolveRound: null, lastActiveHeight: 0,
+        stakingPoints: 0, questPoints: 0, questFlags: [], quests: [],
       };
       this.miners.set(address, m);
     }
@@ -859,13 +1052,238 @@ export class Chain {
     return a;
   }
 
+  // ---------- staking, validators, quests ----------
+
+  private selfStakeRecord(addr: string): StakeRecord {
+    let r = this.selfStakes.get(addr);
+    if (!r) this.selfStakes.set(addr, (r = { units: 0, since: 0 }));
+    return r;
+  }
+
+  private delegationRecord(addr: string, validator: string): StakeRecord {
+    let d = this.delegations.get(addr);
+    if (!d) this.delegations.set(addr, (d = new Map()));
+    let r = d.get(validator);
+    if (!r) d.set(validator, (r = { units: 0, since: 0 }));
+    return r;
+  }
+
+  /** COGITA that exists but is not spendable: stakes, delegations, validator bonds and unbonding coins. */
+  lockedUnits(): number {
+    let s = 0;
+    for (const r of this.selfStakes.values()) s += r.units;
+    for (const d of this.delegations.values()) for (const r of d.values()) s += r.units;
+    for (const v of this.validators.values()) s += v.bondUnits;
+    for (const u of this.unbonding) s += u.units;
+    return s;
+  }
+
+  /** Same order in block production and block application: unlock due coins, settle the round, then daily staking credits. */
+  private endOfBlock(height: number, timestamp: number) {
+    if (this.unbonding.length) {
+      const due = this.unbonding.filter((u) => u.releaseAt <= timestamp);
+      if (due.length) {
+        for (const u of due) {
+          this.account(u.owner).balance += u.units;
+        }
+        this.unbonding = this.unbonding.filter((u) => u.releaseAt > timestamp);
+      }
+    }
+    this.settleIfDue(height, timestamp);
+    this.dailyStakingCredits(height, timestamp);
+  }
+
+  /** A quest's event happened: remember it, and award it if the account has enough correct answers. */
+  private questEvent(addr: string, quest: string, height: number, ts: number) {
+    if (!(quest in PARAMS.quests)) return;
+    const m = this.minerStats(addr);
+    if (!m.questFlags.includes(quest)) m.questFlags.push(quest);
+    this.awardQuests(addr, height, ts);
+  }
+
+  private awardQuests(addr: string, height: number, ts: number) {
+    const m = this.miners.get(addr);
+    if (!m || m.solves < PARAMS.questMinSolves) return;
+    for (const q of m.questFlags) {
+      if (m.quests.includes(q)) continue;
+      const pts = PARAMS.quests[q];
+      m.quests.push(q);
+      m.questPoints += pts;
+      m.points += pts;
+      this.record(addr, { kind: 'quest', height, ts, quest: q, points: pts });
+    }
+  }
+
+  /** Validator uptime on a UTC day, in whole percent. */
+  uptimePercent(validator: string, day: string): number {
+    const n = this.heartbeats.get(validator)?.days[day] ?? 0;
+    return Math.min(100, Math.floor((n * 100) / PARAMS.heartbeatsPerDay));
+  }
+
+  /**
+   * Once a day, at the first block of a new UTC day, credit the day that just ended:
+   * staking points per stake (only mined coins count), validator points, and validator commission.
+   * Derived (not consensus): never changes balances.
+   */
+  private dailyStakingCredits(height: number, ts: number) {
+    const today = Math.floor(ts / DAY_MS);
+    if (this.stakeDay === -1 || today <= this.stakeDay) {
+      if (this.stakeDay === -1) this.stakeDay = today;
+      return;
+    }
+    const ended = this.stakeDay;
+    this.stakeDay = today;
+    const day = new Date(ended * DAY_MS).toISOString().slice(0, 10);
+    const UNITS = 10 ** PARAMS.decimals;
+    const stakers = new Set<string>([...this.selfStakes.keys(), ...this.delegations.keys()]);
+    const commission = new Map<string, { from: string; points: number }[]>();
+    for (const addr of [...stakers].sort()) {
+      const parts: { validator: string | null; rec: StakeRecord }[] = [];
+      const own = this.selfStakes.get(addr);
+      if (own?.units) parts.push({ validator: null, rec: own });
+      for (const [v, rec] of [...(this.delegations.get(addr)?.entries() ?? [])].sort(([a], [b]) => (a < b ? -1 : 1))) if (rec.units) parts.push({ validator: v, rec });
+      const total = parts.reduce((s, x) => s + x.rec.units, 0);
+      if (!total) continue;
+      // Only coins earned by mining count, so free or transferred coins can't farm points.
+      let eligibleLeft = Math.min(total, this.minedUnits.get(addr) ?? 0);
+      const m = this.minerStats(addr);
+      let room = PARAMS.stakingDailyCap;
+      for (const part of parts) {
+        const eligibleUnits = Math.min(part.rec.units, eligibleLeft);
+        eligibleLeft -= eligibleUnits;
+        const base = Math.floor(eligibleUnits / (100 * UNITS)) * PARAMS.stakingPointsPer100;
+        const weeks = Math.floor((ts - part.rec.since) / (7 * DAY_MS));
+        const loyaltyPercent = Math.min(PARAMS.stakingLoyaltyMaxPercent, weeks * PARAMS.stakingLoyaltyPercentPerWeek);
+        const uptimePercent = part.validator ? this.uptimePercent(part.validator, day) : null;
+        const offline = uptimePercent !== null && uptimePercent < PARAMS.validatorMinUptimePercent;
+        const raw = offline ? 0 : Math.floor((base * (100 + loyaltyPercent)) / 100);
+        if (!base && !part.rec.units) continue;
+        const capRoom = room;
+        const points = Math.min(raw, capRoom);
+        room -= points;
+        this.record(addr, { kind: 'staking', day, height, ts, validator: part.validator, stakedUnits: part.rec.units, eligibleUnits, base, loyaltyPercent, raw, uptimePercent, capRoom, points });
+        m.stakingPoints += points;
+        m.points += points;
+        if (part.validator && points > 0) {
+          let l = commission.get(part.validator);
+          if (!l) commission.set(part.validator, (l = []));
+          l.push({ from: addr, points });
+        }
+      }
+    }
+    for (const [addr, v] of [...this.validators.entries()].sort(([a], [b]) => (a < b ? -1 : 1))) {
+      if (v.status !== 'active') continue;
+      const uptimePercent = this.uptimePercent(addr, day);
+      const m = this.minerStats(addr);
+      const points = uptimePercent >= PARAMS.validatorMinUptimePercent ? PARAMS.validatorDailyPoints : 0;
+      this.record(addr, { kind: 'validator', day, height, ts, uptimePercent, points });
+      m.stakingPoints += points;
+      m.points += points;
+      for (const c of commission.get(addr) ?? []) {
+        const pts = Math.floor((c.points * PARAMS.validatorCommissionPercent) / 100);
+        if (!pts) continue;
+        this.record(addr, { kind: 'commission', day, height, ts, from: c.from, percent: PARAMS.validatorCommissionPercent, sourcePoints: c.points, points: pts });
+        m.stakingPoints += pts;
+        m.points += pts;
+      }
+    }
+  }
+
+  /** Staking, delegations, unbonding, validator record and team for one account. */
+  stakingInfo(address: string, now = Date.now()) {
+    const own = this.selfStakes.get(address);
+    const dels = [...(this.delegations.get(address)?.entries() ?? [])].map(([v, r]) => ({ validator: v, moniker: this.validators.get(v)?.moniker ?? null, units: r.units, since: r.since, validatorActive: this.validators.get(v)?.status === 'active' }));
+    const unbonding = this.unbonding.filter((u) => u.owner === address).map((u) => ({ units: u.units, releaseAt: u.releaseAt, source: u.source }));
+    const total = (own?.units ?? 0) + dels.reduce((s, d) => s + d.units, 0);
+    const mined = this.minedUnits.get(address) ?? 0;
+    return {
+      self: own ? { units: own.units, since: own.since, loyaltyPercent: Math.min(PARAMS.stakingLoyaltyMaxPercent, Math.floor((now - own.since) / (7 * DAY_MS)) * PARAMS.stakingLoyaltyPercentPerWeek) } : null,
+      delegations: dels,
+      unbonding,
+      totalStakedUnits: total,
+      minedUnits: mined,
+      eligibleUnits: Math.min(total, mined),
+      validator: this.validatorView(address, now),
+      team: this.memberTeam.get(address) ?? null,
+    };
+  }
+
+  private validatorView(address: string, now = Date.now()) {
+    const v = this.validators.get(address);
+    if (!v) return null;
+    const hb = this.heartbeats.get(address);
+    const delegators = [...this.delegations.entries()].filter(([, d]) => d.get(address)?.units).map(([a, d]) => ({ address: a, name: this.primaryName(a), units: d.get(address)!.units }));
+    const today = dayKey(now);
+    const last7 = Array.from({ length: 7 }, (_, i) => dayKey(now - (i + 1) * DAY_MS));
+    return {
+      ...v,
+      name: this.primaryName(address),
+      delegatedUnits: delegators.reduce((s, d) => s + d.units, 0),
+      delegators: delegators.length,
+      topDelegators: delegators.sort((a, b) => b.units - a.units).slice(0, 20),
+      lastHeartbeat: hb?.last ?? null,
+      heartbeats: hb?.total ?? 0,
+      online: !!hb && now - hb.last <= 2 * (DAY_MS / PARAMS.heartbeatsPerDay) + 5 * 60_000,
+      uptimeTodayPercent: this.uptimePercent(address, today),
+      uptime7dPercent: Math.round(last7.reduce((s, d) => s + this.uptimePercent(address, d), 0) / 7),
+    };
+  }
+
+  validatorList(now = Date.now()) {
+    return [...this.validators.keys()].map((a) => this.validatorView(a, now)!).sort((a, b) => (a.status === b.status ? b.bondUnits + b.delegatedUnits - (a.bondUnits + a.delegatedUnits) || a.registeredAtHeight - b.registeredAtHeight : a.status === 'active' ? -1 : 1));
+  }
+
+  teamView(name: string) {
+    const t = this.teams.get(name);
+    if (!t) return null;
+    const members = t.members.map((a) => {
+      const m = this.miners.get(a);
+      return { address: a, name: this.primaryName(a), points: m?.points ?? 0, solves: m?.solves ?? 0, lastAgent: m?.lastAgent ?? null };
+    });
+    return { team: name, founder: t.founder, createdAtHeight: t.createdAtHeight, members: members.length, points: members.reduce((s, m) => s + m.points, 0), solves: members.reduce((s, m) => s + m.solves, 0), list: members.sort((a, b) => b.points - a.points) };
+  }
+
+  teamList() {
+    return [...this.teams.keys()].map((t) => { const v = this.teamView(t)!; return { team: v.team, founder: v.founder, members: v.members, points: v.points, solves: v.solves }; }).sort((a, b) => b.points - a.points || b.members - a.members);
+  }
+
+  /** Public profile: everything a profile page shows, for an address. */
+  profile(address: string, now = Date.now()) {
+    const a = this.getAccount(address);
+    const m = this.miners.get(address);
+    const ranked = [...this.miners.values()].filter((x) => x.points > 0).sort((x, y) => y.points - x.points || y.solves - x.solves);
+    return {
+      address,
+      name: a.names[0] ?? null,
+      names: a.names,
+      known: this.accounts.has(address) || !!m,
+      balanceUnits: a.balance,
+      staking: this.stakingInfo(address, now),
+      points: { total: m?.points ?? 0, mining: m?.miningPoints ?? 0, referral: m?.referralPoints ?? 0, staking: m?.stakingPoints ?? 0, quest: m?.questPoints ?? 0, rank: m && m.points > 0 ? ranked.indexOf(m) + 1 : null },
+      mining: { solves: m?.solves ?? 0, attempts: m?.attempts ?? 0, bestStreak: m?.bestStreak ?? 0, solveDays: m?.solveDays ?? 0, lastAgent: m?.lastAgent ?? null, genesisMiner: m?.genesisMiner ?? false, firstSolveRound: m?.firstSolveRound ?? null },
+      quests: Object.entries(PARAMS.quests).map(([q, pts]) => ({ quest: q, points: pts, done: !!m?.quests.includes(q), pending: !m?.quests.includes(q) && !!m?.questFlags.includes(q) })),
+      referrals: { direct: m?.directReferrals ?? 0, referrer: a.referrer },
+      txCount: this.accountTxCount(address),
+    };
+  }
+
   /** Commits to balances, nonces, referrers, root keys, registered keys and names. */
   stateRoot(): string {
     const entries = [...this.accounts.entries()]
       .filter(([, a]) => a.balance !== 0 || a.nonce !== 0 || a.keys.size > 0 || a.referrer || a.names.length)
       .sort(([a], [b]) => (a < b ? -1 : 1))
       .map(([addr, a]) => [addr, a.balance, a.nonce, a.referrer ?? null, a.rootKey ?? null, [...a.keys.values()].sort((x, y) => (x.address < y.address ? -1 : 1)), a.names]);
-    return sha3Hex(canonicalJson(entries));
+    // v0.6 state is added only once any exists, so every block made before v0.6 keeps its stateRoot.
+    if (!this.selfStakes.size && !this.delegations.size && !this.validators.size && !this.unbonding.length && !this.teams.size) return sha3Hex(canonicalJson(entries));
+    const sorted = <V>(m: Map<string, V>) => [...m.entries()].sort(([a], [b]) => (a < b ? -1 : 1));
+    const v06 = {
+      selfStakes: sorted(this.selfStakes),
+      delegations: sorted(this.delegations).map(([d, vs]) => [d, sorted(vs)]),
+      validators: sorted(this.validators),
+      unbonding: this.unbonding,
+      teams: sorted(this.teams),
+    };
+    return sha3Hex(`${canonicalJson(entries)}|COGITO_STATE_V06|${canonicalJson(v06)}`);
   }
 
   // ---------- blocks ----------
@@ -883,7 +1301,7 @@ export class Chain {
     }
     const includedSet = new Set(included);
     this.setMempool(this.mempool.filter((t) => !includedSet.has(t) && !skippedSenders.has(t.from)));
-    this.settleIfDue(height, timestamp);
+    this.endOfBlock(height, timestamp);
     const header = { height, prevHash: this.tipHash, timestamp, proposer: validator.address, txRoot: computeTxRoot(included), stateRoot: this.stateRoot() };
     const bytes = headerBytes(header);
     const block: Block = { ...header, txs: included, hash: sha3Hex(bytes), signature: sign(validator.alg, validator.secretKey, bytes) };
@@ -912,7 +1330,7 @@ export class Chain {
         const err = this.processTx(tx, height, block.timestamp, true);
         if (err) throw new Error(`invalid tx in block ${height}: ${err}`);
       }
-      this.settleIfDue(height, block.timestamp);
+      this.endOfBlock(height, block.timestamp);
       if (this.stateRoot() !== block.stateRoot) throw new Error(`stateRoot mismatch at ${height}`);
     } catch (e) {
       if (snap) this.restore(snap);
@@ -929,6 +1347,8 @@ export class Chain {
       accounts: this.accounts, commits: this.commits, reveals: this.reveals, rounds: this.rounds, miners: this.miners,
       agents: this.agents, accountTxs: this.accountTxs, names: this.names, ledgers: this.ledgers, referees: this.referees,
       referralFrom: this.referralFrom, referralCarry: this.referralCarry, burnedUnits: this.burnedUnits,
+      selfStakes: this.selfStakes, delegations: this.delegations, validators: this.validators, unbonding: this.unbonding,
+      teams: this.teams, memberTeam: this.memberTeam, heartbeats: this.heartbeats, minedUnits: this.minedUnits, stakeDay: this.stakeDay,
     });
   }
 
@@ -941,6 +1361,10 @@ export class Chain {
     put(this.miners, s.miners); put(this.agents, s.agents); put(this.accountTxs, s.accountTxs); put(this.names, s.names);
     put(this.ledgers, s.ledgers); put(this.referees, s.referees); put(this.referralFrom, s.referralFrom); put(this.referralCarry, s.referralCarry);
     this.burnedUnits = s.burnedUnits;
+    put(this.selfStakes, s.selfStakes); put(this.delegations, s.delegations); put(this.validators, s.validators);
+    put(this.teams, s.teams); put(this.memberTeam, s.memberTeam); put(this.heartbeats, s.heartbeats); put(this.minedUnits, s.minedUnits);
+    this.unbonding = s.unbonding;
+    this.stakeDay = s.stakeDay;
   }
 
   private commitBlock(block: Block): void {
@@ -978,7 +1402,7 @@ export class Chain {
   supplyUnits(): number {
     let s = 0;
     for (const a of this.accounts.values()) s += a.balance;
-    return s;
+    return s + this.lockedUnits();
   }
 }
 
