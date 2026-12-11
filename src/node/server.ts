@@ -50,6 +50,7 @@ const PAGES: Record<string, string> = {
   '/scan': 'scan.html', '/scan.html': 'scan.html',
   '/points': 'points.html', '/points.html': 'points.html',
   '/mine': 'mine.html', '/mine.html': 'mine.html',
+  '/wallet': 'wallet.html', '/wallet.html': 'wallet.html',
   '/privacy': 'privacy.html', '/privacy.html': 'privacy.html',
   '/roadmap': 'roadmap.html', '/roadmap.html': 'roadmap.html',
   '/validators': 'validators.html', '/validators.html': 'validators.html',
@@ -61,6 +62,7 @@ const ASSETS: Record<string, string> = {
   '/logo.png': 'image/png', '/logo-160.png': 'image/png', '/favicon.png': 'image/png', '/wordmark.png': 'image/png',
   '/brand.js': 'text/javascript; charset=utf-8', '/links.js': 'text/javascript; charset=utf-8', '/brand.css': 'text/css; charset=utf-8',
   '/mine.js': 'text/javascript; charset=utf-8', '/qr.js': 'text/javascript; charset=utf-8',
+  '/wallet.js': 'text/javascript; charset=utf-8', '/wallet.css': 'text/css; charset=utf-8',
 };
 
 /** New home page, built from website/ (`npm run build` there). Served at / when present; the classic
@@ -178,7 +180,7 @@ function persist(block: Block) {
 const hub = !PEER && validator
   ? new Hub(chain, DATA, (tx) => (chain.mempool.length >= MEMPOOL_MAX ? { ok: false as const, error: 'the node is busy (mempool full); try the next round' } : chain.submitTx(tx)))
   : null;
-const hubMcp = hub ? hubMcpHandler(hub, VERSION) : null;
+const hubMcp = hub ? hubMcpHandler(hub, VERSION, publicOrigin) : null;
 
 // ---------- block production / sync ----------
 
@@ -351,6 +353,23 @@ const server = createServer(async (req, res) => {
         const { token, answer, client, model, round } = await readBody(req);
         if (!hub.user(token)) return send(res, 404, { ok: false, error: 'unknown token' });
         return send(res, 200, { ok: true, ...hub.answer(token, answer, { client: typeof client === 'string' ? client : 'cogito-mine-page', model: typeof model === 'string' ? model : undefined }, typeof round === 'number' ? round : undefined) });
+      }
+      // Requests an AI app filed through the hosted connector; the person's wallet confirms or rejects them.
+      if (req.method === 'GET' && path === '/api/hub/requests') {
+        const token = url.searchParams.get('token');
+        if (!hub.user(token)) return send(res, 404, { ok: false, error: 'unknown token' });
+        return send(res, 200, { ok: true, requests: hub.listRequests(token!) });
+      }
+      if (req.method === 'POST' && path === '/api/hub/requests/decide') {
+        const wait = txLimiter.take(clientIp(req));
+        if (wait > 0) return send(res, 429, { ok: false, error: `too many requests; try again in ${Math.ceil(wait / 1000)} s` });
+        const { token, id, outcome, txHash } = await readBody(req);
+        if (!hub.user(token)) return send(res, 404, { ok: false, error: 'unknown token' });
+        try {
+          return send(res, 200, { ok: true, request: hub.decide(token, id, outcome, txHash) });
+        } catch (e) {
+          return send(res, 400, { ok: false, error: (e as Error).message });
+        }
       }
       // Mining link for AIs that can open web pages: plain text, one GET to read, one GET to answer.
       if (req.method === 'GET' && (hm = path.match(/^\/m\/([0-9a-f]{40})(?:\/r\/(\d+)\/(.+))?\/?$/))) {

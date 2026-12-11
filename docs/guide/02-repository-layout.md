@@ -9,10 +9,12 @@ COGITOBUILD/
 │   ├── node/          the node: HTTP server, block loop, hub, keystore, web pages
 │   ├── wallet/        the wallet library, CLI, local MCP server and AI-app set-up
 │   ├── web/           browser code, bundled into src/node/public/*.js
+│   ├── wallet-app/    the wallet app with AI chat (/wallet, extension, Android, iOS)
 │   └── tools/         operator tools: node key backup, traffic bots
 ├── bin/               npm entry points (cogito-wallet, cogito, cogito-mcp)
 ├── test/              node:test test suites
 ├── website/           the React home page (separate npm project)
+├── apps/              browser extension, Android and iOS projects for the wallet app
 ├── scripts/           installers and helpers (Windows server, validator nodes, docs builders)
 ├── docs/              specification, whitepaper, user guide, this developer guide
 ├── assets/            brand images used by the README
@@ -42,7 +44,7 @@ Pure, deterministic code. Nothing here opens a socket or reads the clock for con
 |---|---|
 | `server.ts` | The node program. Reads settings from environment variables, loads or creates genesis and keys, replays `blocks.jsonl`, runs the **validator loop** (a block every 20 s) or the **follower loop** (sync every 3 s), sends **heartbeats** for linked validator nodes, serves the **HTTP API**, the web pages and downloads, the **faucet**, the **mining hub** routes and the **hosted MCP** endpoint. |
 | `hub.ts` | The **mining hub**. Lets browser and AI-app users mine without installing anything: the hub holds a *mining-only* key per user (it can never move coins), commits their answers and reveals them automatically. Saves to `data/hub.json`. |
-| `hub-mcp.ts` | The **hosted MCP connector** at `/mcp/hub/<token>`: four tools (`cogito_get_puzzle`, `cogito_submit_answer`, `cogito_mining_status`, `cogito_wallet`) over Streamable HTTP, backed by the hub. |
+| `hub-mcp.ts` | The **hosted MCP connector** at `/mcp/hub/<token>`: mining tools (`cogito_get_puzzle`, `cogito_submit_answer`, `cogito_mining_status`, `cogito_wallet`), read tools (`cogito_check_name`, `cogito_payment_link`, `cogito_approval_status`) and request tools (`cogito_request_send`, `_stake`, `_name`, `_team`) that only ask the person to confirm in the wallet app, over Streamable HTTP, backed by the hub. |
 | `keystore.ts` | Protects the node's own secret keys (validator and faucet) at rest: Windows DPAPI, or scrypt with `COGITO_KEYS_PASSWORD`, or plain JSON with a warning. Migrates and verifies safely. |
 | `clientip.ts` | Works out the real client IP for rate limiting. Trusts proxy headers only from loopback or listed proxies; groups IPv6 by /64. |
 | `ratelimit.ts` | A small token-bucket rate limiter with bounded memory. |
@@ -59,6 +61,7 @@ Pure, deterministic code. Nothing here opens a socket or reads the clock for con
 | `validators.html` | `/validators` | Testnet validators, bonds, uptime, how to run one |
 | `teams.html` | `/teams` | Mining teams |
 | `profile.html` | `/u` | Public profile for an address or name (`/u#cogito.cog`) |
+| `wallet.html` + `wallet.css` + `wallet.js` | `/wallet` | Wallet app with AI chat. `wallet.js` is **generated** from `src/wallet-app/main.ts` by `npm run build:web` |
 | `pay.html` + `qr.js` | `/pay` | Payment request links with a QR code. `qr.js` is generated from `src/web/qr.ts` |
 | `roadmap.html` | `/roadmap` | Roadmap page; its lists are generated from `docs/ROADMAP.md` by `npm run build:roadmap` |
 | `privacy.html` | `/privacy` | Privacy policy, generated from `docs/PRIVACY.md` (a test checks they match) |
@@ -74,6 +77,31 @@ Pure, deterministic code. Nothing here opens a socket or reads the clock for con
 | `mcp.ts` | The **local MCP wallet server** (`npm run mcp`, binary `cogito-mcp`). Runs over stdio for desktop AI apps, or over HTTP with a secret path (`--http`) for remote use. Thirteen tools. Anything that spends coins only creates a request that a person approves in the CLI. |
 | `connect.ts` | `npm run connect`: prints the MCP configuration for each AI app, and `--install <app>` writes it into Claude Desktop, Cursor, Gemini CLI or VS Code settings. |
 | `brand.ts` | Terminal colours and banner used by the CLI. |
+
+## `src/wallet-app`: the wallet app with AI chat
+
+One web app, bundled into `src/node/public/wallet.js` and packaged as the browser extension and the Android and iOS apps. See [20. Wallet app with AI chat](20-wallet-app.md).
+
+| File | What it contains |
+|---|---|
+| `vault.ts` | Password vault (scrypt + AES-256-GCM with Web Crypto) and CLI-compatible encrypted backups. |
+| `store.ts` | What the app saves on the device, all secrets encrypted. |
+| `node-api.ts` | Node client that signs with the root key on the device. |
+| `actions.ts` | Every wallet action as a tool; plans that need a confirmation tap, and `Approvals`. |
+| `llm.ts` | AI providers (Anthropic, OpenAI-compatible, Gemini). |
+| `agent.ts` | The AI chat loop: it can only propose plans. |
+| `miner.ts` | Automatic mining with the person's AI through the hub. |
+| `qr.ts`, `main.ts` | QR codes and the screens. |
+
+## `apps`: app projects
+
+| Folder | What it contains |
+|---|---|
+| `extension/` | Manifest V3 browser extension (side panel in Chrome, Edge, Brave; sidebar in Firefox). |
+| `android/` | Android Studio project: a Java WebView shell with no libraries. |
+| `ios/` | XcodeGen project: a SwiftUI and WKWebView shell with no libraries. |
+
+`npm run build:apps` copies the built wallet into each (the copies are not committed).
 
 ## `src/web`: browser code
 
