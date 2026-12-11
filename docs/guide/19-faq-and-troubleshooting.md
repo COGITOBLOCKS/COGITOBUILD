@@ -63,9 +63,13 @@ Run `npm run wallet -- words` and write them down now, offline. `npm run wallet 
 encrypted backup string, which needs the password to open.
 
 **Is the browser wallet safe?**
-It is fine for testnet play. The secret is stored unencrypted in the browser's local storage, so anyone
-with access to that browser profile could use it. Back up the 24 words and use the CLI wallet for
-anything you care about.
+It is fine for testnet play. The secret is stored in the browser's local storage only encrypted with the
+password you chose, and the page asks for that password before it signs anything or shows the words.
+Use a long password, back up the 24 words, and use the CLI wallet for anything you care about.
+
+**I forgot my browser wallet password.**
+Nobody can reset it. Choose *Remove from this browser*, then *I already have 24 words*, restore with your
+words and choose a new password.
 
 **Why does my mining key expire?**
 Mining keys added by `create`, `authorize-mining` or the browser are valid for 30 days, so a forgotten key

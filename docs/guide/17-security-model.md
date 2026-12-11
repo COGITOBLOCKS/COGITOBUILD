@@ -32,7 +32,7 @@ flowchart TB
   subgraph Device[Your device: you trust it]
     CLI[CLI wallet<br/>keystore.json: 24-word secret,<br/>scrypt + AES-256-GCM]
     LMCP[Local MCP wallet<br/>uses the mining key;<br/>spending needs your approval]
-    BR[Browser /mine<br/>secret in localStorage,<br/>not encrypted]
+    BR[Browser /mine<br/>secret in localStorage,<br/>encrypted with a password]
   end
   subgraph AI[AI app: trusted only to answer puzzles]
     AIAPP[Claude, ChatGPT, Gemini, Cursor ...]
@@ -62,7 +62,7 @@ flowchart TB
 | CLI wallet (`~/.cogito/keystore.json`) | The 24-word secret (all keys derive from it) | Password (≥ 8 characters), scrypt N = 2^17, AES-256-GCM | With the password: full control of the account. Without it: an offline guessing attack on the password. |
 | Backup string (`COGITO1-...`) | The same secret, encrypted the same way | Same password | Same as above. |
 | The 24 words | Everything | Only you | Full control. Never type them into a website or an AI. |
-| Browser `/mine` (`localStorage['cogito.mine.v1']`) | The secret (entropy), the account, the hub token | **None**: stored unencrypted in the browser profile | Anyone with access to that browser profile, or a malicious extension, has full control. Use it for testnet play only, and back up the 24 words. |
+| Browser `/mine` (`localStorage['cogito.mine.v1']`) | The secret (entropy) sealed with the user's password, the account, the hub token | PBKDF2-SHA256 (600,000 rounds) + AES-256-GCM bound to the account (`src/web/vault.ts`) | A copied browser profile needs the password to open the words. While the page is open and unlocked, the secret sits in page memory, so a malicious extension or script on the page could still read it. A weak password can be guessed offline from a copied profile. Back up the 24 words. |
 | Local MCP wallet | Uses the mining key derived from the secret | Same keystore | The mining key can only mine. |
 | Mining hub (hosted connector, `/m/<token>`) | A mining key the hub generated, plus your token | Server-side `hub.json` (file mode 600); the token is 40 hex characters | Someone with the token can submit answers as you. They can't move coins, add keys or claim names. Revoke by removing the key with your root key. |
 | Validator node (`validator-node-key.json`) | A node key linked as a mining-role key | Local file on your node | It can only send heartbeats. Remove it with your root key. |
@@ -97,7 +97,7 @@ These are **node policy**: each operator can tune them, and they never change wh
 | **Puzzles can be solved by scripts** | The generator is public and deterministic, so a program can compute answers without an AI. | Hidden puzzle sets contributed by labs. |
 | **No professional external audit** | The December 2026 review used an automated code audit and AI red teams. | A professional audit of the cryptography, consensus and economics before any mainnet. |
 | **Pure-JavaScript signing in browsers and older Node** | Signing there can't guarantee constant time. Verification is unaffected. | Use Node 24+ for the CLI and nodes. |
-| **Browser wallet secret is unencrypted** | See the table above. | Use the CLI wallet for anything you care about. |
+| **Browser wallet is only as strong as its password** | The sealed words can be guessed offline from a copied browser profile if the password is weak, and an open page holds them in memory. | Choose a long password, and use the CLI wallet for anything you care about. |
 
 ## Reporting a vulnerability
 
