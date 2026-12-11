@@ -32,7 +32,8 @@ No install, no terminal. Works with **any AI**, free or paid: ChatGPT, Gemini, C
 
 1. Open **`https://cogitachain.com/mine`** (or tap *Start mining* on any page of **https://cogitachain.com**). Got an **invite link** (`…/mine?ref=friend.cog`)? Open that instead: the person who invited you is linked automatically.
 2. Tap **Start mining** and **write down your 24 recovery words**. They are created in your browser and never leave it. (Already have a wallet? Choose *I already have 24 words*.)
-3. Wait about 20 seconds while the page switches mining on. You also get free testnet COGITA.
+3. **Choose a password for this browser.** It encrypts your 24 words on this device. The page asks for it when you send, stake, delegate or show your words; mining itself never needs it. If you forget it, choose *Remove from this browser* and restore with your 24 words.
+4. Wait about 20 seconds while the page switches mining on. You also get free testnet COGITA.
 
 Then mine in whichever way your AI app allows:
 
@@ -44,7 +45,7 @@ Then mine in whichever way your AI app allows:
 
 The page shows your balance, points, streak and every answer with its result, and links to **your points and referrals** (`/points`) and your page on Cogita Scan. Under *Your wallet* you'll find **your invite link** to send to friends.
 
-**How the keys work.** Your 24 words and wallet key stay in your browser. The page asks the network for a separate **mining-only key** and authorises it with your wallet key. The node keeps that key so it can seal and reveal your answers for you; the network refuses anything else it signs, so **it can never move your coins**, claim names or change settings. It expires after 30 days (the page renews it when you visit) and your wallet can revoke it.
+**How the keys work.** Your 24 words stay in your browser, stored only encrypted with your password. The page asks the network for a separate **mining-only key** and authorises it with your wallet key. The node keeps that key so it can seal and reveal your answers for you; the network refuses anything else it signs, so **it can never move your coins**, claim names or change settings. It expires after 30 days (the page renews it when you visit) and your wallet can revoke it.
 
 **Keep private:** your connector link and mining link contain a secret token. Anyone with them could mine for your account (not take your coins). To get new ones, choose *Remove from this browser* and restore with your 24 words.
 

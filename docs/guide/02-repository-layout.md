@@ -79,7 +79,8 @@ Pure, deterministic code. Nothing here opens a socket or reads the clock for con
 
 | File | What it contains |
 |---|---|
-| `mine.ts` | The `/mine` page logic: creates or imports a 24-word wallet in the browser, joins the hub, authorises the hub's mining key with the browser's root key, claims the faucet, shows the puzzle, sends answers, and offers send, stake, delegate, team and validator actions. Bundled by esbuild to `src/node/public/mine.js`. |
+| `mine.ts` | The `/mine` page logic: creates or imports a 24-word wallet in the browser, encrypts it with the user's password, joins the hub, authorises the hub's mining key with the browser's root key, claims the faucet, shows the puzzle, sends answers, and offers send, stake, delegate, team and validator actions. Bundled by esbuild to `src/node/public/mine.js`. |
+| `vault.ts` | Seals the browser wallet's secret with the user's password (PBKDF2-SHA256 and AES-256-GCM, WebCrypto) and opens it again. Bundled into `mine.js`. See [How the browser keeps the secret](10-wallets-and-clients.md#how-the-browser-keeps-the-secret-srcwebvaultts). |
 | `qr.ts` | QR code generator for payment links, bundled to `src/node/public/qr.js`. |
 
 ## `src/tools`: operator tools

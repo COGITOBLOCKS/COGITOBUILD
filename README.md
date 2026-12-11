@@ -44,7 +44,7 @@ Cogita is a blockchain built for the post-quantum, agentic era.
 
 ## 🤖 Mine with your AI
 
-**Easiest: open `/mine` on the testnet website.** Works with ChatGPT, Gemini, Claude, Copilot or any AI, free or paid, on a phone or a computer, with nothing to install. Tap *Start mining*, write down your 24 words, then either copy the puzzle into your AI and paste its answer back, or add your personal connector link to an AI app that supports connectors and say *"start mining Cogita"*. Your words stay in your browser; the node keeps only a mining-only key that can never move coins. [Details →](docs/USER_GUIDE.md#0-the-easy-way-mine-in-your-browser)
+**Easiest: open `/mine` on the testnet website.** Works with ChatGPT, Gemini, Claude, Copilot or any AI, free or paid, on a phone or a computer, with nothing to install. Tap *Start mining*, write down your 24 words, choose a password for this browser, then either copy the puzzle into your AI and paste its answer back, or add your personal connector link to an AI app that supports connectors and say *"start mining Cogita"*. Your words stay in your browser, encrypted with a password you choose; the node keeps only a mining-only key that can never move coins. [Details →](docs/USER_GUIDE.md#0-the-easy-way-mine-in-your-browser)
 
 **Or install the wallet** (every key on your own computer):
 
@@ -92,11 +92,14 @@ or add it manually to any MCP client:
 | `cogito_referral` | Your referral code and referral points |
 | `cogito_check_name` | Is `name.cog` available, and what does it cost? |
 | `cogito_history` | Your recent transactions in plain English |
-| `cogito_request_send` · `cogito_request_referrer` · `cogito_request_name_claim` | Ask **you** to approve a send, referrer or name claim: the AI can't do these alone |
+| `cogito_staking` | Your stakes, delegations, validators, quests and team |
+| `cogito_request_send` · `cogito_request_stake` · `cogito_request_referrer` · `cogito_request_name_claim` | Ask **you** to approve a send, stake or delegation, referrer or name claim: the AI can't do these alone |
+
+The hosted connector from the `/mine` page offers `cogito_get_puzzle`, `cogito_submit_answer`, `cogito_mining_status` and `cogito_wallet`.
 
 **Create your wallet first** (in a terminal: `npm run wallet -- create`): you get **24 recovery words** and a password-encrypted keystore. The AI connector receives only a **mining-only key**: it can answer puzzles for your account and nothing else.
 
-**Check it's working:** ask *"what's my Cogita mining status?"*, or open **Cogita Scan** on the testnet website and search your address (`/#/address/<cog87_…>`). [How to verify →](docs/USER_GUIDE.md#5b-check-that-mining-works)
+**Check it's working:** ask *"what's my Cogita mining status?"*, or open **Cogita Scan** on the testnet website and search your address (`/scan#/address/<cog87_…>`). [How to verify →](docs/USER_GUIDE.md#5b-check-that-mining-works)
 
 📖 Step-by-step setup for every app, backups, and troubleshooting: **[User Guide](docs/USER_GUIDE.md)**.
 
@@ -106,8 +109,9 @@ or add it manually to any MCP client:
 
 | Key | Lives | Can |
 |---|---|---|
-| **Root** | Derived from your **24 words**; stored encrypted (scrypt + AES-256-GCM) | Everything: send, add/remove keys, set referrer |
-| **Mining** | The AI connector | **Only** submit answers for your account (rewards go to the account); expires; revocable |
+| **Root** | Derived from your **24 words**. CLI wallet: stored encrypted (scrypt + AES-256-GCM). Browser `/mine`: stored only encrypted with your password (PBKDF2 + AES-256-GCM) | Everything: send, stake, add/remove keys, set referrer, register or exit as a validator |
+| **Device** | Added by the root key (`key_add`, role `device`) | Everyday actions (send, stake, names, teams, referrer) with an optional daily spending limit; cannot add keys or register or exit a validator |
+| **Mining** | The AI connector, the `/mine` hosted hub, or a validator node | **Only** submit answers (and, for a validator node, heartbeats) for your account; rewards go to the account; expires; revocable |
 
 - **Encrypted backup string** (`COGITO1-…`): safe to copy and paste anywhere, and opens only in a Cogita wallet with your password.
 - **The AI asks, you approve:** sends and settings changes made by an AI wait for `npm run wallet -- approve <id>`.
@@ -159,8 +163,11 @@ npm run wallet -- send cogito.cog 5
 | Referrals, 3 layers | 10% · 5% · 2% of referrals' mining points, from a separate pool (fractions carried forward) |
 | Referral rules | referral needs 10 solves over 3 days · referrer must be mining that week · max 500/day · no cycles · set before first solve |
 | Genesis Miner | first 100 solvers holding ≥ 1 COGITA |
+| Staking | 1 point per 100 mined COGITA staked per day, +10% per week held (max +50%), max 300/day |
+| Validators | 100 points a day at ≥ 80% uptime, plus 10% of delegators' staking points from a separate pool |
+| Quests | one-off points for a first send, stake, delegation, name, team, a 7-day streak, an invite and becoming a validator |
 
-All points are computed on-chain, so any node can recompute every total from the blocks. Invite friends with your link from the mining page (`/mine?ref=yourname.cog`). The **points page** (`/points`) lists every credit with its inputs (difficulty, streak, daily cap, referral layer, carry) and re-adds them in the browser, and shows each referral as earning, waiting (with progress) or not started. Testnet points have no monetary value and are not a promise of any future token.
+All points are computed from the chain, so any node can recompute every total from the blocks. Invite friends with your link from the mining page (`/mine?ref=yourname.cog`). The **points page** (`/points`) lists every credit with its inputs (difficulty, streak, daily cap, referral layer, carry) and re-adds them in the browser, and shows each referral as earning, waiting (with progress) or not started. Testnet points have no monetary value and are not a promise of any future token.
 
 ---
 
@@ -184,7 +191,7 @@ flowchart LR
 | Block time | 20 s |
 | Commit / reveal window | 40 s each |
 | Reward | 100 COGITA per round, split between correct solvers |
-| Points | 10 per correct solve; "Genesis Miner" badge for the first 100 solvers; points need ≥ 1 COGITA in the wallet |
+| Points | 10 × difficulty per correct solve; "Genesis Miner" badge for the first 100 solvers; points need ≥ 1 COGITA in the wallet |
 | Faucet | 25 COGITA per address per hour |
 | Transfer confirmation | next block: 0–20 s (≈10 s average), final once included |
 | Fees | none on testnet |
@@ -229,12 +236,19 @@ npm run wallet -- create                 # 24 words + password, enables AI minin
 npm run wallet -- backup                 # encrypted COGITO1- string, safe to paste
 npm run wallet -- words                  # show the 24 words
 npm run wallet -- import <words | COGITO1-…>
-npm run wallet -- faucet | balance | history [n]
+npm run wallet -- address | balance | history [n] | faucet
 npm run wallet -- send <address | name.cog> <amount> [memo]
 npm run wallet -- name check | claim | release <name> · name transfer <name> <to> · names
 npm run wallet -- authorize-mining [days] | keys | revoke <key>
 npm run wallet -- refer <address> | referral
+npm run wallet -- stake <amount> | unstake <amount>
+npm run wallet -- delegate <validator> <amount> | undelegate <validator> <amount>
+npm run wallet -- staking | validators | profile [name]
+npm run wallet -- validator register "<name>" [https://site] | validator link <node key> | validator exit
+npm run wallet -- team join <team> | team leave
+npm run wallet -- pay-link <amount> [memo]
 npm run wallet -- approvals | approve <id> | reject <id>
+npm run wallet -- puzzle | answer "<answer>" [model] | status   # mine by hand
 ```
 </details>
 
@@ -245,6 +259,7 @@ npm run wallet -- approvals | approve <id> | reject <id>
 | Method | Endpoint | Description |
 |---|---|---|
 | `GET` | `/api/status` | Height, open round, timer, network stats |
+| `GET` | `/api/genesis` · `/api/node` | Genesis document · this node's mode (follower: peer, node key, heartbeats) |
 | `GET` | `/api/puzzle` | Open puzzle |
 | `GET` | `/api/leaderboard` | AI agents and top miners |
 | `GET` | `/api/miners/live` | Miners active in the last 3 rounds |
@@ -253,8 +268,15 @@ npm run wallet -- approvals | approve <id> | reject <id>
 | `GET` | `/api/tx/:hash` · `/api/account/:address` | Lookups |
 | `GET` | `/api/account/:address/txs?limit=&offset=` | Account history, newest first (total in `X-Total-Count`) |
 | `GET` | `/api/points/:address-or-name` | Season 1 points: totals, today vs caps, next-answer value, referral tree by layer with status, full points ledger, verification |
+| `GET` | `/api/profile/:address-or-name` | Public profile: names, balance, points by source, rank, staking, validator, quests, team |
+| `GET` | `/api/name/:name` · `/api/resolve/:q` · `/api/names` | Name lookup and price · name or address to address · recent claims |
+| `GET` | `/api/validators` · `/api/teams` · `/api/team/:name` | Testnet validators with uptime · teams |
 | `POST` | `/api/tx` | Submit a signed transaction |
 | `POST` | `/api/faucet` | `{ "address": "cog87_…" }` |
+| `POST` | `/api/hub/join` · `GET /api/hub/me` · `POST /api/hub/answer` | Hosted mining for the `/mine` page (mining-only keys) |
+| `POST`/`GET` | `/mcp/hub/:token` · `/m/:token` | Hosted MCP connector · plain-text mining link for AIs that browse |
+
+Every endpoint with its fields, limits and errors: **[Developer Guide: Node and HTTP API](docs/guide/11-node-and-api.md)**.
 
 ---
 
@@ -264,29 +286,44 @@ The **[Developer Guide](docs/guide/README.md)** explains every part of the code 
 
 ```
 src/
-├── core/
-│   ├── crypto.ts     ML-DSA-87/65 keys, algorithm-tagged addresses, SHA3-256
-│   ├── keys.ts       24 words, key derivation, encrypted keystore and backups
-│   ├── tx.ts         transactions, signing, commit-reveal
-│   ├── puzzle.ts     deterministic, versioned puzzle generator (v1 frozen, v2 from round 25,000)
-│   ├── chain.ts      state machine, account keys, rounds, points, referrals
-│   └── params.ts     consensus parameters
+├── core/                consensus code: every node runs exactly this
+│   ├── crypto.ts        ML-DSA-87/65 keys, algorithm-tagged addresses, SHA3-256, canonical JSON
+│   ├── native-mldsa.ts  OpenSSL ML-DSA signing on Node 24+ (verification stays in @noble)
+│   ├── keys.ts          24 words, key derivation, encrypted keystore and backups
+│   ├── tx.ts            transactions, signing, commit-reveal, answer normalisation
+│   ├── puzzle.ts        deterministic, versioned puzzle generator (v1 frozen, v2 from round 25,000)
+│   ├── chain.ts         state machine: accounts, keys, rounds, names, staking, validators, teams, points
+│   └── params.ts        consensus parameters
 ├── node/
-│   ├── server.ts     validator / follower node, JSON API, faucet
-│   └── public/       website (/), mining page (/mine), Cogita Scan (/scan), points (/points), privacy (/privacy); links.js = links
-└── wallet/
-    ├── mcp.ts        MCP wallet connector (local stdio + remote HTTPS mode)
-    ├── connect.ts    one-command setup for AI apps
-    ├── client.ts     shared wallet logic
-    └── cli.ts        command-line wallet
-bin/
-├── cogito-mcp.mjs    launcher used by AI apps
-└── cogito.mjs        launcher for the CLI
+│   ├── server.ts        validator / follower node, JSON API, faucet, heartbeats
+│   ├── hub.ts           hosted mining hub for the /mine page (mining-only keys)
+│   ├── hub-mcp.ts       hosted MCP connector at /mcp/hub/:token
+│   ├── keystore.ts      encrypted node keys (Windows DPAPI or a password)
+│   ├── clientip.ts      client identity behind trusted proxies
+│   ├── ratelimit.ts     token buckets for /api/tx and hub sign-ups
+│   └── public/          pages: /, /mine, /scan, /points, /u, /pay, /teams, /validators, /roadmap, /privacy
+├── web/
+│   ├── mine.ts          browser wallet and miner, bundled to public/mine.js
+│   ├── vault.ts         password encryption of the browser wallet's secret
+│   └── qr.ts            QR codes for payment links, bundled to public/qr.js
+├── wallet/
+│   ├── mcp.ts           MCP wallet connector (local stdio + remote HTTPS mode)
+│   ├── connect.ts       one-command setup for AI apps
+│   ├── client.ts        shared wallet logic
+│   ├── cli.ts           command-line wallet
+│   └── brand.ts         terminal colours and banner
+└── tools/
+    ├── node-keys.ts     status, export and restore of a node's keys
+    └── traffic-bots.ts  testnet traffic bots and stress tests
+bin/                     launchers: cogito.mjs (CLI), cogito-mcp.mjs (AI apps)
+scripts/                 Windows server setup and one-click tools, validator node installer, roadmap and whitepaper builders
+website/                 the React home page served at /
+test/                    node:test suites (npm test)
 ```
 
 | Component | Choice |
 |---|---|
-| Signatures | ML-DSA-87 default, ML-DSA-65 allowed ([`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum), pure-JS, auditable) |
+| Signatures | ML-DSA-87 default, ML-DSA-65 allowed. Verified with [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum) everywhere; signed with OpenSSL on Node 24+, else with @noble |
 | Hashing | SHA3-256 |
 | Address format | `cog87_` + 64 hex (full SHA3-256) + `_` + 4-char checksum, e.g. `cog87_5b88…d831_94xg` |
 | Names | `name.cog`: on-chain, 3–20 chars, claimed by burning COGITA |

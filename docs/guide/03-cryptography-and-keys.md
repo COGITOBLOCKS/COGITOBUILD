@@ -128,7 +128,7 @@ There are four places keys live. They are protected differently, so it is worth 
 |---|---|---|---|
 | `~/.cogito/keystore.json` | CLI and local MCP wallet | The 32-byte entropy (so the 24 words and root key) | **scrypt** (N = 2^17, r = 8, p = 1) + **AES-256-GCM** with the user's password (8 characters minimum) |
 | `~/.cogito/mining-key.json` | CLI and local MCP wallet | Seed of mining key 0, its account and expiry | File mode `0600`; not password-encrypted, because it can only mine |
-| Browser `localStorage` (`cogito.mine.v1`) | `/mine` page | The entropy (24 words) and the hub token | **Not encrypted.** Anyone with access to that browser profile can read it. See [Security model](17-security-model.md) |
+| Browser `localStorage` (`cogito.mine.v1`) | `/mine` page | The entropy (24 words), sealed with the user's password, and the hub token | PBKDF2-SHA256 (600,000 rounds) and AES-256-GCM, in `src/web/vault.ts`. See [Security model](17-security-model.md) |
 | `data/hub.json` on the Cogita server | Mining hub | One random mining-only key per hub user | File mode `0600`; keys can only mine and expire after 30 days |
 | `data/keys.protected.json` on the Cogita server | Validator node | Validator and faucet seeds | Windows DPAPI, or scrypt with `COGITO_KEYS_PASSWORD` |
 | `data/validator-node-key.json` on a follower | Testnet validator node | The node's own mining-role key | File mode `0600`; can sign heartbeats only |

@@ -90,8 +90,9 @@ testnet is never touched, because the devnet has its own chain id.
 | `ratelimit.test.ts` | 2 | Token-bucket burst and refill per client; memory stays bounded. |
 | `puzzle-v2.test.ts` | 4 | Puzzle v1 is frozen (500 known seeds give byte-identical puzzles); v1 before the activation round and v2 from it; v2 is deterministic and varied; relationship answers are names in the prompt. |
 | `mcp-annotations.test.ts` | 1 | Every MCP tool has a title, safety annotations and a short name (needed for connector directories). |
+| `vault.test.ts` | 3 | The browser wallet's secret is sealed with the password and opens only with it and only for its own account; short passwords and damaged records are refused; the mining page writes only the sealed record to storage. |
 
-That is 67 tests in 15 suites.
+That is 70 tests in 16 files.
 
 ## Continuous integration
 

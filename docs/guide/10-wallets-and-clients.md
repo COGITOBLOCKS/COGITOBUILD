@@ -39,7 +39,8 @@ sequenceDiagram
   participant H as Hub
   participant C as Chain
 
-  B->>B: create 24 words (or restore) and derive the root key,<br/>save entropy in localStorage "cogito.mine.v1"
+  B->>B: create 24 words (or restore) and derive the root key
+  B->>B: user chooses a password: seal the entropy (PBKDF2 + AES-GCM),<br/>save only the sealed box in localStorage "cogito.mine.v1"
   B->>N: POST /api/hub/join {account}
   N->>H: hub.join(): new random mining-only key + 40-hex token<br/>(kept in memory as a pending sign-up)
   H-->>B: {token, mining: {address, publicKey, alg}, keyExpiryDays: 30}
@@ -68,7 +69,28 @@ After set-up the page shows the puzzle, a timer, the answer box and the user's l
 
 **Wallet tabs.** The page can also send, stake, unstake, delegate, join or leave a team, register or exit as a validator and link a validator node. All of these are signed in the browser with the root key. `/pay` links (`?pay=1&to=…&amount=…&memo=…`) open the send form pre-filled.
 
-> The browser stores the 24-word entropy **unencrypted** in `localStorage`. It is as safe as the browser profile. The page tells users to write the words down; anyone with access to that browser profile can take the account. See [Security model](17-security-model.md).
+### How the browser keeps the secret (`src/web/vault.ts`)
+
+The 24-word entropy is never written to storage in the clear. When a wallet is created or restored, the user chooses a password (at least 8 characters) and the page seals the entropy with it:
+
+| Step | What happens |
+|---|---|
+| Key from password | PBKDF2-HMAC-SHA256, a random 16-byte salt, 600,000 rounds → AES-256 key |
+| Seal | AES-256-GCM with a random 12-byte nonce; the additional data is `COGITA_BROWSER_WALLET_V1|` + the account address, so a sealed box only opens for its own account |
+| Store | `localStorage["cogito.mine.v1"] = { v: 2, account, token, model, vault: { kdf, iter, salt, iv, ct } }`. `save()` writes only these fields |
+| Open | When the page must sign (send, stake, delegate, team, validator, renewal) or show the words, it asks for the password once and keeps the opened entropy in page memory until the page is closed. Mining needs only the hub token, so it never asks |
+
+```mermaid
+flowchart TD
+  L[Page loads] --> S{What is in<br/>cogito.mine.v1?}
+  S -- nothing --> W[Welcome: new or restore]
+  W --> P1[Choose a password] --> SEAL[Seal entropy, save v2 record] --> SET[Set up hosted mining]
+  S -- "v2 record" --> M[Mining view: no password needed]
+  M -- "sign or show words" --> ASK[Ask password once] --> MEM[Entropy kept in page memory only]
+  S -- "old record with plain entropy" --> MIG[Must choose a password] --> SEAL2[Seal, keep token and model,<br/>overwrite the plain copy] --> M
+```
+
+A wrong password fails the AES-GCM check and is refused. If the user closes the password box during an automatic renewal, the page stops asking until it is reloaded. A forgotten password cannot be recovered: the user removes the wallet from the browser and restores it with the 24 words. WebCrypto works only on secure pages (https or localhost), which is how the node is served.
 
 ## The mining hub (`src/node/hub.ts`)
 
