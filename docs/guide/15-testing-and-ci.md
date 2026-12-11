@@ -1,0 +1,130 @@
+# 15. Testing and continuous integration
+
+Cogita Chain uses Node's built-in test runner (`node:test`) with `tsx`, so there is no test framework to
+install or configure. Tests live in `test/` and run straight from the TypeScript source.
+
+## Running the tests
+
+```bash
+npm install
+npm test            # tsx --test test/*.test.ts  (all suites)
+npm run typecheck   # tsc --noEmit over src/ and test/
+```
+
+Run a single suite or a single test:
+
+```bash
+npx tsx --test test/staking.test.ts
+npx tsx --test --test-name-pattern="double spending" test/*.test.ts
+```
+
+The integration suite starts a real node, so it needs a free local port (it picks one between 17000 and
+18999) and takes the longest. Everything else runs in memory.
+
+## How the tests are built
+
+```mermaid
+flowchart LR
+  subgraph Unit[In-memory tests]
+    H[test/helpers.ts<br/>class Net] --> C[Chain from src/core/chain.ts]
+    H -->|"block(), submit(), fund(), round()"| C
+  end
+  subgraph E2E[End-to-end test]
+    I[integration.test.ts] -->|spawns| N[src/node/server.ts<br/>COGITO_DEV_FAST=1, temp data dir]
+    I -->|runs| W[bin/cogito.mjs CLI]
+    I -->|runs| M[bin/cogito-mcp.mjs over stdio]
+    W --> N
+    M --> N
+  end
+```
+
+### The `Net` helper (`test/helpers.ts`)
+
+Most suites build a throwaway chain with `new Net()` instead of a real node:
+
+| Member | What it does |
+| --- | --- |
+| `chain` | A `Chain` with a fresh genesis: one random validator key, one faucet key holding 1,000,000 COGITA. |
+| `t` | Simulated clock. It starts at the top of the current UTC hour, because the mempool compares transactions with the real `Date.now()` and day-based limits (device daily limits) must agree with "today". |
+| `block()` | Advances the clock by 10 s and produces a block with the validator key. |
+| `submit(account, key, payload)` | Builds a transaction with the right nonce and genesis hash, signs it with `key` for `account`, and submits it. |
+| `fund(to, units)` | Sends coins from the faucet. |
+| `toRoundStart()` | Produces blocks until a new commit window starts. |
+| `round(solvers, wrong)` | Plays one full mining round: funds everyone to the 1 COGITA minimum, computes the real answer from the puzzle generator, commits for everyone (wrong answers for `wrong`), closes the window, reveals, closes the next window, and returns the settled round. |
+
+`newAccount()` makes a fresh 24-word account and returns its root, mining and device keys.
+
+```ts
+import { Net, newAccount } from './helpers.ts';
+
+const net = new Net();
+const alice = newAccount();
+net.fund(alice.root.address);
+const round = net.round([{ account: alice.root.address, key: alice.root }]);
+// round is a RoundResult: { round, puzzleKind, difficulty, commits, reveals, solvers, rewardEachUnits, settledAtHeight }
+```
+
+### The integration test
+
+`test/integration.test.ts` boots `src/node/server.ts` with `COGITO_DEV_FAST=1` in a temporary data folder
+and drives the wallet the way a person and an AI would: create two wallets, use the faucet, send coins,
+read history, open the explorer, and mine a full Proof of Thought round through the MCP connector. The
+testnet is never touched, because the devnet has its own chain id.
+
+## What each suite covers
+
+| Suite | Tests | What it proves |
+| --- | --- | --- |
+| `chain.test.ts` | 5 | Keys are deterministic and addresses carry the algorithm tag; signed transactions verify and tampered ones do not; puzzles are deterministic and checkable; a full round commits, reveals, settles and splits rewards, and replaying the blocks gives the same state; retired signature algorithms are rejected. |
+| `integration.test.ts` | 12 | The real node, CLI and MCP wallet end to end (see above), plus: faucet cooldown errors, garbage transactions rejected without crashing, history paging, block lookup by height and hash, pages served, the new home page or the classic one, no path traversal, shared navigation on every page, `/privacy` matching `docs/PRIVACY.md`, and the devnet never claiming to be the testnet. |
+| `keys.test.ts` | 7 | 24 words round-trip and derive the same keys; keystore encryption detects wrong passwords and tampering; the backup string reveals nothing and restores the same account; mining keys can only mine; expired keys are refused and device keys keep their daily limits; Season 1 points (difficulty, streaks, daily cap); three-level referrals (activation, active-referrer rule, no cycles, replay matches). |
+| `keystore-native.test.ts` | 7 | Node key storage: tampered scrypt settings refused, plain `keys.json` migrated and deleted, wrong password fails clearly, keys never lost when protection fails, DPAPI on Windows, password elsewhere, switch-off; OpenSSL signing matches byte for byte and passes its self-test where available. |
+| `pubkey-once.test.ts` | 2 | The first transaction carries the public key and later ones are about 5 KB smaller; registered keys sign by reference and keep their role limits. |
+| `replay.test.ts` | 2 | A transaction signed for one chain is refused on a reset or different chain; the same transaction or nonce can only be used once. |
+| `spec-vectors.test.ts` | 2 | Fixed test vectors from `docs/SPEC.md` §12: addresses, key derivation, canonical JSON, answers, commitments, genesis and signing bytes. |
+| `names.test.ts` | 4 | Address checksums catch typos; name rules; names unlock after 5 correct answers; claiming, transferring and releasing. |
+| `points.test.ts` | 2 | Season 1 points and referrals match the published rules exactly; the points report works for an account that never mined. |
+| `staking.test.ts` | 6 | Staking locks coins and unstaking unlocks them after 7 days with supply unchanged; validator bond, heartbeats, delegation and exit; daily staking points (only mined coins count, loyalty, cap, uptime gate, commission, validator points); quests pay once after 5 answers; teams; the state root is exactly the old formula before any v0.6 transaction. |
+| `hub.test.ts` | 5 | The mining hub: join, authorise, answer, auto-reveal, get paid; an answer for a closed round is never applied to the next one; the hosted key can only mine; expired or revoked keys stop; state survives a restart; `cleanAnswer` accepts what people paste from AI apps. |
+| `hardening.test.ts` | 6 | Findings from the December 2026 review: all-or-nothing blocks, more than one validator refused, mempool admission stays cheap, client IP rules, hub sign-ups kept in memory until authorised. |
+| `ratelimit.test.ts` | 2 | Token-bucket burst and refill per client; memory stays bounded. |
+| `puzzle-v2.test.ts` | 4 | Puzzle v1 is frozen (500 known seeds give byte-identical puzzles); v1 before the activation round and v2 from it; v2 is deterministic and varied; relationship answers are names in the prompt. |
+| `mcp-annotations.test.ts` | 1 | Every MCP tool has a title, safety annotations and a short name (needed for connector directories). |
+
+That is 67 tests in 15 suites.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push to `main` and on every pull request:
+
+```mermaid
+flowchart LR
+  P[Push to main<br/>or pull request] --> C[ubuntu-latest<br/>Node 22]
+  C --> I[npm ci]
+  I --> T[npm run typecheck]
+  T --> U[npm test]
+  U --> R{All green?}
+  R -->|yes| OK[Ready for review]
+  R -->|no| FIX[Fix before merging]
+```
+
+CI runs on Node 22, so OpenSSL signing is not available there and the pure-JavaScript signer is tested;
+the test that needs OpenSSL ML-DSA is skipped with the reason shown.
+
+### Publishing the MCP server
+
+`.github/workflows/publish-mcp.yml` is started **by hand** (Actions → "Publish to MCP Registry" → Run
+workflow). It checks `server.json` (name starts with `io.github.COGITOBLOCKS/`, description at most 100
+characters, icons reachable), signs in to the MCP Registry with GitHub's identity token (no secrets), and
+publishes. The same version cannot be published twice, so bump `version` in `server.json` first.
+
+## Writing a new test
+
+1. Prefer an in-memory test with `Net`. Only add to the integration suite when the HTTP layer, CLI or MCP
+   wallet is what you are testing.
+2. Name the test after the rule it proves, in plain words (`"names unlock after 5 correct answers"`).
+3. For consensus rules, also check that **replaying** the blocks into a new `Chain` gives the same state
+   root. Many suites already do this; it catches state that is not part of the hash.
+4. For a change to puzzle generation, keep `puzzle-v2.test.ts` green: v1 must stay byte-identical, because
+   old rounds are re-graded on every replay.
+5. Run `npm test` and `npm run typecheck` before opening a pull request.
