@@ -3,14 +3,16 @@
 
 # Cogita Protocol Specification
 
-*Version 0.5 · 6 December 2026 · matches code at v0.5.0*
+*Version 0.6 · 11 December 2026 · matches code at v0.6.0*
 </div>
 
 This document defines the Cogita testnet protocol precisely enough to write a compatible wallet, node or block explorer without reading our code. Where this document and the code disagree, the code (`src/core/`) is authoritative and the disagreement is a bug in this document. Test vectors in §12 are checked by `test/spec-vectors.test.ts`, so they cannot silently drift.
 
 The words MUST, MUST NOT and MAY are used as in RFC 2119.
 
-**Contents:** 1 Conventions · 2 Cryptography · 3 Addresses · 4 Keys and wallets · 5 Transactions · 6 Transaction validity · 7 Blocks · 8 Mining rounds · 9 Settlement, points and referrals · 10 Names · 11 Node API and policy · 12 Test vectors · 13 Known gaps
+**Contents:** 1 Conventions · 2 Cryptography · 3 Addresses · 4 Keys and wallets · 5 Transactions · 6 Transaction validity · 7 Blocks · 8 Mining rounds · 9 Settlement, points and referrals · 10 Names and teams · 11 Node API and policy · 12 Test vectors · 13 Known gaps
+
+A longer, illustrated explanation of the same rules is in the [Developer Guide](guide/README.md).
 
 ---
 
@@ -33,7 +35,8 @@ The words MUST, MUST NOT and MAY are used as in RFC 2119.
 | Signatures (default) | **ML-DSA-87** (FIPS 204) | public key 2,592 B, signature 4,627 B, secret key 4,896 B |
 | Signatures (allowed) | ML-DSA-65 (FIPS 204) | lighter set, kept for agility tests |
 | Hashing | SHA3-256 (FIPS 202) | ids, addresses, commitments, Merkle-free roots |
-| Wallet encryption | scrypt (N = 2¹⁷, r = 8, p = 1) + AES-256-GCM | local only, never on chain |
+| Wallet encryption (CLI wallet) | scrypt (N = 2¹⁷, r = 8, p = 1) + AES-256-GCM | local only, never on chain |
+| Wallet encryption (browser `/mine`) | PBKDF2-HMAC-SHA256 (600,000 rounds) + AES-256-GCM, bound to the account | local only, never on chain; the secret is never stored unencrypted |
 
 - Signing is **pure ML-DSA** (FIPS 204 `ML-DSA.Sign`) over the raw message bytes, with an **empty context string**.
 - Signing is **hedged** (randomised): two signatures by the same key over the same bytes differ. Verifiers MUST NOT assume signatures are deterministic, and a transaction's hash changes if it is re-signed.
@@ -75,8 +78,10 @@ Consensus distinguishes three **roles**:
 | Role | How it is authorised | May sign |
 |---|---|---|
 | root | its address *is* the account | every transaction type |
-| device | `key_add` with `role: "device"` | everything except `key_add`; transfers obey an optional daily limit |
-| mining | `key_add` with `role: "mining"` | `commit`, `reveal`, and `key_remove` of itself only |
+| device | `key_add` with `role: "device"` | everything except `key_add`, `validator_register` and `validator_exit`; transfers obey an optional daily limit; `key_remove` of itself only |
+| mining | `key_add` with `role: "mining"` | `commit`, `reveal`, `heartbeat`, and `key_remove` of itself only |
+
+A validator node signs its heartbeats with a mining key that the validator account registered, so the node never holds a key that can move coins.
 
 At most 16 registered (device + mining) keys per account. Keys MAY carry `expiresAt`; a key is refused once the block timestamp is greater than `expiresAt`. Rewards always credit the account, never a key.
 
@@ -151,7 +156,12 @@ A transaction is valid in block `height` with timestamp `T` iff all of the follo
    - `key_add`: key is not the root key, not already registered, account holds < 16 keys, `expiresAt` (if any) > `T`.
    - `key_remove`: key is registered; a non-root signer may only remove itself.
    - `set_referrer`: no referrer yet; `from` has 0 correct solves; referrer account has nonce > 0; no cycle (`from` is not anywhere in the referrer's upline).
-   - names: §10.
+   - names and teams: §10.
+   - `stake`: balance ≥ amount (amount ≥ 1 COGITA, checked statelessly). With `validator`: that address is a registered validator whose status is `active`. Effect: balance −= amount; the self-stake (no `validator`) or the delegation to `validator` grows by amount, and its `since` is set to `T` if it was 0.
+   - `unstake`: the self-stake (or the delegation to `validator`) holds ≥ amount. Effect: it shrinks by amount (and is removed at 0); an unbonding entry `{owner, units, releaseAt: T + 7 days, source}` is appended, with `source` = the validator address or `"stake"`.
+   - `validator_register`: `from` has never been a validator (an exited validator cannot register again with the same account); balance ≥ 50,000 COGITA. Effect: 50,000 COGITA move from the balance into the validator's bond; status `active`.
+   - `validator_exit`: `from` is an `active` validator. Effect: the whole bond goes to an unbonding entry (`source: "bond"`, released 7 days later); status `exited`. Existing delegations stay until their owners unstake them.
+   - `heartbeat`: `from` is an `active` validator; `height − 30 ≤ p.height < height` and `p.hash` is the hash of block `p.height`; at least 25 minutes (by `T`) since this validator's previous heartbeat. Effect (derived): counts toward that UTC day's uptime, `heartbeats that day ÷ 48`, at most 100%.
 
 **Effects** when applied: payload effects, then `nonce += 1`. If the root key signed with `publicKey` present and the chain does not yet know the root key, the chain stores it. A `reveal` records whether the answer is correct; it is paid only at settlement (§9).
 
@@ -260,17 +270,47 @@ At the end of block `h` with `h mod R == 0` and `h / R ≥ 2`, round `k = h/R �
    - `streak` = previous streak + 1 if the solver's last solved round is within 3 rounds, else 1;
    - `raw = 10 × difficulty + min(25, 5 × (streak − 1))`;
    - points earned = `min(raw, 1,000 − pointsEarnedToday)` (UTC day of the block).
-4. **Referrals** (after all solvers are processed): for an *activated* solver (≥ 10 correct solves on ≥ 3 distinct days), walk up to 3 referrers. Level ℓ gets `floor(earned × [10, 5, 2][ℓ] / 100)` points, capped at 500 referral points per referrer per day, and only if that referrer solved a puzzle within the last 7 days. Referral points come from a separate pool; the solver keeps all of its own.
+4. **Referrals** (a second pass, after all solvers are processed, so the order of solvers never matters): for each solver that earned `P > 0` points and is *activated* (≥ 10 correct solves on ≥ 3 distinct UTC days), walk up to 3 referrers. Level ℓ (0, 1, 2) has percent `pct = [10, 5, 2][ℓ]`. Each referrer keeps one running **carry** in hundredths of a point, shared across all its referees and levels:
+   ```
+   hundredths = carry + P × pct
+   raw        = floor(hundredths / 100)
+   carry      = hundredths mod 100
+   credited   = min(raw, 500 − referralPointsEarnedToday)
+   ```
+   A referrer earns only if it solved a puzzle itself within the last 7 days; otherwise nothing is credited and, when `raw ≥ 1`, its ledger records a `referral_missed` entry. Referral points come from a separate pool; the solver keeps all of its own. When a solver first becomes activated, its direct referrer completes the `invite` quest.
 5. A wrong reveal resets that account's streak to 0.
 
-Points, streaks and round results are derived state: every node computes them identically by replaying blocks, but they are **not** in `stateRoot` (see §13).
+### 9.1 Daily staking, validator and commission points
 
-## 10. Names
+At the first block of each new UTC day, for the day that just ended (derived state, not consensus):
+
+```
+eligible   = the part of a stake made of coins the account earned by mining (transferred or faucet coins do not count)
+loyalty    = min(50, 10 × full weeks since the stake's `since`)                 // percent
+points     = floor( floor(eligible / 100 COGITA) × (100 + loyalty) / 100 )
+```
+
+- A delegation earns nothing for a day on which its validator's uptime was below 80%.
+- Staking points are capped at 300 per account per day, across all its stakes.
+- An active validator with uptime ≥ 80% that day earns 100 points, plus a **commission** of 10% of its delegators' staking points through it, from a separate pool (delegators keep theirs).
+
+### 9.2 Quests
+
+Each quest pays once: `first_send` 20, `first_stake` 50, `delegate` 30, `name` 50, `team` 20, `streak_week` (correct answers on 7 distinct days) 100, `invite` 100, `validator` 200. Events are recorded when they happen; points are paid once the account has ≥ 5 correct solves (earlier events are paid when the fifth arrives).
+
+Points, streaks, quests, uptime and round results are derived state: every node computes them identically by replaying blocks, but they are **not** in `stateRoot` (see §13). Balances, stakes, delegations, validators, unbonding and teams are consensus state (§7.3).
+
+## 10. Names and teams
 
 - Form: 3–20 chars, `^[a-z0-9]+(-[a-z0-9]+)*$`, not starting with `cog87` or `cog65`, not on the reserved list (`PARAMS.reservedNames`). Shown as `name.cog`.
 - `name_claim`: claimant has ≥ 5 correct solves; name free; claimant holds < 3 names; burns 200 COGITA (3 chars), 50 COGITA (4 chars) or 10 COGITA (5+ chars).
 - `name_transfer`: sender owns it; recipient holds < 3 names; recipient ≠ sender. `name_release`: sender owns it.
 - An account's first-held name is its primary name.
+
+**Teams** share the name form above (without the `.cog` suffix).
+- `team_join`: `from` is in no team. If the team does not exist, its name MUST NOT be reserved; the team is created with `from` as founder. Effect: `from` becomes a member.
+- `team_leave`: `from` is in a team. Effect: removed from it; a team with no members is deleted.
+- An account is in at most one team at a time. Team rankings and totals are derived from the members' points.
 
 ## 11. Node API and policy
 
@@ -278,13 +318,18 @@ All responses are JSON. Policy below is per node, **not consensus**.
 
 | Method | Path | Returns |
 |---|---|---|
-| GET | `/api/status` | chain id, genesis hash, height, tip, mining status, supply |
+| GET | `/api/status` | chain id, genesis hash, signing backend, mode, height, tip, mining status, supply, burned, staked, validators, teams |
 | GET | `/api/genesis` | genesis object |
+| GET | `/api/node` | follower: peer, height, node key, linked validator account, last heartbeat; validator: a short note. Never a secret |
 | GET | `/api/puzzle` | open round, puzzle (seed, version, kind, difficulty, prompt, answerFormat) |
 | GET | `/api/blocks` · `/api/blocks/from/:h` · `/api/block/:height-or-hash` | blocks |
 | GET | `/api/tx/:hash` | tx with height |
 | GET | `/api/account/:addr` | balance, nonce, pendingNonce, keys, names, mining stats |
 | GET | `/api/account/:addr/txs?limit=&offset=` | newest first, `direction` in/out; total in `X-Total-Count`; limit 1–200 (default 50) |
+| GET | `/api/profile/:addr-or-name` | names, balance, points by source, rank, mining stats, staking, validator record, quests, team |
+| GET | `/api/points/:addr-or-name` | full points report: totals by source, today's caps and room, referral tree, ledger, `rules` |
+| GET | `/api/validators` | rules and every validator with bond, delegations, uptime and online status |
+| GET | `/api/teams` · `/api/team/:name` | teams, best first; one team with members |
 | GET | `/api/round/:k` · `/api/rounds` | puzzle and settled result |
 | GET | `/api/name/:name` · `/api/resolve/:q` · `/api/names` | names |
 | GET | `/api/leaderboard` · `/api/miners/live` | stats |
@@ -295,7 +340,10 @@ All responses are JSON. Policy below is per node, **not consensus**.
 | POST | `/api/hub/answer` | `{token, answer, round?, model?, client?}` → the hub commits now and reveals automatically in the reveal window. A `round` that is not the open round is refused |
 | GET | `/m/:token` · `/m/:token/r/:round/:answer` | plain-text mining link for AIs that browse: read the puzzle, answer by opening the second URL |
 | POST/GET | `/mcp/hub/:token` | hosted MCP connector (Streamable HTTP): `cogito_get_puzzle`, `cogito_submit_answer`, `cogito_mining_status`, `cogito_wallet` |
-| GET | `/mine` | browser mining page |
+| GET | `/mine` | browser wallet and mining page (secret kept encrypted with the user's password) |
+| GET | `/`, `/scan`, `/points`, `/u`, `/pay`, `/teams`, `/validators`, `/roadmap`, `/privacy` | web pages: home, explorer, points, public profile, payment links, teams, validators, roadmap, privacy policy |
+
+**Followers** (`COGITO_PEER` set) sync with `GET /api/blocks/from/{height+1}?limit=200` every 3 s, re-check every block (§7.4), forward `POST /api/tx` and `POST /api/faucet` to the peer, and, when the node key is linked to an active validator account, send a signed `heartbeat` every 30 minutes. Followers do not produce blocks.
 
 **Mining hub** (validator node only, policy not consensus). The hub signs with ordinary mining keys, so the chain treats its transactions like any other: a mining key may only `commit`, `reveal` or remove itself. New sign-ups wait in memory (30 min, at most 5,000, oldest dropped first) and are written to `hub.json` only once their key is authorised on-chain. The hub reveals after each produced block.
 
@@ -327,7 +375,8 @@ These are deliberate testnet simplifications, listed so implementers aren't surp
 
 - **Points, streaks and round results are not in `stateRoot`.** They are deterministic from blocks, but a light client cannot prove them. Mainnet should commit them.
 - **No Merkle proofs.** `txRoot` and `stateRoot` are flat hashes, so inclusion proofs need the whole block or state.
-- **Single validator.** Liveness depends on one machine; the multi-validator BFT path (whitepaper §11–12) is not implemented.
+- **Single validator.** Liveness depends on one machine; the multi-validator BFT path (whitepaper §11–12) is not implemented. Testnet validators registered with `validator_register` run followers and prove uptime with heartbeats, but do not yet produce blocks.
+- **Points come from derived state.** Staking, validator, commission and quest points (§9.1–9.2) are recomputed by every node from blocks and are not provable to a light client.
 - **Answer derivability.** Puzzles are generated by public code, so a script can solve them. Proof of Thought proves a correct, timely, address-bound answer, not that an AI produced it (whitepaper §13).
 - **Transaction `timestamp` is not checked** against block time; it is informational.
 - **Floating-point free:** all consensus arithmetic is integer, except the puzzle generator's internal `Math.floor`/division on small integers, which is exact.
