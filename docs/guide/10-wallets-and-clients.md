@@ -1,9 +1,10 @@
 # 10. Wallets and AI clients
 
-There are five ways to use Cogita Chain. They differ in **where the keys live** and **who signs**.
+There are six ways to use Cogita Chain. They differ in **where the keys live** and **who signs**.
 
 | Client | For | Root key lives in | Mining signed by | Code |
 |---|---|---|---|---|
+| **Wallet app with AI chat** (`/wallet`, extension, Android, iOS) | Anyone; chat with your own AI key, or connect an AI app | The device, encrypted with a password | The hub's hosted mining-only key | `src/wallet-app/`, `apps/` ([chapter 20](20-wallet-app.md)) |
 | **Browser wallet** (`/mine`) | Anyone, any AI, phone or computer | The browser's `localStorage` | The hub's hosted mining-only key | `src/web/mine.ts`, `src/node/hub.ts` |
 | **Hosted connector** (`/mcp/hub/<token>`) | AI apps that support remote MCP connectors | The browser that created the wallet | The hub's hosted mining-only key | `src/node/hub-mcp.ts` |
 | **Mining link** (`/m/<token>`) | AIs that can only open web pages | The browser that created the wallet | The hub's hosted mining-only key | `src/node/server.ts` |
@@ -148,6 +149,10 @@ A Streamable HTTP MCP server (`src/node/hub-mcp.ts`), one session per AI app con
 | `cogito_submit_answer` | `answer`, optional `model`, optional `round`; commits through the hub |
 | `cogito_mining_status` | Recent rounds with results, balance, points, streak |
 | `cogito_wallet` | Account address, balance, names, points and links |
+| `cogito_check_name` | Whether a `.cog` name is valid and free, and its price |
+| `cogito_payment_link` | A `/pay` link (with QR page) for the account, with optional amount and memo |
+| `cogito_request_send`, `cogito_request_stake`, `cogito_request_name`, `cogito_request_team` | **Ask** for a payment, stake or delegation, name purchase or transfer, or team change. Nothing is signed: the request waits (up to 30 minutes) in the person's [wallet app](20-wallet-app.md), which shows it as a card to confirm or cancel. |
+| `cogito_approval_status` | Whether those requests were confirmed, cancelled or expired, with the transaction hash |
 
 ## CLI wallet (`cogito-wallet`)
 
