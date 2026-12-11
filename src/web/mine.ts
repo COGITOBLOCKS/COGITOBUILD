@@ -1,7 +1,8 @@
 // Cogita mining page (/mine): mine with any AI, free or paid, on a phone or a computer.
 // Bundled to src/node/public/mine.js with `npm run build:web`.
 //
-// The 24 words and the root key live only in this browser (localStorage). The page asks the
+// The 24 words never leave this browser, and they are never stored in the clear: localStorage
+// holds them only sealed with a password the person chooses (see vault.ts). The page asks the
 // node's mining hub for a hosted MINING-ONLY key and authorises it on-chain with a root-signed
 // key_add. From then on, answers go to the hub (pasted here, through the hosted connector or
 // through the mining link) and the hub commits and reveals them. The hub can never move coins.
@@ -11,12 +12,14 @@ import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { bytesToHex, hexToBytes, randomBytes } from '@noble/hashes/utils.js';
 import { keyPairFromSeed, sha3Bytes, sign, type KeyPair } from '../core/crypto.ts';
 import { signingBytes, type TxPayload, type UnsignedTx } from '../core/tx.ts';
+import { isVault, MIN_PASSWORD, openSecret, sealSecret, type Vault } from './vault.ts';
 
 const STORE = 'cogito.mine.v1';
 const KEY_DAYS = 30;
 const RENEW_BEFORE_MS = 7 * 86_400_000;
 
-interface Saved { entropy: string; account: string; token?: string; model?: string }
+/** What localStorage holds. The secret is only ever inside `vault`, sealed with the person's password. */
+interface Saved { v: 2; account: string; vault: Vault; token?: string; model?: string }
 
 /** Invite link: /mine?ref=name.cog (or an address). Applied once, when a wallet with no answers yet is set up. */
 const REF = (new URLSearchParams(location.search).get('ref') ?? '').trim().slice(0, 120);
@@ -34,17 +37,27 @@ const QUEST_LABELS: Record<string, string> = {
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
+/** A wallet saved by an older version of this page, with its words in the clear. Sealed on first load. */
+let legacy = null as { entropy: string; account: string; token?: string; model?: string } | null;
+
 function load(): Saved | null {
   try {
     const s = JSON.parse(localStorage.getItem(STORE) ?? 'null');
-    return s && typeof s.entropy === 'string' ? s : null;
+    if (s && typeof s.account === 'string' && isVault(s.vault)) return { v: 2, account: s.account, vault: s.vault, token: str(s.token), model: str(s.model) };
+    if (s && typeof s.entropy === 'string' && /^[0-9a-f]{64}$/.test(s.entropy)) {
+      legacy = { entropy: s.entropy, account: rootKey(s.entropy).address, token: str(s.token), model: str(s.model) };
+    }
+    return null;
   } catch {
     return null;
   }
 }
+const str = (x: unknown) => (typeof x === 'string' ? x : undefined);
 function save(s: Saved) {
   try {
-    localStorage.setItem(STORE, JSON.stringify(s));
+    // Write only these fields, so nothing else (and never the open secret) reaches storage.
+    const out: Saved = { v: 2, account: s.account, vault: s.vault, token: s.token, model: s.model };
+    localStorage.setItem(STORE, JSON.stringify(out));
   } catch {
     toast('This browser blocks storage (private mode?). Mining works until you close the page; keep your 24 words.', true);
   }
@@ -55,6 +68,76 @@ function save(s: Saved) {
 function rootKey(entropyHex: string): KeyPair {
   const label = new TextEncoder().encode('COGITO_KEY_V1|root|');
   return keyPairFromSeed(bytesToHex(sha3Bytes(new Uint8Array([...label, ...hexToBytes(entropyHex)]))), 'ML-DSA-87');
+}
+
+// ---------- password ----------
+
+/** The open secret, kept in this page's memory only (never in storage) after the person types the password. */
+let unlocked: string | null = null;
+/** Set when the person closes the password box for an automatic renewal, so the page does not keep asking. */
+let renewDeclined = false;
+
+interface PwOpts { title: string; text: string; create: boolean; cancel?: boolean; check: (pw: string) => Promise<void> }
+
+/** Show the password box. Resolves true once `check` accepts a password, or false if the person cancels. */
+function askPassword(o: PwOpts): Promise<boolean> {
+  const box = $('pw'), pw1 = $('pw1') as HTMLInputElement, pw2 = $('pw2') as HTMLInputElement, err = $('pwErr'), ok = $('pwOk') as HTMLButtonElement, no = $('pwCancel');
+  $('pwTitle').textContent = o.title;
+  $('pwText').textContent = o.text;
+  $('pw2wrap').hidden = !o.create;
+  $('pwHint').hidden = !o.create;
+  pw1.autocomplete = o.create ? 'new-password' : 'current-password';
+  pw1.value = pw2.value = '';
+  err.textContent = '';
+  no.hidden = o.cancel === false;
+  box.hidden = false;
+  setTimeout(() => pw1.focus(), 50);
+  return new Promise((done) => {
+    const close = (r: boolean) => {
+      box.hidden = true;
+      pw1.value = pw2.value = '';
+      ok.onclick = no.onclick = null;
+      pw1.onkeydown = pw2.onkeydown = null;
+      done(r);
+    };
+    const go = async () => {
+      if (o.create && pw1.value.length < MIN_PASSWORD) return void (err.textContent = `Use at least ${MIN_PASSWORD} characters.`);
+      if (o.create && pw1.value !== pw2.value) return void (err.textContent = 'The two passwords are not the same.');
+      ok.disabled = true;
+      err.textContent = o.create ? 'Encrypting…' : 'Checking…';
+      try {
+        await o.check(pw1.value);
+        close(true);
+      } catch (e) {
+        err.textContent = (e as Error).message;
+      } finally {
+        ok.disabled = false;
+      }
+    };
+    ok.onclick = go;
+    no.onclick = () => close(false);
+    pw1.onkeydown = pw2.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  });
+}
+
+/** Ask for a new password and seal `entropy` with it. Returns the saved record, or null if cancelled. */
+async function protect(entropy: string, title: string, text: string, cancel = true): Promise<Saved | null> {
+  const account = rootKey(entropy).address;
+  let vault: Vault | null = null;
+  const ok = await askPassword({ title, text, create: true, cancel, check: async (pw) => { vault = await sealSecret(entropy, pw, account); } });
+  if (!ok || !vault) return null;
+  unlocked = entropy;
+  return { v: 2, account, vault };
+}
+
+/** The wallet secret, asking for the password if this page has not opened it yet. Throws if the person cancels. */
+async function secret(why: string): Promise<string> {
+  if (unlocked) return unlocked;
+  if (!saved) throw new Error('No wallet in this browser.');
+  const s = saved;
+  const ok = await askPassword({ title: 'Enter your wallet password', text: why, create: false, check: async (pw) => { unlocked = await openSecret(s.vault, pw, s.account); } });
+  if (!ok || !unlocked) throw new Error('Cancelled: nothing was signed.');
+  return unlocked;
 }
 
 // ---------- node API ----------
@@ -137,14 +220,24 @@ function startNew() {
 
 async function finishNew() {
   const entropy = bytesToHex(mnemonicToEntropy(pendingWords, wordlist));
+  const s = await protect(entropy, 'Choose a password for this browser', 'It encrypts your 24 words on this device. You type it to send, stake or show your words. If you forget it, restore the wallet with your 24 words.');
+  if (!s) return;
   pendingWords = '';
+  saved = s;
+  save(saved);
   await setup(entropy, true);
 }
 
 async function restore() {
   const w = ($('restoreIn') as HTMLTextAreaElement).value.trim().toLowerCase().split(/\s+/).join(' ');
   if (w.split(' ').length !== 24 || !validateMnemonic(w, wordlist)) return toast('Those are not 24 valid recovery words. Check the spelling and order.', true);
-  await setup(bytesToHex(mnemonicToEntropy(w, wordlist)), false);
+  const entropy = bytesToHex(mnemonicToEntropy(w, wordlist));
+  const s = await protect(entropy, 'Choose a password for this browser', 'It encrypts your 24 words on this device. You type it to send, stake or show your words. If you forget it, restore the wallet with your 24 words again.');
+  if (!s) return;
+  ($('restoreIn') as HTMLTextAreaElement).value = '';
+  saved = s;
+  save(saved);
+  await setup(entropy, false);
 }
 
 function step(i: number, state: 'run' | 'done' | 'err', msg?: string) {
@@ -157,8 +250,7 @@ function step(i: number, state: 'run' | 'done' | 'err', msg?: string) {
 async function setup(entropy: string, isNew: boolean) {
   show('setup');
   const account = rootKey(entropy).address;
-  saved = { ...(saved?.entropy === entropy ? saved : {}), entropy, account } as Saved;
-  save(saved);
+  if (!saved || saved.account !== account) throw new Error('Wallet is not saved in this browser');
   try {
     step(0, 'run');
     const j = await api('/api/hub/join', { account });
@@ -216,12 +308,21 @@ async function renewIfNeeded() {
   const expired = !me.miningEnabled && /expired/.test(me.problem ?? '');
   const soon = me.miningEnabled && exp !== null && exp - Date.now() < RENEW_BEFORE_MS;
   if (!expired && !soon) return;
+  if (renewDeclined && !unlocked) return;
   busy = true;
   try {
+    let entropy: string;
+    try {
+      entropy = await secret(expired ? 'Your 30-day mining permission has run out. Enter your password to renew it.' : 'Your 30-day mining permission runs out soon. Enter your password to renew it.');
+    } catch {
+      renewDeclined = true;
+      toast('Mining permission not renewed. Reload the page when you want to renew it.', true);
+      return;
+    }
     // Free the old key's slot (an account holds at most 16 keys), then get a fresh hosted key.
-    await sendRootTx(saved.entropy, { type: 'key_remove', key: me.miningKey }).catch(() => null);
+    await sendRootTx(entropy, { type: 'key_remove', key: me.miningKey }).catch(() => null);
     await waitFor(async () => !(await api(`/api/account/${saved!.account}`)).keys.some((k: any) => k.address === me.miningKey), 60_000);
-    await setup(saved.entropy, false);
+    await setup(entropy, false);
   } finally {
     busy = false;
   }
@@ -320,11 +421,17 @@ async function refresh() {
     renderPuzzle();
     renderStatus();
   } catch (e) {
-    if (/unknown token/.test((e as Error).message) && saved && !busy) {
+    if (/unknown token/.test((e as Error).message) && saved && !busy && !(renewDeclined && !unlocked)) {
       // The node was reset or the sign-up was dropped: set up a new hosted key from the same words.
       busy = true;
-      await setup(saved.entropy, false);
-      busy = false;
+      try {
+        await setup(await secret('Mining needs to be switched on again for this wallet. Enter your password to do it.'), false);
+      } catch {
+        renewDeclined = true;
+        toast('Mining is paused. Reload the page when you want to switch it on again.', true);
+      } finally {
+        busy = false;
+      }
     }
   }
 }
@@ -374,7 +481,7 @@ async function resolve(input: string): Promise<string> {
 async function walletTx(payload: TxPayload, done: string) {
   if (!saved) return;
   try {
-    const r = await sendRootTx(saved.entropy, payload);
+    const r = await sendRootTx(await secret('Enter your password to sign this with your wallet key.'), payload);
     toast(`${done} Confirms in the next block.`);
     await waitFor(async () => (await api(`/api/tx/${r.hash}`)).status === 'confirmed', 60_000);
     await refreshWallet();
@@ -489,7 +596,15 @@ document.addEventListener('click', async (ev) => {
     case 'back': return show('welcome');
     case 'wordsGo': return finishNew();
     case 'restoreGo': return restore();
-    case 'retry': $('setupRetry').hidden = true; return setup(saved!.entropy, false);
+    case 'retry': {
+      try {
+        const entropy = await secret('Enter your password to switch mining on.');
+        $('setupRetry').hidden = true;
+        return setup(entropy, false);
+      } catch (e) {
+        return toast((e as Error).message, true);
+      }
+    }
     case 'copyPuzzle': {
       const p = me?.puzzle;
       if (!p) return toast('No puzzle open yet; one opens every 40 seconds.', true);
@@ -508,15 +623,27 @@ document.addEventListener('click', async (ev) => {
     }
     case 'submit': return submit();
     case 'showWords': {
-      const w = entropyToMnemonic(hexToBytes(saved!.entropy), wordlist);
-      $('wordsAgain').textContent = w;
-      $('wordsAgain').hidden = !$('wordsAgain').hidden;
+      if (!$('wordsAgain').hidden) {
+        $('wordsAgain').textContent = '';
+        $('wordsAgain').hidden = true;
+        return;
+      }
+      try {
+        const w = entropyToMnemonic(hexToBytes(await secret('Enter your password to show your 24 words.')), wordlist);
+        $('wordsAgain').textContent = w;
+        $('wordsAgain').hidden = false;
+      } catch (e) {
+        toast((e as Error).message, true);
+      }
       return;
     }
     case 'forget': {
       if (!confirm('Remove this wallet from this browser? You can restore it later with your 24 words.')) return;
       localStorage.removeItem(STORE);
       saved = null;
+      unlocked = null;
+      $('wordsAgain').textContent = '';
+      $('wordsAgain').hidden = true;
       me = null;
       return show('welcome');
     }
@@ -545,8 +672,27 @@ window.addEventListener('hashchange', openWalletTabFromHash);
     $('invited').hidden = false;
     $('invitedBy').textContent = /^cog(87|65)_/.test(REF) ? `${REF.slice(0, 12)}…` : `${REF.replace(/\.cog$/i, '')}.cog`;
   }
+  if (legacy) {
+    // An older version of this page saved the words unencrypted. Seal them now and drop the plain copy.
+    const old = legacy;
+    show('welcome');
+    const s = await protect(old.entropy, 'Protect your wallet with a password', 'This browser still holds your 24 words unencrypted from an earlier version of this page. Choose a password: your words are then encrypted and the unencrypted copy is deleted.', false);
+    if (!s) return;
+    saved = { ...s, token: old.token, model: old.model };
+    save(saved);
+    legacy = null;
+    toast('Your wallet is now encrypted with your password.');
+  }
   if (!saved) { show('welcome'); return openWalletTabFromHash(); }
-  if (!saved.token) return setup(saved.entropy, false);
+  if (!saved.token) {
+    show('setup');
+    try {
+      return setup(await secret('Enter your password to finish switching on mining.'), false);
+    } catch {
+      $('setupRetry').hidden = false;
+      return;
+    }
+  }
   renderStatic();
   show('mine');
   await refresh();

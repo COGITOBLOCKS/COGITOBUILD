@@ -28,7 +28,7 @@ img { max-width: 100%; }
 .cg-cta { flex: none; color: var(--accent-ink); background: var(--accent); text-decoration: none; font: 700 13px var(--mono); padding: 9px 12px; border-radius: 6px; white-space: nowrap; }
 .cg-cta:hover { filter: brightness(1.08); }
 @media (max-width: 1240px) {
-  /* Phones, tablets and small laptops: brand + button on the first row; every page link below, wrapping so none is hidden. */
+  /* Phones, tablets and small screens: brand + button on the first row; every page link below, wrapping so none is hidden. */
   .cg-top-in { flex-wrap: wrap; padding: 8px 14px 0; gap: 8px 10px; }
   .cg-cta { margin-left: auto; padding: 8px 11px; }
   .cg-nav { order: 3; margin: 0 -6px; padding: 0 0 6px; width: calc(100% + 12px); flex-wrap: wrap; row-gap: 0; }

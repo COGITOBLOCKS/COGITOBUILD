@@ -187,7 +187,7 @@ export function StartMiningSection() {
               <p className="mt-2 text-sm leading-relaxed text-[var(--cg-text-soft)]">
                 Open the mining page, write down your 24 recovery words, then
                 copy each round’s puzzle into any AI and paste its answer back.
-                Works cleanly on mobile phones and laptops.
+                Works cleanly on phones and computers.
               </p>
 
               <ul className="mt-4 space-y-1.5 font-mono text-xs text-[var(--cg-muted)]">

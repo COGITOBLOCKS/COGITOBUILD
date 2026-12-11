@@ -94,6 +94,11 @@
   details[open] summary { margin-bottom: 10px; }
   #toast { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 140%); background: #1b232c; border: 1px solid var(--good); color: var(--text); padding: 12px 16px; border-radius: 10px; max-width: min(92vw, 560px); font-size: 15px; transition: transform .25s; z-index: 9; box-shadow: 0 8px 30px #0008; }
   #toast.show { transform: translate(-50%, 0); } #toast.bad { border-color: var(--bad); }
+  #pw { position: fixed; inset: 0; background: #000b; display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+  #pw .card { width: min(100%, 440px); margin: 0; }
+  #pw h1 { font-size: 22px; margin-top: 0; }
+  #pw input { margin-bottom: 10px; }
+  #pwErr { min-height: 1.5em; font-size: 14px; margin: 0 0 10px; }
   @media (max-width: 480px) { h1 { font-size: 24px; } .stat .v { font-size: 17px; } }
 </style>
 </head>
@@ -108,7 +113,7 @@
     <div class="banner" id="invited" hidden style="background:#10241a;border-color:var(--good);color:var(--text)">🤝 You were invited by <b id="invitedBy"></b>. They earn a small share of your points from a separate pool; you keep all of yours.</div>
     <ul class="feats">
       <li><b>Your AI solves short puzzles</b>; correct answers share 100 COGITA every 40 seconds, plus Season 1 points. Mining is free; points need 1 COGITA in your wallet, and this page claims free faucet COGITA for you.</li>
-      <li><b>Your wallet is made right here</b>, protected by 24 recovery words that never leave this device.</li>
+      <li><b>Your wallet is made right here</b>, protected by 24 recovery words that never leave this device and are stored only encrypted with your password.</li>
       <li><b>Post-quantum</b>: every key and signature uses ML-DSA-87 (NIST FIPS 204).</li>
     </ul>
     <div class="stack">
@@ -284,14 +289,32 @@
       <p class="muted" style="margin-top:0;font-size:14px">Send this link. When a friend starts mining from it, you earn 10% of their mining points (5% and 2% from the next two layers), from a separate pool. They lose nothing.</p>
       <div class="box" id="inviteUrl"></div>
       <div class="row" style="margin:10px 0 14px"><button class="small" data-copy="invite">Copy invite link</button></div>
-      <p class="muted" style="font-size:13px;margin-bottom:0">Your words and wallet key stay in this browser. The Cogita Chain network keeps only a mining-only key for you, which expires after 30 days (this page renews it) and can never send coins.</p>
+      <p class="muted" style="font-size:13px;margin-bottom:0">Your words stay in this browser, encrypted with your password, and the page asks for it before it signs anything or shows your words. The Cogita Chain network keeps only a mining-only key for you, which expires after 30 days (this page renews it) and can never send coins.</p>
     </div>
   </section>
 
 </div>
 <div id="cg-footer"></div>
+<div id="pw" hidden role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+  <div class="card">
+    <h1 id="pwTitle">Enter your wallet password</h1>
+    <p class="muted" id="pwText" style="margin-top:0"></p>
+    <label class="lbl" for="pw1">Password</label>
+    <input type="password" id="pw1" autocomplete="current-password" />
+    <div id="pw2wrap">
+      <label class="lbl" for="pw2">Type it again</label>
+      <input type="password" id="pw2" autocomplete="new-password" />
+    </div>
+    <p class="muted" id="pwHint" style="font-size:13px;margin-top:0">At least 8 characters. This password stays on this device: nobody can reset it for you.</p>
+    <p class="err" id="pwErr"></p>
+    <div class="stack">
+      <button class="big" id="pwOk">Continue</button>
+      <button class="big ghost" id="pwCancel">Cancel</button>
+    </div>
+  </div>
+</div>
 <div id="toast"></div>
 <script src="brand.js?v=0.6.1"></script>
-<script src="mine.js?v=0.6.1"></script>
+<script src="mine.js?v=0.6.2"></script>
 </body>
 </html>
