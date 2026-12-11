@@ -92,9 +92,4 @@ flowchart LR
 
 ## Notes on older documents
 
-The older documents in `docs/` are still useful, but some parts were written for an earlier version. Where they differ, the code (and this guide) is right:
-
-- `docs/SPEC.md` says it matches **v0.5.0**. The code is **v0.6.0**, which added staking, delegation, validators, heartbeats, quests and teams (all covered here).
-- `docs/SPEC.md` §4 says a device key may sign "everything except `key_add`". In the code a device key also cannot sign `validator_register` or `validator_exit`, and a mining key may also sign `heartbeat`. See [Key roles](03-cryptography-and-keys.md#key-roles).
-- `docs/SPEC.md` §9 gives the referral formula without the *carry* that keeps fractions of a point. The exact rule is in [Referral points](07-points-referrals-quests.md#referral-points).
-- The README's lists of CLI commands, MCP tools and API endpoints are shorter than what the code offers. The full lists are in [Wallets and AI clients](10-wallets-and-clients.md) and [HTTP API](11-node-and-api.md#http-api-reference).
+`docs/SPEC.md` and the main `README.md` were brought up to date with version **0.6.0** (key roles, staking, validators, heartbeats, quests, teams, the referral carry, the full CLI, MCP and API lists). If you ever find a difference between any document and the code, the code in `src/core/` is right, and the difference is a documentation bug worth reporting.
