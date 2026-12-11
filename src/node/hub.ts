@@ -17,7 +17,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { generateKeyPair, keyPairFromSeed, isAddress, randomHex, type KeyPair, type SigAlg } from '../core/crypto.ts';
-import { buildTxFor, makeCommitment, type AgentInfo, type Tx, type TxPayload } from '../core/tx.ts';
+import { buildTxFor, makeCommitment, nameProblem, namePriceUnits, type AgentInfo, type Tx, type TxPayload } from '../core/tx.ts';
 import { Chain } from '../core/chain.ts';
 import { PARAMS } from '../core/params.ts';
 import { generatePuzzleWithAnswer } from '../core/puzzle.ts';
@@ -58,10 +58,48 @@ const PENDING_TTL_MS = 30 * 60_000;
 const MAX_PENDING = 5_000;
 const TOKEN_RE = /^[0-9a-f]{40}$/;
 
+/**
+ * What an AI app connected through the hosted connector may ASK for. The hub only keeps the request;
+ * it can't sign any of these (its key is mining-only). The person's wallet app shows each request as
+ * a confirmation card and signs it with the root key only after their tap (src/wallet-app/actions.ts).
+ * Names and argument keys match the wallet's own actions.
+ */
+export const REQUESTABLE: Record<string, readonly string[]> = {
+  send: ['to', 'amount', 'memo'],
+  stake: ['amount'],
+  unstake: ['amount'],
+  delegate: ['validator', 'amount'],
+  undelegate: ['validator', 'amount'],
+  claim_name: ['name'],
+  transfer_name: ['name', 'to'],
+  release_name: ['name'],
+  join_team: ['team'],
+  leave_team: [],
+  set_referrer: ['referrer'],
+};
+
+export interface HubRequest {
+  id: string;
+  action: string;
+  args: Record<string, string>;
+  /** Self-reported MCP client name of the AI app that asked. */
+  requestedBy?: string;
+  createdAt: number;
+  status: 'waiting' | 'confirmed' | 'rejected' | 'expired';
+  decidedAt?: number;
+  txHash?: string;
+}
+
+/** Requests live in memory only: a restart drops them (the AI can ask again). */
+const REQUEST_TTL_MS = 30 * 60_000;
+const MAX_WAITING_REQUESTS = 10;
+const KEEP_REQUESTS = 20;
+
 export class Hub {
   private data: HubFile = { version: 1, users: {}, commits: {} };
   private file: string;
   private keys = new Map<string, KeyPair>();
+  private requests = new Map<string, HubRequest[]>();
   /** token → sign-up whose key isn't authorised on-chain yet (insertion order = age). */
   private pending = new Map<string, HubUser>();
 
@@ -240,6 +278,64 @@ export class Hub {
         correctAnswer: res ? this.correctAnswer(c.round) : undefined,
       };
     });
+  }
+
+  // ---------- approval requests from connected AI apps ----------
+
+  private requestList(token: string): HubRequest[] {
+    const list = this.requests.get(token) ?? [];
+    const now = Date.now();
+    for (const r of list) if (r.status === 'waiting' && now - r.createdAt > REQUEST_TTL_MS) Object.assign(r, { status: 'expired', decidedAt: now });
+    return list;
+  }
+
+  /** An AI app asks the person to approve an action in their wallet. Nothing is signed here. */
+  request(token: string, action: string, rawArgs: Record<string, unknown>, requestedBy?: string): HubRequest {
+    if (!this.user(token)) throw new Error('unknown token');
+    const keys = REQUESTABLE[action];
+    if (!keys) throw new Error(`"${action}" can't be requested`);
+    const args: Record<string, string> = {};
+    for (const k of keys) {
+      const v = rawArgs?.[k];
+      if (v === undefined || v === null || v === '') continue;
+      if (typeof v !== 'string' && typeof v !== 'number') throw new Error(`${k} must be text or a number`);
+      const s = String(v).trim();
+      if (s.length > 200) throw new Error(`${k} is too long`);
+      if (s) args[k] = s;
+    }
+    const list = this.requestList(token);
+    if (list.filter((r) => r.status === 'waiting').length >= MAX_WAITING_REQUESTS) throw new Error(`${MAX_WAITING_REQUESTS} requests are already waiting for the person; ask them to open their Cogita wallet`);
+    const r: HubRequest = { id: randomHex(6), action, args, requestedBy: requestedBy?.slice(0, 64) || undefined, createdAt: Date.now(), status: 'waiting' };
+    list.push(r);
+    if (list.length > KEEP_REQUESTS) list.splice(0, list.length - KEEP_REQUESTS);
+    this.requests.set(token, list);
+    return r;
+  }
+
+  /** Newest first. */
+  listRequests(token: string): HubRequest[] {
+    return [...this.requestList(token)].reverse();
+  }
+
+  /** The wallet reports what the person decided. */
+  decide(token: string, id: unknown, outcome: unknown, txHash?: unknown): HubRequest {
+    const r = this.requestList(token).find((x) => x.id === id);
+    if (!r) throw new Error('no such request');
+    if (r.status !== 'waiting') throw new Error(`this request is already ${r.status}`);
+    if (outcome !== 'confirmed' && outcome !== 'rejected') throw new Error('outcome must be confirmed or rejected');
+    r.status = outcome;
+    r.decidedAt = Date.now();
+    if (outcome === 'confirmed' && typeof txHash === 'string' && /^[0-9a-f]{64}$/.test(txHash)) r.txHash = txHash;
+    return r;
+  }
+
+  /** Name availability for the connector (no account data). */
+  nameInfo(raw: string) {
+    const name = String(raw ?? '').trim().toLowerCase().replace(/\.cog$/, '');
+    const problem = nameProblem(name);
+    const reserved = PARAMS.reservedNames.includes(name);
+    const rec = this.chain.names.get(name);
+    return { name: `${name}.cog`, valid: !problem, problem, reserved, available: !problem && !reserved && !rec, priceCogi: problem ? null : namePriceUnits(name) / 10 ** PARAMS.decimals, unlockRequirement: `${PARAMS.nameClaimMinSolves} correct puzzle answers` };
   }
 
   /** Shown only after a round has settled, so it can't help anyone answer. */

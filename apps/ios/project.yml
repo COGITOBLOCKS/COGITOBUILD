@@ -1,0 +1,45 @@
+# Generate the Xcode project with XcodeGen (https://github.com/yonaskolb/XcodeGen):
+#   brew install xcodegen && cd apps/ios && xcodegen
+name: CogitaWallet
+options:
+  bundleIdPrefix: com.cogitachain
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    MARKETING_VERSION: "0.6.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.9"
+targets:
+  CogitaWallet:
+    type: application
+    platform: iOS
+    sources:
+      - path: CogitaWallet
+        excludes:
+          - "www"
+      - path: CogitaWallet/www
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cogitachain.wallet
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        # Set your own team in Xcode (Signing & Capabilities) or here:
+        # DEVELOPMENT_TEAM: XXXXXXXXXX
+    info:
+      path: CogitaWallet/Info.plist
+      properties:
+        CFBundleDisplayName: Cogita Wallet
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: ""
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationQueriesSchemes: []
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true

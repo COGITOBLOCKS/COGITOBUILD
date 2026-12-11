@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Cogita Wallet</title>
+<link rel="icon" href="favicon.png" />
+<link rel="stylesheet" href="wallet.css?v=0.7.0" />
+<meta name="description" content="Cogita Chain wallet with a built-in AI chat: mine, send, receive, stake and buy .cog names. Your keys stay on your device." />
+<meta name="theme-color" content="#0b0d10" />
+</head>
+<body>
+<div id="app">
+
+  <header class="top">
+    <img src="logo-160.png" alt="" width="30" height="30" />
+    <b>Cogita Wallet</b>
+    <span class="tag">TESTNET</span>
+    <button id="lockBtn" class="ghost small" data-act="lock" hidden>Lock</button>
+  </header>
+
+  <!-- welcome -->
+  <section id="v-welcome" class="view" hidden>
+    <h1>Your post-quantum wallet, with an AI built in</h1>
+    <p class="lead">Mine COGITA with any AI, send and receive with QR codes, stake, and buy .cog names, by tapping or just by asking. Your 24 words and keys stay on this device, locked with your password.</p>
+    <button class="primary" data-act="new">Create a new wallet</button>
+    <button class="ghost" data-act="restore">I already have one (24 words or backup)</button>
+    <p class="muted small">Testnet: COGITA has no monetary value.</p>
+  </section>
+
+  <!-- new: words -->
+  <section id="v-words" class="view" hidden>
+    <h1>Write down these 24 words</h1>
+    <p class="lead">They are the only way to get your wallet back. Anyone who has them controls it. Never type them into a chat or give them to an AI.</p>
+    <ol id="words" class="words"></ol>
+    <label class="check"><input type="checkbox" id="wordsOk" /> I wrote them down on paper</label>
+    <h2>Choose a password</h2>
+    <p class="muted small">It locks the wallet on this device. At least 8 characters.</p>
+    <input id="newPw" type="password" autocomplete="new-password" placeholder="Password" />
+    <input id="newPw2" type="password" autocomplete="new-password" placeholder="Same password again" />
+    <button class="primary" data-act="createGo">Create wallet</button>
+    <button class="ghost" data-act="back">Back</button>
+  </section>
+
+  <!-- restore -->
+  <section id="v-restore" class="view" hidden>
+    <h1>Restore your wallet</h1>
+    <p class="lead">Paste your 24 words, or an encrypted backup that starts with COGITO1-.</p>
+    <textarea id="restoreIn" rows="4" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="word1 word2 … word24   or   COGITO1-…"></textarea>
+    <input id="backupPw" type="password" autocomplete="off" placeholder="Password of that backup" hidden />
+    <h2>New password for this device</h2>
+    <input id="restorePw" type="password" autocomplete="new-password" placeholder="Password (8+ characters)" />
+    <input id="restorePw2" type="password" autocomplete="new-password" placeholder="Same password again" />
+    <button class="primary" data-act="restoreGo">Restore</button>
+    <button class="ghost" data-act="back">Back</button>
+  </section>
+
+  <!-- unlock -->
+  <section id="v-unlock" class="view" hidden>
+    <h1>Unlock</h1>
+    <p class="muted mono small" id="unlockAcct"></p>
+    <input id="unlockPw" type="password" autocomplete="current-password" placeholder="Password" />
+    <button class="primary" data-act="unlock">Unlock</button>
+    <button class="link" data-act="forgetLocked">Remove this wallet from this device</button>
+  </section>
+
+  <!-- busy -->
+  <section id="v-busy" class="view" hidden>
+    <h1 id="busyTitle">Working…</h1>
+    <ol id="busySteps" class="steps"></ol>
+    <div class="bar"><i id="busyBar"></i></div>
+    <button class="ghost" id="busyRetry" data-act="retrySetup" hidden>Try again</button>
+  </section>
+
+  <!-- the wallet -->
+  <section id="v-app" class="view" hidden>
+
+    <div class="pane" data-pane="home">
+      <div class="card hero">
+        <div class="muted small">Balance</div>
+        <div class="bal"><span id="bal">…</span></div>
+        <div class="row small"><span id="myName" class="name"></span><span class="mono muted" id="myAddrShort"></span><button class="ghost small" data-act="copyAddr">Copy address</button></div>
+        <div class="row stats small"><span>Points <b id="pts">0</b></span><span>Streak <b id="streak">0</b></span><span>Mining <b id="mineState">…</b></span></div>
+        <div class="grid3">
+          <button class="primary" data-act="receive">Receive</button>
+          <button data-tab="actions" data-tool="send">Send</button>
+          <button data-tab="chat">Ask the AI</button>
+        </div>
+      </div>
+      <div id="reqBox" class="card warnbox" hidden>
+        <h2>Waiting for you</h2>
+        <div id="reqList"></div>
+      </div>
+      <div class="card">
+        <h2>Ask for a payment</h2>
+        <div class="grid2"><input id="prAmt" inputmode="decimal" placeholder="Amount (optional)" /><input id="prMemo" maxlength="140" placeholder="What for (optional)" /></div>
+        <button data-act="payRequest">Make QR code</button>
+        <button class="ghost" data-act="faucet">Get free testnet COGITA</button>
+      </div>
+      <div class="card">
+        <h2>Recent activity</h2>
+        <div id="activity" class="list"><p class="muted small">Loading…</p></div>
+      </div>
+    </div>
+
+    <div class="pane chatpane" data-pane="chat" hidden>
+      <div id="chatSetup" class="card" hidden>
+        <h2>Chat with your AI</h2>
+        <p>Add an API key from any AI provider (OpenAI, Anthropic, Google Gemini, OpenRouter, Groq and more; some have free tiers). The key stays on this device, encrypted with your password.</p>
+        <button class="primary" data-tab="settings">Add an AI key</button>
+        <p class="muted small">Or connect an AI app you already use, like a chat app that accepts connectors: see the Connect tab.</p>
+        <button class="ghost" data-tab="connect">Connect an AI app instead</button>
+      </div>
+      <div id="minerBar" class="minerbar" hidden><span id="minerText"></span><button class="ghost small" data-act="stopMining">Stop</button></div>
+      <div id="chatLog" class="chatlog" aria-live="polite"></div>
+      <div class="chips" id="chips">
+        <button class="chip" data-say="What's my balance and how am I doing?">My balance</button>
+        <button class="chip" data-say="Start mining 30 puzzles.">Start mining</button>
+        <button class="chip" data-say="Show my QR code so someone can pay me.">Receive QR</button>
+        <button class="chip" data-say="Which .cog names can I buy, and how much do they cost?">Buy a name</button>
+        <button class="chip" data-say="How do I stake?">Stake</button>
+      </div>
+      <form id="chatForm" class="chatform">
+        <textarea id="chatIn" rows="1" placeholder="Ask or tell your wallet anything…" autocomplete="off"></textarea>
+        <button class="primary" type="submit" id="chatSend">Send</button>
+      </form>
+      <p class="muted tiny">The AI can look and propose. Anything that moves coins, stakes, buys a name or costs you AI usage waits for your tap on Confirm.</p>
+    </div>
+
+    <div class="pane" data-pane="actions" hidden>
+      <div class="card">
+        <h2>Do it yourself</h2>
+        <label class="lbl" for="actSel">What do you want to do?</label>
+        <select id="actSel"></select>
+        <p id="actDesc" class="muted small"></p>
+        <div id="actFields"></div>
+        <button class="primary" data-act="review">Review</button>
+      </div>
+      <div class="card">
+        <h2>Staking</h2>
+        <div id="stakeSummary" class="small muted">…</div>
+      </div>
+      <div class="card">
+        <h2>Your keys</h2>
+        <div id="keysList" class="small"></div>
+      </div>
+    </div>
+
+    <div class="pane" data-pane="connect" hidden>
+      <div class="card">
+        <h2>Connect an AI app</h2>
+        <p>Your AI app can mine for this wallet and ask it to send, stake, buy names or join a team. Every request shows up here and waits for your tap on Confirm. The app never gets your keys.</p>
+        <label class="lbl">Connector URL (for apps that accept remote MCP connectors)</label>
+        <div class="copyrow"><code id="connUrl">…</code><button class="small" data-copy="conn">Copy</button></div>
+        <label class="lbl">Mining link (for AIs that can open web pages)</label>
+        <div class="copyrow"><code id="mineLink">…</code><button class="small" data-copy="link">Copy</button></div>
+        <label class="lbl">Message to paste into an AI that can browse</label>
+        <div class="copyrow"><code id="browsePrompt">…</code><button class="small" data-copy="browse">Copy</button></div>
+        <p class="muted small">Keep these private: anyone with them can mine for you and send you requests to confirm.</p>
+      </div>
+      <div class="card">
+        <h2>Or chat right here</h2>
+        <p>Add your own AI key in Settings and use the Chat tab: it mines and runs the whole wallet from one conversation.</p>
+        <button data-tab="settings">AI settings</button>
+      </div>
+    </div>
+
+    <div class="pane" data-pane="settings" hidden>
+      <div class="card">
+        <h2>Your AI</h2>
+        <label class="lbl" for="provSel">Provider</label>
+        <select id="provSel"></select>
+        <p id="provNote" class="muted small"></p>
+        <div id="baseRow"><label class="lbl" for="baseUrl">Service address</label><input id="baseUrl" placeholder="https://…/v1" autocomplete="off" /></div>
+        <label class="lbl" for="apiKey">API key</label>
+        <input id="apiKey" type="password" autocomplete="off" placeholder="Paste your key" />
+        <label class="lbl" for="model">Model</label>
+        <div class="grid2"><input id="model" list="modelList" autocomplete="off" placeholder="Model name" /><button class="ghost" data-act="loadModels">Load my models</button></div>
+        <datalist id="modelList"></datalist>
+        <button class="primary" data-act="saveAi">Save</button>
+        <button class="ghost" data-act="removeAi">Remove AI key</button>
+        <p class="muted small">The key is encrypted with your wallet password and only sent to the provider you chose, straight from this device.</p>
+      </div>
+      <div class="card" id="nodeCard">
+        <h2>Network</h2>
+        <label class="lbl" for="nodeUrl">Cogita node</label>
+        <input id="nodeUrl" autocomplete="off" placeholder="https://cogitachain.com" />
+        <button data-act="saveNode">Save</button>
+      </div>
+      <div class="card">
+        <h2>Security</h2>
+        <label class="lbl" for="lockMin">Lock automatically after</label>
+        <select id="lockMin"><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="240">4 hours</option></select>
+        <button data-act="showWords">Show my 24 words</button>
+        <div id="wordsAgain" class="mono small words-again" hidden></div>
+        <button data-act="makeBackup">Make an encrypted backup</button>
+        <div id="backupOut" class="copyrow" hidden><code id="backupStr"></code><button class="small" data-copy="backup">Copy</button></div>
+        <button data-act="changePw">Change password</button>
+        <button class="danger" data-act="forget">Remove this wallet from this device</button>
+      </div>
+    </div>
+
+    <nav class="tabs">
+      <button data-tab="home" class="on">Home</button>
+      <button data-tab="chat">Chat</button>
+      <button data-tab="actions">Actions</button>
+      <button data-tab="connect">Connect</button>
+      <button data-tab="settings">Settings</button>
+    </nav>
+  </section>
+
+  <!-- confirmation card: only the wallet draws this, and only a tap here signs -->
+  <div id="confirm" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="cTitle">
+    <div class="sheet">
+      <div class="src" id="cSource"></div>
+      <h1 id="cTitle"></h1>
+      <table id="cLines" class="lines"></table>
+      <div id="cWarn" class="warn"></div>
+      <div class="grid2">
+        <button class="ghost" data-act="cancelPlan">Cancel</button>
+        <button class="primary" data-act="confirmPlan">Confirm</button>
+      </div>
+      <p class="muted tiny" id="cMore"></p>
+    </div>
+  </div>
+
+  <!-- QR sheet -->
+  <div id="qrSheet" class="modal" hidden role="dialog" aria-modal="true">
+    <div class="sheet center">
+      <h1 id="qrTitle"></h1>
+      <div id="qrBox" class="qr"></div>
+      <p class="mono small break" id="qrCaption"></p>
+      <div class="grid2"><button data-act="copyQr">Copy link</button><button class="ghost" data-act="closeQr">Close</button></div>
+    </div>
+  </div>
+
+  <!-- password prompt -->
+  <div id="pwSheet" class="modal" hidden role="dialog" aria-modal="true">
+    <form class="sheet" id="pwForm">
+      <h1 id="pwTitle"></h1>
+      <p class="muted small" id="pwNote"></p>
+      <input id="pw1" type="password" autocomplete="off" />
+      <input id="pw2" type="password" autocomplete="off" hidden />
+      <div class="grid2"><button class="ghost" type="button" data-act="pwCancel">Cancel</button><button class="primary" type="submit">OK</button></div>
+    </form>
+  </div>
+
+  <div id="toast"></div>
+</div>
+<script src="wallet.js?v=0.7.0"></script>
+</body>
+</html>
