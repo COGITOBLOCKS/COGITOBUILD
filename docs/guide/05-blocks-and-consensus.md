@@ -1,0 +1,189 @@
+# 5. Blocks, consensus and state
+
+This chapter explains how the chain starts, how blocks are made and checked, what the state root covers, what happens at the end of every block, and how follower nodes stay in sync.
+
+Code: `src/core/chain.ts` (`Chain` constructor, `produceBlock`, `applyBlock`, `endOfBlock`, `stateRoot`), `src/node/server.ts` (bootstrap, block loop, sync, persistence).
+
+## Consensus in one paragraph
+
+Cogita Chain today uses a **single validator** (proof of authority). The validator key is fixed in genesis. Only blocks signed by that key are valid. Every other node re-executes every transaction in every block and compares the resulting **state root** with the one in the block header, so the validator cannot invent balances or break any rule without every follower rejecting the block. What a single validator *can* do is stop producing blocks or leave out transactions. Multi-validator consensus is on the [roadmap](../ROADMAP.md); the code refuses a genesis with more than one validator until it exists (`hardening` test).
+
+## Genesis
+
+The first time a validator node starts with an empty data folder, `loadGenesis` in `server.ts`:
+
+1. generates a **validator key** and a **faucet key** (ML-DSA-87, random seeds),
+2. writes them with the node keystore (`keys.protected.json`, see [Node keys](03-cryptography-and-keys.md#node-keys-srcnodekeystorets)),
+3. writes `data/genesis.json`:
+
+```json
+{
+  "chainId": "cogito-testnet-1",
+  "timestamp": 1764000000000,
+  "message": "NSA, Dec 2 2026: \"immediately accelerate the transition to post-quantum cryptography\". Cogito: post-quantum from block zero, mined by thinking machines.",
+  "validators": [{ "address": "cog87_…", "alg": "ML-DSA-87", "publicKey": "…" }],
+  "allocations": [{ "address": "cog87_…", "units": 1000000000000, "label": "testnet faucet" }]
+}
+```
+
+- **Genesis hash** = `SHA3-256("COGITO_GENESIS_V1|" + canonicalJson(genesis))`. It is "block 0": the chain's height starts at 0, and every transaction must name this hash in its `genesis` field.
+- The only coins that exist at genesis are the **1,000,000 COGITA** faucet allocation (`faucetGenesisUnits`). Every other coin is mined.
+- A follower downloads genesis once from its peer (`GET /api/genesis`) and keeps it in its own `genesis.json`.
+- The `Chain` constructor refuses a genesis whose `chainId` differs from `PARAMS.chainId`, so a devnet node cannot start on testnet data and the other way round.
+
+## Block format
+
+```ts
+interface Block {
+  height: number;     // 1, 2, 3, … (genesis is height 0)
+  prevHash: string;   // hash of the previous block (the genesis hash for block 1)
+  timestamp: number;  // milliseconds, strictly increasing
+  proposer: string;   // validator address
+  txRoot: string;     // SHA3-256 of the concatenated tx hashes, in block order
+  stateRoot: string;  // SHA3-256 of the consensus state after this block (see below)
+  txs: Tx[];          // up to 500 transactions
+  hash: string;       // SHA3-256 of the header bytes
+  signature: string;  // ML-DSA signature of the header bytes by the proposer
+}
+```
+
+```text
+header bytes = UTF-8( "COGITO_BLOCK_V1|" + canonicalJson({ height, prevHash, timestamp, proposer, txRoot, stateRoot }) )
+hash         = SHA3-256(header bytes)
+signature    = ML-DSA.sign(validator key, header bytes)
+```
+
+Because the header contains `txRoot` and `stateRoot`, the signature covers every transaction and the full resulting state.
+
+## Producing a block (validator)
+
+The validator produces a block every **20 seconds** (`blockTimeMs`), even when the mempool is empty, because empty blocks still move mining rounds forward.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant T as Timer (aligned to 20 s wall-clock slots)
+  participant C as Chain
+  participant D as data/blocks.jsonl
+  participant H as Mining hub
+
+  T->>C: produceBlock(validatorKey)
+  C->>C: take mempool txs in arrival order (≤ 500),<br/>re-validate each against the running state
+  C->>C: drop a failing tx and all later txs from its sender
+  C->>C: endOfBlock(): unbonding releases, round settlement,<br/>daily staking credits
+  C->>C: header with txRoot and stateRoot, then hash and sign
+  C->>C: commitBlock(): index txs, append block
+  C-->>D: append one JSON line
+  T->>H: hub.tick(): promote confirmed sign-ups,<br/>send due reveals for hub users
+```
+
+- The first tick waits until the next multiple of 20 s on the wall clock, so blocks stay on a regular schedule after restarts.
+- A block's timestamp is at least one millisecond after the previous block's.
+
+## Applying a block (followers and start-up replay)
+
+`Chain.applyBlock(block)` checks, in order:
+
+| Check | Error if it fails |
+|---|---|
+| `height` is the next height | `expected height N, got M` |
+| `prevHash` is the current tip | `prevHash mismatch` |
+| `timestamp` is greater than the previous block's | `block timestamp must increase` |
+| `timestamp` is at most 15 s ahead of this node's clock (`maxClockDriftMs`) | `block timestamp is in the future` |
+| `proposer` is a genesis validator | `unknown proposer` |
+| `hash` equals SHA3 of the header bytes | `bad block hash` |
+| `signature` verifies with the proposer's key | `bad block signature` |
+| `txRoot` matches the transactions | `bad txRoot` |
+| every transaction is valid in order (full `processTx`, including signatures) | `invalid tx in block N: …` |
+| after `endOfBlock`, the state root matches | `stateRoot mismatch at N` |
+
+**All or nothing.** Before running the transactions, `applyBlock` takes a snapshot of every structure a block can change. If anything fails, the snapshot is restored, so a bad block leaves the node exactly as it was (`hardening` test: *a block that fails halfway changes nothing*). At start-up, replay of `blocks.jsonl` skips the snapshot for speed, because any failure there stops the node anyway.
+
+After a block applies, its transactions are removed from the local mempool.
+
+## End-of-block work
+
+After the transactions of every block (in both `produceBlock` and `applyBlock`), `endOfBlock(height, timestamp)` runs three steps in this fixed order:
+
+```mermaid
+flowchart LR
+  A["1. Release unbonding entries<br/>whose releaseAt ≤ block time<br/>(coins return to balances)"] --> B["2. settleIfDue(): if height is a<br/>multiple of 2 and ≥ 4, settle round<br/>height/2 − 2 (rewards, points)"]
+  B --> C["3. dailyStakingCredits(): on the first block<br/>of a new UTC day, credit staking,<br/>validator and commission points<br/>for the day that ended"]
+```
+
+- Step 1 changes balances (consensus).
+- Step 2 changes balances (mining rewards, consensus) and points (derived). See [Proof of Thought mining](06-proof-of-thought.md#settlement).
+- Step 3 changes points only (derived). See [Staking and validators](08-staking-and-validators.md#daily-staking-points).
+
+## The state root
+
+The state root is the hash of the **consensus state**: everything that decides whether a future transaction is valid or how many coins someone has.
+
+```text
+entries = every account with a non-zero balance, nonce, keys, referrer or names, sorted by address, as
+          [address, balance, nonce, referrer|null, rootKey|null, keys sorted by address, names]
+
+if no stakes, delegations, validators, unbonding entries or teams exist:
+    stateRoot = SHA3-256( canonicalJson(entries) )
+else:
+    stateRoot = SHA3-256( canonicalJson(entries) + "|COGITO_STATE_V06|" + canonicalJson({
+                  selfStakes, delegations, validators, unbonding, teams }) )   // maps sorted by key
+```
+
+The two-form formula means every block made before v0.6 features were first used keeps exactly the same state root (`staking` test: *before any v0.6 transaction the state root is exactly the old formula*). That is why v0.6 did not need a testnet reset.
+
+### Consensus state versus derived state
+
+| Consensus state (in the state root) | Derived state (recomputed by every node, not in the state root) |
+|---|---|
+| Balances, nonces | Points (mining, referral, staking, validator, quest) and the points ledger |
+| Root keys and registered keys (role, expiry, daily limit and spend) | Streaks, solve counts, solve days, badges (Genesis Miner) |
+| Referrer of each account | Referral carry, referral tree |
+| Names and owners | Mining stats per account and per AI model, leaderboards |
+| Self-stakes, delegations, validators, unbonding queue, teams | Heartbeat counts and uptime, mined-coin totals |
+| — | Open commits and reveals of unsettled rounds |
+
+Derived state is still deterministic: every honest node computes the same points from the same blocks. It is kept out of the state root, so it can never decide whether a block is valid or change a balance.
+
+> Open commits and reveals are not in the state root, but they affect which `commit` and `reveal` transactions are valid. They are rebuilt exactly by replaying blocks, which every node does.
+
+## Persistence and replay
+
+- Every block is appended as one line of JSON to `data/blocks.jsonl` (`persist`).
+- On start, the node loads `genesis.json`, creates the `Chain`, and replays every line with `applyBlock`, checking every signature and state root again (`replayed and verified N blocks`).
+- If replay fails (typically after a rule change marked `[consensus]`), the node prints how to reset and exits. See [Resetting the testnet](13-running-a-node.md#resetting-after-a-consensus-change).
+
+## Followers: staying in sync
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant F as Follower
+  participant P as Peer (COGITO_PEER)
+
+  F->>P: GET /api/genesis (first start only)
+  loop every 3 seconds
+    F->>P: GET /api/blocks/from/{height+1}?limit=200
+    P-->>F: up to 200 full blocks
+    F->>F: applyBlock() each (full validation), append to blocks.jsonl
+    Note over F: repeat at once while blocks keep coming
+  end
+  Note over F,P: Users of the follower
+  F->>P: POST /api/tx and POST /api/faucet are forwarded<br/>with x-forwarded-for = the user's IP
+```
+
+- A follower verifies everything itself; it does not trust the peer's state, only its blocks.
+- It does not run the faucet or the mining hub (those routes answer 404 or are forwarded).
+- If the peer is unreachable, it logs `sync error` and tries again 3 s later.
+
+## Timing summary
+
+| Item | Value | Parameter |
+|---|---|---|
+| Block time | 20 s | `blockTimeMs` |
+| Blocks per mining round | 2 (40 s) | `roundBlocks` |
+| Max transactions per block | 500 | `maxTxPerBlock` |
+| Max pending transactions per account | 8 | `maxPendingPerAccount` |
+| Allowed clock drift for block timestamps | 15 s | `maxClockDriftMs` |
+| Follower sync interval | 3 s, 200 blocks per request | `server.ts` |
+| Devnet block time | 1 s | `COGITO_DEV_FAST=1` |
