@@ -69,7 +69,7 @@ The node is no longer the bottleneck. The consensus limit of 500 transactions pe
 
 ## Known limits (not yet fixed)
 
-- **One validator.** If the laptop is offline or compromised, the chain stops. Multi-validator BFT is on the roadmap.
+- **One validator.** If the Cogita server is offline or compromised, the chain stops. Multi-validator BFT is on the roadmap.
 - **Puzzle answers can be computed** from the public generator, so a script can mine. Lab-contributed hidden puzzle sets are planned.
 - **No professional external audit yet.** This review used an automated code audit and AI red teams. A professional audit of the cryptography, consensus and economics comes before any mainnet.
 - **Browsers and older Node versions** still sign in pure JavaScript.

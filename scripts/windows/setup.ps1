@@ -109,8 +109,9 @@ New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 Ok "Chain data and keys will live in $DataDir"
 # Keep a token or public address from an earlier run unless new ones are given.
 $old = $null
-foreach ($f in 'server-settings.json', 'laptop-settings.json') {
-  $p = Join-Path $DataDir $f
+# server-settings.json first, then any settings file an older install wrote under another name.
+$candidates = @(Join-Path $DataDir 'server-settings.json') + @(Get-ChildItem -Path $DataDir -Filter '*-settings.json' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+foreach ($p in $candidates) {
   if (-not $old -and (Test-Path $p)) { try { $old = Get-Content $p -Raw | ConvertFrom-Json } catch { } }
 }
 if (-not $TunnelToken -and $old -and $old.TunnelToken) { $TunnelToken = $old.TunnelToken }

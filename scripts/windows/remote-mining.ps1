@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Stop'
 $Dir = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $DataDir = Join-Path $env:USERPROFILE 'cogito-data'
 $settingsFile = Join-Path $DataDir 'server-settings.json'
-if (-not (Test-Path $settingsFile)) { $settingsFile = Join-Path $DataDir 'laptop-settings.json' }  # older installs
+if (-not (Test-Path $settingsFile)) { $older = Get-ChildItem -Path $DataDir -Filter '*-settings.json' -ErrorAction SilentlyContinue | Select-Object -First 1; if ($older) { $settingsFile = $older.FullName } }  # older installs used another name
 if (Test-Path $settingsFile) { $s = Get-Content $settingsFile -Raw | ConvertFrom-Json; if ($s.DataDir) { $DataDir = $s.DataDir } }
 $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
 $cf = Join-Path ${env:ProgramFiles(x86)} 'cloudflared'; if (Test-Path $cf) { $env:Path += ";$cf" }

@@ -10,7 +10,7 @@
 $ErrorActionPreference = 'Stop'
 $DataDir = Join-Path $env:USERPROFILE 'cogito-data'
 $settingsFile = Join-Path $DataDir 'server-settings.json'
-if (-not (Test-Path $settingsFile)) { $settingsFile = Join-Path $DataDir 'laptop-settings.json' }  # older installs
+if (-not (Test-Path $settingsFile)) { $older = Get-ChildItem -Path $DataDir -Filter '*-settings.json' -ErrorAction SilentlyContinue | Select-Object -First 1; if ($older) { $settingsFile = $older.FullName } }  # older installs used another name
 $settings = if (Test-Path $settingsFile) { Get-Content $settingsFile -Raw | ConvertFrom-Json } else { $null }
 $Dir = if ($settings -and $settings.Dir) { $settings.Dir } else { Join-Path $env:USERPROFILE 'cogito' }
 if ($settings -and $settings.DataDir) { $DataDir = $settings.DataDir }
