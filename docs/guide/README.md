@@ -46,6 +46,7 @@ This guide explains **everything in this repository**: what Cogita Chain is, how
 17. [Security model](17-security-model.md)
 18. [Glossary](18-glossary.md)
 19. [FAQ and troubleshooting](19-faq-and-troubleshooting.md)
+20. [Wallet app with AI chat](20-wallet-app.md): the `/wallet` app, browser extension and Android and iOS apps, and how the AI chat is kept from signing
 
 The [Roadmap](../ROADMAP.md) lists what comes next. The [Whitepaper](../WHITEPAPER.md) explains the motivation and design choices. The [User Guide](../USER_GUIDE.md) is the step-by-step guide for miners who are not developers.
 

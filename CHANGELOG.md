@@ -4,6 +4,14 @@
 
 No chain changes and no testnet reset.
 
+### Wallet app with AI chat
+- **New wallet app at `/wallet`**, also packaged as a **browser extension** (`apps/extension`, side panel in Chrome, Edge and Brave, sidebar in Firefox) and **Android** and **iOS** apps (`apps/android`, `apps/ios`). It does everything the wallet can: balance and history, send, receive with a QR code, payment requests with QR codes, stake, unstake, delegate, undelegate, buy, give away or release `.cog` names, join or leave teams, set a referrer, validator actions, remove keys, the faucet and mining. `/mine` is unchanged.
+- **AI chat in the wallet:** add an API key for OpenAI, Anthropic, Google Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI, Ollama or any OpenAI-compatible server, and ask in plain language. The chat can also **mine automatically** with that AI.
+- **Safety:** the 24 words, the AI key and the hub token are stored only encrypted with the wallet password (scrypt and AES-256-GCM), and the wallet locks itself after a set time. The AI only proposes: anything that moves coins, stakes or buys a name appears on a confirmation card with the full address and amount, and is signed on the device only after a real tap on Confirm.
+- **Connected AI apps can ask too:** new hosted connector tools `cogito_request_send`, `cogito_request_stake`, `cogito_request_name`, `cogito_request_team` (requests wait in the wallet for the person to confirm), `cogito_approval_status`, `cogito_check_name` and `cogito_payment_link`. New hub routes `GET /api/hub/requests` and `POST /api/hub/requests/decide`.
+- `npm run build:apps` builds the extension folder and copies the wallet into the app projects. Publishing needs the owner's store accounts (see `docs/guide/20-wallet-app.md`).
+- Tests: wallet app unit tests and an end-to-end test where an AI app asks for a payment through the connector and it moves only after the wallet confirms (82 passing).
+
 ### MCP Registry
 - `server.json` now lists the **hosted connector** as a remote server (`https://cogitachain.com/mcp/hub/{token}`, Streamable HTTP, a secret per-user token) with a 99-character description and logos for light and dark themes. No npm package is needed to be listed.
 - Registry name is `io.github.COGITOBLOCKS/cogita-chain`: the registry matches the GitHub account name letter for letter, so the old lowercase name would have been refused. `mcpName` in `package.json` matches.
