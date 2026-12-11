@@ -14,6 +14,15 @@ No chain changes and no testnet reset.
 - **Roadmap:** the three-layer goal at the top of `docs/ROADMAP.md` and `/roadmap`, and new sections for a better-measured Proof of Thought, useful work and economics. `npm run build:roadmap` regenerates the roadmap page from the markdown.
 - **Website:** a "Why participate" section with where mining is going (today, next, future); the roadmap section adds the benchmark, useful-work and emission-budget items.
 
+### Security
+- **The browser wallet (`/mine`) no longer stores the 24 words unencrypted.** The page asks you to choose a password and keeps your words only sealed with it (PBKDF2-SHA256 with 600,000 rounds, then AES-256-GCM tied to your account, in `src/web/vault.ts`). It asks for the password before it signs anything (send, stake, delegate, team, validator, renewal) or shows your words; mining itself never needs it. A wallet saved by an older version is sealed the next time the page opens, and the unencrypted copy is deleted. A forgotten password is recovered by restoring with the 24 words.
+
+### Documentation
+- `docs/SPEC.md` now matches v0.6.0: key roles for validators and heartbeats, validity rules for staking, validator, heartbeat and team transactions, the referral carry and `referral_missed`, daily staking and quest points, teams and the v0.6 API.
+- The README lists every key role, CLI command, MCP tool and API endpoint, and the full source tree.
+- The privacy policy, user guide and developer guide describe the encrypted browser wallet.
+- Build notes and docs refer to the Cogita server, with no personal names.
+
 ### Fixed
 - The website no longer calls Proof of Thought "consensus": it decides who earns each round's coins, while blocks come from the testnet validator until staked validators take over.
 - The whitepaper PDF takes its version and date from `docs/WHITEPAPER.md` (it showed v0.5.1).
