@@ -81,13 +81,34 @@ if ($nodeMajor -lt 24) {
 # ---- 2. code ----
 if (Test-Path (Join-Path $Dir '.git')) {
   Say "Updating Cogita in $Dir"
-  git -C $Dir pull --ff-only | Out-Host
+  # Git and npm report failure by exit code, which PowerShell does not stop on by itself, so every
+  # step below checks it. Otherwise a failed update would quietly restart the old code.
+  git -C $Dir fetch origin main | Out-Host
+  if ($LASTEXITCODE -ne 0) { throw 'Could not download the latest code (git fetch failed). Check the internet connection, then run setup again.' }
+  # npm install can rewrite package-lock.json on its own; that is not a change of yours.
+  git -C $Dir checkout -- package-lock.json | Out-Null
+  $edited = git -C $Dir status --porcelain --untracked-files=no
+  if ($edited) {
+    Write-Host ($edited -join "`n")
+    throw "These files in $Dir were changed on this server, so setup did not overwrite them. Move your changes elsewhere, run: git -C `"$Dir`" checkout -- . and then run setup again."
+  }
+  # Match GitHub exactly, even if its history was rewritten (a plain pull refuses that). Chain data and
+  # keys live in $DataDir, outside the code folder, so they are not touched. The previous code stays
+  # reachable as the branch 'before-update'.
+  git -C $Dir branch -f before-update HEAD | Out-Null
+  git -C $Dir checkout -q -B main origin/main | Out-Host
+  if ($LASTEXITCODE -ne 0) { throw 'Could not switch to the latest code. Run setup again; if it still fails, delete the cogito folder (not cogito-data) and run setup.' }
 } else {
   Say "Downloading Cogita to $Dir"
   git clone https://github.com/COGITOBLOCKS/COGITOBUILD $Dir | Out-Host
+  if ($LASTEXITCODE -ne 0) { throw 'Could not download Cogita (git clone failed). Check the internet connection, then run setup again.' }
 }
+Ok "Code is at $((git -C $Dir log -1 --format='%h, %cd' --date=short) -join '')"
 Push-Location $Dir
-try { npm.cmd install --no-fund --no-audit | Out-Host } finally { Pop-Location }
+try {
+  npm.cmd install --no-fund --no-audit | Out-Host
+  if ($LASTEXITCODE -ne 0) { throw 'npm install failed. Run setup again; the messages above say what went wrong.' }
+} finally { Pop-Location }
 Ok 'Cogita code ready'
 
 # The home page is built from website/. If the build fails the node keeps the classic home page.
