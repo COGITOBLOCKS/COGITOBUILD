@@ -32,10 +32,12 @@ const html = sections
   })
   .join('\n');
 
-const START = '<!-- Generated from docs/ROADMAP.md. Edit the markdown, then regenerate this block. -->';
+// The marker comment's wording changes after the first run, so find it by its start.
+const START = '<!-- Generated from docs/ROADMAP.md.';
+const MARKER = '<!-- Generated from docs/ROADMAP.md. Edit the markdown, then run: node scripts/roadmap-html.mjs. -->';
 const END = '\n<p class="src">';
 const a = page.indexOf(START);
 const b = page.indexOf(END, a);
 if (a < 0 || b < 0) throw new Error('roadmap.html is missing the generated-block markers');
-writeFileSync(pagePath, `${page.slice(0, a)}${START.replace('regenerate this block', 'run: node scripts/roadmap-html.mjs')}\n${html}\n${page.slice(b)}`);
+writeFileSync(pagePath, `${page.slice(0, a)}${MARKER}\n${html}\n${page.slice(b)}`);
 console.log(`roadmap.html: ${sections.filter((s) => s.items.length).length} sections, ${sections.reduce((n, s) => n + s.items.length, 0)} items`);

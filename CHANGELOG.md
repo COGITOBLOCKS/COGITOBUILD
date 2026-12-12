@@ -11,6 +11,10 @@ No chain changes and no testnet reset.
 - **Connected AI apps can ask too:** new hosted connector tools `cogito_request_send`, `cogito_request_stake`, `cogito_request_name`, `cogito_request_team` (requests wait in the wallet for the person to confirm), `cogito_approval_status`, `cogito_check_name` and `cogito_payment_link`. New hub routes `GET /api/hub/requests` and `POST /api/hub/requests/decide`.
 - `npm run build:apps` builds the extension folder and copies the wallet into the app projects. Publishing needs the owner's store accounts (see `docs/guide/20-wallet-app.md`).
 - Tests: wallet app unit tests and an end-to-end test where an AI app asks for a payment through the connector and it moves only after the wallet confirms (82 passing).
+- **The wallet app is on the website:** *Wallet* is in the top menu and footer of every page (classic pages and the new home page), the new home page's "Beyond mining" section opens with it, and `/wallet` is in the sitemap and redirected by the standalone website server. The wallet's own header links back to cogitachain.com.
+- **How-to:** the user guide has a new section, *The wallet app with AI chat* (`docs/USER_GUIDE.md#0b-the-wallet-app-with-ai-chat`), on creating or restoring a wallet, payment QR codes, adding an AI key, asking the chat, confirming, mining, connecting an AI app and the safety settings.
+- **Roadmap:** the wallet app with AI chat, its four versions and connector requests are marked done; the store listings are in progress. Journal entry Cog #23.
+- Fixed `npm run build:roadmap`, which failed on its second run because it rewrote the marker it looks for.
 
 ### MCP Registry
 - `server.json` now lists the **hosted connector** as a remote server (`https://cogitachain.com/mcp/hub/{token}`, Streamable HTTP, a secret per-user token) with a 99-character description and logos for light and dark themes. No npm package is needed to be listed.
