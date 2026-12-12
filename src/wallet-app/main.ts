@@ -25,7 +25,9 @@ import { qrSvg } from './qr.ts';
 // ---------- where we run ----------
 
 const IS_EXTENSION = /^(chrome|moz|safari-web)-extension:$/.test(location.protocol);
-const IS_APP = location.host === 'appassets.androidplatform.net' || location.protocol === 'cogita:' || location.protocol === 'file:';
+/** The Windows and Mac desktop app (Tauri): tauri://localhost on Mac, https://tauri.localhost on Windows. */
+const IS_DESKTOP = location.protocol === 'tauri:' || location.hostname === 'tauri.localhost';
+const IS_APP = IS_DESKTOP || location.host === 'appassets.androidplatform.net' || location.protocol === 'cogita:' || location.protocol === 'file:';
 const HOSTED = !IS_EXTENSION && !IS_APP && /^https?:$/.test(location.protocol);
 const KEY_DAYS = 30;
 const RENEW_BEFORE_MS = 7 * 86_400_000;
@@ -906,9 +908,12 @@ setInterval(() => { if (session && !$('v-app').hidden) refresh(); }, 20_000);
 
 (function main() {
   const home = $('homeLink') as HTMLAnchorElement;
+  // On the website, offer the Windows and Mac apps and the Chrome extension.
+  if (HOSTED) $('getApp').hidden = false;
   if (!HOSTED) {
     home.href = 'https://cogitachain.com/';
-    home.target = '_blank';
+    // The desktop app opens links to other sites in the default browser itself.
+    if (!IS_DESKTOP) home.target = '_blank';
     home.rel = 'noopener';
   }
   if (!globalThis.crypto?.subtle) {

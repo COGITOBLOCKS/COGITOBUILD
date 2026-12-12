@@ -1,10 +1,5 @@
 import { ArrowRight, ExternalLink, Github, Mail } from 'lucide-react';
-import {
-  AI_PLATFORMS,
-  COGITA_DOCS,
-  COGITA_PAGES,
-  COGITA_SOCIAL,
-} from '../data/cogitaData';
+import { AI_PLATFORMS, COGITA_DOCS, COGITA_PAGES, COGITA_SOCIAL, COGITA_DOWNLOADS } from '../data/cogitaData';
 import type { NetworkState } from '../hooks/useCogitaNetwork';
 
 interface FooterProps {
@@ -141,6 +136,9 @@ export function Footer({ network }: FooterProps) {
             <li><a href="#top" className="hover:text-[var(--cg-text)]">Home</a></li>
             <li><a href={COGITA_PAGES.mine} className="hover:text-[var(--cg-text)]">Mine in Browser</a></li>
             <li><a href={COGITA_PAGES.wallet} className="hover:text-[var(--cg-text)]">Wallet App with AI Chat</a></li>
+            <li><a href={COGITA_DOWNLOADS.windows} className="hover:text-[var(--cg-text)]">Wallet for Windows</a></li>
+            <li><a href={COGITA_DOWNLOADS.mac} className="hover:text-[var(--cg-text)]">Wallet for Mac</a></li>
+            <li><a href={COGITA_DOWNLOADS.extension} className="hover:text-[var(--cg-text)]">Wallet Chrome Extension</a></li>
             <li><a href={`${COGITA_PAGES.mine}#stake`} className="hover:text-[var(--cg-text)]">Stake & Delegate</a></li>
             <li><a href={COGITA_PAGES.pay} className="hover:text-[var(--cg-text)]">Payment Links & QR</a></li>
             <li><a href={COGITA_PAGES.teams} className="hover:text-[var(--cg-text)]">Teams</a></li>

@@ -19,7 +19,7 @@ const FEATURES: Feature[] = [
     tone: 'text-[var(--cg-cyan)]',
     title: 'Wallet app with AI chat',
     body: 'Ask your own AI to send, stake, make a payment QR code, buy a name or mine for you. It prepares each step and you tap Confirm.',
-    facts: ['Web, browser extension, Android and iOS', 'Your keys stay encrypted on your device', 'Any AI: OpenAI, Gemini, Anthropic, Ollama and more', 'Or connect the AI app you already use'],
+    facts: ['Web, Windows, Mac and Chrome extension', 'Your keys stay encrypted on your device', 'Any AI: OpenAI, Gemini, Anthropic, Ollama and more', 'Or connect the AI app you already use'],
     href: COGITA_PAGES.wallet,
     cta: 'Open the wallet',
     wide: true,
