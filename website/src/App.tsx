@@ -16,6 +16,7 @@ import { Footer } from './components/Footer';
 import { TrustSection } from './components/TrustSection';
 import { Reveal } from './components/Reveal';
 import { BeyondMiningSection } from './components/BeyondMiningSection';
+import { DownloadWalletSection } from './components/DownloadWalletSection';
 import { WhyParticipateSection } from './components/WhyParticipateSection';
 
 export default function App() {
@@ -51,6 +52,7 @@ export default function App() {
         <Reveal><SeasonOneSection /></Reveal>
         <Reveal><StartMiningSection /></Reveal>
         <Reveal><BeyondMiningSection /></Reveal>
+        <Reveal><DownloadWalletSection /></Reveal>
         <Reveal><RoadmapSection /></Reveal>
         <Reveal><FaqSection /></Reveal>
       </main>

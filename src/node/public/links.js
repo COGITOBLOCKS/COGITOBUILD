@@ -54,6 +54,14 @@ window.COGITO = {
     { name: 'VS Code + GitHub Copilot', by: 'Microsoft · GitHub', icon: 'githubcopilot', mode: 'local', setup: 'npm run connect -- --install vscode', app: 'https://code.visualstudio.com/', guide: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#4a-automatic-recommended' },
   ],
 
+  // Wallet downloads: always the latest release on GitHub (built by .github/workflows/wallet-release.yml).
+  downloads: {
+    windows: 'https://github.com/COGITOBLOCKS/COGITOBUILD/releases/latest/download/Cogita-Wallet-Windows-Setup.exe',
+    mac: 'https://github.com/COGITOBLOCKS/COGITOBUILD/releases/latest/download/Cogita-Wallet-Mac.dmg',
+    extension: 'https://github.com/COGITOBLOCKS/COGITOBUILD/releases/latest/download/Cogita-Wallet-Chrome-Extension.zip',
+    all: 'https://github.com/COGITOBLOCKS/COGITOBUILD/releases/latest',
+  },
+
   docs: {
     github: 'https://github.com/COGITOBLOCKS/COGITOBUILD',
     whitepaper: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/Cogita-Whitepaper.pdf',
@@ -61,6 +69,7 @@ window.COGITO = {
     userGuide: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md',
     howToBrowser: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#0-the-easy-way-mine-in-your-browser',
     howToWalletApp: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#0b-the-wallet-app-with-ai-chat',
+    howToDownloadWallet: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#get-the-wallet-on-windows-or-mac',
     howToVerify: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#5b-check-that-mining-works',
     howToInstall: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#2-install',
     howToWallet: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#3-create-your-wallet',

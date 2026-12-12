@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Cogita Wallet</title>
 <link rel="icon" href="favicon.png" />
-<link rel="stylesheet" href="wallet.css?v=0.7.0" />
+<link rel="stylesheet" href="wallet.css?v=0.7.1" />
 <meta name="description" content="Cogita Chain wallet with a built-in AI chat: mine, send, receive, stake and buy .cog names. Your keys stay on your device." />
 <meta name="theme-color" content="#0b0d10" />
 </head>
@@ -27,6 +27,11 @@
     <button class="primary" data-act="new">Create a new wallet</button>
     <button class="ghost" data-act="restore">I already have one (24 words or backup)</button>
     <p class="muted small">Testnet: COGITA has no monetary value.</p>
+    <p id="getApp" class="getapp small" hidden>Get the app:
+      <a href="https://github.com/COGITOBLOCKS/COGITOBUILD/releases/latest/download/Cogita-Wallet-Windows-Setup.exe">Windows</a> ·
+      <a href="https://github.com/COGITOBLOCKS/COGITOBUILD/releases/latest/download/Cogita-Wallet-Mac.dmg">Mac</a> ·
+      <a href="https://github.com/COGITOBLOCKS/COGITOBUILD/releases/latest/download/Cogita-Wallet-Chrome-Extension.zip">Chrome extension</a>
+    </p>
   </section>
 
   <!-- new: words -->
@@ -248,6 +253,6 @@
 
   <div id="toast"></div>
 </div>
-<script src="wallet.js?v=0.7.0"></script>
+<script src="wallet.js?v=0.7.1"></script>
 </body>
 </html>

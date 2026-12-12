@@ -1,7 +1,8 @@
-// Copies the built wallet (src/node/public/wallet.*) into the browser extension and the Android and
-// iOS app projects. Run with `npm run build:apps` (it runs `npm run build:web` first).
+// Copies the built wallet (src/node/public/wallet.*) into the browser extension, the Windows and Mac
+// desktop app, and the Android and iOS app projects. Run with `npm run build:apps` (it runs `npm run build:web` first).
 //
 //   dist/extension/                              load unpacked in Chrome, Edge or Brave; zip for the stores
+//   apps/desktop/www/                            bundled into the Windows and Mac app (Tauri)
 //   apps/android/app/src/main/assets/www/        bundled into the Android app
 //   apps/ios/CogitaWallet/www/                   bundled into the iOS app
 //
@@ -35,10 +36,12 @@ const manifest = JSON.parse(readFileSync(join(ROOT, 'apps/extension/manifest.jso
 manifest.version = version.replace(/[^0-9.]/g, '');
 writeFileSync(join(ext, 'manifest.json'), JSON.stringify(manifest, null, 2));
 
+copyWallet(join(ROOT, 'apps/desktop/www'));
 copyWallet(join(ROOT, 'apps/android/app/src/main/assets/www'));
 copyWallet(join(ROOT, 'apps/ios/CogitaWallet/www'));
 
 console.log(`Wallet ${version} copied to:
   dist/extension                         (chrome://extensions → Developer mode → Load unpacked)
+  apps/desktop/www                       (cd apps/desktop && npm ci && npm run build:windows or build:mac)
   apps/android/app/src/main/assets/www   (open apps/android in Android Studio)
   apps/ios/CogitaWallet/www              (cd apps/ios && xcodegen, then open in Xcode)`);
