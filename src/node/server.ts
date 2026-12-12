@@ -23,6 +23,7 @@ import { clientIpConfig, clientIpFrom } from './clientip.ts';
 import { buildTx, buildTxFor, txHash, nameProblem, namePriceUnits, normalizeName, type Tx } from '../core/tx.ts';
 import { Hub, cleanAnswer, roundSeconds } from './hub.ts';
 import { hubMcpHandler } from './hub-mcp.ts';
+import { readLines } from './jsonl.ts';
 
 const DATA = process.env.COGITO_DATA ?? join(process.cwd(), 'data');
 const PORT = Number(process.env.COGITO_PORT ?? 7777);
@@ -157,18 +158,22 @@ const { genesis, validator, faucet } = await loadGenesis();
 const chain = new Chain(genesis);
 
 if (existsSync(BLOCKS_FILE)) {
-  const lines = readFileSync(BLOCKS_FILE, 'utf8').split('\n').filter(Boolean);
+  // Line by line: the file can be bigger than one string can hold.
+  let count = 0;
   try {
-    for (const line of lines) chain.applyBlock(JSON.parse(line) as Block, Date.now(), { atomic: false });
+    for (const line of readLines(BLOCKS_FILE)) {
+      chain.applyBlock(JSON.parse(line) as Block, Date.now(), { atomic: false });
+      count++;
+    }
   } catch (e) {
-    console.error(`\nCannot load the saved chain in ${DATA}: ${(e as Error).message}
+    console.error(`\nCannot load the saved chain in ${DATA} at block ${count + 1}: ${(e as Error).message}
 This data was most likely made by an older Cogita version whose rules have since changed.
 To start a fresh chain (a testnet reset), stop the node, rename that folder
 (for example "data" -> "data-old"), and start the node again.
 Wallets keep their addresses and recovery words; balances, names and points start over.\n`);
     process.exit(1);
   }
-  log(`replayed and verified ${lines.length} blocks`);
+  log(`replayed and verified ${count} blocks`);
 }
 
 function persist(block: Block) {
