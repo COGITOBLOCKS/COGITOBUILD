@@ -14,6 +14,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { id: 'mine', label: 'Mine', href: COGITA_PAGES.mine },
+  { id: 'wallet', label: 'Wallet', href: COGITA_PAGES.wallet },
   { id: 'stake', label: 'Stake', href: `${COGITA_PAGES.mine}#stake` },
   { id: 'pay', label: 'Pay', href: COGITA_PAGES.pay },
   { id: 'teams', label: 'Teams', href: COGITA_PAGES.teams },

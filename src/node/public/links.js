@@ -15,6 +15,7 @@ window.COGITO = {
   pages: {
     home: '/',
     mine: '/mine',
+    wallet: '/wallet',
     scan: '/scan',
     points: '/points',
     privacy: '/privacy',
@@ -59,6 +60,7 @@ window.COGITO = {
     whitepaperText: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/WHITEPAPER.md',
     userGuide: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md',
     howToBrowser: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#0-the-easy-way-mine-in-your-browser',
+    howToWalletApp: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#0b-the-wallet-app-with-ai-chat',
     howToVerify: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#5b-check-that-mining-works',
     howToInstall: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#2-install',
     howToWallet: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#3-create-your-wallet',

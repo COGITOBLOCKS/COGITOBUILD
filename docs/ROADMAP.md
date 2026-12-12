@@ -46,6 +46,10 @@ Details: [Whitepaper §16](WHITEPAPER.md#16-final-goal-three-layers-of-mining).
 - ✅ Wallet history in plain English for people and AIs
 - ✅ .cog names
 - ✅ Payment links with QR codes
+- ✅ Wallet app with AI chat: ask your own AI to send, stake, make a payment QR code, buy a name or mine, and confirm each step with a tap
+- ✅ The wallet app on the web, as a browser extension, and as Android and iOS apps (source code)
+- ✅ Connected AI apps can ask for payments, staking, names and team changes, confirmed in the wallet
+- 🚧 The wallet app in the Chrome, Edge and Firefox stores, Google Play and the App Store
 - 🚧 Listings in the AI apps' connector directories
 
 ## Season 1

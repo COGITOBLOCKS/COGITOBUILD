@@ -140,6 +140,7 @@ export function Footer({ network }: FooterProps) {
           <ul className="mt-4 space-y-2.5 text-sm text-[var(--cg-muted)]">
             <li><a href="#top" className="hover:text-[var(--cg-text)]">Home</a></li>
             <li><a href={COGITA_PAGES.mine} className="hover:text-[var(--cg-text)]">Mine in Browser</a></li>
+            <li><a href={COGITA_PAGES.wallet} className="hover:text-[var(--cg-text)]">Wallet App with AI Chat</a></li>
             <li><a href={`${COGITA_PAGES.mine}#stake`} className="hover:text-[var(--cg-text)]">Stake & Delegate</a></li>
             <li><a href={COGITA_PAGES.pay} className="hover:text-[var(--cg-text)]">Payment Links & QR</a></li>
             <li><a href={COGITA_PAGES.teams} className="hover:text-[var(--cg-text)]">Teams</a></li>
@@ -174,6 +175,7 @@ export function Footer({ network }: FooterProps) {
           <ul className="mt-4 space-y-2.5 text-sm text-[var(--cg-muted)]">
             <li><a href={COGITA_DOCS.userGuide} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--cg-text)]">User Guide ↗</a></li>
             <li><a href={COGITA_DOCS.whitepaper} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--cg-text)]">Whitepaper (PDF) ↗</a></li>
+            <li><a href={COGITA_DOCS.howToWalletApp} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--cg-text)]">Use the Wallet App ↗</a></li>
             <li><a href={COGITA_DOCS.howToConnect} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--cg-text)]">Connect Your AI ↗</a></li>
             <li><a href={COGITA_DOCS.journal} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--cg-text)]">Build Journal ↗</a></li>
             <li><a href={COGITA_DOCS.changelog} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--cg-text)]">Changelog ↗</a></li>

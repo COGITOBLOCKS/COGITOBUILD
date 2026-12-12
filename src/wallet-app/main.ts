@@ -905,6 +905,12 @@ setInterval(() => { if (session) pollRequests(); }, 6000);
 setInterval(() => { if (session && !$('v-app').hidden) refresh(); }, 20_000);
 
 (function main() {
+  const home = $('homeLink') as HTMLAnchorElement;
+  if (!HOSTED) {
+    home.href = 'https://cogitachain.com/';
+    home.target = '_blank';
+    home.rel = 'noopener';
+  }
   if (!globalThis.crypto?.subtle) {
     show('welcome');
     document.querySelector('#v-welcome')!.textContent = 'This browser cannot run the wallet safely (no Web Crypto). Open it over https in an up-to-date browser.';
