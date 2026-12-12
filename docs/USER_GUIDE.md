@@ -11,6 +11,7 @@
 **Contents**
 0. [The easy way: mine in your browser](#0-the-easy-way-mine-in-your-browser)
    - [The wallet app with AI chat](#0b-the-wallet-app-with-ai-chat)
+     - [Get the wallet on Windows or Mac](#get-the-wallet-on-windows-or-mac)
 1. [What you need](#1-what-you-need)
 2. [Install](#2-install)
 3. [Create your wallet](#3-create-your-wallet)
@@ -58,7 +59,36 @@ The wallet app does everything a wallet can, and you can use it by tapping or ju
 
 **Where to get it**
 - **On the web:** open **`https://cogitachain.com/wallet`** (or tap *Wallet* at the top of any page of **https://cogitachain.com**). Nothing to install.
-- **As a browser extension** (Chrome, Edge, Brave and Firefox), and as **Android** and **iOS** apps: the source is in [`apps/`](../apps) and the store listings are on their way. [Wallet app (developer guide)](guide/20-wallet-app.md) explains how to build them.
+- **On Windows or Mac:** the desktop app or the Chrome extension, from the *Get the wallet* section of **https://cogitachain.com** or the [Releases page](https://github.com/COGITOBLOCKS/COGITOBUILD/releases/latest). See [Get the wallet on Windows or Mac](#get-the-wallet-on-windows-or-mac) below.
+- **Android** and **iOS** apps: the source is in [`apps/`](../apps) and the store listings are on their way. [Wallet app (developer guide)](guide/20-wallet-app.md) explains how to build them.
+
+### Get the wallet on Windows or Mac
+
+Each computer has two ways. Pick one, or use both: they are separate wallets on the same computer, so restore the same 24 words in each if you want the same account.
+
+| | 🪟 Windows | 🍎 Mac |
+|---|---|---|
+| **Desktop app** | [Cogita-Wallet-Windows-Setup.exe](https://github.com/COGITOBLOCKS/COGITOBUILD/releases/latest/download/Cogita-Wallet-Windows-Setup.exe) (Windows 10 and 11) | [Cogita-Wallet-Mac.dmg](https://github.com/COGITOBLOCKS/COGITOBUILD/releases/latest/download/Cogita-Wallet-Mac.dmg) (Apple silicon and Intel, macOS 10.15 or newer) |
+| **Chrome extension** (Chrome, Edge, Brave) | [Cogita-Wallet-Chrome-Extension.zip](https://github.com/COGITOBLOCKS/COGITOBUILD/releases/latest/download/Cogita-Wallet-Chrome-Extension.zip) | the same file |
+
+**Windows desktop app**
+1. Download and run **Cogita-Wallet-Windows-Setup.exe**. It installs for your account only, with no admin rights needed.
+2. If Windows shows **"Windows protected your PC"**, choose **More info**, then **Run anyway**. (This shows until the installer is code-signed.)
+3. Open **Cogita Wallet** from the Start menu.
+
+**Mac desktop app**
+1. Download **Cogita-Wallet-Mac.dmg**, open it and drag **Cogita Wallet** to **Applications**.
+2. Open it. The first time, macOS says it can't check the app: click **Done**, open **System Settings → Privacy & Security**, scroll down and choose **Open Anyway**, then confirm. (This shows until the app is signed and notarized by Apple.)
+
+**Chrome extension (Windows and Mac)**
+1. Download **Cogita-Wallet-Chrome-Extension.zip** and unzip it (double-click it on Mac; right-click → **Extract All** on Windows).
+2. Open **`chrome://extensions`** (Edge: `edge://extensions`, Brave: `brave://extensions`) and turn on **Developer mode**.
+3. Choose **Load unpacked** and pick the unzipped folder. Keep that folder: the browser loads the wallet from it.
+4. Click the puzzle-piece icon, pin **Cogita Wallet**, and click it to open the wallet in the side panel.
+
+**Check a download (optional):** each release lists the SHA-256 of every file in `SHA256SUMS.txt`. On Windows run `certutil -hashfile <file> SHA256`; on Mac run `shasum -a 256 <file>`, and compare.
+
+Then create or restore your wallet as below.
 
 **1. Create or restore your wallet**
 1. Tap **Create a new wallet** and **write your 24 words down on paper**. They are the only way to get your wallet back, and anyone who has them controls it. Never type them into a chat or give them to an AI.

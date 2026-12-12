@@ -9,12 +9,12 @@ COGITOBUILD/
 │   ├── node/          the node: HTTP server, block loop, hub, keystore, web pages
 │   ├── wallet/        the wallet library, CLI, local MCP server and AI-app set-up
 │   ├── web/           browser code, bundled into src/node/public/*.js
-│   ├── wallet-app/    the wallet app with AI chat (/wallet, extension, Android, iOS)
+│   ├── wallet-app/    the wallet app with AI chat (/wallet, Windows, Mac, extension, Android, iOS)
 │   └── tools/         operator tools: node key backup, traffic bots
 ├── bin/               npm entry points (cogito-wallet, cogito, cogito-mcp)
 ├── test/              node:test test suites
 ├── website/           the React home page (separate npm project)
-├── apps/              browser extension, Android and iOS projects for the wallet app
+├── apps/              Windows and Mac desktop app, browser extension, Android and iOS projects for the wallet app
 ├── scripts/           installers and helpers (Windows server, validator nodes, docs builders)
 ├── docs/              specification, whitepaper, user guide, this developer guide
 ├── assets/            brand images used by the README
@@ -80,7 +80,7 @@ Pure, deterministic code. Nothing here opens a socket or reads the clock for con
 
 ## `src/wallet-app`: the wallet app with AI chat
 
-One web app, bundled into `src/node/public/wallet.js` and packaged as the browser extension and the Android and iOS apps. See [20. Wallet app with AI chat](20-wallet-app.md).
+One web app, bundled into `src/node/public/wallet.js` and packaged as the Windows and Mac desktop app, the browser extension and the Android and iOS apps. See [20. Wallet app with AI chat](20-wallet-app.md).
 
 | File | What it contains |
 |---|---|
@@ -97,6 +97,7 @@ One web app, bundled into `src/node/public/wallet.js` and packaged as the browse
 
 | Folder | What it contains |
 |---|---|
+| `desktop/` | Tauri desktop app shared by Windows and Mac (`src-tauri/`), with the Windows installer settings in `desktop/windows/` and the Mac app settings in `desktop/mac/`. |
 | `extension/` | Manifest V3 browser extension (side panel in Chrome, Edge, Brave; sidebar in Firefox). |
 | `android/` | Android Studio project: a Java WebView shell with no libraries. |
 | `ios/` | XcodeGen project: a SwiftUI and WKWebView shell with no libraries. |

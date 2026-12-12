@@ -35,7 +35,7 @@ at `/classic`.
 | `/scan` | `scan.html` | **Cogita Scan**, the explorer (details below) | `/api/status`, `/api/blocks`, `/api/block/:h`, `/api/tx/:hash`, `/api/account/:a`, `/api/name/:n`, `/api/resolve/:x`, `/api/rounds`, `/api/round/:r`, `/api/leaderboard`, `/api/miners/live`, `POST /api/faucet` |
 | `/points` | `points.html` | Season 1 points: totals, today's caps, what the next answer is worth, referral tree, ledger | `/api/points/:who` |
 | `/mine` | `mine.html` + `mine.js` | Browser mining, wallet, staking, names, teams, validator tab | many, see [Wallets and clients](10-wallets-and-clients.md#browser-wallet-the-mine-page) |
-| `/wallet` | `wallet.html` + `wallet.js` + `wallet.css` | The wallet app with AI chat (also the browser extension and the Android and iOS apps) | many, see [Wallet app](20-wallet-app.md) |
+| `/wallet` | `wallet.html` + `wallet.js` + `wallet.css` | The wallet app with AI chat (also the Windows and Mac app, the browser extension and the Android and iOS apps). On the website it shows *Get the app* links to the Windows, Mac and extension downloads | many, see [Wallet app](20-wallet-app.md) |
 | `/pay` | `pay.html` + `qr.js` | Make a payment link, or open one: shows who to pay, amount, note and a QR code | `/api/resolve/:to` |
 | `/u` | `profile.html` | A public profile: name, points, badges, quests | `/api/profile/:who` |
 | `/teams` | `teams.html` | All teams and one team's members and points | `/api/teams`, `/api/team/:name` |

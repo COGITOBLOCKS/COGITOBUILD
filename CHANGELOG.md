@@ -4,6 +4,15 @@
 
 No chain changes and no testnet reset.
 
+### Wallet downloads for Windows and Mac
+- **Windows and Mac desktop app** (`apps/desktop`), built with Tauri: the same wallet in its own window, about 10 MB. Windows gets an `.exe` installer for the current user (no admin rights); Mac gets one `.dmg` for Apple silicon and Intel. The Windows and Mac settings, install steps and signing notes are in separate folders, `apps/desktop/windows` and `apps/desktop/mac`.
+- **The page gets no access to the computer:** no Tauri commands or plugins are exposed, a strict Content Security Policy allows only the app's own scripts, and links to other sites open in the default browser (with Rust tests).
+- **Downloads on GitHub Releases:** a new *Wallet release* workflow builds the Windows installer, the Mac app and the Chrome extension zip on GitHub's own machines and publishes them as `wallet-v<version>` with `SHA256SUMS.txt`. Pull requests only build and test. Signing and Apple notarization switch on when the owner adds certificate secrets.
+- **On the website:** a new *Get the wallet* section on the home page with a Windows card and a Mac card, each with the desktop app and the Chrome extension, and the visitor's own system highlighted. Footer links on every page, *Get the app* links on `/wallet`, and a new FAQ answer.
+- **How-to:** *Get the wallet on Windows or Mac* in the user guide, with the install steps for each and how to check a download. README, the developer guide (repository layout, wallet app, website, testing and CI) and the roadmap updated. Journal entry Cog #24.
+- The wallet recognises the desktop app (`IS_DESKTOP`) and treats it as an app, not the website.
+- Tests: `test/wallet-downloads.test.ts` checks that the workflow, website, classic pages and `/wallet` use the same download names, that the desktop app exposes nothing to the page, and that the Windows and Mac settings stay separate.
+
 ### Wallet app with AI chat
 - **New wallet app at `/wallet`**, also packaged as a **browser extension** (`apps/extension`, side panel in Chrome, Edge and Brave, sidebar in Firefox) and **Android** and **iOS** apps (`apps/android`, `apps/ios`). It does everything the wallet can: balance and history, send, receive with a QR code, payment requests with QR codes, stake, unstake, delegate, undelegate, buy, give away or release `.cog` names, join or leave teams, set a referrer, validator actions, remove keys, the faucet and mining. `/mine` is unchanged.
 - **AI chat in the wallet:** add an API key for OpenAI, Anthropic, Google Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI, Ollama or any OpenAI-compatible server, and ask in plain language. The chat can also **mine automatically** with that AI.

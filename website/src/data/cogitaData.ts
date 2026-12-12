@@ -20,6 +20,18 @@ export const COGITA_SOCIAL = {
   github: 'https://github.com/COGITOBLOCKS/COGITOBUILD',
 };
 
+const RELEASES = 'https://github.com/COGITOBLOCKS/COGITOBUILD/releases';
+
+/** Wallet downloads, always the latest release (built by .github/workflows/wallet-release.yml). */
+export const COGITA_DOWNLOADS = {
+  windows: `${RELEASES}/latest/download/Cogita-Wallet-Windows-Setup.exe`,
+  mac: `${RELEASES}/latest/download/Cogita-Wallet-Mac.dmg`,
+  extension: `${RELEASES}/latest/download/Cogita-Wallet-Chrome-Extension.zip`,
+  allReleases: `${RELEASES}/latest`,
+  windowsGuide: 'https://github.com/COGITOBLOCKS/COGITOBUILD/tree/main/apps/desktop/windows',
+  macGuide: 'https://github.com/COGITOBLOCKS/COGITOBUILD/tree/main/apps/desktop/mac',
+};
+
 export const COGITA_DOCS = {
   github: 'https://github.com/COGITOBLOCKS/COGITOBUILD',
   whitepaper: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/Cogita-Whitepaper.pdf',
@@ -27,6 +39,7 @@ export const COGITA_DOCS = {
   userGuide: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md',
   howToBrowser: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#0-the-easy-way-mine-in-your-browser',
   howToWalletApp: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#0b-the-wallet-app-with-ai-chat',
+  howToDownloadWallet: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#get-the-wallet-on-windows-or-mac',
   howToVerify: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#5b-check-that-mining-works',
   howToInstall: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#2-install',
   howToWallet: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#3-create-your-wallet',
@@ -197,6 +210,7 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
       '.cog names, Cogita Scan & points ledger',
       'Testnet validators, staking, delegation, quests & teams',
       'Wallet app with AI chat: web, extension, Android & iOS',
+      'Wallet downloads for Windows & Mac, plus the Chrome extension',
     ],
   },
   {
@@ -264,6 +278,10 @@ export const FAQ_ITEMS: FaqEntry[] = [
   {
     q: 'Is testnet COGITA worth anything?',
     a: 'No. Testnet COGITA has no monetary value, and Season 1 points are not a promise of any future token or asset. The testnet exists to prove the technology works.',
+  },
+  {
+    q: 'Can I install the wallet on Windows or Mac?',
+    a: 'Yes. In the Get the wallet section, download the desktop app (an .exe installer for Windows 10 and 11, a .dmg for Apple silicon and Intel Macs) or the extension for Chrome, Edge and Brave. All three are free, open source and built from the public code by GitHub Actions, with SHA-256 checksums on the release page. Until the apps are code-signed, Windows asks you to choose More info, then Run anyway, and macOS asks you to choose Open Anyway in Privacy & Security once.',
   },
   {
     q: 'Is the wallet secure? Does my AI get my keys?',

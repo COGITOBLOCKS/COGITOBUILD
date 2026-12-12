@@ -114,6 +114,23 @@ flowchart LR
 CI runs on Node 22, so OpenSSL signing is not available there and the pure-JavaScript signer is tested;
 the test that needs OpenSSL ML-DSA is skipped with the reason shown.
 
+### Wallet downloads (Windows, Mac, Chrome extension)
+
+`.github/workflows/wallet-release.yml` builds the wallet's downloads on GitHub's own machines:
+
+| Job | Runner | Output |
+|---|---|---|
+| Chrome extension | `ubuntu-latest` | `Cogita-Wallet-Chrome-Extension.zip` |
+| Windows app | `windows-latest` | `Cogita-Wallet-Windows-Setup.exe` (runs `cargo test` first) |
+| Mac app | `macos-latest` | `Cogita-Wallet-Mac.dmg`, universal (runs `cargo test` first) |
+| Publish the release | `ubuntu-latest` | the release `wallet-v<version>` with the three files and `SHA256SUMS.txt` |
+
+Pull requests that touch the wallet run the three build jobs only, so a broken build shows before
+merging. A push to `main` that changes the wallet also runs the publish job. Raise `version` in the
+root `package.json` for a new release; the same version again replaces that release's files. Signing
+runs only when the owner has added the certificate secrets described in
+`apps/desktop/windows/README.md` and `apps/desktop/mac/README.md`.
+
 ### Publishing the MCP server
 
 `.github/workflows/publish-mcp.yml` is started **by hand** (Actions → "Publish to MCP Registry" → Run
