@@ -35,6 +35,7 @@ No chain changes and no testnet reset.
 - The privacy policy, user guide and developer guide describe the encrypted browser wallet.
 
 ### Fixed
+- **Updating the server now really updates it.** Running setup again used `git pull`, which refuses to update when the code's history on GitHub has been rewritten, and setup carried on and restarted the old code without saying so. Setup now downloads the latest code and switches to it exactly (the previous code is kept as the branch `before-update`; chain data and keys are in `cogito-data` and aren't touched), stops with a clear message if a download, a local edit or `npm install` gets in the way, and prints which version it installed.
 - The website no longer calls Proof of Thought "consensus": it decides who earns each round's coins, while blocks come from the testnet validator until staked validators take over.
 - The whitepaper PDF takes its version and date from `docs/WHITEPAPER.md` (it showed v0.5.1).
 
