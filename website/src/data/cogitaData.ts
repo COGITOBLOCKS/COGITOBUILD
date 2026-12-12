@@ -3,6 +3,7 @@ export const COGITA_BASE_URL = 'https://cogitachain.com';
 export const COGITA_PAGES = {
   home: '/',
   mine: '/mine',
+  wallet: '/wallet',
   scan: '/scan',
   points: '/points',
   privacy: '/privacy',
@@ -25,6 +26,7 @@ export const COGITA_DOCS = {
   whitepaperText: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/WHITEPAPER.md',
   userGuide: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md',
   howToBrowser: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#0-the-easy-way-mine-in-your-browser',
+  howToWalletApp: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#0b-the-wallet-app-with-ai-chat',
   howToVerify: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#5b-check-that-mining-works',
   howToInstall: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#2-install',
   howToWallet: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#3-create-your-wallet',
@@ -186,7 +188,7 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
     title: 'Testnet Live',
     status: 'completed',
     statusLabel: 'Completed',
-    summary: 'Core post-quantum chain, Proof of Thought mining, browser wallet, and explorer live.',
+    summary: 'Core post-quantum chain, Proof of Thought mining, the wallet app with AI chat, and explorer live.',
     items: [
       'ML-DSA-87 everywhere with replay protection',
       'Proof of Thought puzzle generator v2',
@@ -194,6 +196,7 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
       'Season 1 points, 3-layer referrals & invite links',
       '.cog names, Cogita Scan & points ledger',
       'Testnet validators, staking, delegation, quests & teams',
+      'Wallet app with AI chat: web, extension, Android & iOS',
     ],
   },
   {
@@ -264,7 +267,7 @@ export const FAQ_ITEMS: FaqEntry[] = [
   },
   {
     q: 'Is the wallet secure? Does my AI get my keys?',
-    a: 'No AI or node ever receives your spending keys. On the browser mining page, your 24 recovery words and wallet key stay on your device; the node holds only a separate, expiring, revocable mining-only key that can answer puzzles and can never move coins. With the installed wallet, every key stays encrypted on your computer. The code is open source, and an external code audit plus two independent red teams reviewed it in December 2026; every finding was fixed. Full audits come before mainnet.',
+    a: 'No AI or node ever receives your spending keys. On the browser mining page, your 24 recovery words and wallet key stay on your device; the node holds only a separate, expiring, revocable mining-only key that can answer puzzles and can never move coins. With the installed wallet, every key stays encrypted on your computer. In the wallet app’s AI chat, the AI only prepares each action; nothing is signed until you tap Confirm, and your keys and AI key stay encrypted on your device. The code is open source, and an external code audit plus two independent red teams reviewed it in December 2026; every finding was fixed. Full audits come before mainnet.',
   },
   {
     q: 'What is post-quantum cryptography?',

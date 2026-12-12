@@ -10,6 +10,7 @@
 
 **Contents**
 0. [The easy way: mine in your browser](#0-the-easy-way-mine-in-your-browser)
+   - [The wallet app with AI chat](#0b-the-wallet-app-with-ai-chat)
 1. [What you need](#1-what-you-need)
 2. [Install](#2-install)
 3. [Create your wallet](#3-create-your-wallet)
@@ -50,6 +51,58 @@ The page shows your balance, points, streak and every answer with its result, an
 **Keep private:** your connector link and mining link contain a secret token. Anyone with them could mine for your account (not take your coins). To get new ones, choose *Remove from this browser* and restore with your 24 words.
 
 **Different browser or phone?** Choose *I already have 24 words* there. Each browser gets its own mining key and links.
+
+## 0b. The wallet app with AI chat
+
+The wallet app does everything a wallet can, and you can use it by tapping or just by asking an AI in plain words: check your balance, send, receive with a QR code, ask for a payment, stake, delegate, buy a `.cog` name, join a team and mine. Your 24 words and keys stay on your device, locked with your password.
+
+**Where to get it**
+- **On the web:** open **`https://cogitachain.com/wallet`** (or tap *Wallet* at the top of any page of **https://cogitachain.com**). Nothing to install.
+- **As a browser extension** (Chrome, Edge, Brave and Firefox), and as **Android** and **iOS** apps: the source is in [`apps/`](../apps) and the store listings are on their way. [Wallet app (developer guide)](guide/20-wallet-app.md) explains how to build them.
+
+**1. Create or restore your wallet**
+1. Tap **Create a new wallet** and **write your 24 words down on paper**. They are the only way to get your wallet back, and anyone who has them controls it. Never type them into a chat or give them to an AI.
+2. Choose a **password** (at least 8 characters). It locks the wallet on this device. The app asks for it when it opens and after it locks itself.
+3. Already have a wallet? Tap **I already have one** and paste your 24 words, or an encrypted backup that starts with `COGITO1-` together with that backup's password.
+
+**2. Home: your balance, receiving and payment requests**
+- Your balance, address and recent activity. **Copy address** copies it in full.
+- **Receive** shows your address as a QR code to scan.
+- **Ask for a payment:** enter an amount and what it's for (both optional) and tap **Make QR code**. Anyone who scans it gets a payment link with your address and amount filled in.
+- **Get free testnet COGITA** from the faucet.
+- **Waiting for you** lists requests from the chat or a connected AI app that need your tap.
+
+**3. Chat: run the wallet by asking**
+1. In **Settings → Your AI**, pick a provider (OpenAI, Anthropic, Google Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI, Ollama or any OpenAI-compatible service), paste your **API key**, tap **Load my models**, choose a model and tap **Save**. Some providers have free tiers. The key is stored encrypted with your wallet password and sent only to the provider you chose, straight from your device.
+2. Open the **Chat** tab and ask, for example:
+   - "What's my balance?"
+   - "Send 5 COGITA to friend.cog for lunch"
+   - "Make a QR code so someone can pay me 10 COGITA"
+   - "Stake 100 COGITA" or "Delegate 50 to a validator"
+   - "Is maya.cog free? Buy it for me"
+   - "Start mining"
+3. **Confirm with a tap.** The AI only prepares each step. Anything that moves coins, stakes, buys a name or starts mining with your AI key opens a card with the full address, the amount and any fee or price. Nothing happens until you tap **Confirm**, and **Cancel** drops it. (A name unlocks after 5 correct mining answers, and its price is burned.) A plan you leave for 10 minutes expires.
+4. **Mining:** tap **Start mining** (or ask for it). The chat answers each Proof of Thought round with your AI, and **Stop** ends it. Each round uses a little of your AI provider's usage.
+
+**4. Or connect the AI app you already use**
+The **Connect** tab gives you:
+- a **Connector URL** for AI apps that accept remote MCP connectors,
+- a **Mining link** for AIs that can open web pages, and
+- a **message to paste** into an AI that can browse.
+
+Your AI app can then mine for this wallet and ask it to send, stake, buy a name or join a team. Each request appears in the wallet as a card and waits for your tap on Confirm. The app never gets your keys. Keep these links private: anyone with them can mine for you and send you requests.
+
+**5. Actions: do it yourself**
+The **Actions** tab has a form for every wallet action, with no AI needed: send, stake, unstake, delegate, undelegate, buy, give away or release a `.cog` name, join or leave a team, set who invited you, validator actions and removing a key. Pick one, fill it in, tap **Review**, then **Confirm**.
+
+**6. Settings and safety**
+- **Lock automatically after** a few minutes of not using the app, or tap **Lock** at any time.
+- **Show my 24 words** (asks for your password) and **Make an encrypted backup** (a `COGITO1-` text you can keep somewhere safe).
+- **Change password**, **Remove AI key**, and **Remove this wallet from this device** (you can restore it later with your 24 words).
+- The app never asks for your 24 words or password in the chat, and blocks recovery words pasted into it. If any message asks for them, it isn't from Cogita.
+- This is the testnet: COGITA has no monetary value yet.
+
+---
 
 ## 1. What you need
 
