@@ -17,7 +17,7 @@ flowchart TD
   A -->|/m/token| ML[Mining link page]
   A -->|/ and new site built<br/>and COGITO_NEW_SITE is not 0| NEW[website/dist/index.html]
   A -->|/assets/..., /brand/..., /robots.txt,<br/>/sitemap.xml, /site.webmanifest| NEWF[Files from website/dist]
-  A -->|/classic, /scan, /points, /mine, /pay,<br/>/u, /teams, /validators, /roadmap, /privacy<br/>with or without .html| PAGE[src/node/public/*.html]
+  A -->|/classic, /scan, /points, /mine, /wallet, /pay,<br/>/u, /teams, /validators, /roadmap, /privacy<br/>with or without .html| PAGE[src/node/public/*.html]
   A -->|/logo.png, /brand.css, /brand.js,<br/>/links.js, /mine.js, /qr.js ...| ASSET[src/node/public assets]
   A -->|/downloads/...| DL[Validator installers<br/>from scripts/validator]
   A -->|anything else| E404[404]
@@ -35,6 +35,7 @@ at `/classic`.
 | `/scan` | `scan.html` | **Cogita Scan**, the explorer (details below) | `/api/status`, `/api/blocks`, `/api/block/:h`, `/api/tx/:hash`, `/api/account/:a`, `/api/name/:n`, `/api/resolve/:x`, `/api/rounds`, `/api/round/:r`, `/api/leaderboard`, `/api/miners/live`, `POST /api/faucet` |
 | `/points` | `points.html` | Season 1 points: totals, today's caps, what the next answer is worth, referral tree, ledger | `/api/points/:who` |
 | `/mine` | `mine.html` + `mine.js` | Browser mining, wallet, staking, names, teams, validator tab | many, see [Wallets and clients](10-wallets-and-clients.md#browser-wallet-the-mine-page) |
+| `/wallet` | `wallet.html` + `wallet.js` + `wallet.css` | The wallet app with AI chat (also the browser extension and the Android and iOS apps) | many, see [Wallet app](20-wallet-app.md) |
 | `/pay` | `pay.html` + `qr.js` | Make a payment link, or open one: shows who to pay, amount, note and a QR code | `/api/resolve/:to` |
 | `/u` | `profile.html` | A public profile: name, points, badges, quests | `/api/profile/:who` |
 | `/teams` | `teams.html` | All teams and one team's members and points | `/api/teams`, `/api/team/:name` |
@@ -156,7 +157,7 @@ flowchart TB
   subgraph B[Option B: standalone]
     C1[npm run build, then npm start] --> C2[Express on PORT 3000]
     C2 -->|/api/* proxied with a short cache| C3[COGITA_NODE_URL<br/>default https://cogitachain.com]
-    C2 -->|/mine, /scan, /points, /validators,<br/>/roadmap, /privacy, /teams, /pay, /u, /classic| C4[302 redirect to the node]
+    C2 -->|/mine, /wallet, /scan, /points, /validators,<br/>/roadmap, /privacy, /teams, /pay, /u, /classic| C4[302 redirect to the node]
   end
 ```
 

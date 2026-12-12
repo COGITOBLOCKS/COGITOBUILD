@@ -22,6 +22,7 @@
     const nav = [
       ['home', P.home, 'Home'],
       ['mine', P.mine, 'Mine'],
+      ['wallet', P.wallet || '/wallet', 'Wallet'],
       ['stake', `${P.mine}#stake`, 'Stake'],
       ['pay', P.pay || '/pay', 'Pay'],
       ['teams', P.teams || '/teams', 'Teams'],
@@ -61,13 +62,13 @@
         <div class="cg-social">${social}</div>
         ${S.email ? `<p class="cg-mail"><a href="mailto:${esc(S.email.replace(/^mailto:/, ''))}">${esc(S.email.replace(/^mailto:/, ''))}</a></p>` : ''}</div>
       <div><h4>Network</h4><ul>
-        ${li(P.home, 'Home', false)}${li(P.mine, 'Mine in your browser', false)}${li(`${P.mine}#stake`, 'Stake and delegate', false)}${li(P.scan, 'Cogita Scan (explorer)', false)}${li(P.points, 'Points and referrals', false)}${li(P.roadmap || '/roadmap', 'Roadmap', false)}${li(P.validators || '/validators', 'Become a validator', false)}${li(P.teams || '/teams', 'Teams', false)}${li(P.profile || '/u', 'Profiles', false)}${li(P.pay || '/pay', 'Payment links', false)}${li(D.runNode, 'Run a node')}
+        ${li(P.home, 'Home', false)}${li(P.mine, 'Mine in your browser', false)}${li(P.wallet || '/wallet', 'Wallet app with AI chat', false)}${li(`${P.mine}#stake`, 'Stake and delegate', false)}${li(P.scan, 'Cogita Scan (explorer)', false)}${li(P.points, 'Points and referrals', false)}${li(P.roadmap || '/roadmap', 'Roadmap', false)}${li(P.validators || '/validators', 'Become a validator', false)}${li(P.teams || '/teams', 'Teams', false)}${li(P.profile || '/u', 'Profiles', false)}${li(P.pay || '/pay', 'Payment links', false)}${li(D.runNode, 'Run a node')}
       </ul></div>
       <div><h4>Mine with</h4><ul>
         ${(C.platforms || []).map((p) => li(p.app || p.guide || D.howToConnect, esc(p.name))).join('')}
       </ul></div>
       <div><h4>Learn</h4><ul>
-        ${li(D.userGuide, 'How-to guide')}${li(D.howToConnect, 'Connect your AI')}${li(D.howToMine, 'Start mining')}${li(D.troubleshooting, 'Troubleshooting')}${li(D.whitepaper, 'Whitepaper (PDF)')}${li(D.journal, 'Build journal (CogitaCog)')}${li(D.changelog, 'Changelog')}${li(D.brandAssets, 'Brand assets')}
+        ${li(D.userGuide, 'How-to guide')}${li(D.howToWalletApp || D.userGuide, 'Use the wallet app')}${li(D.howToConnect, 'Connect your AI')}${li(D.howToMine, 'Start mining')}${li(D.troubleshooting, 'Troubleshooting')}${li(D.whitepaper, 'Whitepaper (PDF)')}${li(D.journal, 'Build journal (CogitaCog)')}${li(D.changelog, 'Changelog')}${li(D.brandAssets, 'Brand assets')}
       </ul></div>
       <div><h4>Developers</h4><ul>
         ${li(D.github, 'GitHub')}${li(D.contributing, 'Contribute')}${li(D.issues, 'Report a bug')}${li(D.security, 'Security policy')}${li(P.privacy, 'Privacy policy', false)}${li(D.license, 'MIT license')}

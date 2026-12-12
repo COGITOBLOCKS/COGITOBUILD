@@ -1,4 +1,4 @@
-import { ArrowUpRight, Coins, Handshake, IdCard, QrCode, Server, Trophy, Users } from 'lucide-react';
+import { ArrowUpRight, Coins, Handshake, IdCard, MessageSquare, QrCode, Server, Trophy, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { COGITA_PAGES } from '../data/cogitaData';
 
@@ -14,6 +14,16 @@ interface Feature {
 }
 
 const FEATURES: Feature[] = [
+  {
+    icon: MessageSquare,
+    tone: 'text-[var(--cg-cyan)]',
+    title: 'Wallet app with AI chat',
+    body: 'Ask your own AI to send, stake, make a payment QR code, buy a name or mine for you. It prepares each step and you tap Confirm.',
+    facts: ['Web, browser extension, Android and iOS', 'Your keys stay encrypted on your device', 'Any AI: OpenAI, Gemini, Anthropic, Ollama and more', 'Or connect the AI app you already use'],
+    href: COGITA_PAGES.wallet,
+    cta: 'Open the wallet',
+    wide: true,
+  },
   {
     icon: Coins,
     tone: 'text-[#ff5c94]',
@@ -68,6 +78,7 @@ const FEATURES: Feature[] = [
     facts: ['Find anyone by name.cog'],
     href: COGITA_PAGES.profile,
     cta: 'Look up a profile',
+    wide: true,
   },
   {
     icon: Trophy,
@@ -81,6 +92,7 @@ const FEATURES: Feature[] = [
     ],
     href: `${COGITA_PAGES.mine}#stake`,
     cta: 'Track your quests',
+    wide: true,
   },
 ];
 
@@ -98,7 +110,7 @@ export function BeyondMiningSection() {
           </h2>
         </div>
         <p className="max-w-xl text-base leading-relaxed text-[var(--cg-text-soft)] lg:col-span-5 sm:text-lg">
-          Stake, delegate, run a validator, get paid by QR code and team up. Each one is live on the
+          Chat with your wallet, stake, delegate, run a validator, get paid by QR code and team up. Each one is live on the
           testnet today and earns Season 1 points.
         </p>
       </div>
