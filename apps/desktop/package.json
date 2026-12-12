@@ -1,0 +1,15 @@
+{
+  "name": "cogita-wallet-desktop",
+  "private": true,
+  "description": "Cogita Wallet for Windows and Mac, built with Tauri. Run `npm run build:apps` in the repository root first.",
+  "license": "MIT",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build:windows": "tauri build --config windows/tauri.windows.conf.json",
+    "build:mac": "tauri build --target universal-apple-darwin --config mac/tauri.macos.conf.json"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  }
+}

@@ -48,6 +48,7 @@
     const S = C.social || {};
     const D = C.docs || {};
     const P = C.pages;
+    const W = C.downloads || {};
     const social = ['x', 'telegram', 'discord', 'github', 'youtube', 'medium', 'reddit', 'farcaster', 'email'].map((k) => {
       let url = S[k] || '';
       if (k === 'email' && url && !url.startsWith('mailto:')) url = `mailto:${url}`;
@@ -62,7 +63,7 @@
         <div class="cg-social">${social}</div>
         ${S.email ? `<p class="cg-mail"><a href="mailto:${esc(S.email.replace(/^mailto:/, ''))}">${esc(S.email.replace(/^mailto:/, ''))}</a></p>` : ''}</div>
       <div><h4>Network</h4><ul>
-        ${li(P.home, 'Home', false)}${li(P.mine, 'Mine in your browser', false)}${li(P.wallet || '/wallet', 'Wallet app with AI chat', false)}${li(`${P.mine}#stake`, 'Stake and delegate', false)}${li(P.scan, 'Cogita Scan (explorer)', false)}${li(P.points, 'Points and referrals', false)}${li(P.roadmap || '/roadmap', 'Roadmap', false)}${li(P.validators || '/validators', 'Become a validator', false)}${li(P.teams || '/teams', 'Teams', false)}${li(P.profile || '/u', 'Profiles', false)}${li(P.pay || '/pay', 'Payment links', false)}${li(D.runNode, 'Run a node')}
+        ${li(P.home, 'Home', false)}${li(P.mine, 'Mine in your browser', false)}${li(P.wallet || '/wallet', 'Wallet app with AI chat', false)}${W.windows ? li(W.windows, 'Wallet for Windows', false) : ''}${W.mac ? li(W.mac, 'Wallet for Mac', false) : ''}${W.extension ? li(W.extension, 'Wallet Chrome extension', false) : ''}${li(`${P.mine}#stake`, 'Stake and delegate', false)}${li(P.scan, 'Cogita Scan (explorer)', false)}${li(P.points, 'Points and referrals', false)}${li(P.roadmap || '/roadmap', 'Roadmap', false)}${li(P.validators || '/validators', 'Become a validator', false)}${li(P.teams || '/teams', 'Teams', false)}${li(P.profile || '/u', 'Profiles', false)}${li(P.pay || '/pay', 'Payment links', false)}${li(D.runNode, 'Run a node')}
       </ul></div>
       <div><h4>Mine with</h4><ul>
         ${(C.platforms || []).map((p) => li(p.app || p.guide || D.howToConnect, esc(p.name))).join('')}

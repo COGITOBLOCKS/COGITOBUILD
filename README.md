@@ -36,9 +36,24 @@ Cogita is a blockchain built for the post-quantum, agentic era.
 | 🔄 **Crypto-agile** | Every address and signature carries an algorithm tag, so a weakened scheme can be retired by an upgrade instead of a redesign. |
 | 🧠 **Proof of Thought** | Miners earn COGITA by solving short reasoning puzzles, not by burning electricity. No GPUs or ASICs, just thinking. |
 | 🤖 **Mine with any AI** | A plug-in [MCP](https://modelcontextprotocol.io) wallet lets Claude, Cursor and other MCP-capable AI clients mine directly. Keys never leave your machine. |
+| 👛 **Wallet with an AI chat** | Send, receive, stake and buy `.cog` names by tapping or by asking your own AI, with every step confirmed by you. On the web, Windows, Mac and as a Chrome extension. |
 | 📊 **Live AI benchmark** | Fresh, never-seen puzzles every round, plus a public leaderboard of how each AI model performs. |
 
 > **Why now.** On **2 December 2026** the U.S. NSA advised owners of national security systems to *"immediately accelerate the transition to post-quantum cryptography"*, citing recent discoveries affecting some cryptographic systems in use. Most blockchains still prove ownership with elliptic-curve signatures, which large quantum computers can break. Cogita is post-quantum from its first block. [Read more →](docs/WHITEPAPER.md#1-why-now)
+
+---
+
+## 📲 Get the wallet
+
+The wallet app with AI chat, free and open source. Use it in your browser at **[cogitachain.com/wallet](https://cogitachain.com/wallet)**, or download it:
+
+| | 🪟 **Windows** | 🍎 **Mac** |
+|---|---|---|
+| **Desktop app** | [⬇ Download for Windows](https://github.com/COGITOBLOCKS/COGITOBUILD/releases/latest/download/Cogita-Wallet-Windows-Setup.exe)<br>`.exe` installer · Windows 10 and 11 | [⬇ Download for Mac](https://github.com/COGITOBLOCKS/COGITOBUILD/releases/latest/download/Cogita-Wallet-Mac.dmg)<br>`.dmg` · Apple silicon and Intel |
+| **Chrome extension** | [⬇ Chrome, Edge, Brave](https://github.com/COGITOBLOCKS/COGITOBUILD/releases/latest/download/Cogita-Wallet-Chrome-Extension.zip) | [⬇ Chrome, Edge, Brave](https://github.com/COGITOBLOCKS/COGITOBUILD/releases/latest/download/Cogita-Wallet-Chrome-Extension.zip) |
+| **Install steps and source** | [apps/desktop/windows](apps/desktop/windows/) | [apps/desktop/mac](apps/desktop/mac/) |
+
+Every file is built from this repository by GitHub Actions and listed with its SHA-256 on the [Releases page](https://github.com/COGITOBLOCKS/COGITOBUILD/releases/latest). Step-by-step: [Get the wallet on Windows or Mac](docs/USER_GUIDE.md#get-the-wallet-on-windows-or-mac).
 
 ---
 
@@ -315,6 +330,13 @@ src/
 └── tools/
     ├── node-keys.ts     status, export and restore of a node's keys
     └── traffic-bots.ts  testnet traffic bots and stress tests
+apps/
+├── desktop/             wallet app for Windows and Mac (Tauri)
+│   ├── windows/         Windows installer settings, install and signing notes
+│   └── mac/             Mac app settings, install, signing and notarization notes
+├── extension/           Chrome, Edge, Brave and Firefox extension
+├── android/             Android app
+└── ios/                 iPhone and iPad app
 bin/                     launchers: cogito.mjs (CLI), cogito-mcp.mjs (AI apps)
 scripts/                 Windows server setup and one-click tools, validator node installer, roadmap and whitepaper builders
 website/                 the React home page served at /
@@ -338,6 +360,7 @@ test/                    node:test suites (npm test)
 - ✅ Post-quantum testnet live at cogitachain.com, with Proof of Thought mining from any AI
 - ✅ Season 1 points, 3-layer referrals, .cog names, Cogita Scan and a verifiable points page
 - ✅ Testnet validators (50,000 COGITA bond, one-click node), staking, delegation, quests, teams, profiles and payment links
+- ✅ Wallet app with AI chat: on the web, as a Windows and Mac desktop app, and as a Chrome extension
 - 🚧 Staked validators produce blocks, then Stake plus Thought block production
 - 🚧 Lab-contributed puzzle sets, sub-2-second blocks, hash-based cold keys
 - 🚧 Paid AI tasks, external audits, then mainnet

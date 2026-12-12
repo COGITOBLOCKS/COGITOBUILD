@@ -1,0 +1,199 @@
+# Builds the wallet downloads and publishes them as a GitHub Release:
+#
+#   Cogita-Wallet-Windows-Setup.exe     Windows 10 and 11 installer (Tauri, apps/desktop/windows)
+#   Cogita-Wallet-Mac.dmg               Mac app for Apple silicon and Intel (Tauri, apps/desktop/mac)
+#   Cogita-Wallet-Chrome-Extension.zip  the extension for Chrome, Edge and Brave (apps/extension)
+#   SHA256SUMS.txt                      checksums of the three files
+#
+# The website links to https://github.com/COGITOBLOCKS/COGITOBUILD/releases/latest/download/<file>,
+# so the names above must not change.
+#
+# Pull requests only build and test (nothing is published). A push to main that changes the wallet
+# publishes the release "wallet-v<version from package.json>"; pushing again with the same version
+# replaces that release's files. Raise the version in package.json for a new release.
+#
+# Code signing is optional: add the secrets listed in apps/desktop/windows/README.md and
+# apps/desktop/mac/README.md and the builds are signed (and notarized on Mac). Without them the
+# Windows installer is unsigned and the Mac app is ad-hoc signed.
+name: Wallet release
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/wallet-app/**'
+      - 'src/core/**'
+      - 'src/node/public/wallet.*'
+      - 'apps/extension/**'
+      - 'apps/desktop/**'
+      - 'scripts/build-wallet-apps.mjs'
+      - 'package.json'
+      - '.github/workflows/wallet-release.yml'
+  pull_request:
+    paths:
+      - 'src/wallet-app/**'
+      - 'apps/extension/**'
+      - 'apps/desktop/**'
+      - 'scripts/build-wallet-apps.mjs'
+      - '.github/workflows/wallet-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wallet-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  extension:
+    name: Chrome extension
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:apps
+      - name: Zip the extension
+        run: |
+          mkdir -p out
+          cd dist/extension && zip -r -X ../../out/Cogita-Wallet-Chrome-Extension.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension
+          path: out/Cogita-Wallet-Chrome-Extension.zip
+          if-no-files-found: error
+
+  windows:
+    name: Windows app
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/desktop/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - run: npm ci
+      - run: npm run build:apps
+      - name: Test the app's link rules
+        run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
+      - name: Build the installer
+        working-directory: apps/desktop
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          WINDOWS_CERTIFICATE_THUMBPRINT: ${{ secrets.WINDOWS_CERTIFICATE_THUMBPRINT }}
+        run: |
+          npm ci
+          $extra = @()
+          if ($env:WINDOWS_CERTIFICATE -and $env:WINDOWS_CERTIFICATE_THUMBPRINT) {
+            # Import the signing certificate (a base64 .pfx) and tell Tauri which one to use.
+            $pfx = Join-Path $env:RUNNER_TEMP 'cert.pfx'
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+            $pw = ConvertTo-SecureString $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
+            Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $pw | Out-Null
+            Remove-Item $pfx
+            $sign = @{ bundle = @{ windows = @{ certificateThumbprint = $env:WINDOWS_CERTIFICATE_THUMBPRINT; timestampUrl = 'http://timestamp.digicert.com' } } } | ConvertTo-Json -Depth 5 -Compress
+            $signFile = Join-Path $env:RUNNER_TEMP 'sign.json'
+            Set-Content -Path $signFile -Value $sign
+            $extra = @('--config', $signFile)
+          }
+          npx tauri build --config windows/tauri.windows.conf.json @extra
+          if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
+          New-Item -ItemType Directory -Force out | Out-Null
+          $exe = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          Copy-Item $exe.FullName out/Cogita-Wallet-Windows-Setup.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: apps/desktop/out/Cogita-Wallet-Windows-Setup.exe
+          if-no-files-found: error
+
+  mac:
+    name: Mac app
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/desktop/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - run: npm ci
+      - run: npm run build:apps
+      - name: Test the app's link rules
+        run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
+      - name: Build the app (Apple silicon and Intel)
+        working-directory: apps/desktop
+        env:
+          # Optional. With these set, the app is signed with a Developer ID and notarized by Apple.
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          npm ci
+          if [ -z "$APPLE_CERTIFICATE" ]; then
+            # Without a certificate, Tauri reads these as empty strings and fails; leave them unset.
+            unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
+          fi
+          npm run build:mac
+          mkdir -p out
+          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg out/Cogita-Wallet-Mac.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: apps/desktop/out/Cogita-Wallet-Mac.dmg
+          if-no-files-found: error
+
+  release:
+    name: Publish the release
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [extension, windows, mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Checksums
+        working-directory: out
+        run: |
+          sha256sum Cogita-Wallet-Windows-Setup.exe Cogita-Wallet-Mac.dmg Cogita-Wallet-Chrome-Extension.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="wallet-v$VERSION"
+          node scripts/wallet-release-notes.mjs "$VERSION" out/SHA256SUMS.txt > notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file notes.md --latest
+            gh release upload "$TAG" out/* --clobber
+          else
+            gh release create "$TAG" out/* --target "$GITHUB_SHA" --title "Cogita Wallet $VERSION" --notes-file notes.md --latest
+          fi

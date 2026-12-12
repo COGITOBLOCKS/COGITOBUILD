@@ -21,6 +21,9 @@ h2 { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: 1.2p
 .lead { color: var(--muted); }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
+.getapp { color: var(--muted); margin-top: 18px; }
+.getapp a { color: var(--text); font-weight: 600; text-decoration: none; }
+.getapp a:hover { text-decoration: underline; }
 .tiny { font-size: 11.5px; }
 .mono { font-family: var(--mono); }
 .break { word-break: break-all; }
