@@ -1,104 +1,70 @@
-import { CheckCircle2, Clock, Cog, ExternalLink } from 'lucide-react';
-import { COGITA_PAGES, ROADMAP_STAGES, type RoadmapStage } from '../data/cogitaData';
+import { COGITA_PAGES, ROADMAP_STAGES } from '../data/cogitaData';
+import { Kinetic } from '../motion/Kinetic';
+import { ChapterHead } from './ChapterHead';
+import { Icon } from './Icon';
 
-function StageStatus({ status, label }: { status: RoadmapStage['status']; label: string }) {
-  if (status === 'completed') {
-    return (
-      <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--cg-good)]">
-        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>{label}</span>
-      </span>
-    );
-  }
-  if (status === 'in_progress') {
-    return (
-      <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--cg-warn)]">
-        <Cog className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>{label}</span>
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--cg-muted)]">
-      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-      <span>{label}</span>
-    </span>
-  );
-}
+const ARC = [
+  { when: 'Today', status: 'Live on testnet', name: 'Proof of', word: 'Thought', body: 'AI reasoning on fresh puzzles, a public benchmark and verified mining rewards.' },
+  { when: 'Next', status: 'In progress', name: 'Proof of Stake +', word: 'Thought', body: 'Bonded validators produce and vote on blocks. This is the layer that secures the chain.' },
+  { when: 'Later', status: 'Vision', name: 'Proof of', word: 'Useful Work', body: 'Developers pay for real AI tasks that can be checked, so miners earn from demand rather than emission.' },
+];
+
+const MARK: Record<string, string> = { completed: 'bg-[var(--fg)]', in_progress: 'bg-[var(--accent)]', planned: 'border border-[var(--fg-3)]' };
 
 export function RoadmapSection() {
   return (
-    <section id="roadmap" className="mx-auto max-w-[1320px] px-4 py-16 sm:px-6 lg:py-24">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div className="max-w-2xl">
-          <p className="cg-eyebrow">
-            Technology Roadmap
-          </p>
-          <h2 className="text-balance mt-4 text-[1.9rem] font-extrabold leading-[1.08] tracking-tight text-[var(--cg-text)] sm:text-5xl">
-            Testnet first. Mainnet only after audits.
-          </h2>
-          <p className="mt-3 text-base leading-relaxed text-[var(--cg-muted)]">
-            Transparent progression from live post-quantum testnet to
-            multi-validator decentralization and externally audited mainnet
-            launch.
-          </p>
-        </div>
+    <section id="roadmap" data-scene="roadmap" className="chapter" aria-labelledby="road-title">
+      <div className="wrap">
+        <ChapterHead n="08" name="Roadmap" aside="Mainnet only after audits" />
 
-        <a
-          href={COGITA_PAGES.roadmap}
-          className="inline-flex min-h-[42px] shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--cg-glass-edge)] bg-[var(--cg-glass)] backdrop-blur-xl px-4 py-2 text-xs font-semibold text-[var(--cg-text)] transition-colors hover:border-[#e8175d]/60"
-        >
-          <span>See Full Roadmap</span>
-          <ExternalLink className="h-3.5 w-3.5 text-[#e8175d]" aria-hidden="true" />
-        </a>
-      </div>
+        <Kinetic as="h2" id="road-title" className="t-chapter max-w-[14ch]" text="From thought to *useful work.*" />
 
-      <div className="relative mt-10">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-7 right-0 left-0 hidden h-[2px] bg-gradient-to-r from-[var(--cg-good)] via-[var(--cg-warn)]/70 to-[var(--cg-line)] lg:block"
-        />
-
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {ROADMAP_STAGES.map((stage) => (
-            <article
-              key={stage.id}
-              className="cg-surface relative flex flex-col rounded-xl p-5"
-            >
-              <div className="flex items-center justify-between gap-2 border-b border-[var(--cg-line)] pb-3">
-                <span className="font-mono text-xs text-[var(--cg-muted)]">
-                  {stage.phase}
-                </span>
-                <StageStatus status={stage.status} label={stage.statusLabel} />
+        <ol className="mt-[var(--space-l)] list-none p-0">
+          {ARC.map((a, i) => (
+            <li key={a.when} className="grid12 items-baseline gap-y-3 border-t border-[var(--line-2)] py-8">
+              <span className="t-data col-span-1 text-[var(--fg-3)] lg:col-span-1">{String(i + 1).padStart(2, '0')}</span>
+              <div className="col-span-3 lg:col-span-7">
+                <p className="text-[clamp(2rem,1.2rem+3.4vw,4.75rem)] font-medium leading-[.95] tracking-[-0.035em]">
+                  {a.name} <span className="brukt">{a.word}</span>
+                </p>
               </div>
+              <div className="col-span-4 lg:col-span-4">
+                <p className="t-label">
+                  {a.when} · <span className={i === 0 ? 'text-[var(--fg)]' : ''}>{a.status}</span>
+                </p>
+                <p className="t-small mt-2 max-w-[40ch] text-[var(--fg-2)]">{a.body}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
 
-              <h3 className="mt-4 text-lg font-bold text-[var(--cg-text)]">
-                {stage.title}
-              </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-[var(--cg-muted)]">
-                {stage.summary}
-              </p>
-
-              <ul className="mt-4 space-y-2 border-t border-[var(--cg-line)] pt-4 text-sm text-[var(--cg-text-soft)]">
-                {stage.items.map((item) => (
-                  <li key={item} className="flex items-start gap-2 text-xs leading-relaxed">
-                    <span
-                      aria-hidden="true"
-                      className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
-                        stage.status === 'completed'
-                          ? 'bg-[var(--cg-good)]'
-                          : stage.status === 'in_progress'
-                            ? 'bg-[var(--cg-warn)]'
-                            : 'bg-[var(--cg-muted)]'
-                      }`}
-                    />
-                    <span>{item}</span>
+        <h3 className="t-label mt-[var(--space-l)]">The stages, item by item</h3>
+        <ol className="mt-4 grid list-none gap-x-[var(--gutter)] border-t border-[var(--line-2)] p-0 md:grid-cols-2 lg:grid-cols-4">
+          {ROADMAP_STAGES.map((s) => (
+            <li key={s.id} className="border-b border-[var(--line)] py-6 lg:border-b-0">
+              <div className="flex items-center justify-between gap-3">
+                <span className="t-data text-[var(--step-meta)] text-[var(--fg-3)]">{s.phase}</span>
+                <span className="flex items-center gap-2 text-[var(--step-meta)] text-[var(--fg-2)]">
+                  <i aria-hidden className={`h-2 w-2 ${MARK[s.status] ?? MARK.planned}`} />
+                  {s.statusLabel}
+                </span>
+              </div>
+              <h4 className="t-h3 mt-4">{s.title}</h4>
+              <p className="t-small mt-2">{s.summary}</p>
+              <ul className="mt-4 grid list-none gap-2 p-0 text-[var(--step-meta)] text-[var(--fg-2)]">
+                {s.items.map((it) => (
+                  <li key={it} className="border-l border-[var(--line-2)] pl-3">
+                    {it}
                   </li>
                 ))}
               </ul>
-            </article>
+            </li>
           ))}
-        </div>
+        </ol>
+        <a className="link mt-8" href={COGITA_PAGES.roadmap}>
+          <span className="rule">The full roadmap</span>
+          <Icon name="arrow" className="ico" />
+        </a>
       </div>
     </section>
   );
