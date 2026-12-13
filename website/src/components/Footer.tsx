@@ -61,9 +61,10 @@ const COLS: Array<{ h: string; links: Array<[string, string, boolean?]> }> = [
 export function Footer({ network }: { network: NetworkState }) {
   const { status, offline } = network;
   return (
-    <footer id="coda" data-scene="coda" data-lattice className="relative overflow-hidden border-t border-[var(--line)]" aria-labelledby="coda-title">
+    <footer id="coda" data-scene="coda" className="relative overflow-hidden border-t border-[var(--line)]" aria-labelledby="coda-title">
       <div className="wrap relative z-[1] pt-[var(--space-xl)]">
-        <div className="grid12 min-h-[56svh] content-between gap-y-10">
+        {/* The lattice belongs to the closing call only, so it never draws over the link grid below. */}
+        <div data-lattice className="grid12 min-h-[56svh] content-between gap-y-10">
           <div className="col-span-4 lg:col-span-7">
             <p className="t-label">Cogito, ergo sum</p>
             <Kinetic as="h2" id="coda-title" className="t-h2 mt-5" text="Think. Mine. *Prove it.*" />

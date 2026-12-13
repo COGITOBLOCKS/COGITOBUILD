@@ -75,6 +75,35 @@ export function MotionProvider({ children }: { children: ReactNode }) {
     };
   }, [reduced, paused]);
 
+  // A deep link (/#roadmap) is resolved by the browser before pinned chapters add their scroll
+  // length, which would land it a few screens short. Settle it again once ScrollTrigger and the
+  // fonts have laid the page out, unless the visitor has already started moving.
+  useEffect(() => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (!id || id === 'lattice-poster') return;
+    let moved = false;
+    const stop = () => (moved = true);
+    const go = () => {
+      const el = document.getElementById(id);
+      if (!moved && el) el.scrollIntoView({ block: 'start' });
+    };
+    const onRefresh = () => requestAnimationFrame(go);
+    ScrollTrigger.addEventListener('refresh', onRefresh);
+    document.fonts?.ready.then(onRefresh);
+    const opts = { passive: true, once: true } as const;
+    window.addEventListener('wheel', stop, opts);
+    window.addEventListener('touchstart', stop, opts);
+    window.addEventListener('keydown', stop, { once: true });
+    const done = window.setTimeout(stop, 4000);
+    return () => {
+      ScrollTrigger.removeEventListener('refresh', onRefresh);
+      window.removeEventListener('wheel', stop);
+      window.removeEventListener('touchstart', stop);
+      window.removeEventListener('keydown', stop);
+      window.clearTimeout(done);
+    };
+  }, []);
+
   useEffect(() => {
     document.documentElement.classList.toggle('motion-off', reduced || paused);
   }, [reduced, paused]);
