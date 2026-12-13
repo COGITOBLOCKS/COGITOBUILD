@@ -164,3 +164,11 @@ html.cg-locked { overflow: hidden; }
 /* Shared controls on the pages that style their own: square, hairline, the same press. */
 input, select, textarea, button { font-family: inherit; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; } }
+
+/* Chapter line and display heading, as on the home page (brand.js adds both to static page headings). */
+p.cg-ch.cg-ch { flex: 1 0 100%; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: 0 0 clamp(22px, 3vw, 40px); padding: 0 0 12px; border-bottom: 1px solid var(--line); font: 400 12px/1.4 var(--mono); color: var(--muted); }
+p.cg-ch i { width: 8px; height: 8px; flex: none; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+p.cg-ch b { font: 500 12px/1.4 var(--sans); text-transform: uppercase; letter-spacing: .04em; color: var(--text); }
+p.cg-ch em { margin-left: auto; font-style: normal; }
+.cg-last { font-family: var(--brukt); font-weight: 400; letter-spacing: -.01em; }
+@media (max-width: 480px) { p.cg-ch em { display: none; } }
