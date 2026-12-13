@@ -335,6 +335,9 @@
 .dtable td { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 .dtable tr.row-btn { cursor: pointer; transition: background-color var(--dur-2) var(--ease-micro); }
 .dtable tr.row-btn:hover { background: color-mix(in oklab, var(--fg) 4%, transparent); }
+.dtable .row-link { color: inherit; text-decoration: none; }
+.dtable tr.row-btn:hover .row-link { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
+.dtable .row-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .dtable .r { text-align: right; padding-right: 0; }
 
 /* Status dot: the one place a functional colour appears, always with a word beside it. */

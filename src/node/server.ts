@@ -505,6 +505,17 @@ const server = createServer(async (req, res) => {
       return send(res, 200, chain.blocks.slice(-limit).reverse().map(blockSummary));
     }
 
+    if (req.method === 'GET' && path === '/api/txs') {
+      // Latest confirmed transactions across the chain, newest first (?limit=1..50, default 20). Read-only; walks back from the tip.
+      const limit = Math.min(50, Math.max(1, Math.floor(Number(url.searchParams.get('limit') ?? 20)) || 20));
+      const out: ReturnType<typeof txSummary>[] = [];
+      for (let i = chain.blocks.length - 1; i >= 0 && out.length < limit; i--) {
+        const b = chain.blocks[i];
+        for (let j = b.txs.length - 1; j >= 0 && out.length < limit; j--) out.push({ ...txSummary(b.txs[j], b.height), time: b.timestamp } as ReturnType<typeof txSummary>);
+      }
+      return send(res, 200, out);
+    }
+
     let m: RegExpMatchArray | null;
     if (req.method === 'GET' && (m = path.match(/^\/api\/blocks\/from\/(\d+)$/))) {
       const from = Number(m[1]);
