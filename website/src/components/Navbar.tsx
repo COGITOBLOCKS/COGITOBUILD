@@ -1,186 +1,258 @@
-import { useEffect, useState } from 'react';
-import { Github, Menu, Moon, Sun, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { COGITA_DOCS, COGITA_PAGES } from '../data/cogitaData';
+import type { NetworkState } from '../hooks/useCogitaNetwork';
 import type { ThemeMode } from '../hooks/useTheme';
+import { DUR, EASE, gsap, useMotion } from '../motion/motion';
+import { HashGlyph } from './HashGlyph';
+import { ActArrow, Icon } from './Icon';
 
-interface NavItem {
-  id: string;
-  label: string;
-  href: string;
-  external?: boolean;
-  isActive?: boolean;
-  icon?: 'github';
-}
-
-const NAV_ITEMS: NavItem[] = [
-  { id: 'mine', label: 'Mine', href: COGITA_PAGES.mine },
-  { id: 'wallet', label: 'Wallet', href: COGITA_PAGES.wallet },
-  { id: 'stake', label: 'Stake', href: `${COGITA_PAGES.mine}#stake` },
-  { id: 'pay', label: 'Pay', href: COGITA_PAGES.pay },
-  { id: 'teams', label: 'Teams', href: COGITA_PAGES.teams },
-  { id: 'scan', label: 'Scan', href: COGITA_PAGES.scan },
-  { id: 'points', label: 'Points', href: COGITA_PAGES.points },
-  { id: 'validators', label: 'Validators', href: COGITA_PAGES.validators },
-  { id: 'roadmap', label: 'Roadmap', href: COGITA_PAGES.roadmap },
-  { id: 'howto', label: 'How-to', href: COGITA_DOCS.userGuide, external: true },
-  { id: 'github', label: 'GitHub', href: COGITA_DOCS.github, external: true, icon: 'github' },
+/** Every route the network offers. The same set, in the same order, as the node pages' header. */
+export const ROUTES: Array<{ id: string; label: string; href: string; note: string; external?: boolean }> = [
+  { id: 'mine', label: 'Mine', href: COGITA_PAGES.mine, note: 'Solve the round in your browser' },
+  { id: 'wallet', label: 'Wallet', href: COGITA_PAGES.wallet, note: 'The wallet app with AI chat' },
+  { id: 'stake', label: 'Stake', href: `${COGITA_PAGES.mine}#stake`, note: 'Lock mined COGITA, earn points' },
+  { id: 'pay', label: 'Pay', href: COGITA_PAGES.pay, note: 'Payment links and QR codes' },
+  { id: 'teams', label: 'Teams', href: COGITA_PAGES.teams, note: 'Mine together' },
+  { id: 'scan', label: 'Scan', href: COGITA_PAGES.scan, note: 'The block explorer' },
+  { id: 'points', label: 'Points', href: COGITA_PAGES.points, note: 'Season 1, line by line' },
+  { id: 'validators', label: 'Validators', href: COGITA_PAGES.validators, note: 'Run a node, bond 50,000' },
+  { id: 'roadmap', label: 'Roadmap', href: COGITA_PAGES.roadmap, note: 'Toward Proof of Useful Work' },
+  { id: 'howto', label: 'How-to', href: COGITA_DOCS.userGuide, note: 'The user guide', external: true },
+  { id: 'github', label: 'GitHub', href: COGITA_DOCS.github, note: 'Every line, MIT licensed', external: true },
 ];
 
+const INLINE = ['mine', 'wallet', 'scan', 'points', 'validators'];
+
 interface NavbarProps {
+  network: NetworkState;
   theme: ThemeMode;
   onToggleTheme: () => void;
 }
 
-export function Navbar({ theme, onToggleTheme }: NavbarProps) {
-  const [scrolled, setScrolled] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+export function Navbar({ network, theme, onToggleTheme }: NavbarProps) {
+  const { status, offline, loading, secondsLeft } = network;
+  const [solid, setSolid] = useState(false);
+  const [open, setOpen] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const { reduced, paused, setPaused, lenis } = useMotion();
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 18);
+    const onScroll = () => setSolid(window.scrollY > 24);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Menu: grows out of its trigger, locks scroll, traps focus, closes on Esc and returns focus.
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!open || !panel) return;
+    lenis?.stop();
+    document.body.style.overflow = 'hidden';
+    const focusables = () => Array.from(panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled])'));
+    focusables()[0]?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Tab') {
+        const f = focusables();
+        const first = f[0];
+        const last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    let tl: gsap.core.Timeline | null = null;
+    if (!reduced) {
+      const r = triggerRef.current?.getBoundingClientRect();
+      const ox = r ? r.left + r.width / 2 : window.innerWidth;
+      const oy = r ? r.top + r.height / 2 : 0;
+      tl = gsap.timeline();
+      tl.fromTo(panel, { clipPath: `circle(0px at ${ox}px ${oy}px)` }, { clipPath: `circle(${Math.hypot(window.innerWidth, window.innerHeight)}px at ${ox}px ${oy}px)`, duration: DUR.ui * 1.4, ease: EASE.inOut });
+      tl.from(panel.querySelectorAll('.idx-link'), { yPercent: 40, opacity: 0.3, duration: DUR.ui, ease: EASE.out, stagger: 0.035 }, 0.25);
+    }
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+      lenis?.start();
+      tl?.kill();
+      triggerRef.current?.focus();
+    };
+  }, [open, reduced, lenis]);
+
+  const live = !loading && !offline && status;
   return (
-    <header className="sticky top-0 z-50 px-3 pt-3 sm:px-5">
-      <div
-        className={`mx-auto flex max-w-[1320px] items-center justify-between gap-3 rounded-2xl border px-3 py-2.5 transition-all duration-300 sm:px-4 lg:gap-5 ${
-          scrolled
-            ? 'cg-glass-strong border-[var(--cg-glass-edge)] shadow-[0_18px_50px_-24px_rgba(0,0,0,0.65)]'
-            : 'border-transparent bg-transparent'
-        }`}
-      >
-        {/* Brand mark */}
-        <a
-          href="#top"
-          className="flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg text-[var(--cg-text)]"
-          aria-label="Cogita Chain home"
-        >
-          <img
-            src={theme === 'dark' ? '/brand/logo-160.png' : '/brand/logo-light-160.png'}
-            alt=""
-            width={36}
-            height={36}
-            className="h-9 w-9 object-contain drop-shadow-[0_0_12px_rgba(232,23,93,0.45)]"
-          />
-          <img
-            src="/brand/wordmark.png"
-            alt="Cogita Chain"
-            width={150}
-            height={19}
-            className="h-[15px] w-auto object-contain sm:h-[17px]"
-          />
-        </a>
-
-        {/* Full Cogita Chain Navigation Menu */}
-        <nav
-          className="hidden items-center gap-0.5 rounded-xl px-1 xl:flex"
-          aria-label="Primary navigation"
-        >
-          {NAV_ITEMS.map((item) => (
-            <a
-              key={item.id}
-              href={item.href}
-              {...(item.external
-                ? { target: '_blank', rel: 'noopener noreferrer' }
-                : {})}
-              aria-current={item.isActive ? 'page' : undefined}
-              className={`group relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors duration-150 hover:bg-[var(--cg-glass-hi)] 2xl:px-3 2xl:text-[14px] ${
-                item.isActive
-                  ? 'text-[var(--cg-text)]'
-                  : 'text-[var(--cg-muted)] hover:text-[var(--cg-text)]'
-              }`}
-            >
-              {item.icon === 'github' && (
-                <Github className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              )}
-              <span>{item.label}</span>
-              <span
-                aria-hidden="true"
-                className={`absolute inset-x-3 -bottom-0.5 h-[2px] rounded-full bg-gradient-to-r from-[#ff5c94] to-[#e8175d] transition-transform duration-200 ${
-                  item.isActive
-                    ? 'scale-x-100'
-                    : 'origin-left scale-x-0 group-hover:scale-x-100'
-                }`}
-              />
-            </a>
-          ))}
-        </nav>
-
-        {/* Actions: Theme Toggle + Primary CTA + Mobile drawer toggle */}
-        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--cg-glass-edge)] bg-[var(--cg-glass)] backdrop-blur-xl text-[var(--cg-text)] transition-colors hover:border-[#e8175d]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e8175d]"
-          >
-            {theme === 'dark' ? (
-              <Sun className="h-4 w-4 text-[#ffb86b]" aria-hidden="true" />
-            ) : (
-              <Moon className="h-4 w-4 text-[#6d28d9]" aria-hidden="true" />
-            )}
-          </button>
-
-          <a
-            href={COGITA_PAGES.mine}
-            className="cg-btn-primary hidden min-h-[42px] shrink-0 items-center whitespace-nowrap rounded-xl px-5 py-2 text-sm font-bold sm:inline-flex"
-          >
-            Start Mining
+    <>
+      <header className={`nav ${solid ? 'is-solid' : ''}`}>
+        <div className="wrap nav-in">
+          <a href="#top" className="flex shrink-0 items-center gap-3" aria-label="Cogita Chain, back to top">
+            <img src="/brand/logo-160.png" alt="" width={34} height={34} className="hidden h-[34px] w-[34px] dark:block" />
+            <img src="/brand/logo-light-160.png" alt="" width={34} height={34} className="h-[34px] w-[34px] dark:hidden" />
+            <img src="/brand/wordmark.png" alt="Cogita Chain" width={140} height={18} className="hidden h-[15px] w-auto sm:block" />
           </a>
 
-          <button
-            type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            aria-expanded={mobileOpen}
-            aria-controls="mobile-nav-drawer"
-            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--cg-glass-edge)] bg-[var(--cg-glass)] backdrop-blur-xl text-[var(--cg-text)] xl:hidden"
+          {/* Live instrument: block, the round clock and the tip hash in miniature. */}
+          <a
+            href="#network"
+            className="ml-2 hidden items-center gap-3 border-l border-[var(--line)] pl-5 text-[13px] text-[var(--fg-3)] transition-colors hover:text-[var(--fg)] md:flex"
+            aria-label={live ? `Testnet live, block ${status.height}, ${secondsLeft} seconds left in the commit window` : 'Testnet status'}
           >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
-        </div>
-      </div>
+            <span className={`status ${live ? 'live' : offline ? 'warn' : ''}`}>
+              <i />
+              {loading ? 'Connecting' : offline ? 'Reconnecting' : 'Testnet live'}
+            </span>
+            {live && (
+              <>
+                <span className="t-data text-[var(--fg-2)]">#{status.height.toLocaleString('en-US')}</span>
+                <HashGlyph hash={status.tipHash} />
+                <span className="t-data w-[3ch] text-right text-[var(--fg-2)]">{secondsLeft}s</span>
+              </>
+            )}
+          </a>
 
-      {/* Mobile & Tablet navigation drawer */}
-      {mobileOpen && (
-        <div
-          id="mobile-nav-drawer"
-          className="cg-glass-strong mx-auto mt-2 max-w-[1320px] rounded-2xl px-4 py-4 xl:hidden"
-        >
-          <nav className="grid grid-cols-2 gap-1.5 sm:grid-cols-3" aria-label="Mobile navigation">
-            {NAV_ITEMS.map((item) => (
-              <a
-                key={item.id}
-                href={item.href}
-                {...(item.external
-                  ? { target: '_blank', rel: 'noopener noreferrer' }
-                  : {})}
-                onClick={() => setMobileOpen(false)}
-                className={`flex min-h-[44px] items-center gap-2 rounded-lg px-3 font-mono text-sm font-medium transition-colors ${
-                  item.isActive
-                    ? 'border border-[#e8175d]/50 bg-[var(--cg-panel)] text-[var(--cg-text)]'
-                    : 'text-[var(--cg-muted)] hover:bg-[var(--cg-panel)] hover:text-[var(--cg-text)]'
-                }`}
-              >
-                {item.icon === 'github' && (
-                  <Github className="h-4 w-4 shrink-0" aria-hidden="true" />
-                )}
-                <span>{item.label}</span>
+          <nav className="nav-links ml-auto hidden items-center xl:flex" aria-label="Primary">
+            {ROUTES.filter((r) => INLINE.includes(r.id)).map((r) => (
+              <a key={r.id} href={r.href}>
+                {r.label}
               </a>
             ))}
           </nav>
-          <a
-            href={COGITA_PAGES.mine}
-            onClick={() => setMobileOpen(false)}
-            className="cg-btn-primary mt-3 flex min-h-[44px] items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold"
-          >
-            Start Mining
-          </a>
+
+          <div className="ml-auto flex items-center gap-2 xl:ml-2">
+            <button
+              ref={triggerRef}
+              type="button"
+              className="ctl ctl-sm"
+              aria-expanded={open}
+              aria-controls="site-index"
+              onClick={() => setOpen(true)}
+            >
+              <Icon name="menu" className="h-4 w-4" />
+              <span>Index</span>
+            </button>
+            <a href={COGITA_PAGES.mine} className="act hidden sm:inline-flex" style={{ minHeight: 40, padding: '0 16px 0 18px' }}>
+              Start mining
+              <ActArrow />
+            </a>
+          </div>
+        </div>
+      </header>
+
+      {open && (
+        <div id="site-index" ref={panelRef} className="menu-panel" role="dialog" aria-modal="true" aria-label="Site index">
+          <div className="wrap flex min-h-full flex-col pb-10">
+            <div className="flex h-[var(--nav-h)] items-center justify-between">
+              <span className="t-label">Index · every route on the network</span>
+              <button type="button" className="ctl ctl-sm" onClick={() => setOpen(false)}>
+                <Icon name="close" className="h-4 w-4" />
+                <span>Close</span>
+              </button>
+            </div>
+            <div className="grid12 mt-6 flex-1 gap-y-10">
+              <nav className="col-span-4 lg:col-span-8" aria-label="All pages">
+                {ROUTES.map((r, i) => (
+                  <a
+                    key={r.id}
+                    href={r.href}
+                    className="idx-link"
+                    onClick={() => setOpen(false)}
+                    {...(r.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  >
+                    <span className="n">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="w">
+                      <span className="b">{r.label}</span>
+                    </span>
+                    <span className="hidden text-right text-[var(--step-small)] text-[var(--fg-3)] sm:block">
+                      {r.note}
+                      {r.external ? ' ↗' : ''}
+                    </span>
+                  </a>
+                ))}
+              </nav>
+              <aside className="col-span-4 flex flex-col gap-8 lg:col-span-3 lg:col-start-10">
+                <div>
+                  <p className="t-label">On this page</p>
+                  <ul className="mt-3 grid gap-1 text-[var(--step-small)]">
+                    {CHAPTERS.map((c) => (
+                      <li key={c.id}>
+                        <a className="link link-quiet" href={`#${c.id}`} onClick={() => setOpen(false)}>
+                          <span className="t-data text-[var(--fg-4)]">{c.n}</span> {c.label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="grid gap-2">
+                  <p className="t-label">Preferences</p>
+                  <button type="button" className="ctl justify-between" onClick={onToggleTheme} aria-pressed={theme === 'light'}>
+                    <span>Light edition</span>
+                    <span className="t-data text-[var(--step-micro)]">{theme === 'light' ? 'ON' : 'OFF'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="ctl justify-between"
+                    onClick={() => setPaused(!paused)}
+                    aria-pressed={paused}
+                    disabled={reduced}
+                    title={reduced ? 'Your system asks for reduced motion, so motion is already off' : undefined}
+                  >
+                    <span>Pause motion</span>
+                    <span className="t-data text-[var(--step-micro)]">{reduced || paused ? 'ON' : 'OFF'}</span>
+                  </button>
+                </div>
+              </aside>
+            </div>
+          </div>
         </div>
       )}
-    </header>
+    </>
+  );
+}
+
+export const CHAPTERS = [
+  { id: 'top', n: '00', label: 'Cogito' },
+  { id: 'why', n: '01', label: 'Why it exists' },
+  { id: 'proof-of-thought', n: '02', label: 'Proof of Thought' },
+  { id: 'network', n: '03', label: 'The chain, now' },
+  { id: 'agents', n: '04', label: 'AI agents' },
+  { id: 'validators', n: '05', label: 'Validators' },
+  { id: 'post-quantum', n: '06', label: 'Post-quantum' },
+  { id: 'season-1', n: '07', label: 'Season 1' },
+  { id: 'roadmap', n: '08', label: 'Roadmap' },
+  { id: 'start-mining', n: '09', label: 'Begin' },
+  { id: 'faq', n: '10', label: 'Questions' },
+];
+
+/** Vertical chapter rail on wide screens: where you are, and a way to jump. */
+export function ChapterRail() {
+  const [active, setActive] = useState('top');
+  useEffect(() => {
+    const els = CHAPTERS.map((c) => document.getElementById(c.id)).filter(Boolean) as HTMLElement[];
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) setActive(e.target.id);
+        });
+      },
+      { rootMargin: '-45% 0px -54% 0px' },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+  return (
+    <nav className="rail" aria-label="Chapters">
+      {CHAPTERS.map((c) => (
+        <a key={c.id} href={`#${c.id}`} aria-current={active === c.id ? 'true' : undefined} title={c.label}>
+          <span>{c.n}</span>
+          <span className="sr-only">{c.label}</span>
+        </a>
+      ))}
+    </nav>
   );
 }

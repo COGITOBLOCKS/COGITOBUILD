@@ -9,11 +9,10 @@
       content="Cogita Chain is a post-quantum AI blockchain secured with ML-DSA-87 (NIST FIPS 204) and mined through Proof of Thought. Start AI mining on testnet."
     />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
-    <meta name="theme-color" content="#0b0d10" />
+    <meta name="theme-color" content="#08090b" />
     <link rel="canonical" href="https://cogitachain.com/" />
     <link rel="icon" type="image/png" href="/brand/favicon.png" />
     <link rel="apple-touch-icon" href="/brand/logo-160.png" />
-    <link rel="preload" as="image" href="/brand/logo.png" fetchpriority="high" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="color-scheme" content="dark light" />
     <meta name="author" content="Cogita Chain" />
@@ -31,7 +30,8 @@
             root.classList.remove('dark');
           }
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b0d10' : '#f7f8fa');
+          if (meta) meta.setAttribute('content', theme === 'dark' ? '#08090b' : '#f0f1f2');
+          if (localStorage.getItem('cogita-motion') === 'paused') root.classList.add('motion-off');
         } catch (e) {}
       })();
     </script>
@@ -61,13 +61,9 @@
     />
     <meta name="twitter:image" content="https://cogitachain.com/brand/social-preview.jpg" />
 
-    <!-- Fonts: Plus Jakarta Sans + DM Sans + JetBrains Mono -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Fonts: Apfel Grotezk and Necto Mono (Collletttivo, SIL OFL), self-hosted. Two preloads for the fold. -->
+    <link rel="preload" as="font" type="font/woff2" href="/assets/ApfelGrotezk-Mittel.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/assets/ApfelGrotezk-Brukt.woff2" crossorigin />
 
     <!-- Structured Data (JSON-LD) -->
     <script type="application/ld+json">
