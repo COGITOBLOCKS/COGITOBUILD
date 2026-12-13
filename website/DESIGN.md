@@ -22,7 +22,18 @@ The lattice mind is the one owned idea. It appears, and is played with, at five 
 4. **Navigation.** The status mark is the first 16 hex digits of the tip hash as 16 bars.
 5. **Footer coda and 404.** The mind returns above "Cogito, ergo sum."; the 404 page seals the missing path's hash into the same 256-point figure.
 
-The canvas is fixed but **clipped to the chapters marked `data-lattice`** (hero, Proof of Thought, post-quantum, coda), so it never trails the whole page, and it stops rendering when none of them is on screen.
+The canvas is fixed but **clipped to the elements marked `data-lattice`** (hero, Proof of Thought, post-quantum, the closing call above the footer links), so it never trails the whole page or covers links, and it stops rendering when none of them is on screen. The pointer is a probe: while it moves, the points around it part and brighten, then settle.
+
+Without WebGL the same scenes run on a 2D canvas (`src/lattice/canvas2d.ts`, the shader's maths on the CPU, 1,600 to 3,200 points), so nobody sees an empty frame.
+
+## The chain as the page's structure
+
+The page is written as a chain of blocks, so the layout itself carries the idea instead of a stock section template:
+
+- **Genesis line.** The hero opens on "Block 00" with the chain id, and its numbers sit in a ledger strip (`dl.ledger`, dotted leaders) rather than a stat triptych.
+- **Chapter heads.** Every chapter is "Block nn", with a link mark, a line reaching up to the block before, and a seal `prev xxxx·xxxx → yyyy·yyyy`: an FNV-1a chain over the chapter names, starting from "cogito, ergo sum". When a head first scrolls in, the link draws and the seal hash settles out of random hex (once, and never with reduced or paused motion).
+- **Facts as a staircase** (`dl.facts`), each one block further along; **evidence as a receipt** (`ol.receipt`); **the roadmap as a track** (`ol.stages`, solid for done, accent for in progress, dashed for planned).
+- A one-pixel accent line under the header follows reading progress on a CSS scroll timeline (no script; absent where unsupported).
 
 ## Tokens
 
@@ -36,7 +47,8 @@ The canvas is fixed but **clipped to the chapters marked `data-lattice`** (hero,
 
 - The page is prerendered to static HTML and hydrated, so every word is readable with JavaScript off.
 - `prefers-reduced-motion` and the in-page **Pause motion** switch both give a designed still state: no smooth scroll, no word rises, the lattice drawn once per change.
-- No WebGL, slow devices and data saver get the static poster (16 KB WebP) or a reduced particle count.
+- No WebGL gets the 2D lattice; a failed canvas, slow devices and data saver get the static poster (16 KB WebP) or a reduced particle count.
+- Deep links (`/#roadmap`) settle again after pinned chapters and fonts lay out, unless the visitor has already scrolled.
 - Skip link, focus-visible rings, a focus-trapped index menu that returns focus, real buttons, tabs with `aria-selected`, live regions for results, 44 px targets.
 
 ## Honesty rules
