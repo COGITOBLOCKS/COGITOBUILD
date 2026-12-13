@@ -137,6 +137,7 @@ export function ValidatorsSection({ network }: { network: NetworkState }) {
           </div>
 
           <div className="col-span-4 lg:col-span-7">
+            <h3 className="sr-only">Stake, delegate or validate</h3>
             <ol className="m-0 list-none border-t border-[var(--line-2)] p-0">
               {STAKE.map((e, i) => (
                 <Row key={e.title} e={e} n={`5.${i + 1}`} />

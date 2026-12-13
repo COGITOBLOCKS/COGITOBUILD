@@ -28,7 +28,7 @@
     --ground-1: #0d0f12;
     --ground-2: #13161a;
     --ink-0: #ecedef;
-    --pink: #e8175d;
+    --pink: #e2165b;
     --pink-hi: #ff3d7f;
 
     /* Semantic tokens (dark is the native theme) */
@@ -37,8 +37,8 @@
     --bg-sink: #050607;
     --fg: var(--ink-0);
     --fg-2: color-mix(in oklab, var(--fg) 78%, var(--bg));   /* ~11:1 */
-    --fg-3: color-mix(in oklab, var(--fg) 60%, var(--bg));   /* ~6.6:1, secondary text */
-    --fg-4: color-mix(in oklab, var(--fg) 44%, var(--bg));   /* ~3.6:1, 24px+ or non-text only */
+    --fg-3: color-mix(in oklab, var(--fg) 64%, var(--bg));   /* 6.3:1, secondary text */
+    --fg-4: color-mix(in oklab, var(--fg) 55%, var(--bg));   /* 4.7:1, quietest text that still passes AA */
     --line: color-mix(in oklab, var(--fg) 12%, var(--bg));
     --line-2: color-mix(in oklab, var(--fg) 22%, var(--bg));
     --accent: var(--pink);
@@ -94,7 +94,7 @@
     --bg-sink: #e3e4e6;
     --fg-2: color-mix(in oklab, var(--fg) 82%, var(--bg));
     --fg-3: color-mix(in oklab, var(--fg) 66%, var(--bg));
-    --fg-4: color-mix(in oklab, var(--fg) 50%, var(--bg));
+    --fg-4: color-mix(in oklab, var(--fg) 56%, var(--bg));
     --line: color-mix(in oklab, var(--fg) 13%, var(--bg));
     --line-2: color-mix(in oklab, var(--fg) 24%, var(--bg));
     --accent: #d1114f;
@@ -327,7 +327,7 @@
 .tabs > button { min-height: 40px; padding: 0 14px; font-size: var(--step-meta); font-weight: 500; color: var(--fg-3); background: transparent; border: 0; cursor: pointer; transition: color var(--dur-2) var(--ease-micro), background-color var(--dur-2) var(--ease-micro); }
 .tabs > button + button { border-left: 1px solid var(--line-2); }
 .tabs > button:hover { color: var(--fg); }
-.tabs > button[aria-selected="true"] { background: var(--fg); color: var(--bg); }
+.tabs > button[aria-selected="true"], .tabs > button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
 
 /* Data tables */
 .dtable { width: 100%; border-collapse: collapse; font-size: var(--step-meta); }

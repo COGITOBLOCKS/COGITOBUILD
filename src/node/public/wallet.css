@@ -7,7 +7,7 @@
 @font-face { font-family: "Necto Mono"; src: url("fonts/NectoMono-Regular.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 :root {
   --bg: #08090b; --panel: #0f1114; --panel2: #0b0c0f; --line: #1f2228; --line2: #33373f; --text: #ecedef; --muted: #8d929b;
-  --accent: #e8175d; --accent2: #d7d9dd; --good: #5fd39a; --warn: #f0b45e; --bad: #ff6b7d;
+  --accent: #e2165b; --accent2: #d7d9dd; --good: #5fd39a; --warn: #f0b45e; --bad: #ff6b7d;
   --mono: "Necto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --sans: "Apfel Grotezk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --brukt: "Apfel Brukt", "Apfel Grotezk", ui-sans-serif, system-ui, sans-serif;

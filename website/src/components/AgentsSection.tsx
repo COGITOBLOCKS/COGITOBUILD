@@ -1,3 +1,4 @@
+import { onTabListKey } from '../lib/tabs';
 import { useState } from 'react';
 import { AI_PLATFORMS, COGITA_DOCS, COGITA_PAGES, type AiPlatformItem } from '../data/cogitaData';
 import { copyText } from '../lib/format';
@@ -63,7 +64,7 @@ export function AgentsSection() {
 
         <div className="mt-[var(--space-l)] flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <h3 className="t-label">Where the documented workflows run</h3>
-          <div className="tabs" role="tablist" aria-label="Filter AI platforms by way in">
+          <div className="tabs" role="tablist" aria-label="Filter AI platforms by way in" onKeyDown={onTabListKey}>
             {(
               [
                 ['all', 'All'],
@@ -72,14 +73,15 @@ export function AgentsSection() {
                 ['local', 'C · Local'],
               ] as Array<[Filter, string]>
             ).map(([k, label]) => (
-              <button key={k} type="button" role="tab" aria-selected={filter === k} aria-controls="agents-list" onClick={() => setFilter(k)}>
+              <button key={k} type="button" role="tab" aria-selected={filter === k} tabIndex={filter === k ? 0 : -1} aria-controls="agents-list" onClick={() => setFilter(k)}>
                 {label}
               </button>
             ))}
           </div>
         </div>
 
-        <ul id="agents-list" role="tabpanel" className="mt-6 list-none border-t border-[var(--line-2)] p-0">
+        <div id="agents-list" role="tabpanel" className="mt-6">
+        <ul className="m-0 list-none border-t border-[var(--line-2)] p-0">
           {rows.map((p) => {
             const mode = MODES.find((m) => m.key === p.mode)!;
             return (
@@ -115,6 +117,7 @@ export function AgentsSection() {
             );
           })}
         </ul>
+        </div>
 
         <div className="mt-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <p className="t-small max-w-[78ch] text-[var(--fg-4)]">

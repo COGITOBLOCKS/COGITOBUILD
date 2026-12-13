@@ -1,3 +1,4 @@
+import { onTabListKey } from '../lib/tabs';
 import { useEffect, useRef, useState } from 'react';
 import { COGITA_PAGES } from '../data/cogitaData';
 import type { NetworkState } from '../hooks/useCogitaNetwork';
@@ -183,7 +184,7 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
         {/* Feeds and the inspector */}
         <div className="mt-[var(--space-l)] border-t border-[var(--line-2)] pt-6">
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-            <div className="tabs" role="tablist" aria-label="Live feeds">
+            <div className="tabs" role="tablist" aria-label="Live feeds" onKeyDown={onTabListKey}>
               {(
                 [
                   ['blocks', 'Recent blocks'],
@@ -192,7 +193,7 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
                   ['leaderboard', 'AI benchmark'],
                 ] as Array<[Tab, string]>
               ).map(([k, label]) => (
-                <button key={k} type="button" role="tab" aria-selected={tab === k} aria-controls="feed-panel" onClick={() => setTab(k)}>
+                <button key={k} type="button" role="tab" aria-selected={tab === k} tabIndex={tab === k ? 0 : -1} aria-controls="feed-panel" onClick={() => setTab(k)}>
                   {label}
                 </button>
               ))}

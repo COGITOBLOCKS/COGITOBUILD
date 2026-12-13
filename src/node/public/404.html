@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex" />
 <meta name="theme-color" content="#08090b" />
 <link rel="icon" href="/favicon.png" />
-<link rel="stylesheet" href="/brand.css?v=0.7.2" />
+<link rel="stylesheet" href="/brand.css?v=0.7.3" />
 <script src="/links.js?v=0.6.1"></script>
 <style>
   .nf { max-width: 1480px; margin: 0 auto; padding: clamp(48px, 9vw, 140px) clamp(20px, 3vw, 44px) 40px; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 48px; align-items: end; }
@@ -58,7 +58,7 @@
       for (var i = 0; i < b.length; i++) hex += b[i].toString(16).padStart(2, '0');
       for (var k = 0; k < 256; k++) {
         var on = (b[k >> 3] >> (7 - (k & 7))) & 1, x = 5 + (k % 16) * 10, y = 5 + Math.floor(k / 16) * 10;
-        dots += '<circle cx="' + x + '" cy="' + y + '" r="' + (on ? 2.4 : 1) + '" fill="' + (on ? (b[k >> 3] % 29 === 0 ? '#e8175d' : '#ecedef') : '#33373f') + '"/>';
+        dots += '<circle cx="' + x + '" cy="' + y + '" r="' + (on ? 2.4 : 1) + '" fill="' + (on ? (b[k >> 3] % 29 === 0 ? '#e2165b' : '#ecedef') : '#33373f') + '"/>';
       }
       document.getElementById('nf-seal').innerHTML = dots;
       document.getElementById('nf-hash').textContent = 'sha256("' + path + '") = ' + hex;

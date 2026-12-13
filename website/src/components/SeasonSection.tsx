@@ -74,7 +74,7 @@ export function SeasonSection() {
                   <legend className="mb-2 text-[var(--step-meta)] text-[var(--fg-3)]">Puzzle difficulty</legend>
                   <div className="tabs">
                     {([1, 2, 3] as const).map((l) => (
-                      <button key={l} type="button" aria-pressed={difficulty === l} aria-selected={difficulty === l} onClick={() => setDifficulty(l)}>
+                      <button key={l} type="button" aria-pressed={difficulty === l} onClick={() => setDifficulty(l)}>
                         Level {l}
                       </button>
                     ))}
