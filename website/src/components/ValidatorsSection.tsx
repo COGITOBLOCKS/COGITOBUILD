@@ -77,7 +77,7 @@ const MORE: Entry[] = [
 
 function Row({ e, n }: { e: Entry; n: string }) {
   return (
-    <li className="grid grid-cols-[2.5rem_1fr] gap-x-4 border-b border-[var(--line)] py-7 lg:grid-cols-[2.5rem_minmax(0,5fr)_minmax(0,4fr)]">
+    <li className="grid grid-cols-[2.5rem_1fr] gap-x-4 border-b border-[var(--line)] py-6 lg:grid-cols-[2.5rem_minmax(0,5fr)_minmax(0,4fr)]">
       <span className="t-data pt-1 text-[var(--fg-3)]">{n}</span>
       <div>
         <h4 className="t-h3">{e.title}</h4>
@@ -87,13 +87,32 @@ function Row({ e, n }: { e: Entry; n: string }) {
           <Icon name="arrow" className="ico" />
         </a>
       </div>
-      <ul className="t-data col-start-2 mt-4 grid list-none content-start gap-2 p-0 text-[var(--step-meta)] text-[var(--fg-3)] lg:col-start-auto lg:mt-1.5">
+      <ul className="t-small col-start-2 mt-4 grid list-none content-start gap-1.5 p-0 text-[var(--fg-3)] lg:col-start-auto lg:mt-1.5">
         {e.facts.map((f) => (
           <li key={f} className="border-l border-[var(--line-2)] pl-3">
             {f}
           </li>
         ))}
       </ul>
+    </li>
+  );
+}
+
+/* The five wallet extras are secondary to staking, so they sit as a quiet
+   two-column index instead of five more full-width rows. */
+function Tile({ e, n }: { e: Entry; n: string }) {
+  return (
+    <li className="flex flex-col border-b border-[var(--line)] py-5 sm:odd:pr-6 sm:even:border-l sm:even:pl-6 sm:last:odd:col-span-2">
+      <p className="m-0 flex items-baseline gap-3">
+        <span className="t-data text-[var(--fg-4)]">{n}</span>
+        <span className="font-medium text-[var(--fg)]">{e.title}</span>
+      </p>
+      <p className="t-small mt-2 text-[var(--fg-2)]">{e.body}</p>
+      <p className="t-small mt-2 text-[var(--fg-4)]">{e.facts.join(' · ')}</p>
+      <a className="link mt-auto pt-3" href={e.href}>
+        <span className="rule">{e.cta}</span>
+        <Icon name="arrow" className="ico" />
+      </a>
     </li>
   );
 }
@@ -145,9 +164,9 @@ export function ValidatorsSection({ network }: { network: NetworkState }) {
             </ol>
 
             <h3 className="t-label mt-[var(--space-l)]">Your wallet does more than mine</h3>
-            <ol className="mt-4 list-none border-t border-[var(--line-2)] p-0">
+            <ol className="mt-4 grid list-none border-t border-[var(--line-2)] p-0 sm:grid-cols-2">
               {MORE.map((e, i) => (
-                <Row key={e.title} e={e} n={`5.${i + 4}`} />
+                <Tile key={e.title} e={e} n={`5.${i + 4}`} />
               ))}
             </ol>
             <p className="t-small mt-6 text-[var(--fg-4)]">

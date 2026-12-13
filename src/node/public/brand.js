@@ -77,6 +77,33 @@
     sheet.addEventListener('click', (e) => { if (e.target.closest('a')) setSheet(false); });
   }
 
+  // Each page opens like a chapter of the home page: a ledger line that says where you are, and a display
+  // heading whose last word is set in Brukt. Only static headings; ones a script fills in are left alone.
+  const where = document.body.dataset.where || (head && head.dataset.page);
+  const PLACES = { mine: ['Mine', 'Mine in your browser'], teams: ['Mine', 'Teams'], points: ['Mine', 'Season 1 points'], wallet: ['Wallet', 'Wallet app'], pay: ['Wallet', 'Payment links'], scan: ['Explore', 'Cogita Scan'], validators: ['Explore', 'Validators'], roadmap: ['Explore', 'Roadmap'], profile: ['Explore', 'Profiles'] };
+  const place = PLACES[where];
+  if (place) {
+    document.querySelectorAll('main h1:not([id]), .wrap > section h1:not([id])').forEach((h) => {
+      if (h.dataset.cgDone || h.children.length) return;
+      h.dataset.cgDone = '1';
+      const words = h.textContent.trim().split(/\s+/);
+      if (words.length > 1) {
+        const last = words.pop();
+        h.textContent = `${words.join(' ')} `;
+        const b = document.createElement('span');
+        b.className = 'cg-last';
+        b.textContent = last;
+        h.append(b);
+      }
+      const ch = document.createElement('p');
+      ch.className = 'cg-ch';
+      ch.setAttribute('aria-hidden', 'true');
+      ch.innerHTML = `<i></i><span>${esc(place[0])}</span><b>${esc(place[1])}</b><em>cogito-testnet-1</em>`;
+      const row = h.closest('.scan-head');
+      if (row) row.prepend(ch); else h.before(ch);
+    });
+  }
+
   const foot = document.getElementById('cg-footer');
   if (foot) {
     const S = C.social || {};

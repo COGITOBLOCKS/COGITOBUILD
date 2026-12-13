@@ -85,15 +85,15 @@ export function AgentsSection() {
           {rows.map((p) => {
             const mode = MODES.find((m) => m.key === p.mode)!;
             return (
-              <li key={p.id} className="grid grid-cols-[2rem_1fr] gap-x-4 gap-y-3 border-b border-[var(--line)] py-6 lg:grid-cols-[2rem_minmax(0,3fr)_minmax(0,4fr)_minmax(0,3fr)] lg:items-baseline">
+              <li key={p.id} className="grid grid-cols-[2rem_1fr] gap-x-4 gap-y-3 border-b border-[var(--line)] py-4 lg:grid-cols-[2rem_minmax(0,3fr)_minmax(0,4fr)_minmax(0,3fr)] lg:items-baseline">
                 <span className="t-data text-[var(--fg-3)]">{mode.n}</span>
                 <div className="min-w-0">
-                  <h4 className="text-[var(--step-h3)] font-medium leading-tight tracking-[-0.015em]">{p.name}</h4>
+                  <h4 className="text-[var(--step-lead)] font-medium leading-tight tracking-[-0.01em]">{p.name}</h4>
                   <p className="mt-1 text-[var(--step-meta)] text-[var(--fg-3)]">{p.by}</p>
                 </div>
                 <div className="col-start-2 min-w-0 lg:col-start-auto">
                   <p className="t-small text-[var(--fg-2)]">{p.description}</p>
-                  <div className="mt-3 flex items-center gap-2">
+                  <div className="mt-2 flex items-center gap-2">
                     <code className="t-data min-w-0 truncate text-[var(--step-meta)] text-[var(--fg-3)]">{p.setup}</code>
                     {p.mode === 'local' && (
                       <button type="button" className="ctl ctl-sm shrink-0" onClick={() => void copy(p.id, p.setup)} aria-label={`Copy setup command for ${p.name}`}>
