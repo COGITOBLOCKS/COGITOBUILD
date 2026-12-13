@@ -35,6 +35,13 @@ img { max-width: 100%; }
 .cg-nav { margin-left: auto; display: flex; align-items: center; gap: 0; }
 .cg-g { position: relative; }
 .cg-gh { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; background: none; border: 0; color: var(--muted); font: 400 14px var(--sans); cursor: pointer; transition: color .2s var(--ease); }
+/* Page stylesheets style bare <button>; keep the header's own buttons out of that. */
+.cg-top button.cg-gh, .cg-top button.cg-menu { clip-path: none; border-radius: 0; box-shadow: none; white-space: nowrap; }
+.cg-top button.cg-gh { background: none; border: 0; color: var(--muted); font: 400 14px var(--sans); padding: 0 12px; }
+.cg-top button.cg-gh:hover, .cg-top button.cg-gh[aria-expanded="true"], .cg-top .cg-g.here button.cg-gh { color: var(--text); background: none; }
+.cg-top .cg-g.here button.cg-gh { box-shadow: inset 0 -1px 0 var(--accent); }
+.cg-top button.cg-menu { background: none; border: 1px solid #33373f; color: var(--text); font: 400 14px var(--sans); padding: 0 14px; }
+.cg-top button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .cg-gh svg { width: 9px; height: 9px; fill: none; stroke: currentColor; stroke-width: 1.4; transition: transform .35s var(--ease); }
 .cg-gh:hover, .cg-gh[aria-expanded="true"], .cg-g.here .cg-gh { color: var(--text); }
 .cg-g.here .cg-gh { box-shadow: inset 0 -1px 0 var(--accent); }

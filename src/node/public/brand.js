@@ -54,8 +54,9 @@
     };
     top.querySelectorAll('.cg-g').forEach((g) => {
       const b = g.querySelector('.cg-gh');
-      b.addEventListener('click', () => (b.getAttribute('aria-expanded') === 'true' ? close(g) : openG(g)));
-      g.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && openG(g));
+      let hovered = 0; // a mouse click right after hover-open should keep the drop open, not toggle it shut
+      b.addEventListener('click', () => (b.getAttribute('aria-expanded') === 'true' && Date.now() - hovered > 600 ? close(g) : openG(g)));
+      g.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hovered = Date.now(); openG(g); } });
       g.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && close(g));
       g.addEventListener('focusout', (e) => { if (!g.contains(e.relatedTarget)) close(g); });
       g.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(g, true); });
