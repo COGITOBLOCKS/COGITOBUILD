@@ -170,16 +170,22 @@
     <p class="muted" style="font-size:12px;margin-bottom:0">Testnet points have no monetary value and are not a promise of any future token.</p>
   </section>
 
-  <section class="card span8">
-    <h2>Mine with your AI</h2>
-    <p style="margin-top:0">ChatGPT, Gemini, Claude or any AI, free or paid, phone or computer. Nothing to install: copy the puzzle into your AI and paste the answer back, or add one connector link and let it mine by itself.</p>
-    <a class="btn2" id="mineLink" href="/mine">⛏ Start mining in your browser →</a>
-    <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Installed wallet: MCP config for this node</summary><pre id="mcpcfg"></pre></details>
+
+  <section class="card span8" aria-labelledby="latestTxH">
+    <h2 id="latestTxH">Latest transactions</h2>
+    <div class="scroll"><table><thead><tr><th>Tx</th><th class="hide-sm">From</th><th>What</th><th class="num">Block</th><th class="num hide-sm">When</th></tr></thead><tbody id="latestTxs"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody></table></div>
   </section>
 
   <section class="card span4">
     <h2>Recent blocks</h2>
     <div class="scroll"><table><thead><tr><th class="num">Height</th><th>Hash</th><th class="num">Txs</th><th class="num">KB</th></tr></thead><tbody id="blocks"></tbody></table></div>
+  </section>
+
+  <section class="card span12">
+    <h2>Mine with your AI</h2>
+    <p style="margin-top:0">ChatGPT, Gemini, Claude or any AI, free or paid, phone or computer. Nothing to install: copy the puzzle into your AI and paste the answer back, or add one connector link and let it mine by itself.</p>
+    <a class="btn2" id="mineLink" href="/mine">⛏ Start mining in your browser →</a>
+    <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Installed wallet: MCP config for this node</summary><pre id="mcpcfg"></pre></details>
   </section>
 </div>
 </main>
@@ -227,6 +233,9 @@ async function refresh() {
     $('refs').innerHTML = lb.referrers?.length ? lb.referrers.slice(0, 10).map((m) => `<tr><td>${who(m)}</td><td class="num">${m.directReferrals}</td><td class="num">${m.referralPoints}</td><td class="num">${m.points}</td></tr>`).join('') : `<tr><td colspan="4" class="empty">No referrals yet.</td></tr>`;
     $('liveTbl').innerHTML = live.length ? live.slice(0, 10).map((m) => `<tr><td>${who(m)}</td><td>${esc(m.lastAgent)}</td><td class="num">block ${m.lastActiveHeight}</td></tr>`).join('') : `<tr><td colspan="3" class="empty">Nobody mining right now.</td></tr>`;
     $('roundsTbl').innerHTML = rounds.length ? rounds.map((r) => `<tr><td class="num"><a class="lnk" href="#/round/${r.round}">${r.round}</a></td><td title="${esc(r.prompt)}">${esc(r.puzzleKind)}</td><td class="num">${r.solvers.length}/${r.commits}</td><td class="num">${r.solvers.length ? (r.rewardEachUnits / 1e6).toLocaleString() : '–'}</td></tr>`).join('') : `<tr><td colspan="4" class="empty">No rounds settled yet.</td></tr>`;
+    const txs = await fetch(API + '/api/txs?limit=12').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (txs) $('latestTxs').innerHTML = txs.length ? txs.map((t) => `<tr><td>${txLink(t.hash)}</td><td class="hide-sm">${addrShort(t.from)}</td><td>${txSummaryLine(t)}</td><td class="num">${blockLink(t.height)}</td><td class="num hide-sm">${ago(t.time)}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">No transactions yet.</td></tr>';
+    else $('latestTxs').innerHTML = '<tr><td colspan="5" class="empty">This node does not list recent transactions yet. Open a block to see its transactions.</td></tr>';
     $('blocks').innerHTML = blocks.map((b) => `<tr><td class="num"><a class="lnk" href="#/block/${b.height}">${b.height}</a></td><td class="mono"><a class="lnk" href="#/block/${b.height}">${b.hash.slice(0, 12)}…</a></td><td class="num">${b.txCount}</td><td class="num">${(b.bytes / 1024).toFixed(1)}</td></tr>`).join('');
   } catch (e) { console.error(e); $('offline').classList.add('show'); }
 }
@@ -267,7 +276,7 @@ const blockLink = (n) => n ? `<a class="lnk mono" href="#/block/${n}">${n}</a>` 
 const kv = (rows) => `<div class="kv">${rows.filter(Boolean).map(([k, v]) => `<div>${esc(k)}</div><div>${v}</div>`).join('')}</div>`;
 const card = (inner) => `<div class="card" style="margin-bottom:16px">${inner}</div>`;
 const back = `<a class="home" href="#/">← Scan</a>`;
-async function getJ(p) { const r = await fetch(API + p); return { ok: r.ok, status: r.status, body: await r.json().catch(() => ({})) }; }
+async function getJ(p) { const r = await fetch(API + p); return { ok: r.ok, status: r.status, headers: r.headers, body: await r.json().catch(() => ({})) }; }
 
 function txSummaryLine(t, me) {
   const p = t.payload;
@@ -322,12 +331,20 @@ async function viewTx(hash) {
     <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Raw JSON</summary><pre>${esc(raw)}</pre></details>`);
 }
 
-async function viewAddress(addr) {
-  const [a, txs] = await Promise.all([getJ(`/api/account/${addr}`), getJ(`/api/account/${addr}/txs`)]);
+const PAGE = 50;
+async function viewAddress(id) {
+  const [addr, , pg] = id.split('/');
+  const page = Math.max(1, Math.floor(Number(pg)) || 1);
+  const [a, txs] = await Promise.all([getJ(`/api/account/${addr}`), getJ(`/api/account/${addr}/txs?limit=${PAGE}&offset=${(page - 1) * PAGE}`)]);
   if (!a.ok) return card(`${back}<div class="ex-title"><h2>Invalid address</h2></div><p class="err mono">${esc(a.body.error ?? '')}</p>`);
   const x = a.body, m = x.mining;
   const keys = x.keys?.length ? `<div class="scroll"><table><thead><tr><th>Key</th><th>Role</th><th class="num">Expires</th></tr></thead><tbody>${x.keys.map((k) => `<tr><td class="mono">${short(k.address)}</td><td>${esc(k.role)}${k.label ? ` <span class="muted">· ${esc(k.label)}</span>` : ''}</td><td class="num">${k.expiresAt ? new Date(k.expiresAt).toLocaleDateString() : '–'}</td></tr>`).join('')}</tbody></table></div>` : '<span class="muted">root key only</span>';
   const list = txs.ok ? txs.body : [];
+  const total = Number(txs.headers?.get('x-total-count')) || list.length;
+  const from = list.length ? (page - 1) * PAGE + 1 : 0, to = (page - 1) * PAGE + list.length;
+  const pager = total > PAGE || page > 1
+    ? `<div class="nav" aria-label="Transaction pages">${page > 1 ? `<a class="lnk" href="#/address/${esc(addr)}${page > 2 ? `/page/${page - 1}` : ''}">← Newer</a>` : ''}<span class="muted">${from ? `${from.toLocaleString()}–${to.toLocaleString()}` : 'none'} of ${total.toLocaleString()}</span>${to < total ? `<a class="lnk" href="#/address/${esc(addr)}/page/${page + 1}">Older →</a>` : ''}</div>`
+    : `<p class="muted" style="font-size:12px">${total.toLocaleString()} transaction${total === 1 ? '' : 's'}.</p>`;
   return card(`${back}
     <div class="ex-title"><h2>${x.name ? `${esc(x.name)}.cog` : 'Address'}</h2>${m?.genesisMiner ? '<span class="badge">GENESIS MINER</span>' : ''}</div>
     <div class="mono muted" style="overflow-wrap:anywhere;margin-bottom:14px">${esc(addr)}</div>
@@ -346,11 +363,11 @@ async function viewAddress(addr) {
       m?.lastAgent && ['Last agent', esc(m.lastAgent)],
       ['Keys', keys],
     ])}
-    <h2 style="margin:20px 0 8px">Recent transactions</h2>
+    <h2 style="margin:20px 0 8px">${page > 1 ? 'Transactions' : 'Recent transactions'}</h2>
     <div class="scroll"><table><thead><tr><th>Tx</th><th>What</th><th class="num">Block</th><th class="num hide-sm">When</th></tr></thead><tbody>
     ${list.length ? list.map((t) => `<tr><td>${txLink(t.hash)}</td><td>${txSummaryLine(t, addr)}</td><td class="num">${blockLink(t.height)}</td><td class="num hide-sm">${ago(t.time)}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">No transactions yet.</td></tr>'}
     </tbody></table></div>
-    <p class="muted" style="font-size:12px">Showing up to 50 most recent.</p>`);
+    ${pager}`);
 }
 
 async function viewBlock(id) {
@@ -402,6 +419,7 @@ async function route() {
   const [kind, id] = [h.split('/')[0], h.split('/').slice(1).join('/')];
   const ex = $('explorer');
   const views = { tx: viewTx, address: viewAddress, block: viewBlock, round: viewRound };
+  if (kind === 'search' && id) { ex.style.display = 'none'; document.querySelector('main').style.display = ''; $('searchIn').value = id; history.replaceState(null, '', '#/'); return search(id); }
   if (!views[kind] || !id) { ex.style.display = 'none'; document.querySelector('main').style.display = ''; return; }
   document.querySelector('main').style.display = 'none';
   ex.style.display = 'block';

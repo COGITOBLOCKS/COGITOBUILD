@@ -36,12 +36,18 @@ function Counter({ value }: { value: number | null }) {
 
 type Tab = 'blocks' | 'rounds' | 'live' | 'leaderboard';
 
+/** Cogita Scan's detail page for a block, round, address or search. */
+const scanHref = (kind: 'block' | 'round' | 'address' | 'search', id: string | number) => `${COGITA_PAGES.scan}#/${kind}/${encodeURIComponent(String(id))}`;
+const go = (href: string) => (e: React.MouseEvent) => {
+  if ((e.target as HTMLElement).closest('a')) return;
+  window.location.href = href;
+};
+
 export function NetworkDashboard({ network }: { network: NetworkState }) {
   const { status, blocks, rounds, liveMinersList, leaderboard, loading, offline, lastUpdatedAt, refreshNow } = network;
   const [tab, setTab] = useState<Tab>('blocks');
   const [ago, setAgo] = useState(0);
   const [query, setQuery] = useState('');
-  const [inspect, setInspect] = useState<{ title: string; loading: boolean; error?: string; data?: unknown } | null>(null);
 
   useEffect(() => {
     if (!lastUpdatedAt) return;
@@ -51,24 +57,10 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
     return () => window.clearInterval(id);
   }, [lastUpdatedAt]);
 
-  const open = async (title: string, url: string) => {
-    setInspect({ title, loading: true });
-    try {
-      const res = await fetch(url);
-      const data = (await res.json()) as Record<string, unknown>;
-      if (!res.ok || data.error) setInspect({ title, loading: false, error: String(data.error || 'Not found on the testnet node.') });
-      else setInspect({ title, loading: false, data });
-    } catch {
-      setInspect({ title, loading: false, error: 'The testnet node cannot be reached right now.' });
-    }
-  };
-
   const onSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const q = query.trim();
-    if (!q) return;
-    if (/^\d+$/.test(q)) void open(`Block #${q}`, `/api/block/${q}`);
-    else void open(`Account ${q}`, `/api/account/${encodeURIComponent(q)}`);
+    if (q) window.location.href = scanHref('search', q);
   };
 
   const kpis: Array<[string, number | null, string]> = [
@@ -141,16 +133,15 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
             <div className="mt-4 flex h-24 items-end gap-[6px] border-b border-[var(--line-2)]" role="img" aria-label={seis.length ? `Latest blocks from #${seis[0].height} to #${seis[seis.length - 1].height}, sized by bytes` : 'No blocks loaded'}>
               {seis.length
                 ? seis.map((b, i) => (
-                    <button
-                      type="button"
+                    <a
                       key={b.height}
-                      onClick={() => void open(`Block #${b.height}`, `/api/block/${b.height}`)}
+                      href={scanHref('block', b.height)}
                       className="group relative flex-1 cursor-pointer"
                       style={{ height: `${12 + (b.bytes / maxBytes) * 88}%` }}
-                      aria-label={`Inspect block ${b.height}, ${b.bytes} bytes, ${b.txCount} transactions`}
+                      aria-label={`Open block ${b.height} in Cogita Scan, ${b.bytes} bytes, ${b.txCount} transactions`}
                     >
                       <span className={`absolute inset-0 transition-colors duration-200 ${i === seis.length - 1 ? 'bg-[var(--accent)]' : 'bg-[var(--line-2)] group-hover:bg-[var(--fg-3)]'}`} />
-                    </button>
+                    </a>
                   ))
                 : Array.from({ length: 8 }, (_, i) => <span key={i} className="h-[12%] flex-1 bg-[var(--line)]" />)}
             </div>
@@ -181,7 +172,7 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
           </div>
         </div>
 
-        {/* Feeds and the inspector */}
+        {/* Feeds; every row opens its page in Cogita Scan */}
         <div className="mt-[var(--space-l)] border-t border-[var(--line-2)] pt-6">
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
             <div className="tabs" role="tablist" aria-label="Live feeds" onKeyDown={onTabListKey}>
@@ -200,28 +191,14 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
             </div>
             <form onSubmit={onSearch} className="flex w-full gap-2 lg:w-[420px]" role="search">
               <label htmlFor="inspect-q" className="sr-only">
-                Inspect a block height, cog87_ address or name.cog
+                Find a block, transaction hash, cog87_ address or name.cog in Cogita Scan
               </label>
-              <input id="inspect-q" className="field" style={{ minHeight: 40 }} placeholder="Block #, cog87_… or name.cog" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input id="inspect-q" className="field" style={{ minHeight: 40 }} placeholder="Block #, tx hash, cog87_… or name.cog" value={query} onChange={(e) => setQuery(e.target.value)} />
               <button type="submit" className="ctl ctl-sm" disabled={!query.trim()}>
-                <Icon name="search" className="h-3.5 w-3.5" /> Inspect
+                <Icon name="search" className="h-3.5 w-3.5" /> Find
               </button>
             </form>
           </div>
-
-          {inspect && (
-            <div className="mt-5 border border-[var(--line-2)]" role="region" aria-label={`Inspector: ${inspect.title}`} aria-live="polite">
-              <div className="term-bar">
-                <span className="t-data">Inspector · {inspect.title}</span>
-                <button type="button" className="ctl ctl-sm" onClick={() => setInspect(null)} aria-label="Close the inspector">
-                  <Icon name="close" className="h-3.5 w-3.5" />
-                </button>
-              </div>
-              <div className="term border-0">
-                <pre className="max-h-64">{inspect.loading ? 'Asking the testnet node…' : inspect.error ? inspect.error : JSON.stringify(inspect.data, null, 2)}</pre>
-              </div>
-            </div>
-          )}
 
           <div id="feed-panel" role="tabpanel" className="mt-6 overflow-x-auto">
             {tab === 'blocks' &&
@@ -234,8 +211,8 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
                   </thead>
                   <tbody className="t-data">
                     {blocks.slice(0, 6).map((b) => (
-                      <tr key={b.height} className="row-btn" tabIndex={0} onClick={() => void open(`Block #${b.height}`, `/api/block/${b.height}`)} onKeyDown={(e) => e.key === 'Enter' && void open(`Block #${b.height}`, `/api/block/${b.height}`)}>
-                        <td>#{fmt(b.height)}</td>
+                      <tr key={b.height} className="row-btn" onClick={go(scanHref('block', b.height))}>
+                        <td><a className="row-link" href={scanHref('block', b.height)}>#{fmt(b.height)}</a></td>
                         <td className="text-[var(--fg-2)]">{shortenMiddle(b.hash, 12, 8)}</td>
                         <td className="text-[var(--fg-3)]">{shortenMiddle(b.proposer, 14, 6)}</td>
                         <td className="r">{b.txCount}</td>
@@ -256,8 +233,8 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
                   </thead>
                   <tbody>
                     {rounds.slice(0, 6).map((r) => (
-                      <tr key={r.round} className="row-btn" tabIndex={0} onClick={() => void open(`Round #${r.round}`, `/api/round/${r.round}`)} onKeyDown={(e) => e.key === 'Enter' && void open(`Round #${r.round}`, `/api/round/${r.round}`)}>
-                        <td className="t-data">#{fmt(r.round)}</td>
+                      <tr key={r.round} className="row-btn" onClick={go(scanHref('round', r.round))}>
+                        <td className="t-data"><a className="row-link" href={scanHref('round', r.round)}>#{fmt(r.round)}</a></td>
                         <td className="t-data text-[var(--fg-3)]">{r.puzzleKind}</td>
                         <td className="max-w-[420px] truncate pr-4">{r.prompt}</td>
                         <td className="r t-data">L{r.difficulty}</td>
@@ -280,10 +257,10 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
                 <ul className="grid list-none gap-px p-0 sm:grid-cols-2 lg:grid-cols-3">
                   {liveMinersList.map((mm, i) => (
                     <li key={`${mm.address}-${i}`}>
-                      <button type="button" className="w-full border-b border-[var(--line)] py-3 text-left transition-colors hover:bg-[color-mix(in_oklab,var(--fg)_4%,transparent)]" onClick={() => void open(mm.name || mm.address, `/api/account/${encodeURIComponent(mm.address)}`)}>
+                      <a className="block w-full border-b border-[var(--line)] py-3 text-left transition-colors hover:bg-[color-mix(in_oklab,var(--fg)_4%,transparent)]" href={scanHref('address', mm.address)}>
                         <span className="t-data block">{mm.name || shortenMiddle(mm.address, 12, 6)}</span>
                         <span className="text-[var(--step-meta)] text-[var(--fg-3)]">{mm.agent || 'AI miner'}</span>
-                      </button>
+                      </a>
                     </li>
                   ))}
                 </ul>
@@ -319,7 +296,7 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
                 </div>
                 <div>
                   <h3 className="t-label">Top Season 1 miners</h3>
-                  <p className="mt-1 text-[var(--step-meta)] text-[var(--fg-3)]">Select a miner to inspect its account.</p>
+                  <p className="mt-1 text-[var(--step-meta)] text-[var(--fg-3)]">Select a miner to open its account in Cogita Scan.</p>
                   {leaderboard && leaderboard.miners.length > 0 ? (
                     <table className="dtable mt-4">
                       <thead>
@@ -327,9 +304,9 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
                       </thead>
                       <tbody className="t-data">
                         {leaderboard.miners.slice(0, 5).map((mm) => (
-                          <tr key={mm.address} className="row-btn" tabIndex={0} onClick={() => void open(shortenMiddle(mm.address, 10, 5), `/api/account/${encodeURIComponent(mm.address)}`)} onKeyDown={(e) => e.key === 'Enter' && void open(shortenMiddle(mm.address, 10, 5), `/api/account/${encodeURIComponent(mm.address)}`)}>
+                          <tr key={mm.address} className="row-btn" onClick={go(scanHref('address', mm.address))}>
                             <td>
-                              {shortenMiddle(mm.address, 10, 5)}
+                              <a className="row-link" href={scanHref('address', mm.address)} aria-label={`Open miner ${mm.address} in Cogita Scan`}>{shortenMiddle(mm.address, 10, 5)}</a>
                               {mm.genesisMiner ? <span className="ml-2 text-[var(--fg-3)]">genesis</span> : null}
                             </td>
                             <td className="r text-[var(--fg-3)]">{mm.solves}</td>
