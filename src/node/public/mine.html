@@ -62,10 +62,10 @@
   label.check input { width: 22px; height: 22px; flex: none; margin-top: 2px; }
   ol.steps { padding-left: 0; list-style: none; margin: 0; }
   ol.steps li { padding: 10px 0 10px 34px; position: relative; border-bottom: 1px solid var(--line); }
-  ol.steps li::before { content: '○'; position: absolute; left: 6px; top: 9px; color: var(--muted); font-size: 18px; }
-  ol.steps li.run::before { content: '◌'; color: var(--accent); animation: spin 1s linear infinite; }
-  ol.steps li.done::before { content: '✓'; color: var(--good); }
-  ol.steps li.err::before { content: '✕'; color: var(--bad); }
+  ol.steps li::before { content: '○'; content: '○' / ''; position: absolute; left: 6px; top: 9px; color: var(--muted); font-size: 18px; }
+  ol.steps li.run::before { content: '◌'; content: '◌' / 'Working: '; color: var(--accent); animation: spin 1s linear infinite; }
+  ol.steps li.done::before { content: '✓'; content: '✓' / 'Done: '; color: var(--good); }
+  ol.steps li.err::before { content: '✕'; content: '✕' / 'Failed: '; color: var(--bad); }
   ol.steps li small { display: block; color: var(--muted); }
   ol.steps li.err small { color: var(--bad); }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -97,9 +97,10 @@
   #pw { position: fixed; inset: 0; background: #000b; display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
   #pw .card { width: min(100%, 440px); margin: 0; }
   #pw h1 { font-size: 22px; margin-top: 0; }
+  #v-welcome h1 { font: 500 clamp(36px, 3vw + 18px, 60px)/1.02 var(--sans); letter-spacing: -.035em; margin: 18px 0 16px; text-wrap: balance; }
   #pw input { margin-bottom: 10px; }
   #pwErr { min-height: 1.5em; font-size: 14px; margin: 0 0 10px; }
-  @media (max-width: 480px) { h1 { font-size: 24px; } .stat .v { font-size: 17px; } }
+  @media (max-width: 480px) { h1 { font-size: 24px; } #v-welcome h1 { font-size: 34px; } .stat .v { font-size: 17px; } }
 </style>
 </head>
 <body>
