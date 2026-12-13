@@ -212,10 +212,10 @@
 .fact .t-label { align-self: end; }
 .fact dd { align-self: start; }
 .fact dt { display: contents; }
-.fact .big { grid-row: span 2; font-family: var(--font-brukt); font-size: clamp(3.25rem, 2rem + 4vw, 6.5rem); line-height: .9; letter-spacing: -0.02em; color: var(--fg); min-width: 2.2ch; }
+.fact .big { grid-row: span 2; font-family: var(--font-brukt); font-size: clamp(3.25rem, 2rem + 4vw, 6.5rem); line-height: .9; letter-spacing: -0.02em; color: var(--fg); min-width: 2.2ch; white-space: nowrap; }
 .fact dd { margin: 0; max-width: 40ch; font-size: var(--step-small); color: var(--fg-3); }
 @media (min-width: 1024px) {
-  .fact { width: 58%; margin-left: calc(var(--i) * 21%); grid-template-columns: 9.5rem 1fr; }
+  .fact { width: 58%; margin-left: calc(var(--i) * 21%); grid-template-columns: minmax(9.5rem, max-content) 1fr; }
   .fact + .fact { border-left: 1px solid var(--line); padding-left: 24px; }
 }
 
