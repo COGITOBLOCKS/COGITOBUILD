@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Cogita Scan: testnet explorer</title>
 <link rel="icon" href="favicon.png" />
-<link rel="stylesheet" href="brand.css?v=0.7.2" />
+<link rel="stylesheet" href="brand.css?v=0.7.3" />
 <script src="links.js?v=0.6.1"></script>
 <meta property="og:image" content="https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/assets/social-preview.png" />
 <meta name="description" content="Cogita Scan: blocks, transactions, addresses, .cog names, mining rounds and AI leaderboards on the Cogita Chain post-quantum testnet." />
 <style>
   :root {
     --bg: #0b0d10; --panel: #12161b; --line: #222932; --text: #e7ecf2; --muted: #8b96a3;
-    --accent: #e8175d; --accent-ink: #ffffff; --accent2: #7cc7ff; --warn: #ffb86b; --bad: #ff7b7b;
+    --accent: #e2165b; --accent-ink: #ffffff; --accent2: #7cc7ff; --warn: #ffb86b; --bad: #ff7b7b;
     --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
@@ -21,7 +21,7 @@
   a { color: var(--accent2); }
   .tag { font: 400 11px var(--mono); color: var(--muted); border: 1px solid var(--line); padding: 2px 7px; letter-spacing: .04em; }
   .tagline { color: var(--muted); margin: 6px 0 0; }
-  main { max-width: 1180px; margin: 0 auto; padding: 12px 20px 60px; display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); }
+  .scan-grid { max-width: 1180px; margin: 0 auto; padding: 12px 20px 60px; display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); }
   .card { background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 18px 0 8px; min-width: 0; }
   .card h2 { margin: 0 0 12px; font: 500 12px var(--sans); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
   .span12 { grid-column: span 12; } .span8 { grid-column: span 8; } .span6 { grid-column: span 6; } .span4 { grid-column: span 4; } .span3 { grid-column: span 3; }
@@ -86,6 +86,7 @@
 </head>
 <body>
 <div id="cg-header" data-page="scan"></div>
+<main>
 <div class="scan-head">
   <div><h1>Cogita Scan</h1><p class="tagline">Testnet explorer: blocks, transactions, addresses, <span class="mono">.cog</span> names and mining rounds.</p></div>
   <div class="meta"><span class="pill mono" id="chain">…</span><span class="pill" id="alg">ML-DSA-87</span></div>
@@ -102,7 +103,7 @@
 
 <section id="explorer" style="max-width:1180px;margin:0 auto;padding:12px 20px 60px"></section>
 
-<main>
+<div class="scan-grid">
   <section class="card span12">
     <div class="stats">
       <div class="stat"><div class="v" id="height">…</div><div class="l">block height</div></div>
@@ -180,6 +181,7 @@
     <h2>Recent blocks</h2>
     <div class="scroll"><table><thead><tr><th class="num">Height</th><th>Hash</th><th class="num">Txs</th><th class="num">KB</th></tr></thead><tbody id="blocks"></tbody></table></div>
   </section>
+</div>
 </main>
 <div id="cg-footer"></div>
 <script src="brand.js?v=0.7.1"></script>

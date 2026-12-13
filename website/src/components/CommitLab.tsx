@@ -78,9 +78,9 @@ export function CommitLab() {
               Commit an answer and watch it become a seal: the SHA-256 of your answer and a salt, drawn as 256 points. Anyone can
               see the seal. Nobody can read the answer inside it until you reveal.
             </p>
-            <div className="tabs mt-8" role="tablist" aria-label="Sample puzzles">
+            <div className="tabs mt-8" role="group" aria-label="Sample puzzles">
               {SAMPLES.map((_, i) => (
-                <button key={i} type="button" role="tab" aria-selected={idx === i} onClick={() => pick(i)}>
+                <button key={i} type="button" aria-pressed={idx === i} onClick={() => pick(i)}>
                   Sample {i + 1}
                 </button>
               ))}

@@ -2,7 +2,7 @@
 
 ## The decision
 
-> **Flown world, with an editorial catalogue, for Cogita Chain:** the live block hash grows a lattice mind that the visitor's scroll reasons into a sealed, chained block. Ground `#08090b`, ink `#ecedef`, accent `#e8175d`. Display face Apfel Grotezk Mittel (about 76 px in the hero, up to 152 px for chapter titles), with one perforated Apfel Grotezk Brukt "thought" word per headline; Necto Mono for data only. One ease family (exponential out), durations 120 / 200 / 350 / 600 / 1000 / 1400 ms.
+> **Flown world, with an editorial catalogue, for Cogita Chain:** the live block hash grows a lattice mind that the visitor's scroll reasons into a sealed, chained block. Ground `#08090b`, ink `#ecedef`, accent `#e2165b`. Display face Apfel Grotezk Mittel (about 76 px in the hero, up to 152 px for chapter titles), with one perforated Apfel Grotezk Brukt "thought" word per headline; Necto Mono for data only. One ease family (exponential out), durations 120 / 200 / 350 / 600 / 1000 / 1400 ms.
 
 ## Three directions considered
 
@@ -37,7 +37,7 @@ The page is written as a chain of blocks, so the layout itself carries the idea 
 
 ## Tokens
 
-- **Colour.** Ground `#08090b`, raised `#0f1114`, ink `#ecedef` with 72 / 52 / 34 % steps, hairlines at 9 % and 16 % ink. Accent `#e8175d` (text-safe `#ff5a91`), used for the one primary action, the live/next marker and about 4 % of lattice points, never for labels or decoration. Status colours (good / warn / bad) only for status. Light edition: ground `#f0f1f2`, ink `#0b0d10`, accent `#d1114f`.
+- **Colour.** Ground `#08090b`, raised `#0f1114`, ink `#ecedef` with 72 / 52 / 34 % steps, hairlines at 9 % and 16 % ink. Accent `#e2165b` (text-safe `#ff5a91`), used for the one primary action, the live/next marker and about 4 % of lattice points, never for labels or decoration. Status colours (good / warn / bad) only for status. Light edition: ground `#f0f1f2`, ink `#0b0d10`, accent `#d1114f`.
 - **Type.** Apfel Grotezk Regular and Mittel; Apfel Grotezk Brukt (dot-perforated, so it reads as lattice points) for one word per headline; Necto Mono for hashes, heights and numbers only. Self-hosted WOFF2, two preloads, about 100 KB in total. Scale: hero 42–76 px, chapter 52–152 px, h2 40–88 px, h3 22–34 px, lead 18–24 px, body 16–18 px.
 - **Space and grid.** 12 columns (4 under 768 px), max 1480 px, margin 20–44 px; spacing steps S 12–18, M 24–44, L 48–96, XL 96–200 px.
 - **Motion.** `expo.out` for entrances, `expo.inOut` for travel, `power3.out` for UI. Headline words rise from a clipped line; content is visible by default and only hidden by JavaScript in the frame its animation starts. Hover changes ink or fill, never moves the box.

@@ -1,3 +1,4 @@
+import { onTabListKey } from '../lib/tabs';
 import { useState } from 'react';
 import { COGITA_DOCS } from '../data/cogitaData';
 import { Kinetic } from '../motion/Kinetic';
@@ -104,9 +105,9 @@ export function PostQuantumSection() {
 
         <div className="mt-[var(--space-l)] grid12 gap-y-10">
           <div className="col-span-4 lg:col-span-4">
-            <div className="tabs" role="tablist" aria-label="Compare signature schemes">
+            <div className="tabs" role="tablist" aria-label="Compare signature schemes" onKeyDown={onTabListKey}>
               {(Object.keys(SCHEMES) as Scheme[]).map((k) => (
-                <button key={k} type="button" role="tab" aria-selected={scheme === k} aria-controls="pq-panel" onClick={() => setScheme(k)}>
+                <button key={k} type="button" role="tab" aria-selected={scheme === k} tabIndex={scheme === k ? 0 : -1} aria-controls="pq-panel" onClick={() => setScheme(k)}>
                   {SCHEMES[k].label}
                 </button>
               ))}
