@@ -299,6 +299,35 @@ main, .above-lattice { position: relative; z-index: 1; }
 .nav-links a { position: relative; padding: 10px 10px; font-size: var(--step-small); color: var(--fg-3); transition: color var(--dur-2) var(--ease-micro); }
 .nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--fg); }
 
+/* The bar's four headings: each opens its routes in a hairline drop beneath it. */
+.nav-group { position: relative; }
+.nav-head { display: inline-flex; align-items: center; gap: 6px; padding: 10px 12px; min-height: 44px; font: inherit; font-size: var(--step-small); color: var(--fg-3); background: none; border: 0; cursor: pointer; transition: color var(--dur-2) var(--ease-micro); }
+.nav-head svg { width: 9px; height: 9px; fill: none; stroke: currentColor; stroke-width: 1.4; transition: transform var(--dur-3) var(--ease-enter); }
+.nav-head:hover, .nav-group[data-open] .nav-head { color: var(--fg); }
+.nav-group[data-open] .nav-head svg { transform: rotate(180deg); }
+.nav-drop { position: absolute; top: calc(100% + 10px); left: 0; min-width: 300px; padding: 18px 20px 12px; background: var(--bg); border: 1px solid var(--line); border-top: 1px solid var(--fg); box-shadow: 0 30px 60px -30px rgb(0 0 0 / .6); }
+.nav-drop::before { content: ""; position: absolute; inset: -11px 0 auto; height: 11px; }
+.nav-drop:not([hidden]) { animation: drop-in var(--dur-3) var(--ease-enter) both; }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-6px); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); } }
+.nav-lede { margin: 0 0 8px; font-family: var(--font-mono); font-size: var(--step-meta); color: var(--fg-3); text-transform: uppercase; letter-spacing: .04em; }
+.nav-drop ul { list-style: none; margin: 0; padding: 0; }
+.nav-drop a { display: grid; gap: 2px; padding: 9px 0; border-top: 1px solid var(--line); color: var(--fg-2); transition: color var(--dur-2) var(--ease-micro); }
+.nav-drop li:first-child a { border-top: 0; }
+.nav-drop a .l { font-size: 1.125rem; letter-spacing: -0.01em; }
+.nav-drop a .d { font-size: var(--step-small); color: var(--fg-3); }
+.nav-drop a:hover, .nav-drop a:focus-visible { color: var(--fg); }
+.nav-drop a:hover .l { font-family: var(--font-brukt); }
+/* Index: the same four groups, set large. */
+.idx-groups { display: grid; gap: 40px 48px; }
+@media (min-width: 900px) { .idx-groups { grid-template-columns: 1fr 1fr; } }
+.idx-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 6px; padding-bottom: 10px; border-bottom: 1px solid var(--fg); font-size: var(--step-small); font-weight: 500; color: var(--fg); text-transform: uppercase; letter-spacing: .04em; }
+.idx-h .t-data { color: var(--fg-3); }
+.idx-lede { margin-left: auto; font-family: var(--font-mono); font-size: var(--step-meta); color: var(--fg-3); text-transform: none; letter-spacing: 0; }
+.idx-group ul { list-style: none; margin: 0; padding: 0; }
+.menu-panel .idx-group .idx-link { grid-template-columns: 1fr; gap: 2px; padding: 12px 0; }
+.menu-panel .idx-group .idx-link .w { font-size: clamp(1.75rem, 1.1rem + 2.2vw, 3rem); }
+.idx-note { font-size: var(--step-small); color: var(--fg-3); }
+@media (prefers-reduced-motion: reduce) { .nav-drop:not([hidden]) { animation: none; } }
 .menu-panel { position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; }
 .menu-panel .idx-link { display: grid; grid-template-columns: 3.2rem 1fr auto; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); color: var(--fg-2); transition: color var(--dur-2) var(--ease-micro); }
 .menu-panel .idx-link:hover, .menu-panel .idx-link:focus-visible { color: var(--fg); }
