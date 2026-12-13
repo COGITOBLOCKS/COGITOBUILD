@@ -125,6 +125,14 @@ export function Navbar({ network, theme, onToggleTheme }: NavbarProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const { reduced, paused, setPaused, lenis } = useMotion();
+  // Read through refs so that toggling a preference inside the open index
+  // (which swaps the Lenis instance) never replays the opening or moves focus.
+  const lenisRef = useRef(lenis);
+  const reducedRef = useRef(reduced);
+  useEffect(() => {
+    lenisRef.current = lenis;
+    reducedRef.current = reduced;
+  }, [lenis, reduced]);
 
   useEffect(() => {
     const onScroll = () => setSolid(window.scrollY > 24);
@@ -137,7 +145,7 @@ export function Navbar({ network, theme, onToggleTheme }: NavbarProps) {
   useEffect(() => {
     const panel = panelRef.current;
     if (!open || !panel) return;
-    lenis?.stop();
+    lenisRef.current?.stop();
     document.body.style.overflow = 'hidden';
     const focusables = () => Array.from(panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled])'));
     focusables()[0]?.focus();
@@ -158,7 +166,7 @@ export function Navbar({ network, theme, onToggleTheme }: NavbarProps) {
     };
     document.addEventListener('keydown', onKey);
     let tl: gsap.core.Timeline | null = null;
-    if (!reduced) {
+    if (!reducedRef.current) {
       const r = triggerRef.current?.getBoundingClientRect();
       const ox = r ? r.left + r.width / 2 : window.innerWidth;
       const oy = r ? r.top + r.height / 2 : 0;
@@ -169,11 +177,16 @@ export function Navbar({ network, theme, onToggleTheme }: NavbarProps) {
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
-      lenis?.start();
+      lenisRef.current?.start();
       tl?.kill();
       triggerRef.current?.focus();
     };
-  }, [open, reduced, lenis]);
+  }, [open]);
+
+  // A Lenis instance created while the index is open (motion switched back on) stays stopped until it closes.
+  useEffect(() => {
+    if (open) lenis?.stop();
+  }, [open, lenis]);
 
   const live = !loading && !offline && status;
   return (
