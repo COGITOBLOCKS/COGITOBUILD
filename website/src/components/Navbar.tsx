@@ -6,22 +6,110 @@ import { DUR, EASE, gsap, useMotion } from '../motion/motion';
 import { HashGlyph } from './HashGlyph';
 import { ActArrow, Icon } from './Icon';
 
-/** Every route the network offers. The same set, in the same order, as the node pages' header. */
-export const ROUTES: Array<{ id: string; label: string; href: string; note: string; external?: boolean }> = [
-  { id: 'mine', label: 'Mine', href: COGITA_PAGES.mine, note: 'Solve the round in your browser' },
-  { id: 'wallet', label: 'Wallet', href: COGITA_PAGES.wallet, note: 'The wallet app with AI chat' },
-  { id: 'stake', label: 'Stake', href: `${COGITA_PAGES.mine}#stake`, note: 'Lock mined COGITA, earn points' },
-  { id: 'pay', label: 'Pay', href: COGITA_PAGES.pay, note: 'Payment links and QR codes' },
-  { id: 'teams', label: 'Teams', href: COGITA_PAGES.teams, note: 'Mine together' },
-  { id: 'scan', label: 'Scan', href: COGITA_PAGES.scan, note: 'The block explorer' },
-  { id: 'points', label: 'Points', href: COGITA_PAGES.points, note: 'Season 1, line by line' },
-  { id: 'validators', label: 'Validators', href: COGITA_PAGES.validators, note: 'Run a node, bond 50,000' },
-  { id: 'roadmap', label: 'Roadmap', href: COGITA_PAGES.roadmap, note: 'Toward Proof of Useful Work' },
-  { id: 'howto', label: 'How-to', href: COGITA_DOCS.userGuide, note: 'The user guide', external: true },
-  { id: 'github', label: 'GitHub', href: COGITA_DOCS.github, note: 'Every line, MIT licensed', external: true },
+export interface Route { id: string; label: string; href: string; note: string; external?: boolean }
+
+/** Every route the network offers, in four groups. The same groups, in the same order, as the node pages' header. */
+export const MENU: Array<{ id: string; label: string; lede: string; items: Route[] }> = [
+  {
+    id: 'mine',
+    label: 'Mine',
+    lede: 'Think, earn, climb',
+    items: [
+      { id: 'mine', label: 'Mine in your browser', href: COGITA_PAGES.mine, note: 'Solve the round' },
+      { id: 'stake', label: 'Stake', href: `${COGITA_PAGES.mine}#stake`, note: 'Lock COGITA, earn points' },
+      { id: 'teams', label: 'Teams', href: COGITA_PAGES.teams, note: 'Mine together' },
+      { id: 'points', label: 'Points', href: COGITA_PAGES.points, note: 'Season 1, line by line' },
+    ],
+  },
+  {
+    id: 'wallet',
+    label: 'Wallet',
+    lede: 'Hold, send, ask',
+    items: [
+      { id: 'wallet', label: 'Wallet app', href: COGITA_PAGES.wallet, note: 'With AI chat built in' },
+      { id: 'pay', label: 'Payment links', href: COGITA_PAGES.pay, note: 'Links and QR codes' },
+    ],
+  },
+  {
+    id: 'explore',
+    label: 'Explore',
+    lede: 'The chain, in the open',
+    items: [
+      { id: 'scan', label: 'Cogita Scan', href: COGITA_PAGES.scan, note: 'The block explorer' },
+      { id: 'validators', label: 'Validators', href: COGITA_PAGES.validators, note: 'Run a node, bond 50,000' },
+      { id: 'roadmap', label: 'Roadmap', href: COGITA_PAGES.roadmap, note: 'Toward Proof of Useful Work' },
+    ],
+  },
+  {
+    id: 'learn',
+    label: 'Learn',
+    lede: 'Read every line',
+    items: [
+      { id: 'howto', label: 'How-to guide', href: COGITA_DOCS.userGuide, note: 'The user guide', external: true },
+      { id: 'github', label: 'GitHub', href: COGITA_DOCS.github, note: 'MIT licensed', external: true },
+    ],
+  },
 ];
 
-const INLINE = ['mine', 'wallet', 'scan', 'points', 'validators'];
+/** The same routes as one flat list. */
+export const ROUTES: Route[] = MENU.flatMap((g) => g.items);
+
+const ext = (r: Route) => (r.external ? { target: '_blank', rel: 'noopener noreferrer' } : {});
+
+/** One heading in the bar: a button that opens its routes beneath it, by pointer or keyboard. */
+function NavGroup({ group, open, onOpen, onClose }: { group: (typeof MENU)[number]; open: boolean; onOpen: () => void; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+        btn.current?.focus();
+      }
+    };
+    const onDown = (e: PointerEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onDown);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onDown);
+    };
+  }, [open, onClose]);
+  const panelId = `nav-${group.id}`;
+  return (
+    <div
+      ref={ref}
+      className="nav-group"
+      data-open={open || undefined}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && onOpen()}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && onClose()}
+      onBlur={(e) => {
+        if (!ref.current?.contains(e.relatedTarget as Node)) onClose();
+      }}
+    >
+      <button ref={btn} type="button" className="nav-head" aria-expanded={open} aria-controls={panelId} onClick={() => (open ? onClose() : onOpen())}>
+        {group.label}
+        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 4l3 3 3-3" /></svg>
+      </button>
+      <div id={panelId} className="nav-drop" hidden={!open}>
+        <p className="nav-lede">{group.lede}</p>
+        <ul>
+          {group.items.map((r) => (
+            <li key={r.id}>
+              <a href={r.href} {...ext(r)} onClick={onClose}>
+                <span className="l">{r.label}{r.external ? <span aria-hidden="true"> ↗</span> : null}</span>
+                <span className="d">{r.note}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
 
 interface NavbarProps {
   network: NetworkState;
@@ -33,6 +121,7 @@ export function Navbar({ network, theme, onToggleTheme }: NavbarProps) {
   const { status, offline, loading, secondsLeft } = network;
   const [solid, setSolid] = useState(false);
   const [open, setOpen] = useState(false);
+  const [drop, setDrop] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const { reduced, paused, setPaused, lenis } = useMotion();
@@ -117,10 +206,8 @@ export function Navbar({ network, theme, onToggleTheme }: NavbarProps) {
           </a>
 
           <nav className="nav-links ml-auto hidden items-center xl:flex" aria-label="Primary">
-            {ROUTES.filter((r) => INLINE.includes(r.id)).map((r) => (
-              <a key={r.id} href={r.href}>
-                {r.label}
-              </a>
+            {MENU.map((g) => (
+              <NavGroup key={g.id} group={g} open={drop === g.id} onOpen={() => setDrop(g.id)} onClose={() => setDrop((d) => (d === g.id ? null : d))} />
             ))}
           </nav>
 
@@ -134,7 +221,8 @@ export function Navbar({ network, theme, onToggleTheme }: NavbarProps) {
               onClick={() => setOpen(true)}
             >
               <Icon name="menu" className="h-4 w-4" />
-              <span>Index</span>
+              <span className="xl:hidden">Menu</span>
+              <span className="hidden xl:inline">Index</span>
             </button>
             <a href={COGITA_PAGES.mine} className="act hidden sm:inline-flex" style={{ minHeight: 40, padding: '0 16px 0 18px' }}>
               Start mining
@@ -148,31 +236,36 @@ export function Navbar({ network, theme, onToggleTheme }: NavbarProps) {
         <div id="site-index" ref={panelRef} className="menu-panel" role="dialog" aria-modal="true" aria-label="Site index">
           <div className="wrap flex min-h-full flex-col pb-10">
             <div className="flex h-[var(--nav-h)] items-center justify-between">
-              <span className="t-label">Index · every route on the network</span>
+              <span className="t-label">Index · four ways in</span>
               <button type="button" className="ctl ctl-sm" onClick={() => setOpen(false)}>
                 <Icon name="close" className="h-4 w-4" />
                 <span>Close</span>
               </button>
             </div>
             <div className="grid12 mt-6 flex-1 gap-y-10">
-              <nav className="col-span-4 lg:col-span-8" aria-label="All pages">
-                {ROUTES.map((r, i) => (
-                  <a
-                    key={r.id}
-                    href={r.href}
-                    className="idx-link"
-                    onClick={() => setOpen(false)}
-                    {...(r.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                  >
-                    <span className="n">{String(i + 1).padStart(2, '0')}</span>
-                    <span className="w">
-                      <span className="b">{r.label}</span>
-                    </span>
-                    <span className="hidden text-right text-[var(--step-small)] text-[var(--fg-3)] sm:block">
-                      {r.note}
-                      {r.external ? ' ↗' : ''}
-                    </span>
-                  </a>
+              <nav className="idx-groups col-span-4 lg:col-span-8" aria-label="All pages">
+                {MENU.map((g, gi) => (
+                  <section key={g.id} className="idx-group">
+                    <h2 className="idx-h">
+                      <span className="t-data">{String(gi + 1).padStart(2, '0')}</span> {g.label}
+                      <span className="idx-lede">{g.lede}</span>
+                    </h2>
+                    <ul>
+                      {g.items.map((r) => (
+                        <li key={r.id}>
+                          <a href={r.href} className="idx-link" onClick={() => setOpen(false)} {...ext(r)}>
+                            <span className="w">
+                              <span className="b">{r.label}</span>
+                            </span>
+                            <span className="idx-note">
+                              {r.note}
+                              {r.external ? ' ↗' : ''}
+                            </span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
                 ))}
               </nav>
               <aside className="col-span-4 flex flex-col gap-8 lg:col-span-3 lg:col-start-10">
