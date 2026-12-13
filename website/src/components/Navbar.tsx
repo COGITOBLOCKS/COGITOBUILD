@@ -194,9 +194,9 @@ export function Navbar({ network, theme, onToggleTheme }: NavbarProps) {
       <header className={`nav ${solid ? 'is-solid' : ''}`}>
         <div className="wrap nav-in">
           <a href="#top" className="flex shrink-0 items-center gap-3" aria-label="Cogita Chain, back to top">
-            <img src="/brand/logo-160.png" alt="" width={34} height={34} className="hidden h-[34px] w-[34px] dark:block" />
-            <img src="/brand/logo-light-160.png" alt="" width={34} height={34} className="h-[34px] w-[34px] dark:hidden" />
-            <img src="/brand/wordmark.png" alt="Cogita Chain" width={140} height={18} className="hidden h-[15px] w-auto sm:block" />
+            <img src="/brand/logo-68.webp" alt="" width={34} height={34} className="hidden h-[34px] w-[34px] dark:block" />
+            <img src="/brand/logo-light-68.webp" alt="" width={34} height={34} className="h-[34px] w-[34px] dark:hidden" />
+            <img src="/brand/wordmark-36.webp" alt="Cogita Chain" width={121} height={15} className="hidden h-[15px] w-auto sm:block" />
           </a>
 
           {/* Live instrument: block, the round clock and the tip hash in miniature. */}
