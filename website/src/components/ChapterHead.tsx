@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from 'react';
+import { ScrollTrigger, useMotion } from '../motion/motion';
 import { CHAPTERS } from './Navbar';
 
 /** FNV-1a, 32 bits, as 8 hex digits: a short, stable stand-in for a block hash. */
@@ -31,8 +33,52 @@ const split = (h: string) => `${h.slice(0, 4)}·${h.slice(4)}`;
 /** The running head of every chapter: block number, name, the link to the block before, an aside. */
 export function ChapterHead({ n, name, aside }: { n: string; name: string; aside?: string }) {
   const s = SEALS[n];
+  const ref = useRef<HTMLDivElement>(null);
+  const { reduced, paused } = useMotion();
+
+  // As a chapter arrives, its block links to the one above: the chain line draws down into the
+  // mark, the mark flashes once, and the seal resolves digit by digit from noise to its value.
+  // Without JavaScript, or with motion reduced, everything is simply already there.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || reduced || paused || !s) return;
+    const out = el.querySelector<HTMLElement>('.seal .h');
+    const target = split(s.seal);
+    el.classList.add('chain-armed');
+    let raf = 0;
+    const st = ScrollTrigger.create({
+      trigger: el,
+      start: 'top 82%',
+      once: true,
+      onEnter: () => {
+        el.classList.add('is-linked');
+        if (!out) return;
+        const t0 = performance.now();
+        const hex = '0123456789abcdef';
+        const tick = (now: number) => {
+          const k = Math.min(1, (now - t0) / 720);
+          const fixed = Math.floor(k * target.length);
+          let txt = '';
+          for (let i = 0; i < target.length; i++) {
+            const c = target[i];
+            txt += i < fixed || c === '·' ? c : hex[(Math.random() * 16) | 0];
+          }
+          out.textContent = txt;
+          if (k < 1) raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      },
+    });
+    return () => {
+      st.kill();
+      cancelAnimationFrame(raf);
+      el.classList.remove('chain-armed', 'is-linked');
+      if (out) out.textContent = target;
+    };
+  }, [reduced, paused, s]);
+
   return (
-    <div className="chapter-head" aria-hidden="true" data-chain>
+    <div ref={ref} className="chapter-head" aria-hidden="true" data-chain>
       <span className="link-mark" />
       <span className="num">Block {n}</span>
       <span className="name">{name}</span>

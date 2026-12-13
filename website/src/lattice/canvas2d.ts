@@ -30,7 +30,7 @@ export class LatticeRenderer2D {
   private width = 1;
   private height = 1;
   private dpr = 1;
-  private pointer = { x: 0, y: 0, sx: 0, sy: 0 };
+  private pointer = { x: 0, y: 0, sx: 0, sy: 0, on: 0, moved: -1e9 };
   private pulseAge = 1;
   private pulseOrigin: [number, number, number] = [0, 0, 0];
   private spin = 0;
@@ -80,6 +80,7 @@ export class LatticeRenderer2D {
   setPointer(nx: number, ny: number) {
     this.pointer.x = nx;
     this.pointer.y = ny;
+    this.pointer.moved = performance.now();
   }
 
   pulse(origin?: [number, number, number]) {
@@ -134,6 +135,8 @@ export class LatticeRenderer2D {
     const p = this.pointer;
     p.sx += (p.x - p.sx) * (1 - Math.exp(-dt * 2.5));
     p.sy += (p.y - p.sy) * (1 - Math.exp(-dt * 2.5));
+    const want = !this.still && performance.now() - p.moved < 1400 ? 1 : 0;
+    p.on += (want - p.on) * (1 - Math.exp(-dt * 3));
   }
 
   draw() {
@@ -161,6 +164,7 @@ export class LatticeRenderer2D {
     const fade = 1 - smooth(0.55, 1, this.pulseAge);
     const [ox, oy, oz] = this.pulseOrigin;
     const time = this.t;
+    const ptrX = this.pointer.sx, ptrY = -this.pointer.sy, ptrOn = this.pointer.on;
     this.fill.fill(0);
 
     for (let i = 0; i < geo.count; i++) {
@@ -190,13 +194,23 @@ export class LatticeRenderer2D {
       const qz = sx * py + cx * rz0;
       const depth = 3.4 - qz;
       const persp = 2.6 / depth;
-      const X = rx * persp * fx + c.x;
-      const Y = qy * persp * fy + c.y;
+      let X = rx * persp * fx + c.x;
+      let Y = qy * persp * fy + c.y;
+      // The pointer probe, as in the WebGL shader.
+      let near = 0;
+      if (ptrOn > 0.01) {
+        const vx = (X - ptrX) * aspect, vy = Y - ptrY;
+        const d2 = vx * vx + vy * vy;
+        near = ptrOn * Math.exp(-d2 * 16);
+        const inv = (near * 0.06) / (Math.sqrt(d2) + 1e-4);
+        X += (vx * inv) / aspect;
+        Y += vy * inv;
+      }
       if (X < -1.05 || X > 1.05 || Y < -1.05 || Y > 1.05) continue;
 
       const cls = attrs[i4 + 2];
       const fog = smooth(4.6, 2.2, depth);
-      let alpha = (0.38 + 0.62 * fog) * (cls < 0.5 ? 0.78 : 1) + wave * 0.6;
+      let alpha = (0.38 + 0.62 * fog) * (cls < 0.5 ? 0.78 : 1) + wave * 0.6 + near * 0.45;
       if (this.theme === 'light') alpha *= 0.9;
       const lvl = Math.min(LEVELS - 1, Math.max(0, Math.round(alpha * (LEVELS - 1))));
       const col = wave > 0.5 ? 2 : cls < 0.5 ? 0 : cls < 1.5 ? 1 : cls < 2.5 ? 2 : 3;
@@ -206,7 +220,7 @@ export class LatticeRenderer2D {
       // The shader's soft disc reads as about 0.6 of its point size; a square of that side matches it.
       b[n * 3] = ((X + 1) / 2) * W;
       b[n * 3 + 1] = ((1 - Y) / 2) * H;
-      b[n * 3 + 2] = Math.max(1, pix * attrs[i4 + 1] * persp * (1.35 + wave * 1.6) * 0.6);
+      b[n * 3 + 2] = Math.max(1, pix * attrs[i4 + 1] * persp * (1.35 + wave * 1.6 + near * 0.8) * 0.6);
       this.fill[bi] = n + 1;
     }
 
