@@ -13,6 +13,7 @@ attribute vec4 aA; // stagger, size, colour class, phase
 uniform float uStage; uniform float uTime; uniform float uPixel; uniform float uScale; uniform float uAspect;
 uniform vec2 uOffset; uniform mat3 uRot; uniform vec3 uPulseOrigin; uniform float uPulseAge;
 uniform vec3 uC0; uniform vec3 uC1; uniform vec3 uC2; uniform vec3 uC3; uniform float uLight;
+uniform vec2 uPtr; uniform float uPtrOn;
 varying vec3 vColor; varying float vAlpha;
 
 vec3 pick(float i) {
@@ -49,15 +50,21 @@ void main() {
   vec2 proj = q.xy * persp;
   // Fit the scene to the shorter side of the viewport.
   vec2 fitv = uAspect >= 1.0 ? vec2(1.0 / uAspect, 1.0) : vec2(1.0, uAspect);
-  gl_Position = vec4(proj * fitv + uOffset, 0.0, 1.0);
-  gl_PointSize = uPixel * aA.y * persp * (1.35 + wave * 1.6);
+  vec2 sp = proj * fitv + uOffset;
+  // The visitor's pointer is a probe: the lattice parts around it and the nearest points light up.
+  vec2 dv = (sp - uPtr) * vec2(uAspect, 1.0);
+  float dd2 = dot(dv, dv);
+  float near = uPtrOn * exp(-dd2 * 16.0);
+  sp += (dv / (sqrt(dd2) + 1e-4)) * vec2(1.0 / uAspect, 1.0) * near * 0.06;
+  gl_Position = vec4(sp, 0.0, 1.0);
+  gl_PointSize = uPixel * aA.y * persp * (1.35 + wave * 1.6 + near * 0.8);
 
   float c = aA.z;
   vec3 col = c < 0.5 ? uC0 : c < 1.5 ? uC1 : c < 2.5 ? uC2 : uC3;
   col = mix(col, uC2, wave * 0.85);
   vColor = col;
   float fog = smoothstep(4.6, 2.2, depth);
-  vAlpha = (0.38 + 0.62 * fog) * (c < 0.5 ? 0.78 : 1.0) + wave * 0.6;
+  vAlpha = (0.38 + 0.62 * fog) * (c < 0.5 ? 0.78 : 1.0) + wave * 0.6 + near * 0.45;
   if (uLight > 0.5) vAlpha *= 0.9;
 }`;
 
@@ -120,7 +127,7 @@ export class LatticeRenderer {
   private width = 1;
   private height = 1;
   private dpr = 1;
-  private pointer = { x: 0, y: 0, sx: 0, sy: 0 };
+  private pointer = { x: 0, y: 0, sx: 0, sy: 0, on: 0, moved: -1e9 };
   private pulseAge = 1;
   private pulseOrigin: [number, number, number] = [0, 0, 0];
   private spin = 0;
@@ -142,7 +149,7 @@ export class LatticeRenderer {
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || 'link');
     this.prog = prog;
     gl.useProgram(prog);
-    for (const name of ['uStage', 'uTime', 'uPixel', 'uScale', 'uAspect', 'uOffset', 'uRot', 'uPulseOrigin', 'uPulseAge', 'uC0', 'uC1', 'uC2', 'uC3', 'uLight', 'uOpacity']) {
+    for (const name of ['uStage', 'uTime', 'uPixel', 'uScale', 'uAspect', 'uOffset', 'uRot', 'uPulseOrigin', 'uPulseAge', 'uC0', 'uC1', 'uC2', 'uC3', 'uLight', 'uOpacity', 'uPtr', 'uPtrOn']) {
       this.u[name] = gl.getUniformLocation(prog, name);
     }
     this.geo = buildGeometry(count, tipHash);
@@ -210,6 +217,7 @@ export class LatticeRenderer {
   setPointer(nx: number, ny: number) {
     this.pointer.x = nx;
     this.pointer.y = ny;
+    this.pointer.moved = performance.now();
   }
 
   /** Sends a wave of activation through the lattice (a new block, or a click). */
@@ -267,6 +275,9 @@ export class LatticeRenderer {
     const p = this.pointer;
     p.sx += (p.x - p.sx) * (1 - Math.exp(-dt * 2.5));
     p.sy += (p.y - p.sy) * (1 - Math.exp(-dt * 2.5));
+    // The probe fades in while the pointer moves and out a moment after it rests.
+    const want = !this.still && performance.now() - p.moved < 1400 ? 1 : 0;
+    p.on += (want - p.on) * (1 - Math.exp(-dt * 3));
   }
 
   draw() {
@@ -291,6 +302,8 @@ export class LatticeRenderer {
     gl.uniform3fv(u.uPulseOrigin, this.pulseOrigin);
     gl.uniform1f(u.uPulseAge, this.pulseAge);
     gl.uniform1f(u.uOpacity, c.opacity);
+    gl.uniform2f(u.uPtr, this.pointer.sx, -this.pointer.sy);
+    gl.uniform1f(u.uPtrOn, this.pointer.on);
     gl.drawArrays(gl.POINTS, 0, this.geo.count);
   }
 
