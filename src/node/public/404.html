@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<base href="/" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Not in the chain · Cogita Chain</title>
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#08090b" />
+<link rel="icon" href="/favicon.png" />
+<link rel="stylesheet" href="/brand.css?v=0.6.1" />
+<script src="/links.js?v=0.6.1"></script>
+<style>
+  .nf { max-width: 1480px; margin: 0 auto; padding: clamp(48px, 9vw, 140px) clamp(20px, 3vw, 44px) 40px; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 48px; align-items: end; }
+  .nf .lbl { font: 400 13px var(--mono); color: var(--muted); margin: 0 0 28px; }
+  .nf h1 { font: 500 clamp(48px, 6vw + 12px, 128px)/.9 var(--sans); letter-spacing: -.04em; margin: 0 0 28px; }
+  .nf h1 i { font-style: normal; font-family: var(--brukt); font-weight: 400; }
+  .nf p { color: #c3c6cc; font-size: 18px; line-height: 1.5; max-width: 46ch; margin: 0 0 32px; }
+  .nf .path { font: 400 14px var(--mono); color: var(--text); overflow-wrap: anywhere; }
+  .nf .go { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; }
+  .nf .go a:not(.cg-cta) { color: var(--text); text-decoration: underline; text-decoration-color: #33373f; min-height: 44px; display: inline-flex; align-items: center; }
+  .nf .go a:not(.cg-cta):hover { text-decoration-color: var(--text); }
+  .seal { border-top: 1px solid var(--line); padding-top: 16px; }
+  .seal svg { width: 100%; max-width: 360px; height: auto; display: block; }
+  .seal figcaption { font: 400 12px/1.6 var(--mono); color: var(--muted); margin-top: 12px; overflow-wrap: anywhere; }
+  @media (max-width: 860px) { .nf { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="cg-header" data-page="404"></div>
+<main class="nf">
+  <div>
+    <p class="lbl">404 · not in the chain</p>
+    <h1>This block was never <i>mined.</i></h1>
+    <p>Nothing lives at <span class="path" id="nf-path"></span>. The link may be old, or mistyped. Everything that does exist is one step away.</p>
+    <div class="go">
+      <a class="cg-cta" href="/mine">Start mining<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M5.5 4.5h6v6"/></svg></a>
+      <a href="/">Home</a>
+      <a href="/scan">Search Cogita Scan</a>
+      <a href="/points">Points</a>
+    </div>
+  </div>
+  <figure class="seal" aria-hidden="true">
+    <svg id="nf-seal" viewBox="0 0 160 160"></svg>
+    <figcaption id="nf-hash">sha256(path)</figcaption>
+  </figure>
+</main>
+<div id="cg-footer"></div>
+<script src="/brand.js?v=0.6.1"></script>
+<script>
+  // The missing path, sealed the way a miner seals an answer: its SHA-256 drawn as 256 points.
+  (function () {
+    var path = decodeURIComponent(location.pathname);
+    document.getElementById('nf-path').textContent = path;
+    if (!(window.crypto && crypto.subtle && window.TextEncoder)) return;
+    crypto.subtle.digest('SHA-256', new TextEncoder().encode(path)).then(function (buf) {
+      var b = new Uint8Array(buf), hex = '', dots = '';
+      for (var i = 0; i < b.length; i++) hex += b[i].toString(16).padStart(2, '0');
+      for (var k = 0; k < 256; k++) {
+        var on = (b[k >> 3] >> (7 - (k & 7))) & 1, x = 5 + (k % 16) * 10, y = 5 + Math.floor(k / 16) * 10;
+        dots += '<circle cx="' + x + '" cy="' + y + '" r="' + (on ? 2.4 : 1) + '" fill="' + (on ? (b[k >> 3] % 29 === 0 ? '#e8175d' : '#ecedef') : '#33373f') + '"/>';
+      }
+      document.getElementById('nf-seal').innerHTML = dots;
+      document.getElementById('nf-hash').textContent = 'sha256("' + path + '") = ' + hex;
+    });
+  })();
+</script>
+</body>
+</html>

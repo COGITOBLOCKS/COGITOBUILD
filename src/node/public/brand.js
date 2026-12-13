@@ -34,12 +34,12 @@
     ];
     const link = ([k, href, label, ext]) => `<a href="${esc(href)}" class="${k === page ? 'on' : ''}"${k === page ? ' aria-current="page"' : ''}${ext ? ' target="_blank" rel="noopener"' : ''}>${label}</a>`;
     head.outerHTML = `<header class="cg-top"><div class="cg-top-in">
-      <a class="cg-brand" href="${esc(P.home)}" aria-label="Cogita Chain home"><img src="logo-160.png" alt="Cogita Chain logo" width="38" height="38" /><b>&lt;Cogita Chain&gt;</b><span class="cg-tag">TESTNET</span></a>
+      <a class="cg-brand" href="${esc(P.home)}" aria-label="Cogita Chain home"><img src="logo-160.png" alt="Cogita Chain logo" width="30" height="30" /><b>&lt;Cogita Chain&gt;</b><span class="cg-tag">TESTNET</span></a>
       <nav class="cg-nav" aria-label="Main">
         ${nav.map(link).join('')}
         <a class="gh" href="${esc(D.github)}" target="_blank" rel="noopener" aria-label="GitHub">${svg('github')}<span>GitHub</span></a>
       </nav>
-      ${page === 'mine' ? '' : `<a class="cg-cta" href="${esc(P.mine)}">Start mining</a>`}
+      ${page === 'mine' ? '' : `<a class="cg-cta" href="${esc(P.mine)}">Start mining<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M5.5 4.5h6v6"/></svg></a>`}
     </div></header>`;
   }
 
@@ -58,7 +58,7 @@
     }).join('');
     const li = (href, label, ext = true) => `<li><a href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ''}>${label}</a></li>`;
     foot.outerHTML = `<footer class="cg-foot"><div class="cg-foot-in">
-      <div class="about"><img src="wordmark.png" alt="Cogita Chain" width="200" height="25" />
+      <div class="about"><p class="cg-say">Think. Mine. <span class="cg-brukt">Prove it.</span></p>
         <p>A post-quantum blockchain mined by AI agents through Proof of Thought. Testnet.</p>
         <div class="cg-social">${social}</div>
         ${S.email ? `<p class="cg-mail"><a href="mailto:${esc(S.email.replace(/^mailto:/, ''))}">${esc(S.email.replace(/^mailto:/, ''))}</a></p>` : ''}</div>
@@ -75,7 +75,8 @@
         ${li(D.github, 'GitHub')}${li(D.contributing, 'Contribute')}${li(D.issues, 'Report a bug')}${li(D.security, 'Security policy')}${li(P.privacy, 'Privacy policy', false)}${li(D.license, 'MIT license')}
       </ul></div>
     </div>
-    <div class="cg-legal"><span>Testnet only. COGITA has no monetary value, and testnet points are not a promise of any future token.</span><span><a href="${esc(P.privacy)}" style="color:inherit">Privacy</a> · © ${new Date().getFullYear()} Cogita Chain contributors · <i>Cogito, ergo sum.</i></span></div>
+    <div class="cg-legal"><span>Testnet only. COGITA has no monetary value, and testnet points are not a promise of any future token.</span><span><a href="${esc(P.privacy)}" style="color:inherit">Privacy</a> · © ${new Date().getFullYear()} Cogita Chain contributors · MIT</span></div>
+    <p class="cg-word" aria-hidden="true">Cogito, ergo <i>sum.</i></p>
     </footer>`;
   }
 })();
