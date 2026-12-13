@@ -132,15 +132,16 @@ export function PostQuantumSection() {
         </div>
 
         <h3 className="t-label mt-[var(--space-xl)]">Don’t take our word for it</h3>
-        <ol className="mt-4 grid list-none gap-x-[var(--gutter)] border-t border-[var(--line-2)] p-0 md:grid-cols-2 lg:grid-cols-4">
+        {/* Read like a receipt: the claim, the evidence, and where to check it yourself. */}
+        <ol className="receipt mt-4">
           {EVIDENCE.map((e, i) => (
-            <li key={e.k} className="flex flex-col border-b border-[var(--line)] py-6 lg:border-b-0">
-              <span className="t-data text-[var(--step-meta)] text-[var(--fg-3)]">
-                6.{i + 1} · {e.k}
-              </span>
-              <h4 className="t-h3 mt-4">{e.title}</h4>
-              <p className="t-small mt-3 text-[var(--fg-2)]">{e.body}</p>
-              <a className="link mt-auto pt-3" href={e.href} target="_blank" rel="noopener noreferrer">
+            <li key={e.k}>
+              <span className="k t-data">6.{i + 1} · {e.k}</span>
+              <div className="c">
+                <h4 className="t-h3">{e.title}</h4>
+                <p className="t-small mt-2 text-[var(--fg-2)]">{e.body}</p>
+              </div>
+              <a className="link" href={e.href} target="_blank" rel="noopener noreferrer">
                 <span className="rule">{e.link}</span>
                 <Icon name="arrow-ur" className="ico" />
               </a>

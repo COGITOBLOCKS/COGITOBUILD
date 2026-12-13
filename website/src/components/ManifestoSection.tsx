@@ -73,14 +73,15 @@ export function ManifestoSection() {
           </ol>
         </div>
 
-        <dl className="grid12 mt-[var(--space-l)] gap-y-8">
-          {FACTS.map(([big, label, body]) => (
-            <div key={label} className="col-span-4 border-t border-[var(--line-2)] pt-5">
-              <dt className="flex items-baseline justify-between gap-3">
-                <span className="text-[clamp(3rem,2rem+3vw,5.5rem)] font-medium leading-none tracking-[-0.04em]">{big}</span>
+        {/* Three facts stepping down and to the right, each one block further along. */}
+        <dl className="facts mt-[var(--space-l)]">
+          {FACTS.map(([big, label, body], i) => (
+            <div key={label} className="fact" style={{ ['--i' as string]: i }}>
+              <dt>
+                <span className="big">{big}</span>
                 <span className="t-label">{label}</span>
               </dt>
-              <dd className="m-0 mt-4 max-w-[34ch] text-[var(--step-small)] text-[var(--fg-3)]">{body}</dd>
+              <dd>{body}</dd>
             </div>
           ))}
         </dl>

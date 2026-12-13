@@ -42,7 +42,7 @@ export function Kinetic({ as = 'h2', text, className, id, delay = 0, immediate =
     const words = el.querySelectorAll<HTMLElement>('.kw-i');
     const ctx = gsap.context(() => {
       gsap.from(words, {
-        yPercent: 108,
+        yPercent: 140,
         rotate: 2.5,
         duration: DUR.reveal,
         ease: EASE.out,
