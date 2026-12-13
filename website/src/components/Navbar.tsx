@@ -215,14 +215,16 @@ export function Navbar({ network, theme, onToggleTheme }: NavbarProps) {
             <button
               ref={triggerRef}
               type="button"
-              className="ctl ctl-sm"
+              className="ctl ctl-sm nav-index"
               aria-expanded={open}
               aria-controls="site-index"
               onClick={() => setOpen(true)}
+              title="Site index, chapters and preferences"
             >
               <Icon name="menu" className="h-4 w-4" />
               <span className="xl:hidden">Menu</span>
-              <span className="hidden xl:inline">Index</span>
+              {/* On wide screens the four groups are already in the bar; the index keeps only its icon. */}
+              <span className="sr-only hidden xl:inline">Index</span>
             </button>
             <a href={COGITA_PAGES.mine} className="act hidden sm:inline-flex" style={{ minHeight: 40, padding: '0 16px 0 18px' }}>
               Start mining

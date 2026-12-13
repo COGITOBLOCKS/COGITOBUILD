@@ -160,14 +160,13 @@
 }
 @media (max-width: 1023px) { .rule-grid::before { display: none; } }
 
-.chapter { position: relative; padding-block: var(--space-xl); }
-.chapter + .chapter { border-top: 1px solid var(--line); }
+.chapter { --chapter-pad: clamp(72px, 9vw, 150px); position: relative; padding-block: var(--chapter-pad); }
 
 /* ==========================================================================
    Type roles
    ========================================================================== */
 .t-hero { font-size: var(--step-hero); font-weight: 500; line-height: .94; letter-spacing: -0.028em; }
-.t-chapter { font-size: var(--step-chapter); font-weight: 500; line-height: .88; letter-spacing: -0.042em; }
+.t-chapter { padding-bottom: .14em; font-size: var(--step-chapter); font-weight: 500; line-height: .94; letter-spacing: -0.042em; }
 .t-h2 { font-size: var(--step-h2); font-weight: 500; line-height: .95; letter-spacing: -0.032em; }
 .t-h3 { font-size: var(--step-h3); font-weight: 500; line-height: 1.08; letter-spacing: -0.015em; }
 .t-lead { font-size: var(--step-lead); line-height: 1.42; color: var(--fg-2); letter-spacing: -0.005em; }
@@ -181,14 +180,79 @@
 .accent-text { color: var(--accent-text); }
 
 /* Kinetic headline masks. Words are visible DOM text; JS offsets them only in the frame a reveal starts. */
-.kw { display: inline-block; overflow: clip; overflow-clip-margin: 0.12em; vertical-align: top; padding-block: 0.06em 0.1em; margin-block: -0.06em -0.1em; }
-.kw-i { display: inline-block; transform-origin: 0 100%; will-change: transform; }
+/* The mask is widened with overflow-clip-margin rather than padding, so it leaves room for Brukt's
+   descenders (g, y) without changing line height: negative margins there let lines overlap the text below. */
+.kw { display: inline-block; overflow: clip; overflow-clip-margin: 0.3em; vertical-align: top; }
+.kw-i { display: inline-block; transform-origin: 0 100%; }
 .kw-i.serif { font-family: var(--font-brukt); font-weight: 400; letter-spacing: -0.01em; }
 
-/* Chapter header: index number, name, and a hairline that runs to the margin. */
-.chapter-head { display: flex; align-items: baseline; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); margin-bottom: var(--space-l); }
-.chapter-head .num { font-family: var(--font-mono); font-size: var(--step-meta); color: var(--fg-3); font-variant-numeric: tabular-nums; }
-.chapter-head .name { font-size: var(--step-meta); font-weight: 500; letter-spacing: .04em; text-transform: uppercase; color: var(--fg-2); }
+/* Hero: block zero, and the ledger line that closes the first screen. */
+.genesis { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: var(--step-meta); color: var(--fg-2); letter-spacing: .04em; text-transform: uppercase; }
+.genesis .link-mark { width: 9px; height: 9px; border: 1px solid var(--accent); background: var(--accent); }
+.genesis .num { font-family: var(--font-mono); text-transform: none; letter-spacing: 0; color: var(--fg); }
+.ledger { display: grid; grid-template-columns: 1fr 1fr; margin: 0; border-top: 1px solid var(--line); }
+.ledger > div { display: flex; align-items: baseline; gap: 10px; padding: 14px 0; min-width: 0; }
+.ledger > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+.ledger dt { font-size: var(--step-micro); letter-spacing: .04em; text-transform: uppercase; color: var(--fg-3); white-space: nowrap; }
+.ledger dd { margin: 0; font-size: var(--step-small); color: var(--fg); white-space: nowrap; }
+@media (max-width: 639px) { .ledger > div { flex-direction: column; gap: 2px; } }
+@media (min-width: 640px) {
+  .ledger { display: flex; }
+  .ledger > div { flex: 1 1 auto; padding-right: 18px; }
+  .ledger > div:nth-child(n+3) { border-top: 0; }
+  /* A dotted leader runs from each label to its value, as in a printed ledger. */
+  .ledger > div::after { content: ""; order: 1; flex: 1; min-width: 16px; border-bottom: 1px dotted var(--line-2); transform: translateY(-4px); }
+  .ledger dd { order: 2; }
+  .ledger > div:last-child { padding-right: 0; }
+}
+
+/* Manifesto facts: a staircase, each fact one step along. */
+.facts { margin: 0; display: grid; }
+.fact { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; gap: 8px 28px; padding: 22px 0; border-top: 1px solid var(--line-2); }
+.fact .t-label { align-self: end; }
+.fact dd { align-self: start; }
+.fact dt { display: contents; }
+.fact .big { grid-row: span 2; font-family: var(--font-brukt); font-size: clamp(3.25rem, 2rem + 4vw, 6.5rem); line-height: .9; letter-spacing: -0.02em; color: var(--fg); min-width: 2.2ch; }
+.fact dd { margin: 0; max-width: 40ch; font-size: var(--step-small); color: var(--fg-3); }
+@media (min-width: 1024px) {
+  .fact { width: 58%; margin-left: calc(var(--i) * 21%); grid-template-columns: 9.5rem 1fr; }
+  .fact + .fact { border-left: 1px solid var(--line); padding-left: 24px; }
+}
+
+/* Evidence receipt (post-quantum chapter). */
+.receipt { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-2); }
+.receipt li { display: grid; gap: 10px 24px; padding: 22px 0; border-bottom: 1px solid var(--line); }
+.receipt .k { font-size: var(--step-meta); color: var(--fg-3); }
+@media (min-width: 900px) {
+  .receipt li { grid-template-columns: 12rem minmax(0, 1fr) 13rem; align-items: baseline; }
+  .receipt .c { max-width: 62ch; }
+  .receipt .link { justify-self: end; }
+}
+
+/* Roadmap stages on one track. */
+.stages > li { position: relative; padding-top: 30px; }
+.stages > li::before { content: ""; position: absolute; top: 4px; left: 0; right: calc(-1 * var(--gutter)); height: 1px; background: repeating-linear-gradient(90deg, var(--fg-4) 0 4px, transparent 4px 8px); }
+.stages > li:last-child::before { right: 0; }
+.stages > li[data-status="completed"]::before { background: var(--fg); }
+.stages > li[data-status="in_progress"]::before { background: linear-gradient(90deg, var(--accent) 0 55%, transparent 55%), repeating-linear-gradient(90deg, var(--fg-4) 0 4px, transparent 4px 8px); }
+.stages > li::after { content: ""; position: absolute; top: 0; left: 0; width: 9px; height: 9px; background: var(--bg); border: 1px solid var(--fg-3); }
+.stages > li[data-status="completed"]::after { background: var(--fg); border-color: var(--fg); }
+.stages > li[data-status="in_progress"]::after { background: var(--accent); border-color: var(--accent); }
+@media (max-width: 767px) { .stages > li::before { right: 0; } }
+@media (min-width: 768px) and (max-width: 1023px) { .stages > li:nth-child(2n)::before { right: 0; } }
+
+/* Chapter header: every chapter is a block. Its head names the block, links to the seal of the
+   block before it, and hangs a short chain link up into the gap above, so the chapters read as
+   one chain from the hero to the footer. */
+.chapter-head { position: relative; display: flex; align-items: baseline; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); margin-bottom: var(--space-l); }
+.chapter-head .link-mark { position: relative; align-self: center; width: 9px; height: 9px; flex: none; border: 1px solid var(--accent); }
+.chapter-head .link-mark::before { content: ""; position: absolute; left: 3px; bottom: calc(100% + 1px); width: 1px; height: calc(var(--chapter-pad) * .62); background: linear-gradient(to top, var(--line-2), transparent); transform-origin: 50% 100%; }
+.chapter-head .num { font-family: var(--font-mono); font-size: var(--step-meta); color: var(--fg-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chapter-head .name { font-size: var(--step-meta); font-weight: 500; letter-spacing: .04em; text-transform: uppercase; color: var(--fg); }
+.chapter-head .seal { margin-left: auto; font-family: var(--font-mono); font-size: var(--step-micro); color: var(--fg-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chapter-head .seal .arrow { color: var(--fg-4); }
+.chapter-head .seal .h { color: var(--fg-2); }
+.chapter-head .seal + .aside { margin-left: 28px; padding-left: 28px; border-left: 1px solid var(--line); }
 .chapter-head .aside { margin-left: auto; font-size: var(--step-meta); color: var(--fg-3); }
 
 /* ==========================================================================
@@ -285,17 +349,18 @@ main, .above-lattice { position: relative; z-index: 1; }
 .lattice-poster { position: absolute; inset: 0; z-index: 0; pointer-events: none; display: grid; place-items: center; }
 .lattice-poster img { width: min(110vw, 760px); height: auto; opacity: .95; transform: translateY(12vh); }
 @media (min-width: 1024px) { .lattice-poster img { width: min(62vw, 980px); transform: translate(18vw, 2vh); } }
-.lattice-poster { mix-blend-mode: screen; }
-:root:not(.dark) .lattice-poster { mix-blend-mode: multiply; }
+/* The poster has real transparency, so it needs no blend mode (blend modes fail inside the hero's stacking context). */
 :root:not(.dark) .lattice-poster img { filter: invert(1) hue-rotate(180deg); opacity: .8; }
-.has-webgl .lattice-poster { opacity: 0; transition: opacity var(--dur-5) var(--ease-enter); }
+.has-lattice .lattice-poster { opacity: 0; transition: opacity var(--dur-5) var(--ease-enter); }
 
 /* ==========================================================================
    Navigation
    ========================================================================== */
 .nav { position: fixed; inset: 0 0 auto; z-index: 50; height: var(--nav-h); transition: background-color var(--dur-3) var(--ease-micro), border-color var(--dur-3) var(--ease-micro); border-bottom: 1px solid transparent; }
-.nav.is-solid { background: color-mix(in oklab, var(--bg) 96%, transparent); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); border-color: var(--line); }
+/* Opaque once the page moves: text sliding under a translucent bar read as overlap. */
+.nav.is-solid { background: var(--bg); border-color: var(--line); }
 .nav-in { height: 100%; display: flex; align-items: center; gap: 20px; }
+@media (min-width: 1280px) { .nav-index { width: 40px; padding-inline: 0; justify-content: center; } }
 .nav-links a { position: relative; padding: 10px 10px; font-size: var(--step-small); color: var(--fg-3); transition: color var(--dur-2) var(--ease-micro); }
 .nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--fg); }
 

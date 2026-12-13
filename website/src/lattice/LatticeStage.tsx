@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { LatticeRenderer, type LatticeState, type LatticeTheme } from './renderer';
+import { LatticeRenderer2D } from './canvas2d';
 import { ScrollTrigger, useMotion } from '../motion/motion';
 
 /**
@@ -48,24 +49,29 @@ interface Props {
 
 export function LatticeStage({ theme, tipHash, pulseKey, lowPower }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const rendererRef = useRef<LatticeRenderer | null>(null);
+  const rendererRef = useRef<LatticeRenderer | LatticeRenderer2D | null>(null);
   const { reduced, paused } = useMotion();
-  const [failed, setFailed] = useState(false);
+  // WebGL first; Canvas 2D when WebGL is missing or lost; nothing only if both fail.
+  const [mode, setMode] = useState<'webgl' | '2d' | 'none'>('webgl');
+  const failed = mode === 'none';
   const still = reduced || paused || lowPower;
 
   // Create once.
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !webglAvailable()) {
-      setFailed(true);
+    if (!canvas || mode === 'none') return;
+    if (mode === 'webgl' && !webglAvailable()) {
+      setMode('2d');
       return;
     }
-    const count = lowPower ? 2600 : window.innerWidth < 768 ? 4600 : 9000;
-    let r: LatticeRenderer;
+    const small = window.innerWidth < 768;
+    const count =
+      mode === '2d' ? (lowPower || small ? 1600 : 3200) : lowPower ? 2600 : small ? 4600 : 9000;
+    let r: LatticeRenderer | LatticeRenderer2D;
     try {
-      r = new LatticeRenderer(canvas, count, theme, tipHash);
+      r = mode === 'webgl' ? new LatticeRenderer(canvas, count, theme, tipHash) : new LatticeRenderer2D(canvas, count, theme, tipHash);
     } catch {
-      setFailed(true);
+      setMode(mode === 'webgl' ? '2d' : 'none');
       return;
     }
     rendererRef.current = r;
@@ -73,7 +79,8 @@ export function LatticeStage({ theme, tipHash, pulseKey, lowPower }: Props) {
     r.target = { ...initial };
     // The intro: the mind grows out of the tip hash's 64 columns (stage 1 → 0).
     Object.assign(r.current, { ...initial, stage: 1, opacity: 0, scale: initial.scale * 0.92 });
-    document.documentElement.classList.add('has-webgl');
+    document.documentElement.classList.add('has-lattice');
+    if (mode === 'webgl') document.documentElement.classList.add('has-webgl');
     // Build-time hook used once to render the no-WebGL poster (scripts/poster.cjs).
     if (location.hash === '#lattice-poster') {
       r.target = S(0, 0, 0, 1.05, 1);
@@ -118,7 +125,7 @@ export function LatticeStage({ theme, tipHash, pulseKey, lowPower }: Props) {
     const onLost = (e: Event) => {
       e.preventDefault();
       r.stop();
-      setFailed(true);
+      setMode('2d');
     };
     window.addEventListener('resize', onResize);
     window.addEventListener('scroll', queueClip, { passive: true });
@@ -131,14 +138,14 @@ export function LatticeStage({ theme, tipHash, pulseKey, lowPower }: Props) {
       window.removeEventListener('scroll', queueClip);
       ro.disconnect();
       cancelAnimationFrame(clipRaf);
-      document.documentElement.classList.remove('has-webgl');
+      document.documentElement.classList.remove('has-webgl', 'has-lattice');
       document.removeEventListener('visibilitychange', onVisibility);
       canvas.removeEventListener('webglcontextlost', onLost);
       r.dispose();
       rendererRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lowPower]);
+  }, [lowPower, mode]);
 
   // Motion on or off.
   useEffect(() => {
@@ -152,7 +159,7 @@ export function LatticeStage({ theme, tipHash, pulseKey, lowPower }: Props) {
       r.start();
       window.dispatchEvent(new Event('scroll')); // re-evaluate visibility
     }
-  }, [still, failed]);
+  }, [still, mode]);
 
   useEffect(() => rendererRef.current?.setTheme(theme), [theme]);
   useEffect(() => {
@@ -233,8 +240,9 @@ export function LatticeStage({ theme, tipHash, pulseKey, lowPower }: Props) {
       window.clearTimeout(id);
       triggers.forEach((t) => t.kill());
     };
-  }, [failed]);
+  }, [mode]);
 
   if (failed) return <div className="lattice-fallback" aria-hidden="true" />;
-  return <canvas ref={canvasRef} className="lattice-canvas" aria-hidden="true" />;
+  // A canvas that held a WebGL context cannot give a 2D one, so each mode gets its own element.
+  return <canvas key={mode} ref={canvasRef} className="lattice-canvas" data-mode={mode} aria-hidden="true" />;
 }

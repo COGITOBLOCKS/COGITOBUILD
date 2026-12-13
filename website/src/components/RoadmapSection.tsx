@@ -39,9 +39,10 @@ export function RoadmapSection() {
         </ol>
 
         <h3 className="t-label mt-[var(--space-l)]">The stages, item by item</h3>
-        <ol className="mt-4 grid list-none gap-x-[var(--gutter)] border-t border-[var(--line-2)] p-0 md:grid-cols-2 lg:grid-cols-4">
+        {/* The stages sit on one track, like blocks on the chain: solid where done, signal where under way. */}
+        <ol className="stages mt-6 grid list-none gap-x-[var(--gutter)] p-0 md:grid-cols-2 lg:grid-cols-4">
           {ROADMAP_STAGES.map((s) => (
-            <li key={s.id} className="border-b border-[var(--line)] py-6 lg:border-b-0">
+            <li key={s.id} data-status={s.status} className="pb-6">
               <div className="flex items-center justify-between gap-3">
                 <span className="t-data text-[var(--step-meta)] text-[var(--fg-3)]">{s.phase}</span>
                 <span className="flex items-center gap-2 text-[var(--step-meta)] text-[var(--fg-2)]">

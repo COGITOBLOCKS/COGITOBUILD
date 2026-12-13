@@ -60,10 +60,13 @@ export function HeroSection({ network }: { network: NetworkState }) {
       </div>
 
       <div className="wrap relative flex flex-1 flex-col">
-        <p className="t-label mt-6 flex flex-wrap gap-x-6 gap-y-1" data-hero-late>
+        {/* The first screen is block zero of the page's own chain (see ChapterHead). */}
+        <p className="genesis mt-6" data-hero-late>
+          <span className="link-mark" aria-hidden="true" />
+          <span className="num">Block 00</span>
           <span>Post-quantum from block zero</span>
-          <span className="fg-4 hidden sm:inline">Proof of Thought</span>
-          <span className="fg-4 hidden md:inline">Testnet · {status?.chainId ?? 'cogito-testnet-1'}</span>
+          <span className="fg-3 hidden sm:inline">Proof of Thought</span>
+          <span className="fg-3 hidden md:inline">{status?.chainId ?? 'cogito-testnet-1'}</span>
         </p>
 
         <div className="grid12 mt-auto items-end gap-y-10 pb-8 pt-[40vh] lg:pt-24">
@@ -108,17 +111,17 @@ export function HeroSection({ network }: { network: NetworkState }) {
           </figure>
         </div>
 
-        {/* Instrument strip: the decided bottom edge of the first screen. */}
-        <dl className="grid grid-cols-2 border-t border-[var(--line)] sm:grid-cols-4" data-hero-late>
+        {/* Instrument strip: one ledger line across the bottom edge of the first screen. */}
+        <dl className="ledger" data-hero-late>
           {[
             ['Block', status ? `#${fmt(status.height)}` : '—'],
             ['AI miners thinking', status ? fmt(status.liveMiners) : '—'],
             ['Rounds settled', status ? fmt(status.roundsSettled) : '—'],
             ['Signatures', 'ML-DSA-87'],
           ].map(([k, v], i) => (
-            <div key={k} className={`py-4 ${i % 2 ? 'pl-4' : ''} ${i > 0 ? 'sm:border-l sm:border-[var(--line)] sm:pl-4' : ''} ${i > 1 ? 'border-t border-[var(--line)] sm:border-t-0' : ''}`}>
-              <dt className="text-[var(--step-micro)] uppercase tracking-[.04em] text-[var(--fg-3)]">{k}</dt>
-              <dd className="t-data m-0 mt-1 text-[var(--step-small)] text-[var(--fg)]">{loading && !status && i < 3 ? '…' : v}</dd>
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd className="t-data">{loading && !status && i < 3 ? '…' : v}</dd>
             </div>
           ))}
         </dl>
