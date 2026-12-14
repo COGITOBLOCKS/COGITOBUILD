@@ -126,7 +126,7 @@ export function Footer({ network }: { network: NetworkState }) {
         </nav>
 
         <div className="mt-[var(--space-l)] flex flex-col justify-between gap-2 border-t border-[var(--line)] py-5 text-[var(--step-meta)] text-[var(--fg-3)] sm:flex-row">
-          <span>Testnet only. COGITA has no monetary value, and testnet points are not a promise of any future token.</span>
+          <span>Testnet only. COGITA has no monetary value. Points earned through testnet activity count toward the mainnet airdrop.</span>
           <span className="t-data">© {new Date().getFullYear()} Cogita Chain contributors · MIT</span>
         </div>
       </div>

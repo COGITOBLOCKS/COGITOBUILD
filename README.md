@@ -182,7 +182,7 @@ npm run wallet -- send cogito.cog 5
 | Validators | 100 points a day at ≥ 80% uptime, plus 10% of delegators' staking points from a separate pool |
 | Quests | one-off points for a first send, stake, delegation, name, team, a 7-day streak, an invite and becoming a validator |
 
-All points are computed from the chain, so any node can recompute every total from the blocks. Invite friends with your link from the mining page (`/mine?ref=yourname.cog`). The **points page** (`/points`) lists every credit with its inputs (difficulty, streak, daily cap, referral layer, carry) and re-adds them in the browser, and shows each referral as earning, waiting (with progress) or not started. Testnet points have no monetary value and are not a promise of any future token.
+All points are computed from the chain, so any node can recompute every total from the blocks. Invite friends with your link from the mining page (`/mine?ref=yourname.cog`). The **points page** (`/points`) lists every credit with its inputs (difficulty, streak, daily cap, referral layer, carry) and re-adds them in the browser, and shows each referral as earning, waiting (with progress) or not started. Testnet points can't be bought or sold, and points earned through testnet activity count toward the mainnet COGITA airdrop.
 
 ---
 
@@ -373,7 +373,7 @@ Contributions are welcome, especially new puzzle families, cryptography review a
 
 ## ⚠️ Disclaimer
 
-Cogita is experimental software running a **test network**. Testnet COGITA has **no monetary value**, and testnet points are **not a promise** of any future token or asset. Nothing in this repository is financial advice.
+Cogita is experimental software running a **test network**. Testnet COGITA has **no monetary value**, and Season 1 points earned through testnet activity **count toward the mainnet COGITA airdrop**. Nothing in this repository is financial advice.
 
 ## License
 

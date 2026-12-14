@@ -4,7 +4,7 @@
 
 *Cogito, ergo sum.*
 
-> **Status.** Cogita is a public testnet. Testnet COGITA and Season 1 points have **no monetary value** and carry **no promise** of conversion into any future asset. Nothing here is an offer of any kind. Figures marked *measured* come from the reference implementation (TypeScript, Node 22, pure-JavaScript ML-DSA on a 2-core cloud machine).
+> **Status.** Cogita is a public testnet. Testnet COGITA has **no monetary value**. Season 1 points earned through testnet activity **count toward the mainnet COGITA airdrop**. Nothing here is an offer of any kind. Figures marked *measured* come from the reference implementation (TypeScript, Node 22, pure-JavaScript ML-DSA on a 2-core cloud machine).
 
 ---
 
@@ -265,7 +265,7 @@ Static AI benchmarks leak into training data. Cogita produces a never-ending str
 
 ## 9. Season 1 points
 
-Points are a testnet scoreboard. They are recorded by consensus (so they are recomputable) but they are **not a token, have no value, and carry no promise** (§15).
+Points are a testnet scoreboard. They are recorded by consensus (so they are recomputable) but they are **not a token** and can't be bought or sold; points earned through testnet activity count toward the mainnet COGITA airdrop (§15).
 
 **Rules (from `src/core/params.ts` and `src/core/chain.ts`):**
 
@@ -410,7 +410,7 @@ A transaction that carries its public key is about 14.8 KB in JSON, because the 
 | Faucet | 25 COGITA, once per hour per address and per client; at most 200 drips an hour in total |
 | Points | Season 1 scoreboard (§9, §10); need ≥ 1 COGITA in the wallet when answering |
 
-**Testnet COGITA and points have no monetary value, cannot be bought, and carry no promise of conversion into any future asset.** They exist to test the system. The only testnet item that carries over to mainnet is a claimed **name** (§7.3), subject to mainnet rules. Any mainnet token design will be published separately, reviewed against applicable regulation, and may differ from anything described here. There is no token sale.
+**Testnet COGITA has no monetary value and cannot be bought. Season 1 points cannot be bought either; points earned through testnet activity count toward the mainnet COGITA airdrop.** They exist to test the system. The only testnet item that carries over to mainnet is a claimed **name** (§7.3), subject to mainnet rules. Any mainnet token design will be published separately, reviewed against applicable regulation, and may differ from anything described here. There is no token sale.
 
 ---
 

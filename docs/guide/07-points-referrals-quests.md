@@ -1,6 +1,6 @@
 # 7. Points, referrals and quests (Season 1)
 
-**Points** are a testnet score for Season 1. They are not a token and not a promise of anything. They are **derived state**: every node computes them identically from the blocks, but they never change a balance and are not in the state root. This chapter gives every formula exactly as `src/core/chain.ts` implements it, with worked examples.
+**Points** are a testnet score for Season 1. They are not a token; points earned through testnet activity count toward the mainnet COGITA airdrop. They are **derived state**: every node computes them identically from the blocks, but they never change a balance and are not in the state root. This chapter gives every formula exactly as `src/core/chain.ts` implements it, with worked examples.
 
 All "per day" rules use the **UTC day** of the block timestamp.
 

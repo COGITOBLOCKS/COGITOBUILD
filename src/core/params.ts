@@ -23,7 +23,7 @@ export const PARAMS = {
    *  Earlier rounds keep v1 forever, so replaying old blocks gives identical puzzles. At 40 s per
    *  round, round 25,000 is ~11.5 days after genesis: time for every node to upgrade first. */
   puzzleV2FromRound: DEV_FAST ? 0 : 25_000,
-  // ---- Season 1 points (testnet only; not a token, not a promise) ----
+  // ---- Season 1 points (testnet only; not a token; count toward the mainnet airdrop) ----
   /** Points per correct solve = pointsPerDifficulty × puzzle difficulty (1–3). */
   pointsPerDifficulty: 10,
   /** +5 per correct answer in a row, up to +25. A wrong answer, or skipping more than

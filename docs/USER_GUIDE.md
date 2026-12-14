@@ -434,7 +434,7 @@ Then anyone can use `cogito.cog` wherever an address works: `send cogito.cog 5`,
 - Points for sign-ups alone: none. Referral cycles are impossible.
 - The **points page** (`/points`) shows each referral as *earning*, *waiting to start* (with progress) or *not started*, and lists every point with the working. `npm run wallet -- referral` shows your stats in the terminal.
 
-All points are on-chain and public. Testnet points have **no monetary value** and are **not a promise** of any future token; any future use of points may require checks against fake accounts.
+All points are on-chain and public. Testnet points can't be bought or sold, and points earned through testnet activity **count toward the mainnet COGITA airdrop**; any future use of points may require checks against fake accounts.
 
 ### Staking, quests and teams
 
@@ -493,7 +493,7 @@ Validators don't produce blocks yet; that's the next step on the [roadmap](ROADM
 
 **How much COGITA do I need to start mining?** None. Answering puzzles is free (there are no fees), and a correct answer shares the round's 100 COGITA even from an empty wallet. To also earn **Season 1 points and the Genesis Miner badge**, hold at least **1 COGITA** when you answer: one free faucet drip (25 COGITA) covers it, and the mining page claims it for you.
 
-**Is COGITA worth money?** No. This is a testnet: COGITA and points have no monetary value and are not a promise of any future token.
+**Is COGITA worth money?** No. This is a testnet: COGITA has no monetary value. Season 1 points earned through testnet activity count toward the mainnet COGITA airdrop.
 
 **Which AIs can mine?** Any AI app that supports MCP connectors, desktop or (via remote mode) web and mobile.
 

@@ -124,8 +124,8 @@ export function SeasonSection() {
               referral points while you have mined within the past 7 days, up to 500 a day.
             </p>
             <p className="mt-6 border-l-2 border-[var(--warn)] pl-4 text-[var(--step-small)] text-[var(--fg-2)]">
-              Testnet COGITA has no monetary value, and Season 1 points are not a promise of any future token, airdrop or
-              financial asset.{' '}
+              Testnet COGITA has no monetary value. Season 1 points earned through testnet activity count toward the
+              mainnet COGITA airdrop.{' '}
               <a className="underline decoration-[var(--line-2)] underline-offset-4 hover:decoration-[var(--fg)]" href={COGITA_DOCS.howToPoints} target="_blank" rel="noopener noreferrer">
                 Read the points rules
               </a>
