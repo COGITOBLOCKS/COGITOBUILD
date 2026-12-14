@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PUB = join(ROOT, 'src/node/public');
-const FILES = ['wallet.html', 'wallet.js', 'wallet.css', 'logo-160.png', 'logo.png', 'favicon.png'];
+const FILES = ['wallet.html', 'wallet.js', 'wallet.css', 'logo-160.png', 'logo.png', 'favicon.png', 'fonts'];
 const version = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
 
 for (const f of ['wallet.js', 'wallet.html']) {
@@ -23,7 +23,7 @@ for (const f of ['wallet.js', 'wallet.html']) {
 function copyWallet(dir) {
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  for (const f of FILES) cpSync(join(PUB, f), join(dir, f));
+  for (const f of FILES) cpSync(join(PUB, f), join(dir, f), { recursive: true });
   return dir;
 }
 

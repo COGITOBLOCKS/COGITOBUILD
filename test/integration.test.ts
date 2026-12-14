@@ -132,6 +132,19 @@ test('history: CLI lines, direction and paging on /api/account/:addr/txs', async
   assert.equal(junk.body.length, total);
 });
 
+test('explorer: /api/txs lists the latest confirmed transactions, newest first', async () => {
+  const all = (await api('/api/txs?limit=50')).body;
+  assert.ok(Array.isArray(all) && all.length >= 2);
+  for (let i = 1; i < all.length; i++) assert.ok(all[i - 1].height >= all[i].height, 'newest block first');
+  const one = (await api('/api/txs?limit=1')).body;
+  assert.equal(one.length, 1);
+  assert.equal(one[0].hash, all[0].hash);
+  assert.equal((await api(`/api/tx/${one[0].hash}`)).body.hash, one[0].hash);
+  const junk = await api('/api/txs?limit=abc');
+  assert.equal(junk.status, 200);
+  assert.ok(junk.body.length <= 20);
+});
+
 test('explorer: block by height and by hash, and /scan serves the explorer', async () => {
   const byHeight = (await api('/api/block/1')).body;
   const byHash = await api(`/api/block/${byHeight.hash}`);
@@ -250,9 +263,10 @@ test('every page has the shared top navigation; /privacy matches docs/PRIVACY.md
     assert.ok(html.includes('id="cg-header"') && html.includes('brand.js') && html.includes('links.js'), `${path} has the shared header`);
     assert.ok(html.includes('id="cg-footer"'), `${path} has the shared footer`);
   }
-  // The header links come from brand.js: Home, Mine, Wallet, Stake, Pay, Teams, Scan, Points, Validators, Roadmap, How-to, GitHub.
+  // The header comes from brand.js: four groups (Mine, Wallet, Explore, Learn) that between them hold every route.
   const brand = await (await fetch(`${NODE}/brand.js`)).text();
-  for (const label of ["'Home'", "'Mine'", "'Wallet'", "'Stake'", "'Pay'", "'Teams'", "'Scan'", "'Points'", "'Validators'", "'Roadmap'", "'How-to'", 'GitHub']) assert.ok(brand.includes(label), `nav has ${label}`);
+  for (const group of ["['Mine'", "['Wallet'", "['Explore'", "['Learn'"]) assert.ok(brand.includes(group), `nav has the group ${group}`);
+  for (const route of ["['mine'", "['stake'", "['teams'", "['points'", "['wallet'", "['pay'", "['scan'", "['validators'", "['roadmap'", "['guide'", "['github'"]) assert.ok(brand.includes(route), `nav has the route ${route}`);
   // Every section heading of the policy appears on the page, so the two can't drift apart unnoticed.
   const md = readFileSync(new URL('../docs/PRIVACY.md', import.meta.url), 'utf8');
   const page = await (await fetch(`${NODE}/privacy`)).text();

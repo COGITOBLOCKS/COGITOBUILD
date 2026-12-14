@@ -64,6 +64,9 @@ const ASSETS: Record<string, string> = {
   '/brand.js': 'text/javascript; charset=utf-8', '/links.js': 'text/javascript; charset=utf-8', '/brand.css': 'text/css; charset=utf-8',
   '/mine.js': 'text/javascript; charset=utf-8', '/qr.js': 'text/javascript; charset=utf-8',
   '/wallet.js': 'text/javascript; charset=utf-8', '/wallet.css': 'text/css; charset=utf-8',
+  // The brand typefaces (Collletttivo, SIL OFL), shared by every page through brand.css.
+  '/fonts/ApfelGrotezk-Regular.woff2': 'font/woff2', '/fonts/ApfelGrotezk-Mittel.woff2': 'font/woff2',
+  '/fonts/ApfelGrotezk-Brukt.woff2': 'font/woff2', '/fonts/NectoMono-Regular.woff2': 'font/woff2',
 };
 
 /** New home page, built from website/ (`npm run build` there). Served at / when present; the classic
@@ -448,8 +451,8 @@ const server = createServer(async (req, res) => {
       }
       const asset = ASSETS[path];
       if (asset) {
-        // Scripts and styles revalidate on every load so a site update shows up at once; images cache for a day.
-        res.writeHead(200, { 'content-type': asset, 'cache-control': asset.startsWith('image/') ? 'public, max-age=86400' : 'no-cache' });
+        // Scripts and styles revalidate on every load so a site update shows up at once; images and fonts cache for a day.
+        res.writeHead(200, { 'content-type': asset, 'cache-control': /^(image|font)\//.test(asset) ? 'public, max-age=86400' : 'no-cache' });
         return res.end(readFileSync(join(PUBLIC_DIR, path.slice(1))));
       }
     }
@@ -500,6 +503,17 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && path === '/api/blocks') {
       const limit = Math.min(100, Number(url.searchParams.get('limit') ?? 20));
       return send(res, 200, chain.blocks.slice(-limit).reverse().map(blockSummary));
+    }
+
+    if (req.method === 'GET' && path === '/api/txs') {
+      // Latest confirmed transactions across the chain, newest first (?limit=1..50, default 20). Read-only; walks back from the tip.
+      const limit = Math.min(50, Math.max(1, Math.floor(Number(url.searchParams.get('limit') ?? 20)) || 20));
+      const out: ReturnType<typeof txSummary>[] = [];
+      for (let i = chain.blocks.length - 1; i >= 0 && out.length < limit; i--) {
+        const b = chain.blocks[i];
+        for (let j = b.txs.length - 1; j >= 0 && out.length < limit; j--) out.push({ ...txSummary(b.txs[j], b.height), time: b.timestamp } as ReturnType<typeof txSummary>);
+      }
+      return send(res, 200, out);
     }
 
     let m: RegExpMatchArray | null;
@@ -656,6 +670,11 @@ const server = createServer(async (req, res) => {
       return send(res, 200, { ok: true, hash: r.hash, amount: formatCogi(PARAMS.faucetDripUnits), note: `arrives in the next block (~${PARAMS.blockTimeMs / 1000}s)` });
     }
 
+    // A person who follows a dead link gets a page, not JSON; scripts and the API still get JSON.
+    if (req.method === 'GET' && !path.startsWith('/api/') && /text\/html/.test(String(req.headers.accept ?? ''))) {
+      res.writeHead(404, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
+      return res.end(readFileSync(join(PUBLIC_DIR, '404.html'), 'utf8').replace(/\?v=[\w.-]+"/g, `?v=${ASSET_VERSION}"`));
+    }
     send(res, 404, { error: 'not found' });
   } catch (e) {
     send(res, 400, { ok: false, error: (e as Error).message });
