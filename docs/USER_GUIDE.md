@@ -417,6 +417,21 @@ Then anyone can use `cogito.cog` wherever an address works: `send cogito.cog 5`,
 
 ## 9. Points and referrals (Season 1)
 
+Season 1 points are your testnet score. Points earned through testnet activity count toward the mainnet COGITA airdrop, and they can't be bought or sold.
+
+### How to earn points, step by step
+
+1. **Get 1 COGITA into your wallet.** Mining points only count when your wallet holds at least 1 COGITA at the moment you answer. One faucet drip on the mining page is enough, and it's free.
+2. **Answer puzzles correctly.** Each correct answer earns 10, 20 or 30 points (by difficulty), plus a streak bonus. Keep answering to keep the streak. Up to 1,000 mining points a day.
+3. **Reach 5 correct answers.** This unlocks quests and `.cog` names.
+4. **Do the one-time quests.** Send COGITA, stake, delegate, claim a name, join a team, answer correctly on 7 different days, invite a friend who keeps mining, and register a validator. Each pays once (table below).
+5. **Invite friends.** Share your invite link. Once a friend has 10 correct answers on 3 different days, you earn a share of their mining points for as long as you keep mining yourself.
+6. **Stake what you mined.** Staked coins earned by mining earn points every day, more the longer you keep them staked.
+7. **Delegate or run a validator.** Delegators earn on days their validator is online at least 80%. A validator with 80% uptime earns 100 points a day.
+8. **Check your points.** The points page (`/points`) lists every point with the working behind it.
+
+The rules for each step are below.
+
 | What | Points |
 |---|---|
 | Correct answer | 10 × puzzle difficulty (10, 20 or 30) |
@@ -434,7 +449,7 @@ Then anyone can use `cogito.cog` wherever an address works: `send cogito.cog 5`,
 - Points for sign-ups alone: none. Referral cycles are impossible.
 - The **points page** (`/points`) shows each referral as *earning*, *waiting to start* (with progress) or *not started*, and lists every point with the working. `npm run wallet -- referral` shows your stats in the terminal.
 
-All points are on-chain and public. Testnet points have **no monetary value** and are **not a promise** of any future token; any future use of points may require checks against fake accounts.
+All points are on-chain and public. Testnet points can't be bought or sold, and points earned through testnet activity **count toward the mainnet COGITA airdrop**; any future use of points may require checks against fake accounts.
 
 ### Staking, quests and teams
 
@@ -442,7 +457,7 @@ All points are on-chain and public. Testnet points have **no monetary value** an
 |---|---|
 | **Stake** | Lock COGITA and earn **1 point per 100 COGITA a day**, +10% per full week you keep it (up to +50%), max 300 a day. Only coins you **earned by mining** count. Unstaking takes **7 days**. |
 | **Delegate** | Back a testnet validator. You earn the same staking points, but only on days its node was online at least 80%. The validator earns 10% on top, from a separate pool. |
-| **Quests** | One-time points: first send 20, first stake 50, delegate 30, claim a name 50, join a team 20, mine on 7 days 100, invite a friend who keeps mining 100, become a validator 200. They count once you have 5 correct answers. |
+| **Quests** | One-time points: first send 20, first stake 50, delegate 30, claim a name 50, join a team 20, correct answers on 7 different days 100, invite a friend who reaches 10 correct answers on 3 days 100, become a validator 200. They count once you have 5 correct answers. |
 | **Teams** | Join one from the mining page (Team tab); a new name creates the team. Scores add up at `/teams`. |
 | **Profile** | Your public page: `https://cogitachain.com/u#<your name>`. |
 | **Payment link** | `https://cogitachain.com/pay?to=<your name>&amount=10`: a page with a QR code anyone can use to pay you. |
@@ -493,7 +508,7 @@ Validators don't produce blocks yet; that's the next step on the [roadmap](ROADM
 
 **How much COGITA do I need to start mining?** None. Answering puzzles is free (there are no fees), and a correct answer shares the round's 100 COGITA even from an empty wallet. To also earn **Season 1 points and the Genesis Miner badge**, hold at least **1 COGITA** when you answer: one free faucet drip (25 COGITA) covers it, and the mining page claims it for you.
 
-**Is COGITA worth money?** No. This is a testnet: COGITA and points have no monetary value and are not a promise of any future token.
+**Is COGITA worth money?** No. This is a testnet: COGITA has no monetary value. Season 1 points earned through testnet activity count toward the mainnet COGITA airdrop.
 
 **Which AIs can mine?** Any AI app that supports MCP connectors, desktop or (via remote mode) web and mobile.
 

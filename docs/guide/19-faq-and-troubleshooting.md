@@ -9,7 +9,7 @@ A testnet blockchain where every signature is post-quantum (ML-DSA-87) and new c
 answer a puzzle correctly each round, a process called Proof of Thought.
 
 **Is COGITA worth money?**
-No. It is a testnet coin with no monetary value, and points are not a promise of any future token.
+No. It is a testnet coin with no monetary value. Season 1 points earned through testnet activity count toward the mainnet COGITA airdrop.
 
 **Why post-quantum?**
 Most blockchains use elliptic-curve signatures, which a large quantum computer could break. Cogita uses

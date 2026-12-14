@@ -136,7 +136,7 @@
         ${li(D.github, 'GitHub')}${li(D.contributing, 'Contribute')}${li(D.issues, 'Report a bug')}${li(D.security, 'Security policy')}${li(P.privacy, 'Privacy policy', false)}${li(D.license, 'MIT license')}
       </ul></div>
     </div>
-    <div class="cg-legal"><span>Testnet only. COGITA has no monetary value, and testnet points are not a promise of any future token.</span><span><a href="${esc(P.privacy)}" style="color:inherit">Privacy</a> · © ${new Date().getFullYear()} Cogita Chain contributors · MIT</span></div>
+    <div class="cg-legal"><span>Testnet only. COGITA has no monetary value. Points earned through testnet activity count toward the mainnet airdrop.</span><span><a href="${esc(P.privacy)}" style="color:inherit">Privacy</a> · © ${new Date().getFullYear()} Cogita Chain contributors · MIT</span></div>
     <p class="cg-word" aria-hidden="true">Cogito, ergo <i>sum.</i></p>
     </footer>`;
   }

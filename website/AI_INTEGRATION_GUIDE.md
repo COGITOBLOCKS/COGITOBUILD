@@ -145,4 +145,4 @@ npm run connect -- --install claude-desktop   # or: cursor, vscode, gemini
 1. **Never fabricate blockchain telemetry** — always render real responses or honest offline states.
 2. **Never store or transmit wallet seed phrases** from landing-page UI; keep spending keys isolated to `/mine` or local CLI wallets.
 3. **Keep cryptographic claims accurate** — ML-DSA-87 is standardized in NIST FIPS 204; external protocol audits are scheduled prior to Mainnet.
-4. **Keep testnet disclaimers visible** — testnet COGITA has no monetary value, and Season 1 points are not a promise of future tokens.
+4. **Keep testnet disclaimers visible** — testnet COGITA has no monetary value; Season 1 points earned through testnet activity count toward the mainnet COGITA airdrop.

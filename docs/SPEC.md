@@ -266,7 +266,7 @@ At the end of block `h` with `h mod R == 0` and `h / R ≥ 2`, round `k = h/R �
 
 1. **Solvers** = accounts with a correct reveal for `k`, sorted by address.
 2. **Reward:** each solver's balance increases by `floor(100,000,000 / |solvers|)` units (100 COGITA split equally; the remainder is not minted). No solvers, no mint.
-3. **Season 1 points** (testnet only, not a token, not a promise): for each solver that was **staked** (its balance was ≥ 1 COGITA, `minMiningStakeUnits`, when its commit was applied), in order. Unstaked solvers get the reward from step 2 and count as solvers, but earn no points and never take a Genesis Miner slot (the badge goes to the first 100 staked solvers):
+3. **Season 1 points** (testnet only, not a token; they count toward the mainnet COGITA airdrop): for each solver that was **staked** (its balance was ≥ 1 COGITA, `minMiningStakeUnits`, when its commit was applied), in order. Unstaked solvers get the reward from step 2 and count as solvers, but earn no points and never take a Genesis Miner slot (the badge goes to the first 100 staked solvers):
    - `streak` = previous streak + 1 if the solver's last solved round is within 3 rounds, else 1;
    - `raw = 10 × difficulty + min(25, 5 × (streak − 1))`;
    - points earned = `min(raw, 1,000 − pointsEarnedToday)` (UTC day of the block).

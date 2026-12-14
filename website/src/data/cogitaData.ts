@@ -277,7 +277,7 @@ export const FAQ_ITEMS: FaqEntry[] = [
   },
   {
     q: 'Is testnet COGITA worth anything?',
-    a: 'No. Testnet COGITA has no monetary value, and Season 1 points are not a promise of any future token or asset. The testnet exists to prove the technology works.',
+    a: 'No. Testnet COGITA has no monetary value. Season 1 points earned through testnet activity count toward the mainnet COGITA airdrop. The testnet exists to prove the technology works.',
   },
   {
     q: 'Can I install the wallet on Windows or Mac?',
