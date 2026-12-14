@@ -408,6 +408,16 @@ main, .above-lattice { position: relative; z-index: 1; }
 .idx-note { font-size: var(--step-small); color: var(--fg-3); }
 @media (prefers-reduced-motion: reduce) { .nav-drop:not([hidden]) { animation: none; } }
 .menu-panel { position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; }
+/* Let the index scroll on short or narrow screens (folding phones, landscape): Lenis is stopped while it is open, so the panel opts out with data-lenis-prevent and scrolls natively. */
+.menu-panel { height: 100vh; height: 100dvh; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+.menu-panel > .wrap { padding-bottom: calc(2.5rem + env(safe-area-inset-bottom)); }
+@media (max-width: 400px) {
+  .menu-panel .idx-group .idx-link .w { font-size: 1.5rem; }
+  .menu-panel .idx-groups { gap: 28px; }
+}
+@media (max-height: 560px) {
+  .menu-panel .idx-group .idx-link { padding: 8px 0; }
+}
 .menu-panel .idx-link { display: grid; grid-template-columns: 3.2rem 1fr auto; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); color: var(--fg-2); transition: color var(--dur-2) var(--ease-micro); }
 .menu-panel .idx-link:hover, .menu-panel .idx-link:focus-visible { color: var(--fg); }
 .menu-panel .idx-link .n { font-family: var(--font-mono); font-size: var(--step-meta); color: var(--fg-4); }
