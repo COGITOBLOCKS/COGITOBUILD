@@ -405,7 +405,7 @@ $('nameForm').onsubmit = async (e) => {
     const r = await fetch(API + `/api/name/${encodeURIComponent(q)}`).then((r) => r.json());
     $('nameMsg').className = 'msg ' + (r.available ? 'ok' : 'err');
     $('nameMsg').innerHTML = !r.valid ? esc(r.problem) : r.reserved ? `${esc(r.display)} is reserved` : r.owner ? `${esc(r.display)} is taken` :
-      `${esc(r.display)} is available · ${r.priceCogi} COGITA (burned)<br><span style="color:var(--muted)">unlocks after ${esc(r.unlockRequirement)} · claim: npm run wallet -- name claim ${esc(r.name)}</span>`;
+      `${esc(r.display)} is available. Buying it would cost ${r.priceCogi} COGITA (burned).<br><span style="color:var(--muted)">Only a check: nothing was bought or charged. To buy it, open the <a href="/wallet">wallet</a> and pick “Buy a .cog name”; it asks you to confirm first. Unlocks after ${esc(r.unlockRequirement)}.</span>`;
   } catch { $('nameMsg').className = 'msg err'; $('nameMsg').textContent = "Can't reach the testnet node right now."; }
 };
 </script>
