@@ -248,7 +248,7 @@ export function Navbar({ network, theme, onToggleTheme }: NavbarProps) {
       </header>
 
       {open && (
-        <div id="site-index" ref={panelRef} className="menu-panel" role="dialog" aria-modal="true" aria-label="Site index">
+        <div id="site-index" ref={panelRef} className="menu-panel" data-lenis-prevent role="dialog" aria-modal="true" aria-label="Site index">
           <div className="wrap flex min-h-full flex-col pb-10">
             <div className="flex h-[var(--nav-h)] items-center justify-between">
               <span className="t-label">Index · four ways in</span>
