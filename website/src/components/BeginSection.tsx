@@ -95,8 +95,8 @@ export function BeginSection() {
       else if (d.available)
         setName({
           type: 'ok',
-          text: `${d.display} is available · ${d.priceCogi} COGITA, burned`,
-          detail: `Unlocks after ${d.unlockRequirement} · npm run wallet -- name claim ${d.name}`,
+          text: `${d.display} is available. Buying it would cost ${d.priceCogi} COGITA (burned).`,
+          detail: `Only a check: nothing was bought or charged. To buy it, open the wallet and pick “Buy a .cog name”; it asks you to confirm first. Unlocks after ${d.unlockRequirement}.`,
         });
       else setName({ type: 'err', text: 'Availability could not be confirmed.' });
     } catch {
