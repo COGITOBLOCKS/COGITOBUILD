@@ -132,8 +132,8 @@
     <p class="muted" style="margin-top:0">Free testnet COGITA, once per hour. No monetary value.</p>
     <div class="row"><input id="faucetAddr" placeholder="cog87_… or name.cog" /><button id="faucetBtn">Drip</button></div>
     <p id="faucetMsg" class="mono" style="font-size:12px;min-height:18px"></p>
-    <h2 style="margin-top:14px">Claim your name</h2>
-    <div class="row"><input id="nameIn" placeholder="yourname" /><button id="nameBtn">Check</button></div>
+    <h2 style="margin-top:14px">Check a .cog name</h2>
+    <div class="row"><input id="nameIn" placeholder="yourname" aria-label="Name to check" /><button id="nameBtn">Check</button></div>
     <p id="nameMsg" class="mono" style="font-size:12px;min-height:18px"></p>
     <p class="muted" style="font-size:12px;margin:0">Earn your name: unlocks after 5 correct answers. Names carry over to mainnet.</p>
   </section>
@@ -257,7 +257,7 @@ $('nameBtn').onclick = async () => {
   const r = await get(`/api/name/${encodeURIComponent($('nameIn').value.trim())}`);
   $('nameMsg').className = 'mono ' + (r.available ? 'ok' : 'err');
   $('nameMsg').innerHTML = !r.valid ? esc(r.problem) : r.reserved ? `${esc(r.display)} is reserved` : r.owner ? `${esc(r.display)} is taken` :
-    `${esc(r.display)} is available · ${r.priceCogi} COGITA (burned)<br><span class="muted">unlocks after ${esc(r.unlockRequirement)} · claim: npm run wallet -- name claim ${esc(r.name)}</span>`;
+    `${esc(r.display)} is available. Buying it would cost ${r.priceCogi} COGITA (burned).<br><span class="muted">Only a check: nothing was bought or charged. To buy it, open the <a class="lnk" href="${PAGES.wallet || '/wallet'}">wallet</a> and pick “Buy a .cog name”; it asks you to confirm first. Unlocks after ${esc(r.unlockRequirement)}.</span>`;
 };
 
 // ---------- explorer (hash routes: #/tx/…, #/address/…, #/block/…, #/round/…) ----------
@@ -419,9 +419,11 @@ async function route() {
   const [kind, id] = [h.split('/')[0], h.split('/').slice(1).join('/')];
   const ex = $('explorer');
   const views = { tx: viewTx, address: viewAddress, block: viewBlock, round: viewRound };
-  if (kind === 'search' && id) { ex.style.display = 'none'; document.querySelector('main').style.display = ''; $('searchIn').value = id; history.replaceState(null, '', '#/'); return search(id); }
-  if (!views[kind] || !id) { ex.style.display = 'none'; document.querySelector('main').style.display = ''; return; }
-  document.querySelector('main').style.display = 'none';
+  if (kind === 'search' && id) { ex.style.display = 'none'; document.querySelector('.scan-grid').style.display = ''; $('searchIn').value = id; history.replaceState(null, '', '#/'); return search(id); }
+  // The explorer section sits inside <main>, so switch the dashboard grid, not <main>, or the detail page would be hidden too.
+  const grid = document.querySelector('.scan-grid');
+  if (!views[kind] || !id) { ex.style.display = 'none'; grid.style.display = ''; return; }
+  grid.style.display = 'none';
   ex.style.display = 'block';
   ex.innerHTML = card('<span class="muted">Loading…</span>');
   try { ex.innerHTML = await views[kind](id); } catch (e) { ex.innerHTML = card(`${back}<p class="err">Could not load: ${esc(e.message)}</p>`); }
