@@ -1,8 +1,8 @@
-# Cogita Chain website (new design)
+# Cogita Chain website
 
-The next version of the cogitachain.com home page: React 19, TypeScript, Tailwind CSS v4 and Vite, with dark and light themes.
+The cogitachain.com home page: React 19, TypeScript, Tailwind CSS v4 and Vite, with GSAP and Lenis for motion and a small hand-written WebGL renderer for the Thought Lattice. The design system and the reasoning behind it are in [DESIGN.md](DESIGN.md).
 
-**Status:** staged, not live. The node still serves the current website from `src/node/public`. Nothing in this folder changes the node, the wallet or the live site.
+The node serves the built page at `/` whenever `website/dist/index.html` exists (set `COGITO_NEW_SITE=0` to fall back to the classic page, which stays at `/classic`). The other pages (`/mine`, `/scan`, `/points`, `/validators`, …) live in `src/node/public` and share the same tokens and fonts through `brand.css`.
 
 ## Run it
 
@@ -24,11 +24,15 @@ For development with hot reload: `npm run dev`.
 
 ## What's in it
 
-- Live network dashboard, hero puzzle terminal and round timer, all from the node's `/api/*` (no made-up numbers; an honest reconnecting state when the node can't be reached)
-- "Verify, don't trust" section linking to FIPS 204, the source code, `docs/SECURITY-REVIEW.md` and the key model
-- Interactive commit-reveal demo (runs locally, clearly labelled as a demo), Season 1 points estimator, AI platform directory, roadmap, FAQ
-- Dark and light themes with no flash on load; respects reduced-motion and slow devices
-- SEO: meta and Open Graph tags, JSON-LD, `robots.txt`, `sitemap.xml`, web manifest, 1280×640 share image
+- **Thought Lattice**: a WebGL particle mind grown from the live tip hash, driven by the Proof of Thought story as you scroll (seed, think, seal, chain). Clipped to its own chapters; a static poster stands in without WebGL or JavaScript.
+- Eleven chapters: live puzzle hero, manifesto, Proof of Thought, a commit-reveal lab (runs only in your browser, labelled as such), the live network, AI agents, validators and staking, post-quantum with real signature sizes, Season 1, roadmap, start mining (faucet, `.cog` names, downloads), FAQ, and a footer coda.
+- Every number comes from the node's `/api/*` or `src/core/params.ts`; when the node can't be reached, numbers stop and say so.
+- Prerendered HTML (`scripts/prerender.mjs`) hydrated by React, so the page reads with JavaScript off and search engines see all of it.
+- Dark and light editions with no flash on load; `prefers-reduced-motion` and an in-page Pause motion switch.
+- Fonts: Apfel Grotezk and Necto Mono by Collletttivo, SIL Open Font License (`src/fonts/`), self-hosted.
+- SEO: meta and Open Graph tags, JSON-LD, `robots.txt`, `sitemap.xml`, web manifest, 1280×640 share image.
+
+To refresh the no-WebGL poster after changing the lattice, run the node with a built site and `node scripts/poster.cjs http://127.0.0.1:7777/ /tmp/poster.png`, then crop and save it as `public/brand/lattice-poster.webp`.
 
 ## Going live later
 

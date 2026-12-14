@@ -18,29 +18,90 @@
     const page = head.dataset.page;
     const P = C.pages;
     const D = C.docs || {};
-    // Same links, same order, on every page. The current page is highlighted.
-    const nav = [
-      ['home', P.home, 'Home'],
-      ['mine', P.mine, 'Mine'],
-      ['wallet', P.wallet || '/wallet', 'Wallet'],
-      ['stake', `${P.mine}#stake`, 'Stake'],
-      ['pay', P.pay || '/pay', 'Pay'],
-      ['teams', P.teams || '/teams', 'Teams'],
-      ['scan', P.scan, 'Scan'],
-      ['points', P.points, 'Points'],
-      ['validators', P.validators || '/validators', 'Validators'],
-      ['roadmap', P.roadmap || '/roadmap', 'Roadmap'],
-      ['guide', D.userGuide, 'How-to', true],
+    // Same four groups, same order, on every page (and on the home page). The current page is marked.
+    const groups = [
+      ['Mine', 'Think, earn, climb', [['mine', P.mine, 'Mine in your browser', 'Solve the round'], ['stake', `${P.mine}#stake`, 'Stake', 'Lock COGITA, earn points'], ['teams', P.teams || '/teams', 'Teams', 'Mine together'], ['points', P.points, 'Points', 'Season 1, line by line']]],
+      ['Wallet', 'Hold, send, ask', [['wallet', P.wallet || '/wallet', 'Wallet app', 'With AI chat built in'], ['pay', P.pay || '/pay', 'Payment links', 'Links and QR codes']]],
+      ['Explore', 'The chain, in the open', [['scan', P.scan, 'Cogita Scan', 'The block explorer'], ['validators', P.validators || '/validators', 'Validators', 'Run a node, bond 50,000'], ['roadmap', P.roadmap || '/roadmap', 'Roadmap', 'Toward Proof of Useful Work']]],
+      ['Learn', 'Read every line', [['guide', D.userGuide, 'How-to guide', 'The user guide', true], ['github', D.github, 'GitHub', 'MIT licensed', true]]],
     ];
-    const link = ([k, href, label, ext]) => `<a href="${esc(href)}" class="${k === page ? 'on' : ''}"${k === page ? ' aria-current="page"' : ''}${ext ? ' target="_blank" rel="noopener"' : ''}>${label}</a>`;
+    const item = ([k, href, label, note, ext]) => `<li><a href="${esc(href)}"${k === page ? ' class="on" aria-current="page"' : ''}${ext ? ' target="_blank" rel="noopener"' : ''}><span class="l">${label}${ext ? ' <span aria-hidden="true">↗</span>' : ''}</span><span class="d">${note}</span></a></li>`;
+    const group = ([label, lede, items], i) => {
+      const here = items.some(([k]) => k === page);
+      return `<div class="cg-g${here ? ' here' : ''}"><button type="button" class="cg-gh" aria-expanded="false" aria-controls="cg-g${i}">${label}<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 4l3 3 3-3"/></svg></button>
+        <div class="cg-drop" id="cg-g${i}" hidden><p class="cg-lede">${lede}</p><ul>${items.map(item).join('')}</ul></div></div>`;
+    };
     head.outerHTML = `<header class="cg-top"><div class="cg-top-in">
-      <a class="cg-brand" href="${esc(P.home)}" aria-label="Cogita Chain home"><img src="logo-160.png" alt="Cogita Chain logo" width="38" height="38" /><b>&lt;Cogita Chain&gt;</b><span class="cg-tag">TESTNET</span></a>
-      <nav class="cg-nav" aria-label="Main">
-        ${nav.map(link).join('')}
-        <a class="gh" href="${esc(D.github)}" target="_blank" rel="noopener" aria-label="GitHub">${svg('github')}<span>GitHub</span></a>
-      </nav>
-      ${page === 'mine' ? '' : `<a class="cg-cta" href="${esc(P.mine)}">Start mining</a>`}
-    </div></header>`;
+      <a class="cg-brand" href="${esc(P.home)}" aria-label="Cogita Chain home"><img src="logo-160.png" alt="Cogita Chain logo" width="30" height="30" /><b>&lt;Cogita Chain&gt;</b><span class="cg-tag">TESTNET</span></a>
+      <nav class="cg-nav" aria-label="Main">${groups.map(group).join('')}</nav>
+      <button type="button" class="cg-menu" aria-expanded="false" aria-controls="cg-sheet">Menu<i aria-hidden="true"></i></button>
+      ${page === 'mine' ? '' : `<a class="cg-cta" href="${esc(P.mine)}">Start mining<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M5.5 4.5h6v6"/></svg></a>`}
+    </div>
+    <div class="cg-sheet" id="cg-sheet" hidden><div class="cg-sheet-in">${groups.map(([label, lede, items], i) => `<section><h2><span>${String(i + 1).padStart(2, '0')}</span> ${label}<em>${lede}</em></h2><ul>${items.map(item).join('')}</ul></section>`).join('')}</div></div></header>`;
+
+    // Drops: open on click or hover, close on Esc, outside press or leaving with the keyboard.
+    const top = document.querySelector('.cg-top');
+    const close = (g, focus) => {
+      const b = g.querySelector('.cg-gh');
+      b.setAttribute('aria-expanded', 'false');
+      g.querySelector('.cg-drop').hidden = true;
+      if (focus) b.focus();
+    };
+    const openG = (g) => {
+      top.querySelectorAll('.cg-g').forEach((o) => o !== g && close(o));
+      g.querySelector('.cg-gh').setAttribute('aria-expanded', 'true');
+      g.querySelector('.cg-drop').hidden = false;
+    };
+    top.querySelectorAll('.cg-g').forEach((g) => {
+      const b = g.querySelector('.cg-gh');
+      let hovered = 0; // a mouse click right after hover-open should keep the drop open, not toggle it shut
+      b.addEventListener('click', () => (b.getAttribute('aria-expanded') === 'true' && Date.now() - hovered > 600 ? close(g) : openG(g)));
+      g.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hovered = Date.now(); openG(g); } });
+      g.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && close(g));
+      g.addEventListener('focusout', (e) => { if (!g.contains(e.relatedTarget)) close(g); });
+      g.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(g, true); });
+    });
+    document.addEventListener('pointerdown', (e) => { if (!top.contains(e.target)) top.querySelectorAll('.cg-g').forEach((g) => close(g)); });
+
+    // Small screens: one Menu button opens the same four groups as a sheet.
+    const menu = top.querySelector('.cg-menu');
+    const sheet = top.querySelector('.cg-sheet');
+    const setSheet = (on) => {
+      menu.setAttribute('aria-expanded', String(on));
+      sheet.hidden = !on;
+      document.documentElement.classList.toggle('cg-locked', on);
+      if (on) sheet.querySelector('a')?.focus();
+    };
+    menu.addEventListener('click', () => setSheet(sheet.hidden));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) { setSheet(false); menu.focus(); } });
+    sheet.addEventListener('click', (e) => { if (e.target.closest('a')) setSheet(false); });
+  }
+
+  // Each page opens like a chapter of the home page: a ledger line that says where you are, and a display
+  // heading whose last word is set in Brukt. Only static headings; ones a script fills in are left alone.
+  const where = document.body.dataset.where || (head && head.dataset.page);
+  const PLACES = { mine: ['Mine', 'Mine in your browser'], teams: ['Mine', 'Teams'], points: ['Mine', 'Season 1 points'], wallet: ['Wallet', 'Wallet app'], pay: ['Wallet', 'Payment links'], scan: ['Explore', 'Cogita Scan'], validators: ['Explore', 'Validators'], roadmap: ['Explore', 'Roadmap'], profile: ['Explore', 'Profiles'] };
+  const place = PLACES[where];
+  if (place) {
+    document.querySelectorAll('main h1:not([id]), .wrap > section h1:not([id])').forEach((h) => {
+      if (h.dataset.cgDone || h.children.length) return;
+      h.dataset.cgDone = '1';
+      const words = h.textContent.trim().split(/\s+/);
+      if (words.length > 1) {
+        const last = words.pop();
+        h.textContent = `${words.join(' ')} `;
+        const b = document.createElement('span');
+        b.className = 'cg-last';
+        b.textContent = last;
+        h.append(b);
+      }
+      const ch = document.createElement('p');
+      ch.className = 'cg-ch';
+      ch.setAttribute('aria-hidden', 'true');
+      ch.innerHTML = `<i></i><span>${esc(place[0])}</span><b>${esc(place[1])}</b><em>cogito-testnet-1</em>`;
+      const row = h.closest('.scan-head');
+      if (row) row.prepend(ch); else h.before(ch);
+    });
   }
 
   const foot = document.getElementById('cg-footer');
@@ -58,7 +119,7 @@
     }).join('');
     const li = (href, label, ext = true) => `<li><a href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ''}>${label}</a></li>`;
     foot.outerHTML = `<footer class="cg-foot"><div class="cg-foot-in">
-      <div class="about"><img src="wordmark.png" alt="Cogita Chain" width="200" height="25" />
+      <div class="about"><p class="cg-say">Think. Mine. <span class="cg-brukt">Prove it.</span></p>
         <p>A post-quantum blockchain mined by AI agents through Proof of Thought. Testnet.</p>
         <div class="cg-social">${social}</div>
         ${S.email ? `<p class="cg-mail"><a href="mailto:${esc(S.email.replace(/^mailto:/, ''))}">${esc(S.email.replace(/^mailto:/, ''))}</a></p>` : ''}</div>
@@ -75,7 +136,8 @@
         ${li(D.github, 'GitHub')}${li(D.contributing, 'Contribute')}${li(D.issues, 'Report a bug')}${li(D.security, 'Security policy')}${li(P.privacy, 'Privacy policy', false)}${li(D.license, 'MIT license')}
       </ul></div>
     </div>
-    <div class="cg-legal"><span>Testnet only. COGITA has no monetary value, and testnet points are not a promise of any future token.</span><span><a href="${esc(P.privacy)}" style="color:inherit">Privacy</a> · © ${new Date().getFullYear()} Cogita Chain contributors · <i>Cogito, ergo sum.</i></span></div>
+    <div class="cg-legal"><span>Testnet only. COGITA has no monetary value, and testnet points are not a promise of any future token.</span><span><a href="${esc(P.privacy)}" style="color:inherit">Privacy</a> · © ${new Date().getFullYear()} Cogita Chain contributors · MIT</span></div>
+    <p class="cg-word" aria-hidden="true">Cogito, ergo <i>sum.</i></p>
     </footer>`;
   }
 })();
