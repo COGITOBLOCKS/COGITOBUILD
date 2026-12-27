@@ -184,7 +184,7 @@ cmd_new_chain() {
 }
 
 cmd_update() {
-  local branch; branch=$(git -C "$APP" rev-parse --abbrev-ref HEAD 2>/dev/null || echo main)
+  local branch; branch=$(as_svc git -C "$APP" rev-parse --abbrev-ref HEAD 2>/dev/null || echo main)
   [ "$branch" = "HEAD" ] && branch=main
   curl -fsSL "https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/$branch/scripts/cloud/setup.sh" | COGITO_BRANCH="${COGITO_BRANCH:-$branch}" bash
 }

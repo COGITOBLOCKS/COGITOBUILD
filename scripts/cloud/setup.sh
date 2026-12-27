@@ -51,17 +51,19 @@ install -d -m 0700 -o "$SVC_USER" -g "$SVC_USER" "$DATA" "$WALLET"
 install -d -m 0755 "$ETC"
 
 say "3/5 Code ($BRANCH) and the home page"
-if [ -d "$APP/.git" ]; then
-  git -C "$APP" fetch -q --depth 1 origin "$BRANCH"
-  git -C "$APP" reset -q --hard FETCH_HEAD
-else
-  git clone -q --depth 1 --branch "$BRANCH" "$REPO" "$APP"
-fi
-chown -R "$SVC_USER:$SVC_USER" "$APP"
 as_svc() { runuser -u "$SVC_USER" -- env HOME=/home/$SVC_USER "$@"; }
+# The code belongs to the service account; git runs as that account too (git refuses repos owned by others).
+if [ -d "$APP/.git" ]; then
+  chown -R "$SVC_USER:$SVC_USER" "$APP"
+  as_svc git -C "$APP" fetch -q --depth 1 origin "$BRANCH"
+  as_svc git -C "$APP" reset -q --hard FETCH_HEAD
+else
+  install -d -m 0755 -o "$SVC_USER" -g "$SVC_USER" "$APP"
+  as_svc git clone -q --depth 1 --branch "$BRANCH" "$REPO" "$APP"
+fi
 ( cd "$APP" && as_svc npm ci --no-audit --no-fund --loglevel=error )
 ( cd "$APP/website" && as_svc npm ci --no-audit --no-fund --loglevel=error && as_svc npm run build --silent )
-echo "code at $(git -C "$APP" log -1 --format='%h %s')"
+echo "code at $(as_svc git -C "$APP" log -1 --format='%h %s')"
 
 say "4/5 Settings ($ETC/cogito.env)"
 mem_mb=$(awk '/MemTotal/ { print int($2 / 1024) }' /proc/meminfo)
