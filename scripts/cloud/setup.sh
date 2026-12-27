@@ -50,6 +50,13 @@ id "$SVC_USER" >/dev/null 2>&1 || useradd --system --create-home --home-dir /hom
 install -d -m 0700 -o "$SVC_USER" -g "$SVC_USER" "$DATA" "$WALLET"
 install -d -m 0755 "$ETC"
 
+# The node keeps the whole chain in memory: a swap file absorbs peaks on small machines.
+mem_total_mb=$(awk '/MemTotal/ { print int($2 / 1024) }' /proc/meminfo)
+if [ "$mem_total_mb" -lt 8000 ] && [ -z "$(swapon --show=NAME --noheadings)" ] && [ ! -f /swapfile ]; then
+  fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap -q /swapfile && swapon /swapfile \
+    && echo '/swapfile none swap sw 0 0' >> /etc/fstab && echo "added a 2 GB swap file"
+fi
+
 say "3/5 Code ($BRANCH) and the home page"
 as_svc() { runuser -u "$SVC_USER" -- env HOME=/home/$SVC_USER "$@"; }
 # The code belongs to the service account; git runs as that account too (git refuses repos owned by others).

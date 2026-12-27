@@ -25,6 +25,19 @@ if ($ok -ne 'YES') { Write-Host 'Nothing changed.'; return }
 $task = Get-ScheduledTask -TaskName 'Cogito Testnet' -ErrorAction SilentlyContinue
 if ($task) { Disable-ScheduledTask -TaskName 'Cogito Testnet' | Out-Null; Write-Host 'Switched off the "Cogito Testnet" start-at-log-in task.' }
 Remove-Item (Join-Path $DataDir 'traffic-bots.on') -ErrorAction SilentlyContinue
+# Cloudflare's own tunnel service: once the cloud server joins the same tunnel, a second connector here
+# would send part of the visitors to this (stopped) computer. Switch it off (needs Administrator).
+$cfSvc = Get-Service -Name 'cloudflared*' -ErrorAction SilentlyContinue
+foreach ($svc in $cfSvc) {
+  try {
+    Stop-Service -Name $svc.Name -Force -ErrorAction Stop
+    Set-Service -Name $svc.Name -StartupType Disabled -ErrorAction Stop
+    Write-Host "Stopped and disabled the Cloudflare tunnel service ($($svc.Name))."
+  } catch {
+    Write-Host "Could not stop the Cloudflare tunnel service '$($svc.Name)' (it needs Administrator)." -ForegroundColor Yellow
+    Write-Host "  Do it later in an Administrator Command Prompt:  sc stop $($svc.Name)  and  sc config $($svc.Name) start= disabled" -ForegroundColor Yellow
+  }
+}
 Start-Sleep -Seconds 3
 if (Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -like '*src\node\server.ts*' }) { throw 'The node is still running. Close it and run this again.' }
 
