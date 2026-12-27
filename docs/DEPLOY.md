@@ -60,9 +60,13 @@ Good to know:
 3. Set Windows to never sleep when plugged in, and closing the lid to "Do nothing".
 </details>
 
+## Google Cloud (step by step)
+
+**[CLOUD.md](CLOUD.md)** moves the running testnet, chain and keys included, to a Google Cloud VM: one setup command, `sudo cogito import`, and the same Cloudflare tunnel. Node, traffic bots and remote mining run as services there.
+
 ## Option B: a small VPS (about $5–10 a month, recommended for a public testnet)
 
-Any Ubuntu VPS with 1 GB of RAM works.
+Any Ubuntu VPS works; the Google Cloud script works there too (`curl -fsSL https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/scripts/cloud/setup.sh | sudo bash`, then follow [CLOUD.md](CLOUD.md) from step 3). By hand:
 
 ```bash
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo bash - && sudo apt-get install -y nodejs git
