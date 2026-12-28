@@ -43,6 +43,11 @@ Also: `cogito backup` leaves out converted originals, and `/api/block/:h` report
 
 - **New `docs/AUDIT-2026-12-28.md`:** findings with their status, how to upgrade without a reset, and what mainnet needs.
 
+### Site menu
+
+- **The menus at the top of every page can be clicked again.** They closed while the pointer crossed the gap to the
+  links, or when the heading was clicked.
+
 ### Security
 
 These are node settings, not chain rules: no reset, no activation height, and every existing block still loads.

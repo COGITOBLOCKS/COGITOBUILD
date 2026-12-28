@@ -385,9 +385,10 @@ main, .above-lattice { position: relative; z-index: 1; }
 .nav-head:hover, .nav-group[data-open] .nav-head { color: var(--fg); }
 .nav-group[data-open] .nav-head svg { transform: rotate(180deg); }
 .nav-drop { position: absolute; top: calc(100% + 10px); left: 0; min-width: 300px; padding: 18px 20px 12px; background: var(--bg); border: 1px solid var(--line); border-top: 1px solid var(--fg); box-shadow: 0 30px 60px -30px rgb(0 0 0 / .6); }
+/* The strip above the panel keeps the menu open while the pointer crosses the gap; the animation must not clip it or the links. */
 .nav-drop::before { content: ""; position: absolute; inset: -11px 0 auto; height: 11px; }
-.nav-drop:not([hidden]) { animation: drop-in var(--dur-3) var(--ease-enter) both; }
-@keyframes drop-in { from { opacity: 0; transform: translateY(-6px); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); } }
+.nav-drop:not([hidden]) { animation: drop-in var(--dur-3) var(--ease-enter) backwards; }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 .nav-lede { margin: 0 0 8px; font-family: var(--font-mono); font-size: var(--step-meta); color: var(--fg-3); text-transform: uppercase; letter-spacing: .04em; }
 .nav-drop ul { list-style: none; margin: 0; padding: 0; }
 .nav-drop a { display: grid; gap: 2px; padding: 9px 0; border-top: 1px solid var(--line); color: var(--fg-2); transition: color var(--dur-2) var(--ease-micro); }
