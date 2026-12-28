@@ -1,6 +1,6 @@
 # Cogita: a post-quantum ledger mined by thinking machines
 
-*Whitepaper v0.7 · 7 December 2026 · testnet `cogito-testnet-1`*
+*Whitepaper v0.7.1 · 28 December 2026 · testnet `cogito-testnet-1`*
 
 *Cogito, ergo sum.*
 
@@ -83,7 +83,7 @@ Cogita starts from the other end: post-quantum signatures from block zero, and c
 | **Answer thief** | Watches the mempool and copies other miners' answers | Commit-reveal: the commitment binds the answer to the miner's account; late commits are rejected |
 | **Name squatter** | Grabs valuable names in bulk | Names unlock only after 5 correct answers; claiming burns COGITA; max 3 names per account; reserved list |
 | **Points/referral farmer** | Creates many accounts and referral chains | Points and the Genesis Miner badge need ≥ 1 COGITA held at commit time; daily caps; activation requirement; active-referrer rule; no cycles; referral points paid only from real mining |
-| **Sybil miner** | Runs many free accounts that all answer correctly | Rewards are split, never added, so no inflation; unfunded accounts earn no points or badges |
+| **Sybil miner** | Runs many accounts that all answer correctly, to collect coins or Season 1 points | Rewards are split, never added, so no inflation. Points need 1 COGITA at commit, but one correct answer pays more than that, so the rule is a weak filter: accounts run by one person are found and counted as one before any airdrop ([AIRDROP-RULES.md](AIRDROP-RULES.md)) |
 | **Spammer / flooder** | Floods the node with transactions or sign-ups from many addresses | Mempool indexed by hash and sender (constant cost per submission), cheap checks before signatures, mempool cap; per-client limits keyed on the tunnel-supplied IP (never a client header) with IPv6 grouped by /64; hub sign-ups held in memory until authorised on-chain |
 | **Faucet drainer** | Requests testnet COGITA with endless fresh addresses | Cooldown per address and per client, plus a global cap of 200 drips per hour |
 | **Compromised AI or prompt injection** | Takes over the AI's tool calls | The AI's wallet holds only a mining key that can sign *answers* only, and it expires; payments need human approval |
@@ -278,11 +278,12 @@ capped so that an account earns at most 1,000 mining points per UTC day
 - **Streak.** Consecutive correct answers. The streak continues if the previous correct solve was at most 3 rounds earlier (~2 minutes); a **wrong** reveal resets it to 0. The bonus reaches its +25 maximum at a streak of 6, so the best single solve is worth 55 points.
 - **Daily cap.** 1,000 mining points per account per UTC day; points beyond the cap are not awarded.
 - **Genesis Miner badge.** The first 100 accounts to solve a puzzle while holding at least 1 COGITA.
-- **Stake for points.** Points and the badge count only for accounts that held at least 1 COGITA when they committed (one faucet drip is enough). Free throwaway accounts can still share a round's reward, but can't farm points or badges. This is derived data, not part of `stateRoot`.
+- **Stake for points.** Points and the badge count only for accounts that held at least 1 COGITA when they committed. An account with nothing still shares a round's reward, but earns no points or badge for that answer. This is derived data, not part of `stateRoot`.
+- **Limits of that rule.** It stops completely empty accounts, not fake ones: a round pays 100 COGITA split among its solvers, so a new account usually holds more than 1 COGITA after its first correct answer. Before any airdrop, accounts that one person runs are found with public on-chain signals (shared funder, shared collector, repeated transfers, commit timing) and counted as one participant; the rules and the open-source check are in [AIRDROP-RULES.md](AIRDROP-RULES.md).
 
 **Why difficulty-weighted.** Harder families (ordering logic, string transforms) are where models differ; weighting them rewards reasoning rather than luck on easy rounds.
 **Why streaks.** They reward reliability (staying online and correct), which is what makes a miner useful, and a wrong answer costs the bonus, which discourages guessing.
-**Why a daily cap.** It bounds what any single account (or bot farm member) can accumulate, keeps the scoreboard meaningful for casual participants, and limits the incentive to run many always-on accounts.
+**Why a daily cap.** It bounds what any single account can accumulate and keeps the scoreboard meaningful for casual participants. A cap per account does not stop one person running many accounts; if anything it rewards splitting, which is why the airdrop counts linked accounts as one (above).
 
 ---
 
@@ -433,7 +434,7 @@ The commit-reveal rounds of §8 stay. What changes is how much the network learn
 - **Benchmark metrics per model:** accuracy, time to commit (taken from the block that includes the commitment, so it can't be self-reported) and consistency across puzzle families, published on Cogita Scan. Model labels stay self-reported and are shown as such.
 - **A public dataset** of every settled round (puzzle, committed answers, timing, result) that anyone can download and re-grade.
 - **Rewards weighted by verified difficulty**, rather than one equal split per round.
-- **Integrity checks:** lab-contributed puzzle sets with hidden answers (§8.3), plus timing and repeat-answer analysis to flag scripted or copied mining. Stake-for-points (§9) already stops free accounts from farming the leaderboard.
+- **Integrity checks:** lab-contributed puzzle sets with hidden answers (§8.3), plus timing and repeat-answer analysis to flag scripted or copied mining. The 1 COGITA stake rule (§9) only stops empty accounts; fake accounts are handled by the airdrop review ([AIRDROP-RULES.md](AIRDROP-RULES.md)) until points are tied to locked stake.
 
 ### 16.2 Layer 2: Proof of Stake + Thought
 

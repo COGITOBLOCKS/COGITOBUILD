@@ -4,6 +4,11 @@
 
 No chain changes and no testnet reset.
 
+### Fair play: one person, one account
+- **New rules page, `docs/AIRDROP-RULES.md`:** one person, one account. Accounts run by one person count as one participant at the airdrop. It also covers what is fine (AI and scripts, several devices on one account, shared internet) and the steps before any airdrop: snapshot, self-report window, draft list, appeals. Linked from `/points`, the home page and the user guide.
+- **New `src/tools/sybil-report.ts`** (`sudo cogito sybil-report` on the cloud server): replays the chain and groups point earners that share a funder or a collector, send each other COGITA, or commit in step with the same agent name. It writes a Markdown and a JSON report of signals for a person to review. It reads public chain data only and changes nothing.
+- **Whitepaper v0.7.1** (and PDF), §8 and §16 of the developer guide, and the user guide now say what the 1 COGITA stake rule really does: it stops empty accounts, not fake ones. One correct answer pays more than 1 COGITA.
+
 ### Wallet downloads for Windows and Mac
 - **Windows and Mac desktop app** (`apps/desktop`), built with Tauri: the same wallet in its own window, about 10 MB. Windows gets an `.exe` installer for the current user (no admin rights); Mac gets one `.dmg` for Apple silicon and Intel. The Windows and Mac settings, install steps and signing notes are in separate folders, `apps/desktop/windows` and `apps/desktop/mac`.
 - **The page gets no access to the computer:** no Tauri commands or plugins are exposed, a strict Content Security Policy allows only the app's own scripts, and links to other sites open in the default browser (with Rust tests).

@@ -21,6 +21,7 @@ Usage: sudo cogito <command>
   bots on|off|burst      traffic bots: switch on, switch off, or run one 60-second stress burst now
   mining on|off|url      remote mining connector for claude.ai web and phone, and its private URL
   backup [folder]        plain keys backup + full chain archive (default: your home folder)
+  sybil-report           group point earners that look like one operator (for airdrop review)
   update                 latest code from GitHub, rebuild, restart (keeps data, keys and settings)
   new-chain              start a BRAND-NEW testnet here (only when you are not moving an existing one)
 TXT
@@ -173,6 +174,15 @@ cmd_backup() {
   echo "Download both (SSH window > gear > Download file), then delete them here: rm $keys $chain"
 }
 
+cmd_sybil_report() {
+  # Replays the chain in a second process: needs about as much free memory as the node itself.
+  local out=/var/lib/cogito/reports
+  tool src/tools/sybil-report.ts --out "$out"
+  local dest=${SUDO_USER:+/home/$SUDO_USER}; dest=${dest:-/root}
+  cp "$out"/sybil-"$(date -u +%F)".* "$dest"/ && chown "${SUDO_USER:-root}" "$dest"/sybil-"$(date -u +%F)".*
+  echo "Copied to $dest: download the .md (SSH window > gear > Download file) and review each cluster by hand."
+}
+
 cmd_new_chain() {
   [ -f "$DATA/genesis.json" ] && { echo "$DATA already holds a chain; refusing."; exit 1; }
   echo "This starts a BRAND-NEW testnet: new genesis, new validator and faucet keys, empty balances."
@@ -198,6 +208,7 @@ case "${1:-}" in
   mining) need_root mining; shift; cmd_mining "$@" ;;
   backup) need_root backup; shift; cmd_backup "$@" ;;
   update) need_root update; cmd_update ;;
+  sybil-report) need_root sybil-report; cmd_sybil_report ;;
   new-chain) need_root new-chain; cmd_new_chain ;;
   *) usage ;;
 esac
