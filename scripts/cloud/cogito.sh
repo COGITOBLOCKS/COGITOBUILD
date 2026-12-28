@@ -22,6 +22,7 @@ Usage: sudo cogito <command>
   mining on|off|url      remote mining connector for claude.ai web and phone, and its private URL
   backup [folder]        plain keys backup + full chain archive (default: your home folder)
   sybil-report           group point earners that look like one operator (for airdrop review)
+  rotate-password        new random keys password; re-encrypts the node keys (no restart, no downtime)
   update                 latest code from GitHub, rebuild, restart (keeps data, keys and settings)
   new-chain              start a BRAND-NEW testnet here (only when you are not moving an existing one)
 TXT
@@ -30,7 +31,11 @@ TXT
 need_root() { [ "$(id -u)" -eq 0 ] || { echo "Run it with sudo: sudo cogito $*"; exit 1; }; }
 as_svc() { runuser -u "$SVC_USER" -- env HOME=/home/$SVC_USER "$@"; }
 # Run a repo tool as the service user with the node's settings (keys password, data folder).
-tool() { ( set -a; . "$ETC/cogito.env"; set +a; cd "$APP"; as_svc env COGITO_DATA="$DATA" COGITO_KEYS_PASSWORD="$COGITO_KEYS_PASSWORD" node node_modules/tsx/dist/cli.mjs "$@" ); }
+# The keys password reaches the tool through its environment only: never on a command line, where `ps`
+# shows it to anyone logged in.
+tool() { ( set -a; . "$ETC/cogito.env"; COGITO_DATA="$DATA"; set +a; cd "$APP"; as_svc node node_modules/tsx/dist/cli.mjs "$@" ); }
+# For tools that only read the chain: no keys password at all.
+tool_public() { ( cd "$APP"; export COGITO_DATA="$DATA"; as_svc node node_modules/tsx/dist/cli.mjs "$@" ); }
 active() { systemctl is-active --quiet "$1" && echo running || echo stopped; }
 
 wait_for_node() {
@@ -163,9 +168,7 @@ cmd_backup() {
   local dir=${1:-${SUDO_USER:+/home/$SUDO_USER}}; dir=${dir:-/root}
   local stamp; stamp=$(date -u +%Y%m%d-%H%M%S)
   local keys="$dir/cogito-node-keys-$stamp.json" chain="$dir/cogito-chain-$stamp.tgz"
-  ( set -a; . "$ETC/cogito.env"; set +a; cd "$APP"
-    runuser -u "$SVC_USER" -- env HOME=/home/$SVC_USER COGITO_DATA="$DATA" COGITO_KEYS_PASSWORD="$COGITO_KEYS_PASSWORD" \
-      node node_modules/tsx/dist/cli.mjs src/tools/node-keys.ts export "/tmp/cogito-keys-$stamp.json" >/dev/null )
+  tool src/tools/node-keys.ts export "/tmp/cogito-keys-$stamp.json" >/dev/null
   mv "/tmp/cogito-keys-$stamp.json" "$keys" 2>/dev/null || cp "/tmp/cogito-keys-$stamp.json" "$keys"
   tar -czf "$chain" -C "$DATA" --exclude '*.log' .
   chown "${SUDO_USER:-root}" "$keys" "$chain" 2>/dev/null || true; chmod 600 "$keys" "$chain"
@@ -177,10 +180,31 @@ cmd_backup() {
 cmd_sybil_report() {
   # Replays the chain in a second process: needs about as much free memory as the node itself.
   local out=/var/lib/cogito/reports
-  tool src/tools/sybil-report.ts --out "$out"
+  tool_public src/tools/sybil-report.ts --out "$out"
   local dest=${SUDO_USER:+/home/$SUDO_USER}; dest=${dest:-/root}
   cp "$out"/sybil-"$(date -u +%F)".* "$dest"/ && chown "${SUDO_USER:-root}" "$dest"/sybil-"$(date -u +%F)".*
   echo "Copied to $dest: download the .md (SSH window > gear > Download file) and review each cluster by hand."
+}
+
+cmd_rotate_password() {
+  # The node reads its keys only at start-up, so re-encrypting the file while it runs is safe.
+  local prot="$DATA/keys.protected.json" bak; bak="$DATA/keys.protected.json.before-rotate"
+  [ -f "$prot" ] || { echo "No $prot to re-encrypt."; exit 1; }
+  cp -p "$prot" "$bak"
+  local new; new=$(openssl rand -hex 24)
+  if ! COGITO_NEW_KEYS_PASSWORD="$new" tool src/tools/node-keys.ts rekey; then
+    cp -p "$bak" "$prot"; rm -f "$bak"; echo "Nothing changed."; exit 1
+  fi
+  cp -p "$ETC/cogito.env" "$ETC/cogito.env.before-rotate"
+  sed -i -E "s/^COGITO_KEYS_PASSWORD=.*/COGITO_KEYS_PASSWORD=$new/" "$ETC/cogito.env"
+  if grep -q '^Validator:' <<<"$(tool src/tools/node-keys.ts status)"; then
+    rm -f "$bak" "$ETC/cogito.env.before-rotate"
+    echo "Done. The node keeps running; it uses the new password from its next start."
+    echo "Save the new password in your password manager:  sudo grep COGITO_KEYS_PASSWORD $ETC/cogito.env"
+  else
+    cp -p "$bak" "$prot"; mv "$ETC/cogito.env.before-rotate" "$ETC/cogito.env"; rm -f "$bak"
+    echo "Check failed: put the old password and key file back. Nothing changed."; exit 1
+  fi
 }
 
 cmd_new_chain() {
@@ -209,6 +233,7 @@ case "${1:-}" in
   backup) need_root backup; shift; cmd_backup "$@" ;;
   update) need_root update; cmd_update ;;
   sybil-report) need_root sybil-report; cmd_sybil_report ;;
+  rotate-password) need_root rotate-password; cmd_rotate_password ;;
   new-chain) need_root new-chain; cmd_new_chain ;;
   *) usage ;;
 esac
