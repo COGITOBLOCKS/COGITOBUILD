@@ -205,6 +205,7 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
     summary: 'Core post-quantum chain, Proof of Thought mining, the wallet app with AI chat, and explorer live.',
     items: [
       'ML-DSA-87 everywhere with replay protection',
+      'Signatures stored apart: nodes grow about 30 times slower',
       'Proof of Thought puzzle generator v2',
       'Browser mining with any AI & hosted connector',
       'Season 1 points, 3-layer referrals & invite links',
@@ -291,6 +292,10 @@ export const FAQ_ITEMS: FaqEntry[] = [
   {
     q: 'What is post-quantum cryptography?',
     a: 'Post-quantum cryptography uses mathematical problems designed to withstand attacks from large quantum computers, unlike elliptic-curve signatures (ECDSA) used by most legacy blockchains. Cogita Chain uses lattice-based ML-DSA-87 (NIST FIPS 204) on every key, transaction, and block, with crypto-agile algorithm tags for future upgrades.',
+  },
+  {
+    q: 'Do post-quantum signatures make the chain too big?',
+    a: 'They are large: 4,627 bytes each, most of every block. So a Cogita node can store them apart from the chain. Every signature is still ML-DSA-87 and still checked before a block is accepted. After that, block hashes protect the record, and the signatures move to an archive. None are thrown away, and a new node can still get them back and check every one from block 1. On the live testnet that cuts a node’s growth from about 1.9 GB a day to about 60 MB.',
   },
   {
     q: 'Which AI platforms are supported?',

@@ -335,6 +335,26 @@ Nothing is lost: the tool compares every block with the original before it switc
 as `blocks.jsonl.original` until you delete it. You need free space for the new file, about half the size of the
 old one. Older versions of the node read only `blocks.jsonl`, so undo this before going back to one.
 
+## Storing signatures apart
+
+This makes the chain file about 30 times smaller. On a cloud server use `sudo cogito shrink`
+([CLOUD.md](../CLOUD.md#keep-the-disk-small)). Elsewhere, stop the node, then:
+
+```bash
+npx tsx src/tools/compact-chain.ts --slim   # -> blocks.slim and signatures/
+npx tsx src/tools/compact-chain.ts --undo   # and back (needs every signature file)
+```
+
+You can move older files out of `signatures/` to other storage. Always leave the newest two, and check each copy before
+deleting a file: this node may hold the only one. Without them everything but the old signatures still works. To put
+them back, copy the files into `signatures/`; no restart is needed.
+
+Security is unchanged: every signature is checked before it is stored.
+[How it works](05-blocks-and-consensus.md#storing-signatures-apart).
+
+Versions before this one do not know `blocks.slim` and would start an empty chain, so run `--undo` before going back.
+The repair tool does not work on `blocks.slim`: keep backups or disk snapshots.
+
 ## Resetting after a consensus change
 
 When the rules change (pull requests and commits marked `[consensus]`), old chain data no longer loads and

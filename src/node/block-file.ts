@@ -1,4 +1,4 @@
-// The saved chain on disk: blocks.jsonl, one block per line, append-only.
+// The saved chain on disk (blocks.slim, without signatures, is in slim-file.ts): blocks.jsonl, one block per line, append-only.
 //
 // - A block counts as saved only once it is written and flushed to the disk. If that fails (disk full,
 //   I/O error) the partial line is removed and append() throws, so the file never has a hole.
@@ -136,6 +136,11 @@ export class BlockFile implements BlockStore {
     return { data, start: 0, end: data.length - 1, txAt: locateTxs(text, block) };
   }
 
+  /** Length of the block's full JSON text, for one saved as `text`. */
+  protected fullChars(text: string, _block: Block): number {
+    return text.length;
+  }
+
   private index(span: LineSpan): Block {
     const height = this.entries.length + 1;
     let block: Block;
@@ -145,7 +150,7 @@ export class BlockFile implements BlockStore {
       throw new BlockFileError(height, `block ${height} is unreadable`);
     }
     if (block.height !== height) throw new BlockFileError(height, `expected block ${height}, found block ${block.height}`);
-    this.entries.push({ start: span.start, end: span.end, chars: span.text.length, timestamp: block.timestamp, txAt: this.locate(span, block) });
+    this.entries.push({ start: span.start, end: span.end, chars: this.fullChars(span.text, block), timestamp: block.timestamp, txAt: this.locate(span, block) });
     this.end = span.terminated ? span.next : span.next + 1;
     return block;
   }
@@ -165,7 +170,7 @@ export class BlockFile implements BlockStore {
       } catch {}
       throw new Error(`cannot save block ${block.height}: ${(e as Error).message}`, { cause: e });
     }
-    this.entries.push({ start: this.end + start, end: this.end + end, chars: text.length, timestamp: block.timestamp, txAt });
+    this.entries.push({ start: this.end + start, end: this.end + end, chars: this.fullChars(text, block), timestamp: block.timestamp, txAt });
     this.end += data.length;
   }
 
@@ -226,16 +231,19 @@ export class BlockFile implements BlockStore {
   }
 
   /** Full blocks from `from` upwards as a JSON array, straight from the file: at most `limit` blocks,
-   *  and no more than `maxBytes` unless the first block alone is bigger. */
-  json(from: number, limit: number, maxBytes: number): Buffer {
+   *  and no more than `maxBytes` unless the first block alone is bigger. Undefined if the first one's
+   *  signatures are archived. */
+  json(from: number, limit: number, maxBytes: number): Buffer | undefined {
     const parts: Buffer[] = [Buffer.from('[')];
     let size = 0;
     for (let h = Math.max(1, from); h <= this.entries.length && h < from + limit; h++) {
-      const e = this.entries[h - 1];
-      size += e.chars;
+      const text = this.text(h);
+      if (!text && parts.length === 1) return undefined;
+      if (!text) break;
+      size += text.length;
       if (parts.length > 1 && size > maxBytes) break;
       if (parts.length > 1) parts.push(Buffer.from(','));
-      parts.push(this.text(h)!);
+      parts.push(text);
     }
     parts.push(Buffer.from(']'));
     return Buffer.concat(parts);
@@ -246,7 +254,7 @@ export class BlockFile implements BlockStore {
   }
 }
 
-const MAGIC = Buffer.from('COGBLK1\n');
+const MAGIC_BYTES = 8;
 const MARKER = Buffer.from('\x02COGBLK\x03'); // starts every record
 const RECORD_HEAD = MARKER.length + 8; // then 4 bytes length, 4 bytes checksum of length and body
 const checksum = (size: Buffer, body: Buffer) => createHash('sha256').update(size).update(body).digest().subarray(0, 4);
@@ -260,17 +268,18 @@ const checksum = (size: Buffer, body: Buffer) => createHash('sha256').update(siz
  * (pack.ts), so one transaction can be read without the rest of the block.
  */
 export class PackedBlockFile extends BlockFile {
-  constructor(path: string, io?: DiskIo) {
+  constructor(path: string, io?: DiskIo, magic = 'COGBLK1\n') {
     super(path, io);
+    const MAGIC = Buffer.from(magic);
     const size = fstatSync(this.fd).size;
     if (size < MAGIC.length) this.writeAll(MAGIC, 0); // new, or stopped while being created
-    else if (!this.read(0, MAGIC.length).equals(MAGIC)) throw new Error(`${path} is not a packed chain`);
-    this.end = MAGIC.length;
+    else if (!this.read(0, MAGIC.length).equals(MAGIC)) throw new Error(`${path} is not the kind of chain file its name says`);
+    this.end = MAGIC_BYTES;
   }
 
   protected override *scan(): Generator<LineSpan> {
     const size = fstatSync(this.fd).size;
-    for (let at = MAGIC.length; at < size; ) {
+    for (let at = MAGIC_BYTES; at < size; ) {
       const start = at + RECORD_HEAD;
       const head = this.read(at, Math.min(start, size));
       const next = head.length === RECORD_HEAD && head.subarray(0, MARKER.length).equals(MARKER) ? start + head.readUInt32LE(MARKER.length) : Infinity;
@@ -372,16 +381,8 @@ export function* salvage(path: string): Generator<string> {
   }
 }
 
-/** The saved chain in a data folder, in whichever format it has. */
-export function openBlockFile(dataDir: string, io?: DiskIo): BlockFile {
-  const plain = join(dataDir, 'blocks.jsonl');
-  const packed = join(dataDir, 'blocks.cog');
-  if (existsSync(packed) && existsSync(plain)) throw new Error(`${dataDir} has both blocks.jsonl and blocks.cog. Move away the one you do not want, then start again.`);
-  return existsSync(packed) ? new PackedBlockFile(packed, io) : new BlockFile(plain, io);
-}
-
 /** Make a newly created file's name durable too. Not possible on Windows, where it is not needed. */
-function syncFolder(dir: string): void {
+export function syncFolder(dir: string): void {
   try {
     const fd = openSync(dir, 'r');
     try {

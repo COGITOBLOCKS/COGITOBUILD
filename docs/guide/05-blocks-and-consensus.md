@@ -151,11 +151,32 @@ Derived state is still deterministic: every honest node computes the same points
 
 - Every block is appended as one line of JSON to `data/blocks.jsonl` and flushed to the disk **before** it joins the chain (`BlockFile` in `src/node/block-file.ts`).
 - If the write fails, the partial line is removed and the validator pauses: it makes no other block, takes no transactions, and retries the same block at every slot. `/api/status` reports `waitingToSave: true`. Followers keep their old state and fetch the block again.
+- A node can keep signatures apart from the chain (`blocks.slim`). See [below](#storing-signatures-apart).
 - Only the newest block and small indexes stay in memory. Older blocks are read back from the file on request.
 - A last line cut off by a crash is moved to `blocks.jsonl.torn` at the next start. No one can have seen that block.
-- On start, the node loads `genesis.json`, creates the `Chain`, and replays every line with `applyBlock`, checking every signature and state root again (`replayed and verified N blocks`).
+- On start, the node loads `genesis.json`, creates the `Chain`, and replays every block with `applyBlock` (`replayed and verified N blocks`). It wrote these blocks after checking them in full, so it checks block signatures and state roots again only on every 1000th block and the last one. `COGITO_FULL_VERIFY=1` checks everything it has.
 - If the file has a hole or an unreadable block, the node changes nothing, exits, and points to the [repair tool](13-running-a-node.md#repairing-a-damaged-chain).
 - After a rule change marked `[consensus]` that has no activation height, old data does not load. See [Resetting the testnet](13-running-a-node.md#resetting-after-a-consensus-change).
+
+## Storing signatures apart
+
+Signatures are about 91% of a block's JSON, and random, so they do not compress. After a block is accepted they are only needed to show someone else that it was signed. `SlimBlockFile` (`src/node/slim-file.ts`) therefore saves a block in two places:
+
+```mermaid
+flowchart LR
+  B[Block arrives] --> V["Every ML-DSA-87 signature<br/>checked in full"]
+  V --> S["signatures/<br/>written and flushed first"]
+  S --> C["blocks.slim<br/>signature → hash of its transaction"]
+  C --> T[Block joins the chain]
+  S -. "older than 2 days,<br/>copy confirmed" .-> A[(Archive bucket)]
+  A -. "a new node asks<br/>for old blocks" .-> F["Full block, byte for byte,<br/>checked again by the new node"]
+```
+
+- **Why the record is still tamper-evident.** `txRoot` is the hash of the transaction hashes, and each of those covers its signature. With the hashes kept, `txRoot` and the block hash can still be recomputed.
+- **Reading back.** Signatures are put back into the block and each transaction is hashed again. A signature that gives a different hash is never handed out.
+- **Crash safety.** Signatures are flushed before the block. A stop in between leaves signatures for a block that was never accepted; the next save replaces them.
+- **From outside.** A block that arrives without real signatures is refused, like any other invalid block.
+- **On a restart** old transaction signatures are not checked a second time. The hash links, transaction roots and state roots are, and the newest block is checked in full.
 
 ## Followers: staying in sync
 

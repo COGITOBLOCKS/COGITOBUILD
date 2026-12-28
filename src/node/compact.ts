@@ -1,10 +1,12 @@
-// Convert a saved chain between blocks.jsonl (plain) and blocks.cog (packed, about half the size).
-// Nothing is lost: every block is read back from the new file and compared with the original, byte for
-// byte, before the new file takes over. The original is kept.
+// Convert a saved chain between its three forms: blocks.jsonl (plain), blocks.cog (packed, about half the
+// size) and blocks.slim with signatures/ (see slim-file.ts). Nothing is lost: every block is read back
+// from the new files and compared with the original, byte for byte, before they take over. The original
+// is kept.
 import { existsSync, renameSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Block } from '../core/chain.ts';
-import { BlockFile, NO_FLUSH, PackedBlockFile } from './block-file.ts';
+import { NO_FLUSH } from './block-file.ts';
+import { chainForm, FORMS, openForm, type Form } from './open-chain.ts';
 
 export interface CompactResult {
   blocks: number;
@@ -14,26 +16,33 @@ export interface CompactResult {
   original: string;
 }
 
-export function convertChain(dataDir: string, to: 'packed' | 'plain'): CompactResult {
-  const plain = join(dataDir, 'blocks.jsonl');
-  const packed = join(dataDir, 'blocks.cog');
-  const [from, target] = to === 'packed' ? [plain, packed] : [packed, plain];
-  if (existsSync(target)) throw new Error(`${target} already exists`);
+export function convertChain(dataDir: string, to: Form): CompactResult {
+  const form = chainForm(dataDir);
+  if (form === to) throw new Error(`${dataDir} already has ${FORMS[to]}`);
+  const from = join(dataDir, FORMS[form]);
+  const target = join(dataDir, FORMS[to]);
   if (!existsSync(from)) throw new Error(`there is no ${from}`);
-  const working = `${target}.converting`;
-  if (existsSync(working)) rmSync(working); // left by an earlier attempt of this tool
-  const source = to === 'packed' ? new BlockFile(from) : new PackedBlockFile(from);
-  const out = to === 'packed' ? new PackedBlockFile(working, NO_FLUSH) : new BlockFile(working, NO_FLUSH);
+  const suffix = '.converting';
+  // Left by an earlier attempt of this tool.
+  for (const f of [`${target}${suffix}`, join(dataDir, `signatures${suffix}`)]) rmSync(f, { recursive: true, force: true });
+  const signatures = join(dataDir, 'signatures');
+  if (to === 'slim' && existsSync(signatures)) throw new Error(`${signatures} already exists; move it away first`);
+  const original = `${from}.original`;
+  if (existsSync(original)) throw new Error(`${original} already exists; move it away first`);
+  const source = openForm(dataDir, form);
+  const out = openForm(dataDir, to, NO_FLUSH, suffix);
   try {
     for (const _ of out.load());
     let height = 0;
     let prev = '';
-    for (const block of source.load()) {
+    for (const { hash, prevHash } of source.load()) {
       height++;
-      if (height > 1 && block.prevHash !== prev) throw new Error(`block ${height} does not follow block ${height - 1}`);
-      prev = block.hash;
-      out.append(block);
-      if (!out.text(height)!.equals(source.text(height)!)) throw new Error(`block ${height} did not survive the conversion`);
+      if (height > 1 && prevHash !== prev) throw new Error(`block ${height} does not follow block ${height - 1}`);
+      prev = hash;
+      const text = source.text(height);
+      if (!text) throw new Error(`the signatures of block ${height} are archived: put them back into ${signatures} first`);
+      out.append(JSON.parse(text.toString('utf8')) as Block);
+      if (!out.text(height)?.equals(text)) throw new Error(`block ${height} did not survive the conversion`);
     }
     if (!height) throw new Error('there are no blocks to convert');
     out.flush();
@@ -42,17 +51,18 @@ export function convertChain(dataDir: string, to: 'packed' | 'plain'): CompactRe
     out.close();
   }
   // Read the finished file once more from the start, as the node will.
-  const check = to === 'packed' ? new PackedBlockFile(working) : new BlockFile(working);
+  const check = openForm(dataDir, to, undefined, suffix);
   let last: Block | undefined;
   try {
     for (const b of check.load()) last = b;
+    if (last?.height !== source.length || !check.text(last.height)) throw new Error('the new file is incomplete');
   } finally {
     check.close();
   }
-  if (last?.height === undefined || last.height !== source.length) throw new Error('the new file is incomplete');
-  const original = `${from}.original`;
-  if (existsSync(original)) throw new Error(`${original} already exists; move it away first`);
+  if (to === 'slim') renameSync(`${signatures}${suffix}`, signatures);
+  // In this order a stop in between leaves both files, and the node then refuses to start. The other way
+  // round it would find no chain and begin a new one.
+  renameSync(`${target}${suffix}`, target);
   renameSync(from, original);
-  renameSync(working, target);
   return { blocks: last.height, before: statSync(original).size, after: statSync(target).size, original };
 }
