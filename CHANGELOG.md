@@ -4,6 +4,11 @@
 
 No chain changes and no testnet reset.
 
+### Archive fix
+
+- **`cogito archive run` uploads again.** It stopped without a message at the first file that was not in the bucket yet. No
+  signature was lost: files stay on the server until their copy is confirmed. Failed uploads now show the reason.
+
 ### One set of colours, easier to read
 
 - **The home page, explorer, mining page and wallet share one set of colours**, kept in `assets/design-tokens.json` and
