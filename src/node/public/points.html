@@ -15,8 +15,8 @@
   .head h1 { margin: 0; font: 500 clamp(36px, 3vw + 18px, 64px)/1 var(--sans); letter-spacing: -.035em; }
   .head p { color: var(--muted); margin: 6px 0 0; }
   form.look { display: flex; gap: 8px; margin: 18px 0 6px; }
-  input { font: 15px var(--mono); border-radius: 0; border: 1px solid var(--line); background: #0a0c0f; color: var(--text); padding: 13px 12px; width: 100%; min-width: 0; }
-  input:focus { outline: none; border-color: var(--accent); }
+  input { font: 15px var(--mono); border-radius: 0; border: 1px solid var(--field); background: var(--sink); color: var(--text); padding: 13px 12px; width: 100%; min-width: 0; }
+  input:focus { border-color: var(--text); }
   button, .btn { clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); font: 500 14px var(--sans); border-radius: 0; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); padding: 12px 18px; cursor: pointer; white-space: nowrap; text-decoration: none; display: inline-block; }
   .btn.ghost, button.ghost { background: transparent; color: var(--text); border-color: var(--line); }
   #lookMsg { font: 13px var(--mono); min-height: 18px; color: var(--bad); }
@@ -26,7 +26,7 @@
   .who { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
   .who h2 { margin: 0; font: 400 22px var(--mono); overflow-wrap: anywhere; }
   .addr { font: 12px var(--mono); color: var(--muted); overflow-wrap: anywhere; margin-top: 6px; }
-  .badge { font: 400 10px var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 0; padding: 2px 6px; letter-spacing: .5px; }
+  .badge { font: 400 12px var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 0; padding: 2px 6px; letter-spacing: .5px; }
   .total { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 28px; margin-top: 18px; }
   .total .big { font: 400 clamp(44px, 5vw, 72px)/1 var(--mono); color: var(--text); letter-spacing: -.04em; font-variant-numeric: tabular-nums slashed-zero; }
   .total .lbl { color: var(--muted); font-size: 13px; }
@@ -53,7 +53,7 @@
   .next { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
   .next div { border: 1px solid var(--line); border-radius: 0; padding: 10px; text-align: center; background: var(--panel2); }
   .next b { display: block; font: 400 22px var(--mono); }
-  .next span { font-size: 11px; color: var(--muted); }
+  .next span { font-size: 12px; color: var(--muted); }
   .status { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 0; border: 1px solid var(--line); background: var(--panel2); margin-bottom: 10px; font-size: 14px; }
   .status .ic { font-size: 18px; line-height: 1.2; }
   .status.good { border-color: rgba(110, 231, 160, .35); } .status.warn { border-color: rgba(255, 184, 107, .45); }
@@ -70,15 +70,15 @@
   .ref a:hover { color: var(--text); }
   .ref .sub { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
   .ref .mini { display: flex; gap: 10px; grid-column: 1 / -1; }
-  .ref .mini > div { flex: 1; font-size: 11px; color: var(--muted); }
+  .ref .mini > div { flex: 1; font-size: 12px; color: var(--muted); }
   .ref .mini .track { height: 5px; margin-top: 3px; }
-  .pill { font: 400 11px var(--mono); border-radius: 0; padding: 3px 9px; border: 1px solid currentColor; white-space: nowrap; }
+  .pill { font: 400 12px var(--mono); border-radius: 0; padding: 3px 9px; border: 1px solid currentColor; white-space: nowrap; }
   .pill.earning { color: var(--good); } .pill.waiting { color: var(--warn); } .pill.not_started { color: var(--muted); }
   .share { display: flex; gap: 8px; margin-top: 8px; }
-  .share code { flex: 1; min-width: 0; font: 12px var(--mono); background: #0a0c0f; border: 1px solid var(--line); border-radius: 0; padding: 11px 12px; overflow-x: auto; white-space: nowrap; }
+  .share code { flex: 1; min-width: 0; font: 12px var(--mono); background: var(--sink); border: 1px solid var(--line); border-radius: 0; padding: 11px 12px; overflow-x: auto; white-space: nowrap; }
   .led { width: 100%; border-collapse: collapse; font-size: 13px; }
   .led td, .led th { padding: 10px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-  .led th { color: var(--muted); font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: 1px; }
+  .led th { color: var(--muted); font: 500 12px var(--mono); text-transform: uppercase; letter-spacing: 1px; }
   .led td.n { text-align: right; font: 400 15px var(--mono); white-space: nowrap; }
   .led td.n.z { color: var(--muted); }
   .led tr.missed td { opacity: .55; }

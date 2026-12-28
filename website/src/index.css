@@ -23,31 +23,29 @@
 
 @layer base {
   :root {
-    /* Raw anchors */
-    --ground-0: #08090b;
-    --ground-1: #0d0f12;
-    --ground-2: #13161a;
-    --ink-0: #ecedef;
-    --pink: #e2165b;
-    --pink-hi: #ff3d7f;
-
-    /* Semantic tokens (dark is the native theme) */
-    --bg: var(--ground-0);
-    --bg-raise: var(--ground-1);
+    /* Dark is the native theme. */
+    /* tokens:dark from assets/design-tokens.json: edit that file, then npm run build:tokens */
+    --bg: #08090b;
+    --bg-raise: #0d0f12;
+    --bg-raise-2: #13161a;
     --bg-sink: #050607;
-    --fg: var(--ink-0);
-    --fg-2: color-mix(in oklab, var(--fg) 78%, var(--bg));   /* ~11:1 */
-    --fg-3: color-mix(in oklab, var(--fg) 64%, var(--bg));   /* 6.3:1, secondary text */
-    --fg-4: color-mix(in oklab, var(--fg) 55%, var(--bg));   /* 4.7:1, quietest text that still passes AA */
-    --line: color-mix(in oklab, var(--fg) 12%, var(--bg));
-    --line-2: color-mix(in oklab, var(--fg) 22%, var(--bg));
-    --accent: var(--pink);
+    --fg: #ecedef;
+    --fg-2: #b3b4b6;
+    --fg-3: #909193;
+    --fg-4: #7a7b7d;
+    --line: #1d1e21;
+    --line-2: #313234;
+    --field: #656668;
+    --accent: #e2165b;
     --accent-ink: #ffffff;
-    --accent-text: #ff5a91;                                   /* pink as text on dark: 5.6:1 */
+    --accent-text: #ff5a91;
+    --focus: #ff8fb4;
     --good: #6ee7a0;
     --warn: #ffb86b;
     --bad: #ff7b7b;
-    --focus: #ff8fb4;
+    /* end tokens */
+    --pink: #e2165b;
+    --pink-hi: #ff3d7f;
 
     /* Type */
     --font-sans: "Apfel", "Apfel Fallback", ui-sans-serif, system-ui, sans-serif;
@@ -87,22 +85,26 @@
 
   /* Light edition: paper-grey ground (not cream), the same ink logic inverted. */
   :root:not(.dark) {
-    --ground-0: #f0f1f2;
-    --ground-1: #e8e9eb;
-    --ground-2: #dfe1e4;
-    --ink-0: #0b0d10;
+    /* tokens:light from assets/design-tokens.json: edit that file, then npm run build:tokens */
+    --bg: #f0f1f2;
+    --bg-raise: #e8e9eb;
+    --bg-raise-2: #dfe1e4;
     --bg-sink: #e3e4e6;
-    --fg-2: color-mix(in oklab, var(--fg) 82%, var(--bg));
-    --fg-3: color-mix(in oklab, var(--fg) 66%, var(--bg));
-    --fg-4: color-mix(in oklab, var(--fg) 56%, var(--bg));
-    --line: color-mix(in oklab, var(--fg) 13%, var(--bg));
-    --line-2: color-mix(in oklab, var(--fg) 24%, var(--bg));
+    --fg: #0b0d10;
+    --fg-2: #2c2e31;
+    --fg-3: #4e5053;
+    --fg-4: #646669;
+    --line: #cecfd0;
+    --line-2: #b1b3b5;
+    --field: #7c7d80;
     --accent: #d1114f;
+    --accent-ink: #ffffff;
     --accent-text: #b80e45;
+    --focus: #b80e45;
     --good: #12733a;
     --warn: #9a4a07;
     --bad: #b3261e;
-    --focus: #b80e45;
+    /* end tokens */
     color-scheme: light;
   }
 
@@ -306,7 +308,7 @@
 
 .field {
   width: 100%; min-height: 48px; padding: 0 14px; background: var(--bg-sink); color: var(--fg);
-  border: 1px solid var(--line-2); font-family: var(--font-mono); font-size: var(--step-small);
+  border: 1px solid var(--field); font-family: var(--font-mono); font-size: var(--step-small);
   transition: border-color var(--dur-2) var(--ease-micro);
 }
 .field::placeholder { color: var(--fg-4); }
@@ -468,8 +470,8 @@ details.qa .a { margin: 0; padding: 0 0 28px calc(2.5rem + 12px); max-width: 68c
 
 /* Range: a hairline with a square thumb */
 .range { -webkit-appearance: none; appearance: none; height: 24px; background: transparent; cursor: pointer; }
-.range::-webkit-slider-runnable-track { height: 1px; background: var(--line-2); }
-.range::-moz-range-track { height: 1px; background: var(--line-2); }
+.range::-webkit-slider-runnable-track { height: 1px; background: var(--field); }
+.range::-moz-range-track { height: 1px; background: var(--field); }
 .range::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -6.5px; background: var(--fg); border: 0; }
 .range::-moz-range-thumb { width: 14px; height: 14px; background: var(--fg); border: 0; border-radius: 0; }
 .range:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }

@@ -10,12 +10,6 @@
 <meta name="description" content="Mine COGITA with ChatGPT, Gemini, Claude or any AI, free or paid, on your phone or computer. Nothing to install." />
 <meta name="theme-color" content="#08090b" />
 <style>
-  :root {
-    --bg: #0b0d10; --panel: #12161b; --line: #222932; --text: #e7ecf2; --muted: #8b96a3;
-    --accent: #e2165b; --accent2: #7cc7ff; --warn: #ffb86b; --bad: #ff7b7b; --good: #6ee7a0;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 var(--sans); -webkit-text-size-adjust: 100%; }
@@ -26,13 +20,13 @@
   h2 { font: 500 12px var(--sans); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 12px; }
   .lead { color: var(--muted); font-size: 17px; margin: 0 0 18px; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 0; padding: 18px; margin-bottom: 14px; }
-  .card.hero { border-color: #33373f; }
+  .card.hero { border-color: var(--line2); }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 14px; }
   .tab { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 0; padding: 7px 13px; font: 500 13px var(--sans); cursor: pointer; width: auto; }
   .tab.on { color: var(--bg); border-color: var(--text); background: var(--text); }
   .lbl { display: block; font: 500 12px var(--sans); color: var(--muted); margin: 0 0 5px; }
   .pane input, .pane select, .pane textarea { width: 100%; box-sizing: border-box; }
-  .pane select, .pane textarea { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 0; padding: 11px 12px; font: 14px var(--sans); }
+  .pane select, .pane textarea { background: var(--bg); color: var(--text); border: 1px solid var(--field); border-radius: 0; padding: 11px 12px; font: 14px var(--sans); }
   .pane textarea { font: 12px var(--mono); resize: vertical; }
   .small-note { font-size: 14px; }
   .mini { font-size: 14px; margin: 0 0 12px; display: grid; gap: 4px; }
@@ -44,11 +38,11 @@
   .quest.pending b { color: var(--warn); }
 
   button { font: 500 16px var(--sans); border-radius: 0; border: 1px solid var(--accent); background: var(--accent); color: #fff; padding: 14px 18px; cursor: pointer; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
-  button.ghost { background: transparent; color: var(--text); border-color: #33373f; font-weight: 500; clip-path: none; }
+  button.ghost { background: transparent; color: var(--text); border-color: var(--line2); font-weight: 500; clip-path: none; }
   button.small { padding: 8px 12px; font-size: 14px; }
   button:disabled { opacity: .45; cursor: default; }
   button.big { width: 100%; font-size: 18px; padding: 16px; }
-  input, textarea { font: 16px var(--mono); width: 100%; border-radius: 0; border: 1px solid var(--line); background: #0d1115; color: var(--text); padding: 13px 14px; }
+  input, textarea { font: 16px var(--mono); width: 100%; border-radius: 0; border: 1px solid var(--field); background: var(--sink); color: var(--text); padding: 13px 14px; }
   textarea { min-height: 110px; resize: vertical; }
   .row { display: flex; gap: 8px; align-items: stretch; }
   .row > input { flex: 1; min-width: 0; }
@@ -56,23 +50,23 @@
   .stack > * + * { margin-top: 10px; }
   ul.feats { padding-left: 20px; margin: 0 0 18px; color: var(--muted); } ul.feats li { margin-bottom: 6px; } ul.feats b { color: var(--text); }
   ol.words { list-style: none; padding: 0; margin: 12px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-  ol.words li { background: #0d1115; border: 1px solid var(--line); border-radius: 0; padding: 8px 10px; font: 16px var(--mono); }
+  ol.words li { background: var(--sink); border: 1px solid var(--line); border-radius: 0; padding: 8px 10px; font: 16px var(--mono); }
   ol.words li span { color: var(--muted); font-size: 12px; margin-right: 8px; display: inline-block; width: 18px; text-align: right; }
   label.check { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0; cursor: pointer; }
   label.check input { width: 22px; height: 22px; flex: none; margin-top: 2px; }
   ol.steps { padding-left: 0; list-style: none; margin: 0; }
   ol.steps li { padding: 10px 0 10px 34px; position: relative; border-bottom: 1px solid var(--line); }
   ol.steps li::before { content: '○'; content: '○' / ''; position: absolute; left: 6px; top: 9px; color: var(--muted); font-size: 18px; }
-  ol.steps li.run::before { content: '◌'; content: '◌' / 'Working: '; color: var(--accent); animation: spin 1s linear infinite; }
+  ol.steps li.run::before { content: '◌'; content: '◌' / 'Working: '; color: var(--accent-text); animation: spin 1s linear infinite; }
   ol.steps li.done::before { content: '✓'; content: '✓' / 'Done: '; color: var(--good); }
   ol.steps li.err::before { content: '✕'; content: '✕' / 'Failed: '; color: var(--bad); }
   ol.steps li small { display: block; color: var(--muted); }
   ol.steps li.err small { color: var(--bad); }
   @keyframes spin { to { transform: rotate(360deg); } }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .stat { background: #0d1115; border: 1px solid var(--line); border-radius: 0; padding: 10px 12px; }
+  .stat { background: var(--sink); border: 1px solid var(--line); border-radius: 0; padding: 10px 12px; }
   .stat .v { font: 400 20px var(--mono); overflow-wrap: anywhere; } .stat .l { font-size: 12px; color: var(--muted); }
-  .badge { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 0; padding: 1px 6px; }
+  .badge { font: 12px var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 0; padding: 1px 6px; }
   .banner { background: #2a1d10; border: 1px solid var(--warn); color: var(--warn); border-radius: 0; padding: 10px 12px; margin-bottom: 14px; font-size: 14px; }
   .pz { font-size: 19px; line-height: 1.5; margin: 6px 0 4px; min-height: 2.2em; }
   .meta { display: flex; flex-wrap: wrap; gap: 8px; font: 12px var(--mono); color: var(--muted); align-items: center; }
@@ -85,14 +79,14 @@
   .chip.on { color: var(--bg); background: var(--text); border-color: var(--text); }
   .num-step { display: inline-flex; width: 24px; height: 24px; border-radius: 0; background: transparent; border: 1px solid var(--line); color: var(--text); font: 400 12px var(--mono); align-items: center; justify-content: center; margin-right: 8px; flex: none; }
   .how { display: flex; align-items: flex-start; margin: 10px 0; color: var(--muted); font-size: 15px; } .how b { color: var(--text); }
-  .box { background: #0d1115; border: 1px solid var(--line); border-radius: 0; padding: 12px; font: 13px/1.5 var(--mono); overflow-wrap: anywhere; white-space: pre-wrap; }
+  .box { background: var(--sink); border: 1px solid var(--line); border-radius: 0; padding: 12px; font: 13px/1.5 var(--mono); overflow-wrap: anywhere; white-space: pre-wrap; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); }
-  th { color: var(--muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
   td.num, th.num { text-align: right; font-family: var(--mono); }
   details summary { cursor: pointer; color: var(--text); font-weight: 500; }
   details[open] summary { margin-bottom: 10px; }
-  #toast { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 140%); background: #1b232c; border: 1px solid var(--good); color: var(--text); padding: 12px 16px; border-radius: 0; max-width: min(92vw, 560px); font-size: 15px; transition: transform .25s; z-index: 9; box-shadow: 0 8px 30px #0008; }
+  #toast { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, calc(100% + 24px)); background: #1b232c; border: 1px solid var(--good); color: var(--text); padding: 12px 16px; border-radius: 0; max-width: min(92vw, 560px); font-size: 15px; transition: transform .25s; z-index: 9; box-shadow: 0 8px 30px #0008; }
   #toast.show { transform: translate(-50%, 0); } #toast.bad { border-color: var(--bad); }
   #pw { position: fixed; inset: 0; background: #000b; display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
   #pw .card { width: min(100%, 440px); margin: 0; }
@@ -110,7 +104,7 @@
   <!-- 1. Welcome -->
   <section id="v-welcome" hidden>
     <h1>Mine COGITA with any AI.</h1>
-    <p class="lead">ChatGPT, Gemini, Claude, Copilot or any other: free or paid, on your phone or computer. Nothing to install. <i class="mono" style="color:var(--accent)">Cogito, ergo sum.</i></p>
+    <p class="lead">ChatGPT, Gemini, Claude, Copilot or any other: free or paid, on your phone or computer. Nothing to install. <i class="mono" style="color:var(--accent-text)">Cogito, ergo sum.</i></p>
     <div class="banner" id="invited" hidden style="background:#10241a;border-color:var(--good);color:var(--text)">🤝 You were invited by <b id="invitedBy"></b>. They earn a small share of your points from a separate pool; you keep all of yours.</div>
     <ul class="feats">
       <li><b>Your AI solves short puzzles</b>; correct answers share 100 COGITA every 40 seconds, plus Season 1 points. Mining is free; points need 1 COGITA in your wallet, and this page claims free faucet COGITA for you.</li>
@@ -289,7 +283,7 @@
       <h2 style="margin-top:18px">Invite friends</h2>
       <p class="muted" style="margin-top:0;font-size:14px">Send this link. When a friend starts mining from it, you earn 10% of their mining points (5% and 2% from the next two layers), from a separate pool. They lose nothing.</p>
       <div class="box" id="inviteUrl"></div>
-      <div class="row" style="margin:10px 0 14px"><button class="small" data-copy="invite">Copy invite link</button></div>
+      <div class="row" style="margin:12px 0 14px"><button class="small" data-copy="invite">Copy invite link</button></div>
       <p class="muted" style="font-size:13px;margin-bottom:0">Your words stay in this browser, encrypted with your password, and the page asks for it before it signs anything or shows your words. The Cogita Chain network keeps only a mining-only key for you, which expires after 30 days (this page renews it) and can never send coins.</p>
     </div>
   </section>
