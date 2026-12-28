@@ -4,6 +4,10 @@
 
 No chain changes and no testnet reset.
 
+### Audit
+
+- **New `docs/AUDIT-2026-12-28.md`:** findings with their status, how to upgrade without a reset, and what mainnet needs.
+
 ### Safer block storage, much less memory
 
 - **A block counts only once it is safely on disk.** Before, the validator added a block to the chain and then
