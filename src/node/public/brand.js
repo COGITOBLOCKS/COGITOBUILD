@@ -54,11 +54,13 @@
     };
     top.querySelectorAll('.cg-g').forEach((g) => {
       const b = g.querySelector('.cg-gh');
-      let hovered = 0; // a mouse click right after hover-open should keep the drop open, not toggle it shut
-      b.addEventListener('click', () => (b.getAttribute('aria-expanded') === 'true' && Date.now() - hovered > 600 ? close(g) : openG(g)));
-      g.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hovered = Date.now(); openG(g); } });
-      g.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && close(g));
-      g.addEventListener('focusout', (e) => { if (!g.contains(e.relatedTarget)) close(g); });
+      let mouse = false; // the pointer is over this group: a click on the heading keeps the drop open, not toggles it shut
+      let leaving; // a short wait before closing, so a quick or slanted move to a link does not lose the menu
+      b.addEventListener('click', () => (b.getAttribute('aria-expanded') === 'true' && !mouse ? close(g) : openG(g)));
+      g.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { clearTimeout(leaving); mouse = true; openG(g); } });
+      g.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { mouse = false; clearTimeout(leaving); leaving = setTimeout(() => close(g), 200); } });
+      // No relatedTarget means the focus went nowhere (Safari does this when a link is pressed): keep the menu.
+      g.addEventListener('focusout', (e) => { if (e.relatedTarget && !g.contains(e.relatedTarget)) close(g); });
       g.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(g, true); });
     });
     document.addEventListener('pointerdown', (e) => { if (!top.contains(e.target)) top.querySelectorAll('.cg-g').forEach((g) => close(g)); });

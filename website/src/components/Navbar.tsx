@@ -60,6 +60,11 @@ const ext = (r: Route) => (r.external ? { target: '_blank', rel: 'noopener noref
 function NavGroup({ group, open, onOpen, onClose }: { group: (typeof MENU)[number]; open: boolean; onOpen: () => void; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
+  /** The mouse is over this group: a click on the heading keeps the menu open, not toggles it shut. */
+  const mouse = useRef(false);
+  /** A short wait before closing, so a quick or slanted move to a link does not lose the menu. */
+  const leaving = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(leaving.current), []);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -84,13 +89,24 @@ function NavGroup({ group, open, onOpen, onClose }: { group: (typeof MENU)[numbe
       ref={ref}
       className="nav-group"
       data-open={open || undefined}
-      onPointerEnter={(e) => e.pointerType === 'mouse' && onOpen()}
-      onPointerLeave={(e) => e.pointerType === 'mouse' && onClose()}
+      onPointerEnter={(e) => {
+        if (e.pointerType !== 'mouse') return;
+        window.clearTimeout(leaving.current);
+        mouse.current = true;
+        onOpen();
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType !== 'mouse') return;
+        mouse.current = false;
+        window.clearTimeout(leaving.current);
+        leaving.current = window.setTimeout(onClose, 200);
+      }}
       onBlur={(e) => {
-        if (!ref.current?.contains(e.relatedTarget as Node)) onClose();
+        // No relatedTarget means the focus went nowhere (Safari does this when a link is pressed): keep the menu.
+        if (e.relatedTarget && !ref.current?.contains(e.relatedTarget as Node)) onClose();
       }}
     >
-      <button ref={btn} type="button" className="nav-head" aria-expanded={open} aria-controls={panelId} onClick={() => (open ? onClose() : onOpen())}>
+      <button ref={btn} type="button" className="nav-head" aria-expanded={open} aria-controls={panelId} onClick={() => (open && !mouse.current ? onClose() : onOpen())}>
         {group.label}
         <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 4l3 3 3-3" /></svg>
       </button>
