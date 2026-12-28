@@ -102,6 +102,18 @@ export const PARAMS = {
     first_send: 20, first_stake: 50, delegate: 30, name: 50, team: 20, streak_week: 100, invite: 100, validator: 200,
   } as Record<string, number>,
   maxTxPerBlock: 500,
+  /**
+   * Faster, smaller blocks for every block ABOVE fromHeight (see schedule.ts). Every node must run this
+   * version before that height. fromHeight must be a multiple of roundBlocks. Never change it once reached.
+   * Also from there: a reveal may carry the sealed answer for the next round, one signature for both.
+   */
+  upgrade: {
+    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_UPGRADE_HEIGHT || Number.MAX_SAFE_INTEGER - 1) : 122_000,
+    blockTimeMs: DEV_FAST ? 400 : 8_000,
+    roundBlocks: 5,
+    maxTxPerBlock: 200,
+    heartbeatMaxAgeBlocks: 75,
+  },
   maxPendingPerAccount: 8,
   /**
    * Crypto agility: every key, address and signature carries an algorithm tag.

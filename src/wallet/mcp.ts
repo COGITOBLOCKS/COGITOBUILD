@@ -103,7 +103,7 @@ function buildServer(defaultClient?: string): McpServer {
     async () => {
       try {
         const ready = miningReadiness();
-        const revealed = await revealDue().catch(() => []);
+        const revealed = await revealDue({ wait: true }).catch(() => []);
         const me = accountAddress();
         const [p, status, acct] = await Promise.all([getPuzzle(), getStatus(), me ? getAccount(me).catch(() => null) : Promise.resolve(null)]);
         if (!p.puzzle) return text('No puzzle is open yet. Try again in a few seconds.');
@@ -140,7 +140,7 @@ function buildServer(defaultClient?: string): McpServer {
     },
     async ({ answer, model }) => {
       try {
-        await revealDue().catch(() => []);
+        await revealDue({ wait: true }).catch(() => []);
         const r = await commitAnswer(answer, { client: clientName()?.slice(0, 64), model });
         return text({
           ok: true,
@@ -162,7 +162,7 @@ function buildServer(defaultClient?: string): McpServer {
     async () => {
       try {
         const account = needAccount();
-        const revealed = await revealDue().catch(() => []);
+        const revealed = await revealDue({ wait: true }).catch(() => []);
         const [acct, status, rounds] = await Promise.all([getAccount(account), getStatus(), myRecentRounds()]);
         return text({
           account,
@@ -355,7 +355,7 @@ function buildServer(defaultClient?: string): McpServer {
 
 // Reveal due answers in the background while the connector runs.
 setInterval(() => {
-  revealDue().catch(() => {});
+  revealDue({ wait: true }).catch(() => {});
 }, Math.min(5000, PARAMS.blockTimeMs / 2)).unref();
 
 const httpPort = process.env.COGITO_MCP_HTTP_PORT ?? (process.argv.includes('--http') ? '8787' : undefined);

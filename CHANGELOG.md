@@ -2,7 +2,17 @@
 
 ## [Unreleased]
 
-No chain changes and no testnet reset.
+No testnet reset. **One planned rule change at block 122,000: every node must run this version before then.**
+
+### Faster, smaller blocks from block 122,000
+
+- **A block every 8 seconds instead of 20.** A round becomes 5 blocks instead of 2, so it still lasts 40 seconds: the time
+  to answer, the rewards and the points do not change.
+- **At most 200 transactions a block instead of 500** (the same rate per second), now checked by every node.
+- **One transaction a round for steady miners:** a reveal can carry the next sealed answer (`next`). One ML-DSA-87
+  signature covers both. The mining hub and the wallet connector use it by themselves.
+- Blocks up to 122,000 keep their rules, so the saved chain loads as it is. A node on an older version stops following at
+  the switch without damage and continues once updated. `/api/status` shows `upgrade`.
 
 ### Audit
 

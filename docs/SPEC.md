@@ -215,6 +215,18 @@ At most 500 txs per block. Empty blocks are valid and are produced on schedule.
 
 ### 7.5 Producing blocks and finality (testnet)
 
+**Upgrade at height U = 122,000.** Blocks above U follow these rules; blocks up to U keep the older ones below.
+
+| | Up to U | Above U |
+|---|---|---|
+| Block time | 20 s | 8 s |
+| Blocks per round, R | 2 | 5 |
+| Transactions per block | 500 (producer only) | 200 (checked by every node) |
+| Oldest block a heartbeat may name | 30 | 75 |
+| `reveal.next` = `{commitment, agent?}` | ignored in blocks, refused at admission | also commits for round + 1; refused if the account already committed there |
+
+Rounds keep counting: round U/2 is the first of the new kind. For round r ≥ U/2 the seed block is U + 5·(r − U/2), and its commit window is the 5 blocks after it.
+
 The testnet has **one validator**. It produces a block every `blockTimeMs` = **20 s**, aligned to multiples of 20 s on its clock (devnet: 1 s). It takes mempool txs in arrival order. If a sender's tx fails, that sender's later txs are dropped from this block and the mempool. A block is **final as soon as it is published**: there are no forks with a single validator. The multi-validator BFT design is in the whitepaper, §11–12.
 
 ## 8. Mining rounds (Proof of Thought)

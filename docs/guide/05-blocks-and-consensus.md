@@ -57,6 +57,8 @@ Because the header contains `txRoot` and `stateRoot`, the signature covers every
 
 ## Producing a block (validator)
 
+From block 122,001 the validator produces a block every **8 seconds**, a round is 5 blocks and a block holds at most 200 transactions (`PARAMS.upgrade`, `src/core/schedule.ts`). Rounds stay 40 seconds long. Up to block 122,000 the numbers in this chapter apply.
+
 The validator produces a block every **20 seconds** (`blockTimeMs`), even when the mempool is empty, because empty blocks still move mining rounds forward.
 
 ```mermaid

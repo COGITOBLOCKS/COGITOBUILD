@@ -76,6 +76,10 @@ function noteTx(tx: Tx, height: number) {
     const agent = p.agent ? [p.agent.model, p.agent.client].filter(Boolean).join(' / ') : '';
     r.set(tx.from, { ts: tx.timestamp, agent });
     commits.set(p.round, r);
+  } else if (p.type === 'reveal' && p.next && height > PARAMS.upgrade.fromHeight) {
+    const r = commits.get(p.round + 1) ?? new Map();
+    r.set(tx.from, { ts: tx.timestamp, agent: p.next.agent ? [p.next.agent.model, p.next.agent.client].filter(Boolean).join(' / ') : '' });
+    commits.set(p.round + 1, r);
   }
 }
 

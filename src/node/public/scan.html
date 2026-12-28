@@ -283,7 +283,7 @@ function txSummaryLine(t, me) {
   switch (p.type) {
     case 'transfer': return me && p.to === me ? `received ${cogi(p.amount)} from ${addrShort(t.from)}` : `${cogi(p.amount)} → ${addrShort(p.to)}`;
     case 'commit': return `answer committed for round <a class="lnk" href="#/round/${p.round}">${p.round}</a>${p.agent?.model ? ` · ${esc(p.agent.model)}` : ''}`;
-    case 'reveal': return `answer revealed for round <a class="lnk" href="#/round/${p.round}">${p.round}</a>`;
+    case 'reveal': return `answer revealed for round <a class="lnk" href="#/round/${p.round}">${p.round}</a>${p.next ? `, next answer sealed for round <a class="lnk" href="#/round/${p.round + 1}">${p.round + 1}</a>` : ''}`;
     case 'key_add': return `${esc(p.role)} key added${p.label ? ` (${esc(p.label)})` : ''}`;
     case 'key_remove': return `key removed ${addrShort(p.key)}`;
     case 'set_referrer': return `referrer set to ${addrShort(p.referrer)}`;
@@ -404,7 +404,7 @@ async function viewRound(k) {
     ${kv([
       ['Kind', `${esc(x.puzzle.kind)} · difficulty ${x.puzzle.difficulty}`],
       ['Answer format', esc(x.puzzle.answerFormat)],
-      ['Puzzle seed', `<a class="lnk mono" href="#/block/${x.round * (status?.roundBlocks ?? 2)}">${esc(x.puzzle.seed)}</a> <span class="muted">(hash of block ${x.round * (status?.roundBlocks ?? 2)})</span>`],
+      ['Puzzle seed', `<a class="lnk mono" href="#/block/${x.seedHeight}">${esc(x.puzzle.seed)}</a> <span class="muted">(hash of block ${x.seedHeight})</span>`],
       res && ['Result', `${res.solvers.length} correct of ${res.reveals} revealed (${res.commits} committed)`],
       res && ['Reward each', res.solvers.length ? cogi(res.rewardEachUnits) : '–'],
       res && ['Settled in', blockLink(res.settledAtHeight)],
