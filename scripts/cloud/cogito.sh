@@ -199,7 +199,8 @@ cmd_shrink() {
 
 # Signature files are finished once a newer one exists. A file is deleted here only after the copy in the
 # bucket has the same MD5.
-archived_md5() { gcloud storage hash --hex --skip-crc32c "$1" 2>/dev/null | sed -n 's/^md5_hash: *\([0-9a-f]\{32\}\)$/\1/p'; }
+# Prints nothing if the file is not in the bucket yet (gcloud then reports an error, which must not end the script).
+archived_md5() { { gcloud storage hash --hex --skip-crc32c "$1" 2>/dev/null || true; } | sed -n 's/^md5_hash: *\([0-9a-f]\{32\}\)$/\1/p'; }
 
 cmd_archive() {
   local conf=$DATA/archive.txt dir=$DATA/signatures bucket=''
@@ -237,7 +238,7 @@ UNIT
       echo "Every day, signature files older than 2 days move to $2. To do it now: sudo cogito archive run" ;;
     run)
       [ -n "$bucket" ] || { echo "Set the bucket first: sudo cogito archive set gs://<bucket>"; exit 1; }
-      local days=${2:-2} f name here there moved=0 newest
+      local days=${2:-2} f name here there out moved=0 newest
       [[ "$days" =~ ^[0-9]+$ ]] || { echo "usage: sudo cogito archive run [days to keep here]"; exit 1; }
       newest=$(ls "$dir" | grep -E '^[0-9]{9}-[0-9]{9}\.sig$' | sort | tail -2) # always keep the last two
       for f in $(find "$dir" -maxdepth 1 -name '*.sig' -mmin "+$((days * 1440 - 1))" | sort); do
@@ -246,7 +247,10 @@ UNIT
         # The server may add files to the bucket but not replace or delete them, so never upload one twice.
         here=$(md5sum "$f" | cut -c1-32)
         there=$(archived_md5 "$bucket/signatures/$name")
-        [ -n "$there" ] || { gcloud storage cp --no-user-output-enabled "$f" "$bucket/signatures/$name"; there=$(archived_md5 "$bucket/signatures/$name"); }
+        if [ -z "$there" ]; then
+          out=$(gcloud storage cp "$f" "$bucket/signatures/$name" 2>&1) || { echo "$out"; echo "$name could not be uploaded, so it stays here."; exit 1; }
+          there=$(archived_md5 "$bucket/signatures/$name")
+        fi
         [ -n "$there" ] && [ "$here" = "$there" ] || { echo "$name: the copy could not be confirmed, so it stays here. If this repeats, remove that file from the bucket."; exit 1; }
         rm "$f"; moved=$((moved + 1)); echo "$name archived"
       done

@@ -6,8 +6,26 @@
 @font-face { font-family: "Apfel Brukt"; src: url("fonts/ApfelGrotezk-Brukt.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Necto Mono"; src: url("fonts/NectoMono-Regular.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 :root {
-  --bg: #08090b; --panel: #0f1114; --panel2: #0b0c0f; --line: #1f2228; --line2: #33373f; --text: #ecedef; --muted: #8d929b;
-  --accent: #e2165b; --accent2: #d7d9dd; --good: #5fd39a; --warn: #f0b45e; --bad: #ff6b7d;
+  /* tokens:dark from assets/design-tokens.json: edit that file, then npm run build:tokens */
+  --bg: #08090b;
+  --panel: #0d0f12;
+  --panel2: #0d0f12;
+  --sink: #050607;
+  --line: #1d1e21;
+  --line2: #313234;
+  --field: #656668;
+  --text: #ecedef;
+  --text2: #b3b4b6;
+  --muted: #909193;
+  --accent: #e2165b;
+  --accent-ink: #ffffff;
+  --accent-text: #ff5a91;
+  --accent2: #b3b4b6;
+  --focus: #ff8fb4;
+  --good: #6ee7a0;
+  --warn: #ffb86b;
+  --bad: #ff7b7b;
+  /* end tokens */
   --mono: "Necto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --sans: "Apfel Grotezk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --brukt: "Apfel Brukt", "Apfel Grotezk", ui-sans-serif, system-ui, sans-serif;
@@ -18,7 +36,7 @@
 [hidden] { display: none !important; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 var(--sans); -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; }
 ::selection { background: var(--accent); color: #fff; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 a { color: var(--accent2); text-underline-offset: .25em; text-decoration-thickness: 1px; }
 #app { max-width: 640px; margin: 0 auto; min-height: 100vh; padding: 0 14px calc(84px + env(safe-area-inset-bottom)); }
 .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 0 10px; background: color-mix(in srgb, var(--bg) 96%, transparent); border-bottom: 1px solid var(--line); margin-bottom: 12px; }
@@ -26,7 +44,7 @@ a { color: var(--accent2); text-underline-offset: .25em; text-decoration-thickne
 .top .homelink { margin-left: auto; font-size: 12px; color: var(--muted); text-decoration: none; }
 .top .homelink:hover { color: var(--text); }
 .top #lockBtn { margin-left: 8px; }
-.tag { font: 400 10px var(--mono); color: var(--muted); border: 1px solid var(--line); padding: 2px 6px; letter-spacing: .04em; }
+.tag { font: 400 12px var(--mono); color: var(--muted); border: 1px solid var(--line); padding: 2px 6px; letter-spacing: .04em; }
 h1 { font: 500 clamp(28px, 5vw, 40px)/1.02 var(--sans); letter-spacing: -.03em; margin: 22px 0 12px; text-wrap: balance; }
 h2 { font: 500 12px var(--sans); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 18px 0 8px; }
 .card h2:first-child { margin-top: 0; }
@@ -36,7 +54,7 @@ h2 { font: 500 12px var(--sans); text-transform: uppercase; letter-spacing: .04e
 .getapp { color: var(--muted); margin-top: 18px; }
 .getapp a { color: var(--text); font-weight: 500; text-decoration: none; }
 .getapp a:hover { text-decoration: underline; }
-.tiny { font-size: 11.5px; }
+.tiny { font-size: 12px; }
 .mono { font-family: var(--mono); }
 .break { word-break: break-all; }
 .card { background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 16px 0 14px; margin-bottom: 4px; }
@@ -58,7 +76,7 @@ button.ghost { background: transparent; }
 button.danger { color: var(--bad); background: transparent; border-color: rgba(255, 123, 123, .4); }
 button.small { width: auto; display: inline-block; padding: 5px 10px; font-size: 13px; margin: 0; min-height: 32px; }
 button.link { background: none; border: 0; color: var(--muted); text-decoration: underline; text-underline-offset: .25em; font-weight: 400; }
-input, select, textarea { width: 100%; display: block; margin: 6px 0; padding: 11px 12px; border-radius: 0; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: 15px var(--sans); }
+input, select, textarea { width: 100%; display: block; margin: 6px 0; padding: 11px 12px; border-radius: 0; border: 1px solid var(--field); background: var(--bg); color: var(--text); font: 15px var(--sans); }
 textarea { font: 13px var(--mono); resize: vertical; }
 .lbl { display: block; font: 500 12px var(--sans); color: var(--muted); margin: 10px 0 0; }
 .check { display: flex; gap: 8px; align-items: center; margin: 10px 0; }
@@ -95,7 +113,7 @@ textarea { font: 13px var(--mono); resize: vertical; }
 .msg.plan { align-self: stretch; max-width: 100%; background: var(--panel2); border: 1px solid var(--warn); }
 .msg.plan button { margin-top: 8px; }
 .msg.qr { align-self: center; background: #fff; color: #0b0d10; text-align: center; max-width: 280px; }
-.msg.qr p { margin: 4px 0 0; font: 11px var(--mono); word-break: break-all; }
+.msg.qr p { margin: 4px 0 0; font: 12px var(--mono); word-break: break-all; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 4px; }
 .chip { width: auto; display: inline-block; margin: 0; padding: 6px 10px; border-radius: 0; font: 400 12px var(--mono); color: var(--muted); min-height: 32px; }
 .chatform { display: flex; gap: 8px; align-items: flex-end; position: sticky; bottom: calc(64px + env(safe-area-inset-bottom)); background: var(--bg); padding: 6px 0; }
@@ -109,7 +127,7 @@ textarea { font: 13px var(--mono); resize: vertical; }
 @media (min-width: 640px) { .modal { align-items: center; } .sheet { border-radius: 0; } }
 .center { text-align: center; }
 #confirm .sheet { border-color: var(--warn); }
-.src { font: 400 11px var(--mono); color: var(--warn); text-transform: uppercase; letter-spacing: .04em; }
+.src { font: 400 12px var(--mono); color: var(--warn); text-transform: uppercase; letter-spacing: .04em; }
 .lines { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 14px; }
 .lines td { padding: 7px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .lines td:first-child { color: var(--muted); width: 38%; }

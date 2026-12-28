@@ -4,6 +4,20 @@
 
 No chain changes and no testnet reset.
 
+### Archive fix
+
+- **`cogito archive run` uploads again.** It stopped without a message at the first file that was not in the bucket yet. No
+  signature was lost: files stay on the server until their copy is confirmed. Failed uploads now show the reason.
+
+### One set of colours, easier to read
+
+- **The home page, explorer, mining page and wallet share one set of colours**, kept in `assets/design-tokens.json` and
+  written into each stylesheet by `npm run build:tokens`. They had drifted into three versions.
+- **Input borders are visible:** at least 3:1 against every background (they were 1.25:1 to 1.67:1).
+- **Pink text is lighter** (`#ff5a91`, 6.8:1), including the brand name in the page header (it was 4.3:1).
+- The mining page no longer shows a sliver of an empty message box at the bottom.
+- **No text under 12 px** on the node's pages and in the wallet. Text fields show the same focus ring as everything else.
+
 ### Signatures stored apart: about 60 MB a day instead of 1.9 GB
 
 **Why.** A block without its signatures is about 3% of its size. Signatures are random bytes, so they cannot be
