@@ -1,10 +1,9 @@
 // Rebuild a saved chain that has missing or unreadable blocks, from its own good blocks plus another
 // node's copy. Every block is replayed with the chain's own rules; blocks from the other node get the
 // full check (validator signature and state root), so a dishonest peer cannot slip anything in.
-import { existsSync, renameSync, rmSync, writeSync } from 'node:fs';
+import { existsSync, renameSync, rmSync } from 'node:fs';
 import { Chain, genesisHash, type Block, type Genesis } from '../core/chain.ts';
-import { BlockFile } from './block-file.ts';
-import { readLineSpans } from './jsonl.ts';
+import { BlockFile, NO_FLUSH, PackedBlockFile, salvage } from './block-file.ts';
 
 export interface RepairResult {
   height: number;
@@ -26,7 +25,7 @@ export async function repairChain(
   const rebuilt = `${file}.repairing`;
   if (existsSync(rebuilt)) rmSync(rebuilt); // left by an earlier attempt of this tool
   // One flush at the end is enough here: the original file is kept until then.
-  const out = new BlockFile(rebuilt, { write: (fd, d, o, l, p) => writeSync(fd, d, o, l, p), fsync: () => {} });
+  const out = file.endsWith('.cog') ? new PackedBlockFile(rebuilt, NO_FLUSH) : new BlockFile(rebuilt, NO_FLUSH);
   let fetched = 0;
   let skipped = 0;
   try {
@@ -44,7 +43,7 @@ export async function repairChain(
         }
       }
     };
-    for (const { text } of readLineSpans(file)) {
+    for (const text of salvage(file)) {
       let b: Block;
       try {
         b = JSON.parse(text) as Block;

@@ -18,9 +18,10 @@ if (i > 0 && !/^https?:\/\//.test(from ?? '')) {
   console.error('--from needs the address of a node, such as https://node.example.com');
   process.exit(1);
 }
-const file = join(DATA, 'blocks.jsonl');
+const packed = join(DATA, 'blocks.cog');
+const file = existsSync(packed) ? packed : join(DATA, 'blocks.jsonl');
 if (!existsSync(file) || !existsSync(join(DATA, 'genesis.json'))) {
-  console.error(`No chain in ${DATA} (needs genesis.json and blocks.jsonl). Set COGITO_DATA.`);
+  console.error(`No chain in ${DATA} (needs genesis.json and blocks.jsonl or blocks.cog). Set COGITO_DATA.`);
   process.exit(1);
 }
 try {

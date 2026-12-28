@@ -23,7 +23,7 @@ import { clientIpConfig, clientIpFrom } from './clientip.ts';
 import { buildTx, buildTxFor, txHash, nameProblem, namePriceUnits, normalizeName, type Tx } from '../core/tx.ts';
 import { Hub, cleanAnswer, roundSeconds } from './hub.ts';
 import { hubMcpHandler } from './hub-mcp.ts';
-import { BlockFile } from './block-file.ts';
+import { openBlockFile } from './block-file.ts';
 
 const DATA = process.env.COGITO_DATA ?? join(process.cwd(), 'data');
 const PORT = Number(process.env.COGITO_PORT ?? 7777);
@@ -100,7 +100,6 @@ const DOWNLOADS: Record<string, { file: string; type: string }> = {
 };
 
 mkdirSync(DATA, { recursive: true });
-const BLOCKS_FILE = join(DATA, 'blocks.jsonl');
 // Operator token (node policy, not consensus): tools running on this machine, such as the traffic
 // bots, send it as `x-cogito-admin` to skip the per-IP transaction limit. It never skips validation
 // or the mempool cap. Only someone who can read this data folder has it.
@@ -159,7 +158,7 @@ async function loadGenesis(): Promise<{ genesis: Genesis; validator?: KeyPair; f
 
 const { genesis, validator, faucet } = await loadGenesis();
 // Full blocks stay on disk; the chain keeps only the newest one and its indexes in memory.
-const blockFile = new BlockFile(BLOCKS_FILE);
+const blockFile = openBlockFile(DATA);
 const chain = new Chain(genesis, blockFile);
 
 {
@@ -173,7 +172,7 @@ const chain = new Chain(genesis, blockFile);
   let count = 0;
   let last: Block | null = null;
   try {
-    for (const b of blockFile.load((bytes) => log(`removed an unfinished last block (${bytes} bytes, kept in blocks.jsonl.torn): the node stopped while writing it`))) {
+    for (const b of blockFile.load((bytes) => log(`removed an unfinished last block (${bytes} bytes, kept in ${blockFile.path}.torn): the node stopped while writing it`))) {
       if (last) chain.applyBlock(last, Date.now(), { atomic: false, stored: true, trusted: !full && last.height % 1000 !== 0 });
       last = b;
       count++;

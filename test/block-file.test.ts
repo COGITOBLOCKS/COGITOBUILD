@@ -4,11 +4,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, statSync, writeFileSync, writeSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { generateKeyPair } from '../src/core/crypto.ts';
 import { Chain, type Block } from '../src/core/chain.ts';
 import { txHash } from '../src/core/tx.ts';
-import { BlockFile, type DiskIo } from '../src/node/block-file.ts';
+import { BlockFile, openBlockFile, PackedBlockFile, type DiskIo } from '../src/node/block-file.ts';
+import { convertChain } from '../src/node/compact.ts';
+import { pack, unpack } from '../src/node/pack.ts';
 import { repairChain } from '../src/node/repair.ts';
 import { Net } from './helpers.ts';
 
@@ -229,4 +231,115 @@ test('repair: a dishonest or incomplete source changes nothing', async () => {
   await assert.rejects(repairChain(net.genesis, file, async () => []), /block 5 is missing here/);
   await assert.rejects(repairChain(net.genesis, file, null), /no other node was given/);
   assert.deepEqual(readFileSync(file), before);
+});
+
+// ---- packed form (blocks.cog) ----
+
+function packed(blocks: Block[]): string {
+  const file = tmp();
+  save(file, blocks);
+  convertChain(dirname(file), 'packed');
+  return join(dirname(file), 'blocks.cog');
+}
+function openPacked(net: Net, file: string, io?: DiskIo) {
+  const store = new PackedBlockFile(file, io);
+  const chain = new Chain(net.genesis, store);
+  for (const b of store.load()) chain.applyBlock(b, LATE, { atomic: false, stored: true });
+  return { chain, store };
+}
+
+const FROZEN = '07000000c3b403c3e45a000123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+
+test('pack: any JSON text comes back exactly', () => {
+  const hex = 'a1'.repeat(4627);
+  for (const s of ['', '{}', hex, hex + 'f', hex.toUpperCase(), `{"a":"${hex}","b":"${'0'.repeat(15)}","c":"${'1'.repeat(17)}","memo":"é🚀 \\u0001 \\\\ ${'9'.repeat(33)}"}`, JSON.stringify({ m: '\x01w\x02' })]) assert.equal(unpack(pack(s)), s);
+  assert.ok(pack(hex).length < hex.length / 2 + 20);
+});
+
+test('pack: the format is frozen (existing files must stay readable)', () => {
+  const text = '{"type":"commit","commitment":"' + '0123456789abcdef'.repeat(4) + '"}';
+  assert.equal(unpack(Buffer.from(FROZEN, 'hex')), text);
+});
+
+test('packed file: half the size, and every read gives the same answer as the plain one', () => {
+  const { net, blocks } = sample();
+  const plainFile = tmp();
+  save(plainFile, blocks);
+  const file = packed(blocks);
+  assert.ok(statSync(file).size < 0.52 * statSync(plainFile).size, `${statSync(file).size} of ${statSync(plainFile).size}`);
+  const a = open(net, plainFile);
+  const b = openPacked(net, file);
+  assert.equal(b.chain.stateRoot(), a.chain.stateRoot());
+  for (let h = 0; h <= blocks.length + 1; h++) {
+    assert.deepEqual(b.store.text(h), a.store.text(h));
+    assert.deepEqual(b.store.block(h), a.store.block(h));
+    assert.deepEqual(b.store.header(h), a.store.header(h));
+    assert.equal(b.store.timestamp(h), a.store.timestamp(h));
+    for (let i = -1; i <= a.store.txCount(h); i++) assert.deepEqual(b.store.tx(h, i), a.store.tx(h, i));
+  }
+  for (const max of [1, 30_000, 1e9]) assert.deepEqual(b.store.json(2, 5, max), a.store.json(2, 5, max));
+});
+
+test('packed file: keeps growing, survives failed writes and restarts, and converts back exactly', () => {
+  const { net, blocks } = sample();
+  const file = packed(blocks.slice(0, 4));
+  const disk = flakyDisk();
+  const { chain, store } = openPacked(net, file, disk.io);
+  for (const kind of ['write', 'fsync'] as const) {
+    disk.fail = kind;
+    assert.throws(() => chain.applyBlock(blocks[4], LATE), /cannot save block 5/);
+  }
+  disk.fail = '';
+  for (const b of blocks.slice(4)) chain.applyBlock(b, LATE);
+  store.close();
+  assert.ok(openBlockFile(dirname(file)) instanceof PackedBlockFile);
+  assert.equal(openPacked(net, file).chain.stateRoot(), net.chain.stateRoot());
+  convertChain(dirname(file), 'plain');
+  const whole = tmp();
+  save(whole, blocks);
+  assert.deepEqual(readFileSync(join(dirname(file), 'blocks.jsonl')), readFileSync(whole));
+});
+
+test('packed file: a record cut off at any point is dropped; damage earlier stops the node', async () => {
+  const { net, blocks } = sample(5);
+  const four = readFileSync(packed(blocks.slice(0, 4)));
+  const five = readFileSync(packed(blocks));
+  const file = join(dirname(tmp()), 'blocks.cog');
+  for (const cut of [1, 7, 8, 9, 15, 16, 17, 500, five.length - four.length - 1]) {
+    writeFileSync(file, five.subarray(0, four.length + cut));
+    const { chain } = openPacked(net, file);
+    assert.equal(chain.height, 4, `cut at ${cut}`);
+    assert.equal(statSync(file).size, four.length);
+    chain.applyBlock(blocks[4], LATE);
+    assert.deepEqual(readFileSync(file), five);
+  }
+  const zeros = Buffer.from(five);
+  zeros.fill(0, four.length + 100); // full length on disk, contents never arrived
+  writeFileSync(file, zeros);
+  assert.equal(openPacked(net, file).chain.height, 4);
+  // One flipped bit anywhere in an earlier record, its marker and length included, is never taken for a cut-off end.
+  let bad = five;
+  for (const at of [8, 15, 16, 19, 20, 24, 200]) {
+    bad = Buffer.from(five);
+    bad[at] ^= 1;
+    writeFileSync(file, bad);
+    assert.throws(() => openPacked(net, file), /block 1 is unreadable/, `bit flipped at ${at}`);
+    assert.deepEqual(readFileSync(file), bad);
+  }
+  const r = await repairChain(net.genesis, file, async (h) => structuredClone(blocks.slice(h - 1, h)));
+  assert.deepEqual([r.height, r.fetched, r.skipped], [5, 1, 1]);
+  assert.deepEqual(readFileSync(file), five);
+});
+
+test('compact: refuses a broken chain or an existing target, and leaves everything as it was', () => {
+  const { blocks } = sample(5);
+  const file = tmp();
+  save(file, blocks.filter((b) => b.height !== 3));
+  const before = readFileSync(file);
+  assert.throws(() => convertChain(dirname(file), 'packed'), /expected block 3/);
+  assert.deepEqual(readFileSync(file), before);
+  assert.ok(!existsSync(join(dirname(file), 'blocks.cog')));
+  writeFileSync(join(dirname(file), 'blocks.cog'), '');
+  assert.throws(() => convertChain(dirname(file), 'packed'), /already exists/);
+  assert.throws(() => openBlockFile(dirname(file)), /both/);
 });

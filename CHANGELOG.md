@@ -19,6 +19,14 @@ No chain changes and no testnet reset.
 - `/api/blocks` and `/api/rounds` treat a `limit` of 0, a negative number or text as a normal small request
   (it used to return everything). `/api/blocks/from` sends at most 16 MB per answer, and always at least one block.
 
+### The saved chain in half the space
+
+- **New `src/tools/compact-chain.ts`** (optional) turns `blocks.jsonl` into `blocks.cog`: on real testnet blocks it is
+  50% smaller, with nothing removed. Every block is compared byte for byte before the new file takes over, the
+  original is kept, and `--undo` converts back. The node then keeps writing in the packed form.
+- Signatures cannot be compressed, and they are most of the chain, so this is close to the limit for a complete copy.
+- Every record has a checksum. The repair tool and `sybil-report` read both forms.
+
 ### Faster node restarts
 
 - A node re-loading its own saved chain skips the block signature and the whole-state comparison on
