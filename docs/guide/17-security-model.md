@@ -15,7 +15,8 @@ with every finding and fix, is in [`docs/SECURITY-REVIEW.md`](../SECURITY-REVIEW
 | Replaying a transaction on another chain or after a reset | Signatures cover the `chainId` **and** the genesis hash. | `signingBytes` in `src/core/tx.ts` |
 | Replaying a transaction on the same chain, double spending | Each account has a nonce; a transaction must use exactly the next one, checked on admission and again when the block is built. | `Chain.submitTx`, `processTx` |
 | Minting coins | Rewards come only from settlement and never exceed the round reward; staking moves coins between balance and stake without creating any; total supply is checked in tests. | `settleIfDue`, `staking.test.ts` |
-| A stolen mining or device key | Key roles: a mining key can only commit, reveal, remove itself and send heartbeats. Device keys can't add keys or register validators, and can carry an expiry and a daily spending limit. The root key can remove any key. | `allowed` table in `Chain.processTx`, `authorize` |
+| A stolen mining or device key | Key roles: a mining key can only commit, reveal, remove itself and send heartbeats. Device keys can't add keys or register validators, and can carry an expiry and a daily limit that covers transfers, stakes and burned name prices. A limited device key can't give away names. The root key can remove any key. | `allowed` table in `Chain.processTx`, `authorize` |
+| Changing a signed transaction on its way in | Nodes admit only the one exact form a wallet produces: no unknown fields, lowercase hex, exact key and signature lengths. Node policy, so older blocks still load. | `txFormProblem` in `src/core/tx.ts` |
 | Copying someone else's answer | Commit then reveal: the commitment hashes the answer with the round, the miner's address and a random salt, so a revealed answer can't be reused by anyone else. | `makeCommitment` in `src/core/tx.ts` |
 | Typos in addresses | Addresses carry a 4-character checksum (20 bits), so most typos are caught before sending. | `addressProblem` in `src/core/crypto.ts` |
 | An AI spending your coins | The MCP wallet's spending tools only create **requests**; you approve each one with the CLI (`approve <id>`). | `src/wallet/mcp.ts` |
@@ -23,7 +24,9 @@ with every finding and fix, is in [`docs/SECURITY-REVIEW.md`](../SECURITY-REVIEW
 | Nodes disagreeing about validity | One verification library (noble) on every node, even when signing uses OpenSSL. | `src/core/crypto.ts` |
 | Timing side channels when signing | OpenSSL's ML-DSA (Node 24+, OpenSSL 3.5+) after a start-up self-test. | `src/core/native-mldsa.ts` |
 | Stealing the node's validator and faucet keys from disk | Encrypted at rest: DPAPI on Windows, scrypt + AES-256-GCM with `COGITO_KEYS_PASSWORD` elsewhere. | `src/node/keystore.ts` |
-| Cross-site scripting through memos, names or AI labels | Escaped everywhere they are shown; lengths limited by consensus rules. | pages in `src/node/public/` |
+| Cross-site scripting through memos, names or AI labels | Escaped everywhere they are shown; lengths limited by consensus rules. As a second line, a Content-Security-Policy runs only the page's own scripts. `/wallet` and `/mine` allow no outside script at all. | pages in `src/node/public/`, `src/node/page-security.ts` |
+| Another site framing the wallet to steal clicks | Pages refuse to be framed. | `src/node/page-security.ts` |
+| Flooding the node with reads | Per-client limits on API reads and block downloads; shared lists are worked out once per block. | `src/node/server.ts` |
 
 ## Trust boundaries
 

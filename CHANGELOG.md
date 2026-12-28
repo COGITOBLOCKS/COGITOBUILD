@@ -8,6 +8,21 @@ No chain changes and no testnet reset.
 
 - **New `docs/AUDIT-2026-12-28.md`:** findings with their status, how to upgrade without a reset, and what mainnet needs.
 
+### Security
+
+These are node settings, not chain rules: no reset, no activation height, and every existing block still loads.
+
+- **Only the exact form of a transaction is admitted.** Unknown fields, uppercase hex and wrong key or signature
+  lengths are refused, so nobody can alter a signed transaction, or its hash, on its way in.
+- **A device key's daily limit covers everything it can spend:** transfers, stakes and burned name prices. A key with
+  a limit can no longer give away names. Keys without a limit work as before.
+- **Browser protections on every page:** a Content-Security-Policy that runs only the page's own scripts, no framing by
+  other sites, `nosniff`, a referrer policy and HSTS. Cloudflare Web Analytics keeps working on public pages and is
+  blocked on `/wallet` and `/mine`.
+- **Limits on reads:** 900 API reads and 60 block downloads a minute per client, set with `COGITO_READ_RATE_*` and
+  `COGITO_SYNC_RATE_*`. Followers and `repair-chain` wait and carry on when limited. The block, round, leaderboard and
+  live-miner lists are worked out once per block.
+
 ### Safer block storage, much less memory
 
 - **A block counts only once it is safely on disk.** Before, the validator added a block to the chain and then

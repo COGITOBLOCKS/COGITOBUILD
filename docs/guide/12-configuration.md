@@ -48,6 +48,10 @@ Read in `src/node/server.ts`, `src/node/clientip.ts`, `src/node/keystore.ts` and
 | `COGITO_NEW_SITE` | on | `0` serves the classic pages at `/` instead of the React site in `website/dist`. The new site is only used if `website/dist/index.html` exists. |
 | `COGITO_TX_RATE_PER_MIN` | `30` | Transactions per minute accepted from one client IP (token bucket refill rate). |
 | `COGITO_TX_RATE_BURST` | `20` | Bucket size: how many transactions one IP may send at once before the per-minute rate applies. |
+| `COGITO_READ_RATE_PER_MIN` | `900` | API reads (`GET /api/…`) per minute from one client IP. Requests from the same machine without a proxy header are not limited. |
+| `COGITO_READ_RATE_BURST` | `300` | API reads one IP may make at once before the per-minute rate applies. |
+| `COGITO_SYNC_RATE_PER_MIN` | `60` | Full-block downloads (`/api/blocks/from/…`, up to 200 blocks for a follower) per minute from one client IP. |
+| `COGITO_SYNC_RATE_BURST` | `60` | Full-block downloads one IP may start at once. |
 | `COGITO_MEMPOOL_MAX` | `5000` | Mempool size at which new transactions are refused with "the node is busy". |
 | `COGITO_FAUCET_PER_HOUR` | `200` | Global faucet budget: drips per hour across all addresses and IPs. |
 | `COGITO_HUB_JOIN_PER_MIN` | `2` | Hub sign-ups per minute per IP (browser and hosted-connector miners). |

@@ -206,6 +206,51 @@ export function checkTxStateless(tx: Tx, opts: { verifySignature?: boolean } = {
   return null;
 }
 
+const TX_FIELDS = ['chainId', 'genesis', 'from', 'alg', 'publicKey', 'signer', 'nonce', 'timestamp', 'payload', 'signature'];
+const PAYLOAD_FIELDS: Record<TxPayload['type'], string[]> = {
+  transfer: ['to', 'amount', 'memo'],
+  commit: ['round', 'commitment', 'agent'],
+  reveal: ['round', 'answer', 'salt'],
+  key_add: ['role', 'alg', 'publicKey', 'expiresAt', 'dailyLimitUnits', 'label'],
+  key_remove: ['key'],
+  set_referrer: ['referrer'],
+  name_claim: ['name'],
+  name_transfer: ['name', 'to'],
+  name_release: ['name'],
+  stake: ['amount', 'validator'],
+  unstake: ['amount', 'validator'],
+  validator_register: ['moniker', 'website'],
+  validator_exit: [],
+  heartbeat: ['height', 'hash'],
+  team_join: ['team'],
+  team_leave: [],
+};
+/** Sizes in hex characters. */
+const HEX_SIZE: Record<SigAlg, { publicKey: number; signature: number }> = {
+  'ML-DSA-87': { publicKey: 5184, signature: 9254 },
+  'ML-DSA-65': { publicKey: 3904, signature: 6618 },
+};
+const isHex = (v: unknown, length: number) => typeof v === 'string' && v.length === length && /^[0-9a-f]+$/.test(v);
+
+/**
+ * Is this transaction written in the one exact form a wallet produces? Its hash covers everything in it,
+ * but the signature covers only the known fields, so anything extra or spelled differently could be
+ * changed by someone who did not sign it.
+ *
+ * Admission policy, not a block rule: blocks from before this check may hold other forms and must still
+ * load. Call after checkTxStateless, which checks the values.
+ */
+export function txFormProblem(tx: Tx): string | null {
+  for (const k of Object.keys(tx)) if (!TX_FIELDS.includes(k)) return `unknown field "${k.slice(0, 40)}"`;
+  const p = tx.payload;
+  for (const k of Object.keys(p)) if (k !== 'type' && !PAYLOAD_FIELDS[p.type].includes(k)) return `unknown field "payload.${k.slice(0, 40)}"`;
+  if (p.type === 'commit' && p.agent) for (const k of Object.keys(p.agent)) if (k !== 'client' && k !== 'model') return `unknown field "payload.agent.${k.slice(0, 40)}"`;
+  if (!isHex(tx.signature, HEX_SIZE[tx.alg].signature)) return 'the signature must be lowercase hex of the right length';
+  if (tx.publicKey !== undefined && !isHex(tx.publicKey, HEX_SIZE[tx.alg].publicKey)) return 'the public key must be lowercase hex of the right length';
+  if (p.type === 'key_add' && !isHex(p.publicKey, HEX_SIZE[p.alg].publicKey)) return 'the new key must be lowercase hex of the right length';
+  return null;
+}
+
 export function verifyTxSignature(tx: Tx, publicKey: string): boolean {
   return typeof tx.signature === 'string' && verify(tx.alg, publicKey, signingBytes(tx), tx.signature);
 }

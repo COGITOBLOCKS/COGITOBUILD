@@ -78,7 +78,7 @@ Consensus distinguishes three **roles**:
 | Role | How it is authorised | May sign |
 |---|---|---|
 | root | its address *is* the account | every transaction type |
-| device | `key_add` with `role: "device"` | everything except `key_add`, `validator_register` and `validator_exit`; transfers obey an optional daily limit; `key_remove` of itself only |
+| device | `key_add` with `role: "device"` | everything except `key_add`, `validator_register` and `validator_exit`; transfers obey an optional daily limit (node policy also counts stakes and burned name prices, and refuses `name_transfer` and `name_release` from a limited key); `key_remove` of itself only |
 | mining | `key_add` with `role: "mining"` | `commit`, `reveal`, `heartbeat`, and `key_remove` of itself only |
 
 A validator node signs its heartbeats with a mining key that the validator account registered, so the node never holds a key that can move coins.

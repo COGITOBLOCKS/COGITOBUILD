@@ -17,9 +17,10 @@ const ACCOUNT_RE = new RegExp(`^/api/account/(${ADDRESS_PATTERN})$`);
 const ACCOUNT_TXS_RE = new RegExp(`^/api/account/(${ADDRESS_PATTERN})/txs$`);
 import { Chain, genesisHash, type Block, type Genesis } from '../core/chain.ts';
 import { RateLimiter, envNumber } from './ratelimit.ts';
+import { BASE_HEADERS, pagePolicy } from './page-security.ts';
 import { nativeStatus } from '../core/native-mldsa.ts';
 import { loadNodeKeys, saveNodeKeys } from './keystore.ts';
-import { clientIpConfig, clientIpFrom } from './clientip.ts';
+import { clientIpConfig, clientIpFrom, isLoopback } from './clientip.ts';
 import { buildTx, buildTxFor, txHash, nameProblem, namePriceUnits, normalizeName, type Tx } from '../core/tx.ts';
 import { Hub, cleanAnswer, roundSeconds } from './hub.ts';
 import { hubMcpHandler } from './hub-mcp.ts';
@@ -41,6 +42,10 @@ const TRUST_PROXY = IP_CFG.trustProxy;
 const FAUCET_PER_HOUR = envNumber('COGITO_FAUCET_PER_HOUR', 200);
 const faucetDrips: number[] = [];
 const txLimiter = new RateLimiter({ perMinute: TX_RATE_PER_MIN, burst: TX_RATE_BURST });
+/** API reads per IP. Pages poll a few routes every 10 s, so people sharing one connection stay well below this. */
+const readLimiter = new RateLimiter({ perMinute: envNumber('COGITO_READ_RATE_PER_MIN', 900), burst: envNumber('COGITO_READ_RATE_BURST', 300) });
+/** Full-block downloads per IP. A follower catching up needs one request per 200 blocks. */
+const syncLimiter = new RateLimiter({ perMinute: envNumber('COGITO_SYNC_RATE_PER_MIN', 60), burst: envNumber('COGITO_SYNC_RATE_BURST', 60) });
 const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), 'public');
 const VERSION: string = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
 /** Mining hub sign-ups per IP (each creates a hosted mining key). */
@@ -59,6 +64,8 @@ const PAGES: Record<string, string> = {
   '/pay': 'pay.html', '/pay.html': 'pay.html',
   '/teams': 'teams.html', '/teams.html': 'teams.html',
 };
+/** Pages that handle secret keys: no outside script of any kind. */
+const KEY_PAGES = new Set(['wallet.html', 'mine.html']);
 const ASSETS: Record<string, string> = {
   '/logo.png': 'image/png', '/logo-160.png': 'image/png', '/favicon.png': 'image/png', '/wordmark.png': 'image/png',
   '/brand.js': 'text/javascript; charset=utf-8', '/links.js': 'text/javascript; charset=utf-8', '/brand.css': 'text/css; charset=utf-8',
@@ -229,6 +236,7 @@ if (!PEER && validator) {
     try {
       for (;;) {
         const res = await fetch(`${PEER}/api/blocks/from/${chain.height + 1}?limit=200`);
+        if (!res.ok) throw new Error(`the peer answered ${res.status}`); // such as 429: wait and carry on
         const blocks = (await res.json()) as Block[];
         if (!blocks.length) break;
         for (const b of blocks) chain.applyBlock(b); // saves each block too, or leaves the chain unchanged
@@ -295,8 +303,10 @@ function dripAllowed(key: string): number {
 
 // ---------- HTTP ----------
 
+const JSON_HEADERS = { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' };
+
 function send(res: ServerResponse, status: number, body: unknown) {
-  res.writeHead(status, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' });
+  res.writeHead(status, JSON_HEADERS);
   res.end(JSON.stringify(body));
 }
 
@@ -345,11 +355,46 @@ function txSummary(tx: Tx, height?: number) {
   return { hash: txHash(tx), height, from: tx.from, type: p.type, nonce: tx.nonce, alg: tx.alg, timestamp: tx.timestamp, payload: p, bytes: JSON.stringify(tx).length };
 }
 
+// Lists that change only with a new block are worked out once per block, however many people ask.
+let listsFor = '';
+const lists = new Map<string, string>();
+function sendList(res: ServerResponse, key: string, build: () => unknown) {
+  if (listsFor !== chain.tipHash) {
+    lists.clear();
+    listsFor = chain.tipHash;
+  }
+  let body = lists.get(key);
+  if (body === undefined) {
+    if (lists.size >= 20) lists.clear();
+    lists.set(key, (body = JSON.stringify(build())));
+  }
+  res.writeHead(200, JSON_HEADERS);
+  res.end(body);
+}
+
+function sendPage(res: ServerResponse, html: string, opts: { anyApi?: boolean; analytics?: boolean; status?: number } = {}) {
+  res.writeHead(opts.status ?? 200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'content-security-policy': pagePolicy(html, opts) });
+  res.end(html);
+}
+
 const server = createServer(async (req, res) => {
+  for (const [k, v] of Object.entries(BASE_HEADERS)) res.setHeader(k, v);
   const url = new URL(req.url ?? '/', 'http://x');
   const path = url.pathname;
   try {
     if (req.method === 'OPTIONS') return send(res, 204, {});
+
+    // Read limits. Programs on this machine (loopback, no proxy header) are not limited.
+    if (req.method === 'GET' && path.startsWith('/api/')) {
+      const ip = clientIp(req);
+      if (!isLoopback(ip)) {
+        const wait = readLimiter.take(ip) || (path.startsWith('/api/blocks/from/') ? syncLimiter.take(ip) : 0);
+        if (wait > 0) {
+          res.setHeader('retry-after', String(Math.ceil(wait / 1000)));
+          return send(res, 429, { error: `too many requests from your connection; try again in ${Math.ceil(wait / 1000)} s` });
+        }
+      }
+    }
 
     // ---- mining hub ----
     let hm: RegExpMatchArray | null;
@@ -443,8 +488,7 @@ const server = createServer(async (req, res) => {
       }
       const clean = path.replace(/\/+$/, '') || '/';
       if ((clean === '/' || clean === '/index.html') && newSiteEnabled()) {
-        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
-        return res.end(readFileSync(join(SITE_DIR, 'index.html')));
+        return sendPage(res, readFileSync(join(SITE_DIR, 'index.html'), 'utf8'), { analytics: true });
       }
       const siteFile = newSiteEnabled() ? newSiteFile(path) : null;
       if (siteFile) {
@@ -454,9 +498,8 @@ const server = createServer(async (req, res) => {
       }
       const page = PAGES[clean];
       if (page) {
-        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
         // Shared scripts and styles carry ?v=<this start-up>, so browsers and Cloudflare fetch fresh copies after every update.
-        return res.end(readFileSync(join(PUBLIC_DIR, page), 'utf8').replace(/\?v=[\w.-]+"/g, `?v=${ASSET_VERSION}"`));
+        return sendPage(res, readFileSync(join(PUBLIC_DIR, page), 'utf8').replace(/\?v=[\w.-]+"/g, `?v=${ASSET_VERSION}"`), { anyApi: page === 'wallet.html', analytics: !KEY_PAGES.has(page) });
       }
       // One-click validator node installers (served as downloads, from scripts/validator).
       const dl = DOWNLOADS[path];
@@ -519,7 +562,7 @@ const server = createServer(async (req, res) => {
 
     if (req.method === 'GET' && path === '/api/blocks') {
       const count = Math.min(chain.height, queryInt(url, 'limit', 20, 1, 100));
-      return send(res, 200, Array.from({ length: count }, (_, i) => blockSummary(chain.height - i)));
+      return sendList(res, `blocks ${count}`, () => Array.from({ length: count }, (_, i) => blockSummary(chain.height - i)));
     }
 
     if (req.method === 'GET' && path === '/api/txs') {
@@ -537,7 +580,7 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && (m = path.match(/^\/api\/blocks\/from\/(\d+)$/))) {
       const from = Number(m[1]);
       const body = blockFile.json(from, queryInt(url, 'limit', 100, 1, 500), BLOCKS_MAX_BYTES);
-      res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' });
+      res.writeHead(200, JSON_HEADERS);
       return res.end(body);
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/block\/(\d+|[0-9a-f]{64})$/))) {
@@ -596,8 +639,7 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === 'GET' && path === '/api/rounds') {
       const limit = queryInt(url, 'limit', 10, 1, 50);
-      const rs = [...chain.rounds.values()].slice(-limit).reverse();
-      return send(res, 200, rs.map((r) => ({ ...r, prompt: chain.puzzle(r.round)?.prompt })));
+      return sendList(res, `rounds ${limit}`, () => [...chain.rounds.values()].slice(-limit).reverse().map((r) => ({ ...r, prompt: chain.puzzle(r.round)?.prompt })));
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/points\/([^/]+)$/))) {
       // Accepts an address or a name (with or without .cog).
@@ -630,8 +672,8 @@ const server = createServer(async (req, res) => {
       const account = chain.accountForKey(NODE.address);
       return send(res, 200, { mode: 'follower', peer: PEER, height: chain.height, nodeKeyAddress: NODE.address, nodePublicKey: NODE.publicKey, linkedAccount: account, validator: account ? chain.validators.get(account) ?? null : null, lastHeartbeatSent: hbState.lastSent || null, status: hbState.lastResult });
     }
-    if (req.method === 'GET' && path === '/api/leaderboard') return send(res, 200, chain.leaderboard());
-    if (req.method === 'GET' && path === '/api/miners/live') return send(res, 200, chain.liveMiners().map((m) => ({ ...m, streak: chain.currentStreak(m) })));
+    if (req.method === 'GET' && path === '/api/leaderboard') return sendList(res, 'leaderboard', () => chain.leaderboard());
+    if (req.method === 'GET' && path === '/api/miners/live') return sendList(res, 'live', () => chain.liveMiners().map((m) => ({ ...m, streak: chain.currentStreak(m) })));
 
     if (req.method === 'POST' && path === '/api/tx') {
       const wait = isOperator(req) ? 0 : txLimiter.take(clientIp(req));
@@ -690,8 +732,7 @@ const server = createServer(async (req, res) => {
 
     // A person who follows a dead link gets a page, not JSON; scripts and the API still get JSON.
     if (req.method === 'GET' && !path.startsWith('/api/') && /text\/html/.test(String(req.headers.accept ?? ''))) {
-      res.writeHead(404, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
-      return res.end(readFileSync(join(PUBLIC_DIR, '404.html'), 'utf8').replace(/\?v=[\w.-]+"/g, `?v=${ASSET_VERSION}"`));
+      return sendPage(res, readFileSync(join(PUBLIC_DIR, '404.html'), 'utf8').replace(/\?v=[\w.-]+"/g, `?v=${ASSET_VERSION}"`), { status: 404, analytics: true });
     }
     send(res, 404, { error: 'not found' });
   } catch (e) {

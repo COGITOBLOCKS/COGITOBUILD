@@ -298,3 +298,22 @@ test('every page has the shared top navigation; /privacy matches docs/PRIVACY.md
     assert.ok(roadPage.includes(`<li class="${done ? 'done' : 'wip'}">`) && roadPage.includes(`<span>${text}</span><em>${done ? 'Done' : 'In progress'}</em>`), `roadmap page shows "${text}"`);
   }
 });
+
+test('every answer carries browser protections, and API reads are limited per client', async () => {
+  for (const path of ['/wallet', '/scan', '/', '/nope']) {
+    const r = await fetch(`http://127.0.0.1:${PORT}${path}`, { headers: { accept: 'text/html' } });
+    assert.match(r.headers.get('content-security-policy') ?? '', /frame-ancestors 'none'/, path);
+    assert.equal(r.headers.get('x-frame-options'), 'DENY');
+    assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
+    assert.ok(r.headers.get('strict-transport-security'));
+  }
+  const get = (path: string, ip: string) => fetch(`http://127.0.0.1:${PORT}${path}`, { headers: { 'cf-connecting-ip': ip } });
+  const burst = await Promise.all(Array.from({ length: 330 }, () => get('/api/status', '203.0.113.7').then(async (r) => (await r.arrayBuffer(), r.status))));
+  assert.ok(burst.filter((s) => s === 200).length >= 300);
+  assert.ok(burst.includes(429));
+  const refused = await get('/api/status', '203.0.113.7');
+  await refused.arrayBuffer();
+  const other = await get('/api/status', '203.0.113.8');
+  assert.equal(other.status, 200, 'other people are not affected');
+  await other.arrayBuffer();
+});
