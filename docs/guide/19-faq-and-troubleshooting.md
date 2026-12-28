@@ -82,6 +82,14 @@ answer per account counts in each round, so mining from two places at once gains
 
 ### Running a node
 
+**How big does the chain get?**
+About 60 MB a day at December 2026 traffic if you [store signatures apart](13-running-a-node.md#storing-signatures-apart),
+plus about two days of signatures. Full blocks take about 1.9 GB a day, or half that packed.
+
+**Is it safe to keep signatures apart from the chain?**
+Yes. Every signature is still ML-DSA-87 and is checked before a block is accepted. Block hashes then protect the record,
+and none are thrown away. [How it works](05-blocks-and-consensus.md#storing-signatures-apart).
+
 **Do I need to run a node to mine?**
 No. Miners use the public node at `https://cogitachain.com`.
 
@@ -170,6 +178,8 @@ Error messages below are quoted from the code, so you can search for them.
 | --- | --- | --- |
 | `Cannot load the saved chain ... expected block N, found block M` or `block N is unreadable` | The saved file has a hole or damage. | [Repair it from another node](13-running-a-node.md#repairing-a-damaged-chain). Do not delete the data folder. |
 | `PAUSED at block N: cannot save block` | The disk is full or failing. The chain waits, nothing is lost. | Free disk space; the node carries on by itself. |
+| `the signatures of the newest block are missing` | The newest file is gone from `signatures/`. | Copy it back from the archive or a backup. |
+| `the peer answered 410: this node no longer has the signatures ...` | The peer keeps signatures apart and has no archive set. | Sync from another node, or start from a copy of the chain. |
 | `stateRoot mismatch at N` / `invalid tx in block N` | The node's code computes a different result from the chain it is loading, usually after a consensus change. | Update the code; if it persists, reset the data folder. |
 | `genesis chainId cogito-devnet != cogito-testnet-1` (or the reverse) | A devnet data folder with testnet settings, or the other way round. | Use separate data folders for devnet and testnet. |
 | `this version supports exactly one validator ...` | The genesis lists more than one validator. | Use a single-validator genesis. |

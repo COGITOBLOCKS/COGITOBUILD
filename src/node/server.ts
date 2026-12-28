@@ -24,7 +24,9 @@ import { clientIpConfig, clientIpFrom, isLoopback } from './clientip.ts';
 import { buildTx, buildTxFor, txHash, nameProblem, namePriceUnits, normalizeName, type Tx } from '../core/tx.ts';
 import { Hub, cleanAnswer, roundSeconds } from './hub.ts';
 import { hubMcpHandler } from './hub-mcp.ts';
-import { openBlockFile } from './block-file.ts';
+import { openBlockFile } from './open-chain.ts';
+import { SignatureArchive } from './signature-archive.ts';
+import { fullTxChars, isArchived } from './slim-file.ts';
 
 const DATA = process.env.COGITO_DATA ?? join(process.cwd(), 'data');
 const PORT = Number(process.env.COGITO_PORT ?? 7777);
@@ -166,6 +168,7 @@ async function loadGenesis(): Promise<{ genesis: Genesis; validator?: KeyPair; f
 const { genesis, validator, faucet } = await loadGenesis();
 // Full blocks stay on disk; the chain keeps only the newest one and its indexes in memory.
 const blockFile = openBlockFile(DATA);
+const archive = new SignatureArchive(DATA);
 const chain = new Chain(genesis, blockFile);
 
 {
@@ -180,9 +183,17 @@ const chain = new Chain(genesis, blockFile);
   let last: Block | null = null;
   try {
     for (const b of blockFile.load((bytes) => log(`removed an unfinished last block (${bytes} bytes, kept in ${blockFile.path}.torn): the node stopped while writing it`))) {
-      if (last) chain.applyBlock(last, Date.now(), { atomic: false, stored: true, trusted: !full && last.height % 1000 !== 0 });
+      if (last) {
+        // In blocks.slim the signatures are stored apart. They were checked before the block was saved.
+        const b0 = full ? blockFile.block(last.height)! : last;
+        chain.applyBlock(b0, Date.now(), { atomic: false, stored: true, trusted: !full && last.height % 1000 !== 0, signaturesChecked: isArchived(b0.signature) });
+      }
       last = b;
       count++;
+    }
+    if (last && isArchived(last.signature)) {
+      last = blockFile.block(last.height)!;
+      if (isArchived(last.signature)) throw new Error(`the signatures of the newest block are missing from ${join(DATA, 'signatures')}: put its newest file back`);
     }
     if (last) chain.applyBlock(last, Date.now(), { atomic: false, stored: true }); // the tip: always in full
   } catch (e) {
@@ -236,7 +247,7 @@ if (!PEER && validator) {
     try {
       for (;;) {
         const res = await fetch(`${PEER}/api/blocks/from/${chain.height + 1}?limit=200`);
-        if (!res.ok) throw new Error(`the peer answered ${res.status}`); // such as 429: wait and carry on
+        if (!res.ok) throw new Error(`the peer answered ${res.status}${res.status === 410 ? `: ${((await res.json()) as { error: string }).error}` : ''}`); // such as 429: wait and carry on
         const blocks = (await res.json()) as Block[];
         if (!blocks.length) break;
         for (const b of blocks) chain.applyBlock(b); // saves each block too, or leaves the chain unchanged
@@ -352,7 +363,7 @@ function blockSummary(height: number) {
 
 function txSummary(tx: Tx, height?: number) {
   const p = tx.payload;
-  return { hash: txHash(tx), height, from: tx.from, type: p.type, nonce: tx.nonce, alg: tx.alg, timestamp: tx.timestamp, payload: p, bytes: JSON.stringify(tx).length };
+  return { hash: txHash(tx), height, from: tx.from, type: p.type, nonce: tx.nonce, alg: tx.alg, timestamp: tx.timestamp, payload: p, bytes: fullTxChars(tx) };
 }
 
 // Lists that change only with a new block are worked out once per block, however many people ask.
@@ -579,14 +590,27 @@ const server = createServer(async (req, res) => {
     let m: RegExpMatchArray | null;
     if (req.method === 'GET' && (m = path.match(/^\/api\/blocks\/from\/(\d+)$/))) {
       const from = Number(m[1]);
-      const body = blockFile.json(from, queryInt(url, 'limit', 100, 1, 500), BLOCKS_MAX_BYTES);
+      const limit = queryInt(url, 'limit', 100, 1, 500);
+      let body = blockFile.json(from, limit, BLOCKS_MAX_BYTES);
+      if (!body) {
+        // Full blocks or nothing: whoever asks must be able to check every signature.
+        try {
+          if (await archive.bring(from)) body = blockFile.json(from, limit, BLOCKS_MAX_BYTES);
+        } catch (e) {
+          log(`signature archive: ${(e as Error).message}`);
+          res.setHeader('retry-after', '10');
+          return send(res, 503, { error: `the signatures of block ${from} are being fetched from the archive, try again shortly` });
+        }
+      }
+      if (!body) return send(res, 410, { error: `this node no longer has the signatures of block ${from}: sync from another node or a copy of the chain` });
+      archive.touch(from);
       res.writeHead(200, JSON_HEADERS);
       return res.end(body);
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/block\/(\d+|[0-9a-f]{64})$/))) {
       // By height or by block hash (the explorer's search box accepts both).
       const b = chain.getBlock(m[1].length === 64 ? chain.hashes.indexOf(m[1]) : Number(m[1]));
-      return b ? send(res, 200, { ...blockSummary(b.height), signature: b.signature, txs: b.txs.map((t) => txSummary(t, b.height)) }) : send(res, 404, { error: 'not found' });
+      return b ? send(res, 200, { ...blockSummary(b.height), signature: isArchived(b.signature) ? null : b.signature, signaturesArchived: isArchived(b.signature), txs: b.txs.map((t) => txSummary(t, b.height)) }) : send(res, 404, { error: 'not found' });
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/tx\/([0-9a-f]{64})$/))) {
       const t = chain.getTx(m[1]);

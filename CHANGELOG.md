@@ -4,6 +4,41 @@
 
 No chain changes and no testnet reset.
 
+### Signatures stored apart: about 60 MB a day instead of 1.9 GB
+
+**Why.** A block without its signatures is about 3% of its size. Signatures are random bytes, so they cannot be
+compressed, and they were filling the server's disk: 1.9 GB a day at the end of December 2026.
+
+**What changed.** `sudo cogito shrink` (or `compact-chain.ts --slim`) splits the saved chain in two:
+
+- `blocks.slim`: every block, with each signature replaced by the hash of its transaction. On 200 live blocks this is
+  59 MB a day, against 1,882 MB as `blocks.jsonl` and 931 MB as `blocks.cog`.
+- `signatures/`: the signatures, 1,000 blocks to a file. `sudo cogito archive` moves files older than two days to a
+  private storage bucket, so the part on the server stops growing.
+
+**Why security is not affected.**
+
+- **Nothing about signing changed.** ML-DSA-87 stays on every transaction and block, and every signature is still
+  checked in full before a block is accepted, from this node or any other.
+- **No signature is thrown away.** One is deleted from the server only after the archived copy has been read back
+  with the same checksum. The server can add to the archive but cannot change or delete what is in it.
+- **An archived signature cannot be swapped.** The block hash covers the hash of every transaction, signature
+  included. Signatures read back are checked against those hashes before they are used.
+- **New validators still check everything.** When one asks for old blocks, the node fetches the signatures from the
+  archive and sends the full blocks, byte for byte as they were made.
+- **Balances do not depend on the archive.** The state is rebuilt from `blocks.slim`, with the hash links checked, and
+  compared with the signed state root at every 1000th block and the last one.
+
+**What does change.** A restart no longer checks old transaction signatures a second time: it relies on the check made
+when the block arrived. And if the archive were lost, nobody could check signatures that old from this node, although
+balances and history would stay. Any node that keeps `blocks.jsonl` or `blocks.cog` still has everything.
+
+No chain rule changed: no reset, no activation height, and nodes in different forms sync with each other. The conversion
+compares every block byte for byte and keeps the original; `--undo` goes back. Versions before this one cannot read
+`blocks.slim`, and `cogito update` refuses to install one over it.
+
+Also: `cogito backup` leaves out converted originals, and `/api/block/:h` reports `signaturesArchived`.
+
 ### Audit
 
 - **New `docs/AUDIT-2026-12-28.md`:** findings with their status, how to upgrade without a reset, and what mainnet needs.

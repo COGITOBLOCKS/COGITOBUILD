@@ -45,7 +45,10 @@ Pure, deterministic code. Nothing here opens a socket or reads the clock for con
 |---|---|
 | `server.ts` | The node program. Reads settings from environment variables, loads or creates genesis and keys, replays `blocks.jsonl`, runs the **validator loop** (a block every 20 s) or the **follower loop** (sync every 3 s), sends **heartbeats** for linked validator nodes, serves the **HTTP API**, the web pages and downloads, the **faucet**, the **mining hub** routes and the **hosted MCP** endpoint. |
 | `block-file.ts` | The saved chain on disk (`blocks.jsonl`): writes and flushes each block, keeps an index of where blocks and transactions sit, and reads them back on request. |
-| `pack.ts`, `compact.ts` | Lossless packing for blocks, and the conversion between `blocks.jsonl` and the packed `blocks.cog`. Used by `src/tools/compact-chain.ts`. |
+| `pack.ts`, `compact.ts` | Lossless packing for blocks, and the conversion between the three saved forms. Used by `src/tools/compact-chain.ts`. |
+| `slim-file.ts` | The saved chain with its signatures in separate files (`blocks.slim` and `signatures/`). Checks signatures it reads back against the transaction hashes. |
+| `signature-archive.ts` | Fetches archived signature files back when another node asks for full blocks. |
+| `open-chain.ts` | Opens a data folder in whichever form it has. |
 | `repair.ts` | Rebuilds a saved chain with missing or damaged blocks from another node's copy. Used by `src/tools/repair-chain.ts`. |
 | `hub.ts` | The **mining hub**. Lets browser and AI-app users mine without installing anything: the hub holds a *mining-only* key per user (it can never move coins), commits their answers and reveals them automatically. Saves to `data/hub.json`. |
 | `hub-mcp.ts` | The **hosted MCP connector** at `/mcp/hub/<token>`: mining tools (`cogito_get_puzzle`, `cogito_submit_answer`, `cogito_mining_status`, `cogito_wallet`), read tools (`cogito_check_name`, `cogito_payment_link`, `cogito_approval_status`) and request tools (`cogito_request_send`, `_stake`, `_name`, `_team`) that only ask the person to confirm in the wallet app, over Streamable HTTP, backed by the hub. |
@@ -175,6 +178,8 @@ The node writes everything into its data folder (`COGITO_DATA`, default `./data`
 | `genesis.json` | first validator start, or downloaded by a follower | The genesis document | No |
 | `blocks.jsonl` | every block | One block per line, append-only; replayed at start-up | No |
 | `blocks.cog` | every block | The same chain in packed form, in place of `blocks.jsonl`, once you run `compact-chain.ts` | No |
+| `blocks.slim`, `signatures/` | every block | The same chain with its signatures apart, once you run `compact-chain.ts --slim` | No |
+| `archive.txt` | `cogito archive set` | The bucket that older signature files move to | No |
 | `keys.protected.json` | validator | Validator and faucet seeds, encrypted (DPAPI or password) | **Yes** |
 | `keys.json` | validator without protection, or a restored backup | The same seeds in plain JSON | **Yes** |
 | `admin-token` | every node | Operator token sent as `x-cogito-admin` to skip the per-IP transaction limit | **Yes** |

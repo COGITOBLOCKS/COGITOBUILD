@@ -85,6 +85,12 @@ function hashOf(tx: Tx): string {
   return h;
 }
 
+/** For a store that keeps the hash of a transaction in place of its signature. Only for blocks that were
+ *  checked in full before they were saved: never call this for anything that came from outside. */
+export function rememberTxHash(tx: Tx, hash: string): void {
+  hashCache.set(tx, hash);
+}
+
 export interface RoundResult {
   round: number;
   puzzleKind: string;
@@ -507,7 +513,7 @@ export class Chain {
     const acct = this.accounts.get(tx.from) ?? { balance: 0, nonce: 0, keys: new Map<string, KeyRecord>(), names: [] as string[] };
     if (tx.nonce !== acct.nonce) return `bad nonce: expected ${acct.nonce}, got ${tx.nonce}`;
     const p = tx.payload;
-    const hash = txHash(tx);
+    const hash = hashOf(tx);
     const allowed: Record<string, string[]> = {
       root: ['transfer', 'commit', 'reveal', 'key_add', 'key_remove', 'set_referrer', 'name_claim', 'name_transfer', 'name_release', 'stake', 'unstake', 'validator_register', 'validator_exit', 'heartbeat', 'team_join', 'team_leave'],
       device: ['transfer', 'commit', 'reveal', 'key_remove', 'set_referrer', 'name_claim', 'name_transfer', 'name_release', 'stake', 'unstake', 'heartbeat', 'team_join', 'team_leave'],
@@ -1384,9 +1390,11 @@ export class Chain {
    * blocks it already checked in full and wrote itself: it skips the block signature and the state-root
    * comparison (the costly parts), keeping every other check and running every transaction. The caller
    * must still check a block now and then and the last one in full (see server.ts).
+   * `opts.signaturesChecked` is for blocks whose signatures this node checked before saving them and then
+   * stored apart: no signature is checked again.
    * `opts.stored` is for blocks that came from this chain's own store: they are not saved again.
    */
-  applyBlock(block: Block, now = Date.now(), opts: { atomic?: boolean; trusted?: boolean; stored?: boolean } = {}): void {
+  applyBlock(block: Block, now = Date.now(), opts: { atomic?: boolean; trusted?: boolean; stored?: boolean; signaturesChecked?: boolean } = {}): void {
     const height = this.height + 1;
     if (block.height !== height) throw new Error(`expected height ${height}, got ${block.height}`);
     if (block.prevHash !== this.tipHash) throw new Error('prevHash mismatch');
@@ -1396,12 +1404,12 @@ export class Chain {
     if (!v) throw new Error('unknown proposer');
     const bytes = headerBytes(block);
     if (sha3Hex(bytes) !== block.hash) throw new Error('bad block hash');
-    if (!opts.trusted && !verify(v.alg, v.publicKey, bytes, block.signature)) throw new Error('bad block signature');
+    if (!opts.trusted && !opts.signaturesChecked && !verify(v.alg, v.publicKey, bytes, block.signature)) throw new Error('bad block signature');
     if (computeTxRoot(block.txs) !== block.txRoot) throw new Error('bad txRoot');
     const snap = opts.atomic === false ? null : this.snapshot();
     try {
       for (const tx of block.txs) {
-        const err = this.processTx(tx, height, block.timestamp, true);
+        const err = this.processTx(tx, height, block.timestamp, true, opts.signaturesChecked);
         if (err) throw new Error(`invalid tx in block ${height}: ${err}`);
       }
       this.endOfBlock(height, block.timestamp);
