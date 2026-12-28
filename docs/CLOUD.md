@@ -213,11 +213,11 @@ gcloud compute instances start cogito --zone us-central1-a
 
 ```bash
 sudo cogito archive set gs://cogito-signatures-<something>
-sudo cogito archive run
+sudo cogito archive run 0
 sudo cogito archive status
 ```
 
-A file is deleted from the VM only after its copy has the same checksum. The newest two files always stay, as does anything younger than two days. When a new validator needs old blocks, the node fetches the files it needs and keeps at most six of them.
+The `0` moves everything but the newest two files now, instead of waiting two days. A file is deleted from the VM only after its copy has the same checksum. The newest two files always stay, as does anything younger than two days. When a new validator needs old blocks, the node fetches the files it needs and keeps at most six of them.
 
 **What if the archive is lost?** Balances, history and mining carry on: none of them need it. What would be gone is the proof, for a newcomer, that the oldest transactions were signed. The rules above stop accidents and a hacked VM. They do not help if the Google project itself is closed (for example over unpaid bills), so also keep a copy somewhere else, such as your own computer or another account:
 

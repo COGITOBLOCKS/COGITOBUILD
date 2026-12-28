@@ -205,6 +205,9 @@ cmd_archive() {
   local conf=$DATA/archive.txt dir=$DATA/signatures bucket=''
   [ -f "$conf" ] && bucket=$(cat "$conf")
   [[ -z "$bucket" || "$bucket" =~ ^gs://[a-z0-9._-]+$ ]] || { echo "$conf is not a bucket name"; exit 1; }
+  # Ubuntu installs gcloud as a snap, which the daily job does not look for by itself.
+  export PATH="$PATH:/snap/bin" HOME="${HOME:-/root}"
+  command -v gcloud >/dev/null || { echo "gcloud is not installed here: sudo snap install google-cloud-cli --classic"; exit 1; }
   # Uploads in parts have no MD5 to compare.
   export CLOUDSDK_STORAGE_PARALLEL_COMPOSITE_UPLOAD_ENABLED=False
   case "${1:-status}" in
