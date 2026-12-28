@@ -167,7 +167,7 @@ Key facts:
 
 - **Reward:** `rewardEach = floor(roundReward / numberOfSolvers)` with `roundReward = 100 COGITA`. With 3 solvers each gets 33.333333 COGITA; the leftover unit is simply never minted. With no solvers nothing is minted.
 - **Supply** therefore grows by at most 100 COGITA per round (about 216,000 COGITA a day at most), plus nothing else: the faucet only moves coins created at genesis.
-- **Anti-Sybil rule:** a solver whose account held less than **1 COGITA** (`minMiningStakeUnits`) at the moment of its commit still gets the coin reward but **no points and no badge**. This is decided at commit time (`staked` flag on the commit), not at settlement.
+- **Anti-Sybil rule:** a solver whose account held less than **1 COGITA** (`minMiningStakeUnits`) at the moment of its commit still gets the coin reward but **no points and no badge**. This is decided at commit time (`staked` flag on the commit), not at settlement. It is a weak filter: one correct answer usually pays more than 1 COGITA, so a new account qualifies after its first round. Accounts run by one person are handled by the airdrop review ([AIRDROP-RULES.md](../AIRDROP-RULES.md)).
 - **Streaks:** a correct answer within 3 rounds of the previous correct one continues the streak (`streakMaxGapRounds`); a wrong reveal resets it to 0.
 - **Genesis Miner badge:** the first 100 accounts (`genesisMinerSlots`) whose first correct answer earns points.
 - Results are kept in `chain.rounds` and served at `GET /api/round/:k` and `GET /api/rounds`.

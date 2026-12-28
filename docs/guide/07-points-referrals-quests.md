@@ -37,7 +37,7 @@ earned      = min(raw, 1000 − pointsAlreadyEarnedToday)
 ```
 
 - **Streak:** this answer continues the streak if the previous correct answer was at most 3 rounds earlier (`streakMaxGapRounds`), otherwise the streak restarts at 1. A **wrong** reveal sets the streak to 0.
-- **No stake, no points:** an account holding less than 1 COGITA at commit time gets the coin reward but 0 points (anti-Sybil).
+- **No stake, no points:** an account holding less than 1 COGITA at commit time gets the coin reward but 0 points (anti-Sybil). This only stops empty accounts; one person running several accounts is handled before the airdrop, where linked accounts count as one ([AIRDROP-RULES.md](../AIRDROP-RULES.md)).
 
 **Example.** Difficulty-2 puzzle, fifth correct answer in a row, 960 points already today:
 

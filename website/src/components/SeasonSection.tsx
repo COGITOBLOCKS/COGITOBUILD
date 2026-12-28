@@ -128,7 +128,12 @@ export function SeasonSection() {
               mainnet COGITA airdrop.{' '}
               <a className="underline decoration-[var(--line-2)] underline-offset-4 hover:decoration-[var(--fg)]" href={COGITA_DOCS.howToPoints} target="_blank" rel="noopener noreferrer">
                 Read the points rules
+              </a>{' '}
+              and{' '}
+              <a className="underline decoration-[var(--line-2)] underline-offset-4 hover:decoration-[var(--fg)]" href={COGITA_DOCS.airdropRules} target="_blank" rel="noopener noreferrer">
+                one person, one account
               </a>
+              .
             </p>
           </div>
         </div>

@@ -78,6 +78,7 @@ window.COGITO = {
     howToRemote: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#4c-web-and-mobile-apps-remote-mode',
     howToMine: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#5-start-mining',
     howToPoints: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#9-points-and-referrals-season-1',
+    airdropRules: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/AIRDROP-RULES.md',
     troubleshooting: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md#10-troubleshooting',
     journal: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/CogitaCog.md',
     changelog: 'https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/CHANGELOG.md',

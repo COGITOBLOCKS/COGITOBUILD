@@ -449,7 +449,7 @@ The rules for each step are below.
 - Points for sign-ups alone: none. Referral cycles are impossible.
 - The **points page** (`/points`) shows each referral as *earning*, *waiting to start* (with progress) or *not started*, and lists every point with the working. `npm run wallet -- referral` shows your stats in the terminal.
 
-All points are on-chain and public. Testnet points can't be bought or sold, and points earned through testnet activity **count toward the mainnet COGITA airdrop**; any future use of points may require checks against fake accounts.
+All points are on-chain and public. Testnet points can't be bought or sold, and points earned through testnet activity **count toward the mainnet COGITA airdrop**; before the airdrop, accounts run by one person are counted as one: see [fair play and fake accounts](AIRDROP-RULES.md).
 
 ### Staking, quests and teams
 
