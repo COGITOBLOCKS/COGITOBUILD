@@ -4,6 +4,33 @@
 
 No chain changes and no testnet reset.
 
+### Audit
+
+- **New `docs/AUDIT-2026-12-28.md`:** findings with their status, how to upgrade without a reset, and what mainnet needs.
+
+### Safer block storage, much less memory
+
+- **A block counts only once it is safely on disk.** Before, the validator added a block to the chain and then
+  wrote it; if the write failed (disk full), it carried on and left a hole that stopped the next start. Now the
+  block is written and flushed first. If that fails the chain pauses, takes no transactions, and retries the
+  same block until it is saved. `/api/status` shows `waitingToSave`.
+- **Old blocks no longer sit in memory.** The node keeps the newest block and small indexes, and reads the rest
+  from `blocks.jsonl`. On a 6,022-block, 155 MB test chain: 182 MB of live memory before, 28 MB after, same
+  state root. The file format has not changed, so existing data loads as it is and going back is possible.
+- **A last line cut off by a crash is dropped at start** (kept in `blocks.jsonl.torn`).
+- **New `src/tools/repair-chain.ts`** rebuilds missing or damaged blocks from another node, checking every one.
+  A damaged file no longer leads to advice to start a fresh chain.
+- `/api/blocks` and `/api/rounds` treat a `limit` of 0, a negative number or text as a normal small request
+  (it used to return everything). `/api/blocks/from` sends at most 16 MB per answer, and always at least one block.
+
+### The saved chain in half the space
+
+- **New `src/tools/compact-chain.ts`** (optional) turns `blocks.jsonl` into `blocks.cog`: on real testnet blocks it is
+  50% smaller, with nothing removed. Every block is compared byte for byte before the new file takes over, the
+  original is kept, and `--undo` converts back. The node then keeps writing in the packed form.
+- Signatures cannot be compressed, and they are most of the chain, so this is close to the limit for a complete copy.
+- Every record has a checksum. The repair tool and `sybil-report` read both forms.
+
 ### Faster node restarts
 
 - A node re-loading its own saved chain skips the block signature and the whole-state comparison on

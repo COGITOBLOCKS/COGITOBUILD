@@ -12,6 +12,7 @@
 // register device keys (send, with an optional daily limit) and mining keys (commit/reveal
 // only, optional expiry). Rewards always go to the account, never to the key.
 
+import { MemoryBlocks, type BlockStore } from './block-store.ts';
 import { PARAMS } from './params.ts';
 import { addressFromPublicKey, canonicalJson, isAddress, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type SigAlg } from './crypto.ts';
 import { checkTxStateless, verifyTxSignature, makeCommitment, namePriceUnits, normalizeAnswer, signerAddress, txHash, type AgentInfo, type Tx } from './tx.ts';
@@ -276,7 +277,11 @@ function computeTxRoot(txs: Tx[]): string {
 
 export class Chain {
   readonly genesis: Genesis;
-  readonly blocks: Block[] = [];
+  private readonly store: BlockStore;
+  /** The newest block (undefined before block 1). Older ones are in the store. */
+  tip: Block | undefined;
+  /** A block this validator built but could not save yet. It is not part of the chain until it is saved. */
+  private unsaved: Block | null = null;
   readonly hashes: string[] = []; // hashes[0] = genesis hash
   private accounts = new Map<string, Account>();
   private commits = new Map<number, Map<string, CommitRecord>>();
@@ -325,11 +330,12 @@ export class Chain {
   /** Transactions whose signature was verified at mempool admission (no need to verify again when building a block). */
   private verified = new WeakSet<Tx>();
 
-  constructor(genesis: Genesis) {
+  constructor(genesis: Genesis, store: BlockStore = new MemoryBlocks()) {
     if (genesis.chainId !== PARAMS.chainId) throw new Error(`genesis chainId ${genesis.chainId} != ${PARAMS.chainId}`);
     // There is no voting or fork choice yet, so two validators could each build a different chain.
     if (genesis.validators.length !== 1) throw new Error('this version supports exactly one validator (multi-validator consensus is not implemented yet)');
     this.genesis = genesis;
+    this.store = store;
     this.hashes.push(genesisHash(genesis));
     for (const a of genesis.allocations) this.account(a.address).balance += a.units;
   }
@@ -350,7 +356,18 @@ export class Chain {
   }
 
   get tipTimestamp(): number {
-    return this.blocks.length ? this.blocks[this.blocks.length - 1].timestamp : this.genesis.timestamp;
+    return this.tip?.timestamp ?? this.genesis.timestamp;
+  }
+
+  /** Every block, oldest first. Only for a chain kept in memory (tests and small tools). */
+  get blocks(): readonly Block[] {
+    if (!(this.store instanceof MemoryBlocks)) throw new Error('blocks are not kept in memory: read them from the store');
+    return this.store.list;
+  }
+
+  /** Set while a built block is waiting to be saved: no new blocks are made and no transactions accepted. */
+  get waitingToSave(): boolean {
+    return this.unsaved !== null;
   }
 
   private account(address: string): Account {
@@ -691,6 +708,7 @@ export class Chain {
   // Cost per call is O(1) in the mempool size: cheap checks first, then one signature check.
   // (Before v0.5 every submission re-hashed the whole mempool: a flood could stall the node.)
   submitTx(tx: Tx): { ok: true; hash: string } | { ok: false; error: string } {
+    if (this.unsaved) return { ok: false, error: 'the node cannot save blocks right now; try again shortly' };
     const shapeErr = checkTxStateless(tx, { verifySignature: false });
     if (shapeErr) return { ok: false, error: shapeErr };
     const hash = hashOf(tx);
@@ -1290,7 +1308,13 @@ export class Chain {
 
   // ---------- blocks ----------
 
+  /**
+   * Build, save and commit the next block. If saving fails this throws and the chain does not grow:
+   * the block is held, and every later call only tries to save that same block again. It must be the
+   * same one, because its transactions have already changed the state.
+   */
   produceBlock(validator: KeyPair, timestamp = Date.now()): Block {
+    if (this.unsaved) return this.commitUnsaved(this.unsaved);
     timestamp = Math.max(timestamp, this.tipTimestamp + 1);
     const height = this.height + 1;
     const included: Tx[] = [];
@@ -1307,20 +1331,28 @@ export class Chain {
     const header = { height, prevHash: this.tipHash, timestamp, proposer: validator.address, txRoot: computeTxRoot(included), stateRoot: this.stateRoot() };
     const bytes = headerBytes(header);
     const block: Block = { ...header, txs: included, hash: sha3Hex(bytes), signature: sign(validator.alg, validator.secretKey, bytes) };
+    return this.commitUnsaved(block);
+  }
+
+  private commitUnsaved(block: Block): Block {
+    this.unsaved = block;
+    this.store.append(block);
+    this.unsaved = null;
     this.commitBlock(block);
     return block;
   }
 
   /** Apply a block from the validator (followers, and replay at start-up). All or nothing: if any
-   *  check fails, state is restored exactly as it was. Replay passes atomic=false for speed, because a
+   *  check fails, or the block cannot be saved, state is restored exactly as it was. Replay passes atomic=false for speed, because a
    *  failure there stops the node anyway. */
   /**
    * Check a block against the current state and apply it. `opts.trusted` is only for a node re-loading
    * blocks it already checked in full and wrote itself: it skips the block signature and the state-root
    * comparison (the costly parts), keeping every other check and running every transaction. The caller
    * must still check a block now and then and the last one in full (see server.ts).
+   * `opts.stored` is for blocks that came from this chain's own store: they are not saved again.
    */
-  applyBlock(block: Block, now = Date.now(), opts: { atomic?: boolean; trusted?: boolean } = {}): void {
+  applyBlock(block: Block, now = Date.now(), opts: { atomic?: boolean; trusted?: boolean; stored?: boolean } = {}): void {
     const height = this.height + 1;
     if (block.height !== height) throw new Error(`expected height ${height}, got ${block.height}`);
     if (block.prevHash !== this.tipHash) throw new Error('prevHash mismatch');
@@ -1340,6 +1372,7 @@ export class Chain {
       }
       this.endOfBlock(height, block.timestamp);
       if (!opts.trusted && this.stateRoot() !== block.stateRoot) throw new Error(`stateRoot mismatch at ${height}`);
+      if (!opts.stored) this.store.append(block);
     } catch (e) {
       if (snap) this.restore(snap);
       throw e;
@@ -1377,19 +1410,18 @@ export class Chain {
 
   private commitBlock(block: Block): void {
     block.txs.forEach((tx, index) => this.txIndex.set(hashOf(tx), { height: block.height, index }));
-    this.blocks.push(block);
+    this.tip = block;
     this.hashes.push(block.hash);
   }
 
   getBlock(height: number): Block | undefined {
-    return this.blocks[height - 1];
+    return this.store.block(height);
   }
 
   getTx(hash: string): { tx: Tx; height: number; timestamp: number } | null {
     const loc = this.txIndex.get(hash);
     if (!loc) return null;
-    const b = this.blocks[loc.height - 1];
-    return { tx: b.txs[loc.index], height: loc.height, timestamp: b.timestamp };
+    return { tx: this.store.tx(loc.height, loc.index)!, height: loc.height, timestamp: this.store.timestamp(loc.height)! };
   }
 
   liveMiners(rounds = 3) {

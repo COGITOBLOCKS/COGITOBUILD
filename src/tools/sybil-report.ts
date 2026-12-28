@@ -22,13 +22,14 @@
 // and the evidence for each link. Output: <out>/sybil-<date>.json and .md (default out: <data>/reports).
 // It contains addresses and on-chain facts only: no IP addresses or other personal data.
 
+import { DISCARD_BLOCKS } from '../core/block-store.ts';
 import '../core/native-sha3.ts'; // OpenSSL SHA3-256: same hashes, much faster replay
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Chain, type Block, type Genesis } from '../core/chain.ts';
 import type { Tx } from '../core/tx.ts';
 import { PARAMS } from '../core/params.ts';
-import { readLines } from '../node/jsonl.ts';
+import { salvage } from '../node/block-file.ts';
 
 const DATA = process.env.COGITO_DATA ?? join(process.cwd(), 'data');
 const args = process.argv.slice(2);
@@ -42,13 +43,14 @@ const TIMING_RATIO = num('SYBIL_TIMING_RATIO', 0.8);
 const UNIT = 10 ** PARAMS.decimals;
 
 const genesisFile = join(DATA, 'genesis.json');
-const blocksFile = join(DATA, 'blocks.jsonl');
+const packedFile = join(DATA, 'blocks.cog');
+const blocksFile = existsSync(packedFile) ? packedFile : join(DATA, 'blocks.jsonl');
 if (!existsSync(genesisFile) || !existsSync(blocksFile)) {
-  console.error(`No chain in ${DATA} (needs genesis.json and blocks.jsonl). Set COGITO_DATA.`);
+  console.error(`No chain in ${DATA} (needs genesis.json and blocks.jsonl or blocks.cog). Set COGITO_DATA.`);
   process.exit(1);
 }
 const genesis = JSON.parse(readFileSync(genesisFile, 'utf8')) as Genesis;
-const chain = new Chain(genesis);
+const chain = new Chain(genesis, DISCARD_BLOCKS);
 
 // Infrastructure that funds many people for good reasons: never counted as a shared operator.
 const infra = new Set<string>([...genesis.allocations.map((a) => a.address), ...genesis.validators.map((v) => v.address)]);
@@ -79,7 +81,7 @@ function noteTx(tx: Tx, height: number) {
 
 const t0 = Date.now();
 let height = 0;
-for (const line of readLines(blocksFile)) {
+for (const line of salvage(blocksFile)) {
   const b = JSON.parse(line) as Block;
   // The node checked these blocks in full when it wrote them: skip the costly signature and state-root
   // checks except on every 1000th block (as the node does when it re-loads; see server.ts).

@@ -370,7 +370,7 @@ export class Hub {
   /** The open puzzle in the shape the page, the connector and the mining link use. */
   puzzle() {
     const m = this.chain.miningStatus();
-    const last = this.chain.blocks[this.chain.blocks.length - 1];
+    const last = this.chain.tip;
     const sinceLast = Date.now() - (last?.timestamp ?? Date.now());
     const secondsLeft = Math.max(0, Math.round(((m.blocksLeftToCommit - 1) * PARAMS.blockTimeMs + (PARAMS.blockTimeMs - sinceLast)) / 1000));
     return m.puzzle

@@ -309,6 +309,32 @@ cd website && npm ci && npm run build && cd ..   # the React home page
 A node that keeps old code past that round grades new rounds with the old puzzles and computes a different
 state, so after updating it cannot load that stretch of chain and must be reset.
 
+## Repairing a damaged chain
+
+If the node says it cannot load the saved chain, do not delete the data folder. Stop the node, copy the folder,
+then rebuild the bad blocks from any node that has them:
+
+```bash
+npx tsx src/tools/repair-chain.ts --from https://<another node>
+```
+
+It keeps your good blocks, fetches the missing ones, checks every block, and leaves the old file next to the new
+one. If anything does not check out it changes nothing. On the validator, always use `--from` when a follower
+exists: a follower may hold newer blocks that must not be built a second time.
+
+## Storing the chain in half the space
+
+Optional. Stop the node, then:
+
+```bash
+npx tsx src/tools/compact-chain.ts          # blocks.jsonl -> blocks.cog
+npx tsx src/tools/compact-chain.ts --undo   # and back
+```
+
+Nothing is lost: the tool compares every block with the original before it switches over, and keeps the original
+as `blocks.jsonl.original` until you delete it. You need free space for the new file, about half the size of the
+old one. Older versions of the node read only `blocks.jsonl`, so undo this before going back to one.
+
 ## Resetting after a consensus change
 
 When the rules change (pull requests and commits marked `[consensus]`), old chain data no longer loads and

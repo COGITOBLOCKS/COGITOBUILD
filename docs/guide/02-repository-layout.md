@@ -36,6 +36,7 @@ Pure, deterministic code. Nothing here opens a socket or reads the clock for con
 | `keys.ts` | 24-word recovery phrases (BIP39), key derivation for the root, device and mining keys, scrypt + AES-256-GCM password encryption, and the `COGITO1-…` backup string. |
 | `tx.ts` | The transaction type, the 16 payload types, signing bytes, transaction hash, `buildTx` / `buildTxFor`, stateless checks (`checkTxStateless`), name rules and prices, answer normalisation and the mining commitment. |
 | `puzzle.ts` | The deterministic puzzle generator. Version 1 (7 families, frozen) and version 2 (adds 3 families), chosen by round number. |
+| `block-store.ts` | The interface a chain uses to save and read full blocks, with an in-memory version for tests and tools. |
 | `chain.ts` | The `Chain` class: genesis, accounts, keys, mempool, block production and validation, mining rounds and settlement, points, referrals, quests, staking, validators, heartbeats, teams, the state root, and the read models the API serves (leaderboards, profiles, points reports). |
 
 ## `src/node`: the node
@@ -43,6 +44,9 @@ Pure, deterministic code. Nothing here opens a socket or reads the clock for con
 | File | What it contains |
 |---|---|
 | `server.ts` | The node program. Reads settings from environment variables, loads or creates genesis and keys, replays `blocks.jsonl`, runs the **validator loop** (a block every 20 s) or the **follower loop** (sync every 3 s), sends **heartbeats** for linked validator nodes, serves the **HTTP API**, the web pages and downloads, the **faucet**, the **mining hub** routes and the **hosted MCP** endpoint. |
+| `block-file.ts` | The saved chain on disk (`blocks.jsonl`): writes and flushes each block, keeps an index of where blocks and transactions sit, and reads them back on request. |
+| `pack.ts`, `compact.ts` | Lossless packing for blocks, and the conversion between `blocks.jsonl` and the packed `blocks.cog`. Used by `src/tools/compact-chain.ts`. |
+| `repair.ts` | Rebuilds a saved chain with missing or damaged blocks from another node's copy. Used by `src/tools/repair-chain.ts`. |
 | `hub.ts` | The **mining hub**. Lets browser and AI-app users mine without installing anything: the hub holds a *mining-only* key per user (it can never move coins), commits their answers and reveals them automatically. Saves to `data/hub.json`. |
 | `hub-mcp.ts` | The **hosted MCP connector** at `/mcp/hub/<token>`: mining tools (`cogito_get_puzzle`, `cogito_submit_answer`, `cogito_mining_status`, `cogito_wallet`), read tools (`cogito_check_name`, `cogito_payment_link`, `cogito_approval_status`) and request tools (`cogito_request_send`, `_stake`, `_name`, `_team`) that only ask the person to confirm in the wallet app, over Streamable HTTP, backed by the hub. |
 | `keystore.ts` | Protects the node's own secret keys (validator and faucet) at rest: Windows DPAPI, or scrypt with `COGITO_KEYS_PASSWORD`, or plain JSON with a warning. Migrates and verifies safely. |
@@ -170,6 +174,7 @@ The node writes everything into its data folder (`COGITO_DATA`, default `./data`
 |---|---|---|---|
 | `genesis.json` | first validator start, or downloaded by a follower | The genesis document | No |
 | `blocks.jsonl` | every block | One block per line, append-only; replayed at start-up | No |
+| `blocks.cog` | every block | The same chain in packed form, in place of `blocks.jsonl`, once you run `compact-chain.ts` | No |
 | `keys.protected.json` | validator | Validator and faucet seeds, encrypted (DPAPI or password) | **Yes** |
 | `keys.json` | validator without protection, or a restored backup | The same seeds in plain JSON | **Yes** |
 | `admin-token` | every node | Operator token sent as `x-cogito-admin` to skip the per-IP transaction limit | **Yes** |

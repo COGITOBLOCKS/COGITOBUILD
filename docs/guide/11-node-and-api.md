@@ -13,7 +13,7 @@ flowchart TB
   C -- "yes (follower)" --> F["genesis.json missing?<br/>→ download GET {peer}/api/genesis"]
   E --> G["new Chain(genesis)"]
   F --> G
-  G --> H["Replay data/blocks.jsonl<br/>(exit with reset advice if it fails)"]
+  G --> H["Replay data/blocks.jsonl<br/>(exit with repair advice if it fails)"]
   H --> I{"Validator?"}
   I -- yes --> J["Start the mining hub and hosted MCP;<br/>start the 20 s block timer"]
   I -- no --> K["Start the 3 s sync loop;<br/>create validator-node-key.json;<br/>start the heartbeat checker (every 60 s)"]
@@ -99,7 +99,7 @@ On a follower: `{ mode: "follower", peer, height, nodeKeyAddress, nodePublicKey,
 | Endpoint | Returns |
 |---|---|
 | `GET /api/blocks?limit=N` | The newest N block summaries, newest first (default 20, at most 100): `{height, hash, prevHash, timestamp, txCount, proposer, stateRoot, bytes}` |
-| `GET /api/blocks/from/:height?limit=N` | **Full** blocks from `height` upwards (default 100, at most 500). Used by followers to sync. |
+| `GET /api/blocks/from/:height?limit=N` | **Full** blocks from `height` upwards (default 100, at most 500 blocks or 16 MB). Used by followers to sync. |
 | `GET /api/block/:heightOrHash` | One block summary plus `signature` and `txs` (each a tx summary) |
 | `GET /api/tx/:hash` | A tx summary plus `status: "confirmed"` with `height` and `time`, or `status: "pending"`; 404 if unknown |
 

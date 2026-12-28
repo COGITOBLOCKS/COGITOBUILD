@@ -72,8 +72,8 @@ sequenceDiagram
   C->>C: drop a failing tx and all later txs from its sender
   C->>C: endOfBlock(): unbonding releases, round settlement,<br/>daily staking credits
   C->>C: header with txRoot and stateRoot, then hash and sign
-  C->>C: commitBlock(): index txs, append block
-  C-->>D: append one JSON line
+  C->>D: append one JSON line and flush it to the disk
+  C->>C: commitBlock(): index txs, the block is now the tip
   T->>H: hub.tick(): promote confirmed sign-ups,<br/>send due reveals for hub users
 ```
 
@@ -149,9 +149,13 @@ Derived state is still deterministic: every honest node computes the same points
 
 ## Persistence and replay
 
-- Every block is appended as one line of JSON to `data/blocks.jsonl` (`persist`).
+- Every block is appended as one line of JSON to `data/blocks.jsonl` and flushed to the disk **before** it joins the chain (`BlockFile` in `src/node/block-file.ts`).
+- If the write fails, the partial line is removed and the validator pauses: it makes no other block, takes no transactions, and retries the same block at every slot. `/api/status` reports `waitingToSave: true`. Followers keep their old state and fetch the block again.
+- Only the newest block and small indexes stay in memory. Older blocks are read back from the file on request.
+- A last line cut off by a crash is moved to `blocks.jsonl.torn` at the next start. No one can have seen that block.
 - On start, the node loads `genesis.json`, creates the `Chain`, and replays every line with `applyBlock`, checking every signature and state root again (`replayed and verified N blocks`).
-- If replay fails (typically after a rule change marked `[consensus]`), the node prints how to reset and exits. See [Resetting the testnet](13-running-a-node.md#resetting-after-a-consensus-change).
+- If the file has a hole or an unreadable block, the node changes nothing, exits, and points to the [repair tool](13-running-a-node.md#repairing-a-damaged-chain).
+- After a rule change marked `[consensus]` that has no activation height, old data does not load. See [Resetting the testnet](13-running-a-node.md#resetting-after-a-consensus-change).
 
 ## Followers: staying in sync
 
@@ -185,5 +189,5 @@ sequenceDiagram
 | Max transactions per block | 500 | `maxTxPerBlock` |
 | Max pending transactions per account | 8 | `maxPendingPerAccount` |
 | Allowed clock drift for block timestamps | 15 s | `maxClockDriftMs` |
-| Follower sync interval | 3 s, 200 blocks per request | `server.ts` |
+| Follower sync interval | 3 s, up to 200 blocks or 16 MB per request | `server.ts` |
 | Devnet block time | 1 s | `COGITO_DEV_FAST=1` |
