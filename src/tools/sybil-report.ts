@@ -22,6 +22,7 @@
 // and the evidence for each link. Output: <out>/sybil-<date>.json and .md (default out: <data>/reports).
 // It contains addresses and on-chain facts only: no IP addresses or other personal data.
 
+import '../core/native-sha3.ts'; // OpenSSL SHA3-256: same hashes, much faster replay
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Chain, type Block, type Genesis } from '../core/chain.ts';
@@ -80,7 +81,9 @@ const t0 = Date.now();
 let height = 0;
 for (const line of readLines(blocksFile)) {
   const b = JSON.parse(line) as Block;
-  chain.applyBlock(b, Date.now(), { atomic: false });
+  // The node checked these blocks in full when it wrote them: skip the costly signature and state-root
+  // checks except on every 1000th block (as the node does when it re-loads; see server.ts).
+  chain.applyBlock(b, Date.now(), { atomic: false, trusted: b.height % 1000 !== 0 });
   for (const tx of b.txs) noteTx(tx, b.height);
   height = b.height;
   if (height % 20000 === 0) console.error(`replayed ${height} blocks...`);

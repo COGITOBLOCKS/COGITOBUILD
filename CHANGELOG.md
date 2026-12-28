@@ -4,6 +4,16 @@
 
 No chain changes and no testnet reset.
 
+### Faster node restarts
+
+- A node re-loading its own saved chain skips the block signature and the whole-state comparison on
+  most blocks; it checks every 1000th block and the last one in full, and still runs every transaction
+  with all its checks. Blocks from other nodes are checked in full as before. `COGITO_FULL_VERIFY=1`
+  checks every block in full.
+- Node programs hash SHA3-256 with OpenSSL (same hashes, about 14x faster; self-tested against noble at
+  start). Browsers keep the JavaScript version. Signature checks stay on noble everywhere.
+- On the first 4,000 testnet blocks: 40 s before, 7 s after, same state root.
+
 ### Fair play: one person, one account
 - **New rules page, `docs/AIRDROP-RULES.md`:** one person, one account. Accounts run by one person count as one participant at the airdrop. It also covers what is fine (AI and scripts, several devices on one account, shared internet) and the steps before any airdrop: snapshot, self-report window, draft list, appeals. Linked from `/points`, the home page and the user guide.
 - **New `src/tools/sybil-report.ts`** (`sudo cogito sybil-report` on the cloud server): replays the chain and groups point earners that share a funder or a collector, send each other COGITA, or commit in step with the same agent name. It writes a Markdown and a JSON report of signals for a person to review. It reads public chain data only and changes nothing.

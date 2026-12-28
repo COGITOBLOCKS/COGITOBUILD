@@ -162,21 +162,33 @@ const chain = new Chain(genesis);
 
 if (existsSync(BLOCKS_FILE)) {
   // Line by line: the file can be bigger than one string can hold.
+  // This node wrote every block in the file after checking it in full, so re-loading skips the block
+  // signature and the whole-state comparison on most blocks (they made a restart take an hour on a big
+  // chain). Every transaction still runs with all its checks, the hash links are checked, and every
+  // 1000th block and the last one get the full check, which proves the rebuilt state is the signed one.
+  // COGITO_FULL_VERIFY=1 checks every block in full.
+  const full = process.env.COGITO_FULL_VERIFY === '1';
+  const started = Date.now();
   let count = 0;
+  let last: Block | null = null;
+  let at = 1; // the block being loaded, for the error message
   try {
     for (const line of readLines(BLOCKS_FILE)) {
-      chain.applyBlock(JSON.parse(line) as Block, Date.now(), { atomic: false });
+      if (last) chain.applyBlock(last, Date.now(), { atomic: false, trusted: !full && last.height % 1000 !== 0 });
+      at = count + 1;
+      last = JSON.parse(line) as Block;
       count++;
     }
+    if (last) chain.applyBlock(last, Date.now(), { atomic: false }); // the tip: always in full
   } catch (e) {
-    console.error(`\nCannot load the saved chain in ${DATA} at block ${count + 1}: ${(e as Error).message}
+    console.error(`\nCannot load the saved chain in ${DATA} at block ${at}: ${(e as Error).message}
 This data was most likely made by an older Cogita version whose rules have since changed.
 To start a fresh chain (a testnet reset), stop the node, rename that folder
 (for example "data" -> "data-old"), and start the node again.
 Wallets keep their addresses and recovery words; balances, names and points start over.\n`);
     process.exit(1);
   }
-  log(`replayed and verified ${count} blocks`);
+  log(`replayed and verified ${count} blocks in ${Math.round((Date.now() - started) / 1000)} s${full ? ' (every block in full)' : ''}`);
 }
 
 function persist(block: Block) {

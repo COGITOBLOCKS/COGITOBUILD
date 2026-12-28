@@ -143,12 +143,26 @@ export function verify(alg: SigAlg, publicKeyHex: string, msg: Uint8Array, sigHe
   }
 }
 
+// ---------- hashing backend ----------
+// SHA3-256 is fully specified (FIPS 202): every correct implementation gives the same bytes for the same
+// input. Node programs can plug in OpenSSL's (src/core/native-sha3.ts), about 14x faster than JavaScript,
+// which matters because the state root hashes the whole state after every block. Browsers keep noble.
+let sha3Impl: (data: Uint8Array) => Uint8Array = sha3_256;
+let sha3Name = 'noble (pure JavaScript)';
+export function setSha3Backend(fn: ((data: Uint8Array) => Uint8Array) | null, name = 'custom'): void {
+  sha3Impl = fn ?? sha3_256;
+  sha3Name = fn ? name : 'noble (pure JavaScript)';
+}
+export function sha3BackendName(): string {
+  return sha3Name;
+}
+
 export function sha3Hex(data: string | Uint8Array): string {
-  return bytesToHex(sha3_256(typeof data === 'string' ? utf8ToBytes(data) : data));
+  return bytesToHex(sha3Impl(typeof data === 'string' ? utf8ToBytes(data) : data));
 }
 
 export function sha3Bytes(data: string | Uint8Array): Uint8Array {
-  return sha3_256(typeof data === 'string' ? utf8ToBytes(data) : data);
+  return sha3Impl(typeof data === 'string' ? utf8ToBytes(data) : data);
 }
 
 /** Deterministic JSON: object keys sorted recursively. Used for everything that gets hashed or signed. */

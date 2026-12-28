@@ -1314,7 +1314,13 @@ export class Chain {
   /** Apply a block from the validator (followers, and replay at start-up). All or nothing: if any
    *  check fails, state is restored exactly as it was. Replay passes atomic=false for speed, because a
    *  failure there stops the node anyway. */
-  applyBlock(block: Block, now = Date.now(), opts: { atomic?: boolean } = {}): void {
+  /**
+   * Check a block against the current state and apply it. `opts.trusted` is only for a node re-loading
+   * blocks it already checked in full and wrote itself: it skips the block signature and the state-root
+   * comparison (the costly parts), keeping every other check and running every transaction. The caller
+   * must still check a block now and then and the last one in full (see server.ts).
+   */
+  applyBlock(block: Block, now = Date.now(), opts: { atomic?: boolean; trusted?: boolean } = {}): void {
     const height = this.height + 1;
     if (block.height !== height) throw new Error(`expected height ${height}, got ${block.height}`);
     if (block.prevHash !== this.tipHash) throw new Error('prevHash mismatch');
@@ -1324,7 +1330,7 @@ export class Chain {
     if (!v) throw new Error('unknown proposer');
     const bytes = headerBytes(block);
     if (sha3Hex(bytes) !== block.hash) throw new Error('bad block hash');
-    if (!verify(v.alg, v.publicKey, bytes, block.signature)) throw new Error('bad block signature');
+    if (!opts.trusted && !verify(v.alg, v.publicKey, bytes, block.signature)) throw new Error('bad block signature');
     if (computeTxRoot(block.txs) !== block.txRoot) throw new Error('bad txRoot');
     const snap = opts.atomic === false ? null : this.snapshot();
     try {
@@ -1333,7 +1339,7 @@ export class Chain {
         if (err) throw new Error(`invalid tx in block ${height}: ${err}`);
       }
       this.endOfBlock(height, block.timestamp);
-      if (this.stateRoot() !== block.stateRoot) throw new Error(`stateRoot mismatch at ${height}`);
+      if (!opts.trusted && this.stateRoot() !== block.stateRoot) throw new Error(`stateRoot mismatch at ${height}`);
     } catch (e) {
       if (snap) this.restore(snap);
       throw e;
