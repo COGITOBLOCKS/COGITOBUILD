@@ -14,6 +14,7 @@
 import { createPrivateKey, createPublicKey, sign as osslSign, type KeyObject } from 'node:crypto';
 import { addressFromPublicKey, setMLDSABackend, verify, type SigAlg, type MLDSABackend } from './crypto.ts';
 import { bytesToHex } from '@noble/hashes/utils.js';
+import './native-sha3.ts'; // OpenSSL SHA3-256 (same hashes, faster)
 
 /** ML-DSA object identifiers (NIST CSOR 2.16.840.1.101.3.4.3.x), DER-encoded. */
 const OID: Record<SigAlg, string> = { 'ML-DSA-65': '0609608648016503040312', 'ML-DSA-87': '0609608648016503040313' };
