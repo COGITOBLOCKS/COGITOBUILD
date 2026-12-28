@@ -60,8 +60,10 @@ fi
 say "3/5 Code ($BRANCH) and the home page"
 as_svc() { runuser -u "$SVC_USER" -- env HOME=/home/$SVC_USER "$@"; }
 # The code belongs to the service account; git runs as that account too (git refuses repos owned by others).
+OLD_HEAD=""
 if [ -d "$APP/.git" ]; then
   chown -R "$SVC_USER:$SVC_USER" "$APP"
+  OLD_HEAD=$(as_svc git -C "$APP" rev-parse HEAD)
   as_svc git -C "$APP" fetch -q --depth 1 origin "$BRANCH"
   as_svc git -C "$APP" reset -q --hard FETCH_HEAD
 else
@@ -71,6 +73,13 @@ fi
 ( cd "$APP" && as_svc npm ci --no-audit --no-fund --loglevel=error )
 ( cd "$APP/website" && as_svc npm ci --no-audit --no-fund --loglevel=error && as_svc npm run build --silent )
 echo "code at $(as_svc git -C "$APP" log -1 --format='%h %s')"
+
+# Restarting the node means reloading and re-checking the whole chain (many minutes on a big chain), so an
+# update restarts it only when something it runs has changed: src/core, src/node, the packages or the home
+# page. Tools (traffic bots, reports, key tools) are separate programs. COGITO_RESTART=1 forces a restart.
+code_changed=1
+if [ -n "$OLD_HEAD" ] && as_svc git -C "$APP" diff --quiet "$OLD_HEAD" HEAD -- src/core src/node package.json package-lock.json website; then code_changed=0; fi
+config_before=$(cat "$ETC/cogito.env" /etc/systemd/system/cogito-*.service 2>/dev/null | sha256sum)
 
 say "4/5 Settings ($ETC/cogito.env)"
 mem_mb=$(awk '/MemTotal/ { print int($2 / 1024) }' /proc/meminfo)
@@ -179,10 +188,17 @@ chmod +x "$APP/scripts/cloud/cogito.sh"
 systemctl daemon-reload
 systemctl enable -q cogito-node.service
 
+config_after=$(cat "$ETC/cogito.env" /etc/systemd/system/cogito-*.service 2>/dev/null | sha256sum)
 if [ -f "$DATA/genesis.json" ]; then
-  systemctl restart cogito-node.service
-  for s in cogito-bots cogito-mining; do systemctl is-enabled -q "$s" 2>/dev/null && systemctl restart "$s" || true; done
-  say "Updated and restarted. Check with: sudo cogito status"
+  if [ "$code_changed" = 1 ] || [ "$config_before" != "$config_after" ] || [ "${COGITO_RESTART:-0}" = 1 ] || ! systemctl is-active --quiet cogito-node; then
+    systemctl restart cogito-node.service
+    for s in cogito-bots cogito-mining; do systemctl is-enabled -q "$s" 2>/dev/null && systemctl restart "$s" || true; done
+    say "Updated and restarted. The site is back once the node has reloaded the chain. Check with: sudo cogito status"
+  else
+    # The bots and remote mining restart in seconds and may run changed tools.
+    for s in cogito-bots cogito-mining; do systemctl is-enabled -q "$s" 2>/dev/null && systemctl restart "$s" || true; done
+    say "Updated. The node's code and settings are unchanged, so it keeps running (no downtime)."
+  fi
 else
   say "Installed. The node waits for a chain."
   echo "  Move your current chain here:  sudo cogito import ~/cogito-cloud-export.tgz"
