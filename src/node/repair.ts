@@ -84,7 +84,12 @@ export async function repairChain(
 export async function peerSource(url: string, genesis: Genesis): Promise<(height: number) => Promise<Block[]>> {
   const base = url.replace(/\/+$/, '');
   const get = async (path: string) => {
-    const res = await fetch(base + path, { signal: AbortSignal.timeout(60_000) });
+    let res = await fetch(base + path, { signal: AbortSignal.timeout(60_000) });
+    while (res.status === 429) {
+      // The other node limits downloads: wait as long as it asks.
+      await new Promise((r) => setTimeout(r, 1000 * Math.min(60, Number(res.headers.get('retry-after')) || 5)));
+      res = await fetch(base + path, { signal: AbortSignal.timeout(60_000) });
+    }
     if (!res.ok) throw new Error(`${base}${path} answered ${res.status}`);
     return res.json();
   };

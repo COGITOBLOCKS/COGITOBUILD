@@ -106,7 +106,7 @@ Error messages below are quoted from the code, so you can search for them.
 | `insufficient balance` | Balance minus pending transfers is less than the amount. | Use the faucet or send less. Staked coins are not spendable. |
 | `a mining key cannot sign transfer transactions` | The transaction was signed with a key whose role does not allow it. | Sign with the root key (the CLI wallet does) or approve the request in the CLI. |
 | `signing key is not authorised for this account` / `signing key has expired` | The mining key was never added, was removed, or expired. | `npm run wallet -- authorize-mining`. |
-| `device key daily limit reached` | The device key's daily spending limit is used up. | Wait until the next UTC day or use the root key. |
+| `device key daily limit reached` | The device key's daily limit is used up. Transfers, stakes and burned name prices all count. | Wait until the next UTC day or use the root key. |
 | `invalid signature` | The transaction was changed after signing, or signed for another chain. | Rebuild it from scratch with the right chain and genesis. |
 | `duplicate tx` | The same transaction was already submitted. | Nothing to do; check its status by hash. |
 | `too many transactions from your connection; try again in N s` | The per-IP rate limit. | Wait the given seconds. |

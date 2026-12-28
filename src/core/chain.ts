@@ -15,7 +15,7 @@
 import { MemoryBlocks, type BlockStore } from './block-store.ts';
 import { PARAMS } from './params.ts';
 import { addressFromPublicKey, canonicalJson, isAddress, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type SigAlg } from './crypto.ts';
-import { checkTxStateless, verifyTxSignature, makeCommitment, namePriceUnits, normalizeAnswer, signerAddress, txHash, type AgentInfo, type Tx } from './tx.ts';
+import { checkTxStateless, verifyTxSignature, makeCommitment, namePriceUnits, normalizeAnswer, signerAddress, txFormProblem, txHash, type AgentInfo, type Tx } from './tx.ts';
 import { generatePuzzle, generatePuzzleWithAnswer, type Puzzle } from './puzzle.ts';
 
 export interface GenesisValidator {
@@ -320,6 +320,8 @@ export class Chain {
   private heartbeats = new Map<string, { last: number; total: number; days: Record<string, number> }>();
   /** account → COGITA received as round rewards (only mined coins count for staking points) */
   private minedUnits = new Map<string, number>();
+  /** account|key → COGITA a limited device key staked or burned today. Transfers are counted in its key record. */
+  private otherSpending = new Map<string, { day: number; units: number }>();
   /** UTC day of the last staking credit run (-1 = not started) */
   private stakeDay = -1;
   /** Pending transactions in arrival order. Read-only outside this class: change it only through
@@ -465,6 +467,32 @@ export class Chain {
     return verifyTxSignature(tx, stored.publicKey) ? null : 'invalid signature';
   }
 
+  /**
+   * A daily limit is there so that a stolen device key can do little harm. The block rule counts only
+   * transfers, so this node also counts what the key stakes or burns, and keeps names for the main key.
+   * Admission policy, not a block rule: earlier blocks must still load.
+   */
+  private deviceLimitProblem(tx: Tx, timestamp: number): string | null {
+    const auth = this.authorize(tx, timestamp);
+    if (typeof auth === 'string' || auth.key?.dailyLimitUnits === undefined) return null;
+    const p = tx.payload;
+    if (p.type === 'name_transfer' || p.type === 'name_release') return 'a device key with a daily limit cannot give away names: use your main key';
+    const cost = p.type === 'transfer' || p.type === 'stake' ? p.amount : p.type === 'name_claim' ? namePriceUnits(p.name) : 0;
+    if (!cost) return null;
+    const day = Math.floor(timestamp / DAY_MS);
+    const other = this.otherSpending.get(`${tx.from}|${auth.key.address}`);
+    const spent = (auth.key.spentDay === day ? auth.key.spentUnits : 0) + (other?.day === day ? other.units : 0);
+    return spent + cost > auth.key.dailyLimitUnits ? 'device key daily limit reached' : null;
+  }
+
+  private countOtherSpending(tx: Tx, key: KeyRecord | undefined, units: number, timestamp: number): void {
+    if (key?.dailyLimitUnits === undefined) return;
+    const day = Math.floor(timestamp / DAY_MS);
+    const id = `${tx.from}|${key.address}`;
+    const rec = this.otherSpending.get(id);
+    this.otherSpending.set(id, { day, units: (rec?.day === day ? rec.units : 0) + units });
+  }
+
   /** Full validation of `tx` for block `height` at `timestamp`. Mutates state only if valid and `apply` is set. */
   private processTx(tx: Tx, height: number, timestamp: number, apply: boolean, signatureChecked = false): string | null {
     const err = checkTxStateless(tx, { verifySignature: !signatureChecked });
@@ -578,6 +606,7 @@ export class Chain {
       const a = this.account(tx.from);
       a.balance -= price;
       this.burnedUnits += price;
+      this.countOtherSpending(tx, auth.key, price, timestamp);
       a.names.push(p.name);
       this.names.set(p.name, { owner: tx.from, claimedAtHeight: height });
       this.questEvent(tx.from, 'name', height, timestamp);
@@ -606,6 +635,7 @@ export class Chain {
       }
       if (!apply) return null;
       this.account(tx.from).balance -= p.amount;
+      this.countOtherSpending(tx, auth.key, p.amount, timestamp);
       const rec = p.validator === undefined ? this.selfStakeRecord(tx.from) : this.delegationRecord(tx.from, p.validator);
       if (rec.units === 0) rec.since = timestamp;
       rec.units += p.amount;
@@ -711,6 +741,8 @@ export class Chain {
     if (this.unsaved) return { ok: false, error: 'the node cannot save blocks right now; try again shortly' };
     const shapeErr = checkTxStateless(tx, { verifySignature: false });
     if (shapeErr) return { ok: false, error: shapeErr };
+    const formErr = txFormProblem(tx);
+    if (formErr) return { ok: false, error: formErr };
     const hash = hashOf(tx);
     if (this.txIndex.has(hash) || this.mempoolIndex.has(hash)) return { ok: false, error: 'duplicate tx' };
     if (tx.genesis !== this.genesisHash) return { ok: false, error: GENESIS_MISMATCH };
@@ -738,6 +770,8 @@ export class Chain {
         if (acct.balance - spent < tx.payload.amount) return { ok: false, error: 'insufficient balance' };
       }
     }
+    const limitErr = this.deviceLimitProblem(tx, now);
+    if (limitErr) return { ok: false, error: limitErr };
     this.verified.add(tx);
     this.addPending(tx, hash);
     return { ok: true, hash };
@@ -1322,7 +1356,7 @@ export class Chain {
     for (const tx of this.mempool) {
       if (included.length >= PARAMS.maxTxPerBlock) break;
       if (skippedSenders.has(tx.from)) continue;
-      if (this.processTx(tx, height, timestamp, true, this.verified.has(tx)) === null) included.push(tx);
+      if (this.deviceLimitProblem(tx, timestamp) === null && this.processTx(tx, height, timestamp, true, this.verified.has(tx)) === null) included.push(tx);
       else skippedSenders.add(tx.from);
     }
     const includedSet = new Set(included);
@@ -1390,6 +1424,7 @@ export class Chain {
       referralFrom: this.referralFrom, referralCarry: this.referralCarry, burnedUnits: this.burnedUnits,
       selfStakes: this.selfStakes, delegations: this.delegations, validators: this.validators, unbonding: this.unbonding,
       teams: this.teams, memberTeam: this.memberTeam, heartbeats: this.heartbeats, minedUnits: this.minedUnits, stakeDay: this.stakeDay,
+      otherSpending: this.otherSpending,
     });
   }
 
@@ -1404,6 +1439,7 @@ export class Chain {
     this.burnedUnits = s.burnedUnits;
     put(this.selfStakes, s.selfStakes); put(this.delegations, s.delegations); put(this.validators, s.validators);
     put(this.teams, s.teams); put(this.memberTeam, s.memberTeam); put(this.heartbeats, s.heartbeats); put(this.minedUnits, s.minedUnits);
+    put(this.otherSpending, s.otherSpending);
     this.unbonding = s.unbonding;
     this.stakeDay = s.stakeDay;
   }

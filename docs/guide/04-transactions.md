@@ -99,7 +99,7 @@ Then the type's own rules:
 
 | Type | Refused when |
 |---|---|
-| `transfer` | `to` is not a valid address; `amount` ≤ 0; balance too low; a device key would go over its daily limit (`device key daily limit reached`) |
+| `transfer` | `to` is not a valid address; `amount` ≤ 0; balance too low; a device key would go over its daily limit (`device key daily limit reached`; stakes and name claims count toward it too) |
 | `commit` | `round` is not the round whose commit window is open at this height; the account already committed this round |
 | `reveal` | `round` is not the round whose reveal window is open; no commit for this round; already revealed; `SHA3(round, answer, address, salt)` does not match the commitment |
 | `key_add` | the key is the root key; already registered; 16 keys already; `expiresAt` is in the past; role is not `device` or `mining` |

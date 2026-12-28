@@ -96,6 +96,10 @@ These are node policy, not consensus: changing them never changes which blocks a
 |---|---|---|
 | `COGITO_TX_RATE_PER_MIN` | 30 | Sustained `POST /api/tx` requests per minute per client IP (an AI miner needs about 3). |
 | `COGITO_TX_RATE_BURST` | 20 | Requests a client can send at once before the per-minute rate applies. |
+| `COGITO_READ_RATE_PER_MIN` | 900 | API reads (`GET /api/…`) per minute from one client IP. Requests from the same machine without a proxy header are not limited. |
+| `COGITO_READ_RATE_BURST` | 300 | API reads one IP may make at once before the per-minute rate applies. |
+| `COGITO_SYNC_RATE_PER_MIN` | 60 | Full-block downloads (`/api/blocks/from/…`, up to 200 blocks for a follower) per minute from one client IP. |
+| `COGITO_SYNC_RATE_BURST` | 60 | Full-block downloads one IP may start at once. |
 | `COGITO_MEMPOOL_MAX` | 5000 | When this many transactions are waiting, new ones get `503` until the next block. Faucet drips are not blocked. |
 | `COGITO_TRUST_PROXY` | 1 | Reads the client IP from `CF-Connecting-IP` (else the last `X-Forwarded-For` entry), **but only for requests arriving from loopback** (a Cloudflare tunnel or Caddy on the same machine) or from `COGITO_TRUSTED_PROXIES`. A client connecting directly can't fake its address. `0` ignores the headers completely. IPv6 clients share one limit per /64. |
 | `COGITO_TRUSTED_PROXIES` | (none) | Comma-separated proxy or follower-node IPs whose forwarded client IP is trusted, e.g. a follower that passes on its users' addresses. |
