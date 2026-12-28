@@ -22,6 +22,7 @@
 // and the evidence for each link. Output: <out>/sybil-<date>.json and .md (default out: <data>/reports).
 // It contains addresses and on-chain facts only: no IP addresses or other personal data.
 
+import { DISCARD_BLOCKS } from '../core/block-store.ts';
 import '../core/native-sha3.ts'; // OpenSSL SHA3-256: same hashes, much faster replay
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -48,7 +49,7 @@ if (!existsSync(genesisFile) || !existsSync(blocksFile)) {
   process.exit(1);
 }
 const genesis = JSON.parse(readFileSync(genesisFile, 'utf8')) as Genesis;
-const chain = new Chain(genesis);
+const chain = new Chain(genesis, DISCARD_BLOCKS);
 
 // Infrastructure that funds many people for good reasons: never counted as a shared operator.
 const infra = new Set<string>([...genesis.allocations.map((a) => a.address), ...genesis.validators.map((v) => v.address)]);

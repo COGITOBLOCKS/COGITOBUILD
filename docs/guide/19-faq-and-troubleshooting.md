@@ -168,6 +168,8 @@ Error messages below are quoted from the code, so you can search for them.
 
 | Message | Cause | Fix |
 | --- | --- | --- |
+| `Cannot load the saved chain ... expected block N, found block M` or `block N is unreadable` | The saved file has a hole or damage. | [Repair it from another node](13-running-a-node.md#repairing-a-damaged-chain). Do not delete the data folder. |
+| `PAUSED at block N: cannot save block` | The disk is full or failing. The chain waits, nothing is lost. | Free disk space; the node carries on by itself. |
 | `stateRoot mismatch at N` / `invalid tx in block N` | The node's code computes a different result from the chain it is loading, usually after a consensus change. | Update the code; if it persists, reset the data folder. |
 | `genesis chainId cogito-devnet != cogito-testnet-1` (or the reverse) | A devnet data folder with testnet settings, or the other way round. | Use separate data folders for devnet and testnet. |
 | `this version supports exactly one validator ...` | The genesis lists more than one validator. | Use a single-validator genesis. |

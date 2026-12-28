@@ -6,7 +6,7 @@
 
 import '../core/native-mldsa.ts'; // hardened OpenSSL signing when available (must load first)
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { readFileSync, existsSync, mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
+import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
@@ -23,7 +23,7 @@ import { clientIpConfig, clientIpFrom } from './clientip.ts';
 import { buildTx, buildTxFor, txHash, nameProblem, namePriceUnits, normalizeName, type Tx } from '../core/tx.ts';
 import { Hub, cleanAnswer, roundSeconds } from './hub.ts';
 import { hubMcpHandler } from './hub-mcp.ts';
-import { readLines } from './jsonl.ts';
+import { BlockFile } from './block-file.ts';
 
 const DATA = process.env.COGITO_DATA ?? join(process.cwd(), 'data');
 const PORT = Number(process.env.COGITO_PORT ?? 7777);
@@ -158,10 +158,11 @@ async function loadGenesis(): Promise<{ genesis: Genesis; validator?: KeyPair; f
 }
 
 const { genesis, validator, faucet } = await loadGenesis();
-const chain = new Chain(genesis);
+// Full blocks stay on disk; the chain keeps only the newest one and its indexes in memory.
+const blockFile = new BlockFile(BLOCKS_FILE);
+const chain = new Chain(genesis, blockFile);
 
-if (existsSync(BLOCKS_FILE)) {
-  // Line by line: the file can be bigger than one string can hold.
+{
   // This node wrote every block in the file after checking it in full, so re-loading skips the block
   // signature and the whole-state comparison on most blocks (they made a restart take an hour on a big
   // chain). Every transaction still runs with all its checks, the hash links are checked, and every
@@ -171,28 +172,24 @@ if (existsSync(BLOCKS_FILE)) {
   const started = Date.now();
   let count = 0;
   let last: Block | null = null;
-  let at = 1; // the block being loaded, for the error message
   try {
-    for (const line of readLines(BLOCKS_FILE)) {
-      if (last) chain.applyBlock(last, Date.now(), { atomic: false, trusted: !full && last.height % 1000 !== 0 });
-      at = count + 1;
-      last = JSON.parse(line) as Block;
+    for (const b of blockFile.load((bytes) => log(`removed an unfinished last block (${bytes} bytes, kept in blocks.jsonl.torn): the node stopped while writing it`))) {
+      if (last) chain.applyBlock(last, Date.now(), { atomic: false, stored: true, trusted: !full && last.height % 1000 !== 0 });
+      last = b;
       count++;
     }
-    if (last) chain.applyBlock(last, Date.now(), { atomic: false }); // the tip: always in full
+    if (last) chain.applyBlock(last, Date.now(), { atomic: false, stored: true }); // the tip: always in full
   } catch (e) {
-    console.error(`\nCannot load the saved chain in ${DATA} at block ${at}: ${(e as Error).message}
-This data was most likely made by an older Cogita version whose rules have since changed.
-To start a fresh chain (a testnet reset), stop the node, rename that folder
-(for example "data" -> "data-old"), and start the node again.
-Wallets keep their addresses and recovery words; balances, names and points start over.\n`);
+    console.error(`\nCannot load the saved chain in ${DATA} after block ${chain.height}: ${(e as Error).message}
+Nothing was changed. Do not delete this folder: the chain can usually be repaired.
+1. Make a copy of ${DATA}.
+2. Rebuild the missing or damaged blocks from another node that has them (a follower or a backup):
+     npx tsx src/tools/repair-chain.ts --from https://<that node>
+3. Start this node again.
+If every node stops at the same block, the software's rules have changed: go back to the previous version.\n`);
     process.exit(1);
   }
-  log(`replayed and verified ${count} blocks in ${Math.round((Date.now() - started) / 1000)} s${full ? ' (every block in full)' : ''}`);
-}
-
-function persist(block: Block) {
-  appendFileSync(BLOCKS_FILE, JSON.stringify(block) + '\n');
+  if (count) log(`replayed and verified ${count} blocks in ${Math.round((Date.now() - started) / 1000)} s${full ? ' (every block in full)' : ''}`);
 }
 
 // ---------- mining hub (validator only): mine from any AI without installing anything ----------
@@ -207,8 +204,7 @@ const hubMcp = hub ? hubMcpHandler(hub, VERSION, publicOrigin) : null;
 if (!PEER && validator) {
   const tick = () => {
     try {
-      const b = chain.produceBlock(validator);
-      persist(b);
+      const b = chain.produceBlock(validator); // saved to disk before it counts
       try {
         hub?.tick();
       } catch (e) {
@@ -218,7 +214,8 @@ if (!PEER && validator) {
       if (r && r.settledAtHeight === b.height) log(`block ${b.height} | round ${r.round} settled: ${r.solvers.length}/${r.reveals} correct`);
       else if (b.txs.length) log(`block ${b.height} | ${b.txs.length} txs`);
     } catch (e) {
-      log('block production failed', e);
+      if (chain.waitingToSave) log(`PAUSED at block ${chain.height}: ${(e as Error).message}. No blocks are made until this one is saved; trying again in ${PARAMS.blockTimeMs / 1000} s`);
+      else log('block production failed', e);
     }
   };
   // Align to wall-clock slots so block times stay regular after restarts.
@@ -235,10 +232,7 @@ if (!PEER && validator) {
         const res = await fetch(`${PEER}/api/blocks/from/${chain.height + 1}?limit=200`);
         const blocks = (await res.json()) as Block[];
         if (!blocks.length) break;
-        for (const b of blocks) {
-          chain.applyBlock(b);
-          persist(b);
-        }
+        for (const b of blocks) chain.applyBlock(b); // saves each block too, or leaves the chain unchanged
       }
     } catch (e) {
       log('sync error', (e as Error).message);
@@ -333,8 +327,18 @@ function sendText(res: ServerResponse, status: number, body: string) {
   res.end(body);
 }
 
-function blockSummary(b: Block) {
-  return { height: b.height, hash: b.hash, prevHash: b.prevHash, timestamp: b.timestamp, txCount: b.txs.length, proposer: b.proposer, stateRoot: b.stateRoot, bytes: JSON.stringify(b).length };
+/** A whole number between `min` and `max` from the query string; `fallback` if it is missing or not a number. */
+function queryInt(url: URL, name: string, fallback: number, min: number, max: number): number {
+  const n = Math.floor(Number(url.searchParams.get(name) ?? fallback));
+  return Math.min(max, Math.max(min, Number.isFinite(n) ? n : fallback));
+}
+
+/** The most one /api/blocks/from answer may hold (one block is always sent, even if it is bigger). */
+const BLOCKS_MAX_BYTES = 16 * 1024 * 1024;
+
+function blockSummary(height: number) {
+  const b = blockFile.header(height)!;
+  return { height: b.height, hash: b.hash, prevHash: b.prevHash, timestamp: b.timestamp, txCount: b.txCount, proposer: b.proposer, stateRoot: b.stateRoot, bytes: b.bytes };
 }
 
 function txSummary(tx: Tx, height?: number) {
@@ -471,7 +475,7 @@ const server = createServer(async (req, res) => {
 
     if (req.method === 'GET' && path === '/api/status') {
       const m = chain.miningStatus();
-      const last = chain.blocks[chain.blocks.length - 1];
+      const last = chain.tip;
       return send(res, 200, {
         chainId: PARAMS.chainId,
         genesisHash: chain.genesisHash,
@@ -480,6 +484,8 @@ const server = createServer(async (req, res) => {
         mode: PEER ? 'follower' : 'validator',
         height: chain.height,
         tipHash: chain.tipHash,
+        /** True while the newest block cannot be written to disk: the chain is paused until it can. */
+        waitingToSave: chain.waitingToSave,
         lastBlockTime: last?.timestamp ?? genesis.timestamp,
         blockTimeMs: PARAMS.blockTimeMs,
         roundBlocks: PARAMS.roundBlocks,
@@ -513,17 +519,17 @@ const server = createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && path === '/api/blocks') {
-      const limit = Math.min(100, Number(url.searchParams.get('limit') ?? 20));
-      return send(res, 200, chain.blocks.slice(-limit).reverse().map(blockSummary));
+      const count = Math.min(chain.height, queryInt(url, 'limit', 20, 1, 100));
+      return send(res, 200, Array.from({ length: count }, (_, i) => blockSummary(chain.height - i)));
     }
 
     if (req.method === 'GET' && path === '/api/txs') {
       // Latest confirmed transactions across the chain, newest first (?limit=1..50, default 20). Read-only; walks back from the tip.
       const limit = Math.min(50, Math.max(1, Math.floor(Number(url.searchParams.get('limit') ?? 20)) || 20));
       const out: ReturnType<typeof txSummary>[] = [];
-      for (let i = chain.blocks.length - 1; i >= 0 && out.length < limit; i--) {
-        const b = chain.blocks[i];
-        for (let j = b.txs.length - 1; j >= 0 && out.length < limit; j--) out.push({ ...txSummary(b.txs[j], b.height), time: b.timestamp } as ReturnType<typeof txSummary>);
+      for (let h = chain.height; h >= 1 && out.length < limit; h--) {
+        const time = blockFile.timestamp(h)!;
+        for (let j = blockFile.txCount(h) - 1; j >= 0 && out.length < limit; j--) out.push({ ...txSummary(blockFile.tx(h, j)!, h), time } as ReturnType<typeof txSummary>);
       }
       return send(res, 200, out);
     }
@@ -531,13 +537,14 @@ const server = createServer(async (req, res) => {
     let m: RegExpMatchArray | null;
     if (req.method === 'GET' && (m = path.match(/^\/api\/blocks\/from\/(\d+)$/))) {
       const from = Number(m[1]);
-      const limit = Math.min(500, Number(url.searchParams.get('limit') ?? 100));
-      return send(res, 200, chain.blocks.slice(from - 1, from - 1 + limit));
+      const body = blockFile.json(from, queryInt(url, 'limit', 100, 1, 500), BLOCKS_MAX_BYTES);
+      res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' });
+      return res.end(body);
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/block\/(\d+|[0-9a-f]{64})$/))) {
       // By height or by block hash (the explorer's search box accepts both).
       const b = chain.getBlock(m[1].length === 64 ? chain.hashes.indexOf(m[1]) : Number(m[1]));
-      return b ? send(res, 200, { ...blockSummary(b), signature: b.signature, txs: b.txs.map((t) => txSummary(t, b.height)) }) : send(res, 404, { error: 'not found' });
+      return b ? send(res, 200, { ...blockSummary(b.height), signature: b.signature, txs: b.txs.map((t) => txSummary(t, b.height)) }) : send(res, 404, { error: 'not found' });
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/tx\/([0-9a-f]{64})$/))) {
       const t = chain.getTx(m[1]);
@@ -589,7 +596,7 @@ const server = createServer(async (req, res) => {
       return send(res, 200, { round: k, puzzle: chain.puzzle(k), result: r ?? null });
     }
     if (req.method === 'GET' && path === '/api/rounds') {
-      const limit = Math.min(50, Number(url.searchParams.get('limit') ?? 10));
+      const limit = queryInt(url, 'limit', 10, 1, 50);
       const rs = [...chain.rounds.values()].slice(-limit).reverse();
       return send(res, 200, rs.map((r) => ({ ...r, prompt: chain.puzzle(r.round)?.prompt })));
     }
@@ -639,9 +646,9 @@ const server = createServer(async (req, res) => {
         const r = await fetch(`${PEER}/api/tx`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': clientIp(req) }, body: JSON.stringify(tx), signal: AbortSignal.timeout(15_000) });
         return send(res, r.status, await r.json());
       }
-      if (chain.mempool.length >= MEMPOOL_MAX) {
+      if (chain.mempool.length >= MEMPOOL_MAX || chain.waitingToSave) {
         res.setHeader('retry-after', String(Math.ceil(PARAMS.blockTimeMs / 1000)));
-        return send(res, 503, { ok: false, error: 'the node is busy (mempool full); try again after the next block' });
+        return send(res, 503, { ok: false, error: chain.waitingToSave ? 'the node cannot save blocks right now; try again shortly' : 'the node is busy (mempool full); try again after the next block' });
       }
       const r = chain.submitTx(tx);
       return send(res, r.ok ? 200 : 400, r);
