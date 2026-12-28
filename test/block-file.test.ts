@@ -8,7 +8,8 @@ import { dirname, join } from 'node:path';
 import { generateKeyPair } from '../src/core/crypto.ts';
 import { Chain, type Block } from '../src/core/chain.ts';
 import { txHash } from '../src/core/tx.ts';
-import { BlockFile, openBlockFile, PackedBlockFile, type DiskIo } from '../src/node/block-file.ts';
+import { BlockFile, PackedBlockFile, type DiskIo } from '../src/node/block-file.ts';
+import { openBlockFile } from '../src/node/open-chain.ts';
 import { convertChain } from '../src/node/compact.ts';
 import { pack, unpack } from '../src/node/pack.ts';
 import { repairChain } from '../src/node/repair.ts';
@@ -97,7 +98,7 @@ test('block file: ranges stop at the block count, the chain tip and the size lim
   const file = tmp();
   save(file, blocks);
   const { store } = open(net, file);
-  const range = (from: number, limit: number, max = 1e9) => JSON.parse(store.json(from, limit, max).toString()) as Block[];
+  const range = (from: number, limit: number, max = 1e9) => JSON.parse(store.json(from, limit, max)!.toString()) as Block[];
   assert.deepEqual(range(3, 4), blocks.slice(2, 6));
   assert.deepEqual(range(8, 100), blocks.slice(7));
   assert.deepEqual(range(99, 10), []);
@@ -340,6 +341,6 @@ test('compact: refuses a broken chain or an existing target, and leaves everythi
   assert.deepEqual(readFileSync(file), before);
   assert.ok(!existsSync(join(dirname(file), 'blocks.cog')));
   writeFileSync(join(dirname(file), 'blocks.cog'), '');
-  assert.throws(() => convertChain(dirname(file), 'packed'), /already exists/);
-  assert.throws(() => openBlockFile(dirname(file)), /both/);
+  assert.throws(() => convertChain(dirname(file), 'packed'), /has blocks.jsonl and blocks.cog/);
+  assert.throws(() => openBlockFile(dirname(file)), /blocks.jsonl and blocks.cog/);
 });

@@ -21,12 +21,12 @@
   .v-hero::before { content: none; }
   .v-hero-in { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; padding: 64px 20px 56px; max-width: var(--wrap); margin: 0 auto; }
   .v-hero h1 { font: 500 clamp(44px, 5vw + 12px, 96px)/.95 var(--sans); letter-spacing: -.04em; margin: 0 0 18px; max-width: 12ch; }
-  .v-hero .sub { font-size: 18px; color: #c3c6cc; max-width: 46ch; margin: 0 0 28px; }
+  .v-hero .sub { font-size: 18px; color: var(--text2); max-width: 46ch; margin: 0 0 28px; }
   .v-cta { display: flex; flex-wrap: wrap; gap: 12px; }
   .v-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; font: 500 15px var(--sans); padding: 13px 20px; border-radius: 0; border: 1px solid var(--line); color: var(--text); background: var(--panel); cursor: pointer; }
   .v-btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
   .v-btn:hover { filter: brightness(1.12); }
-  .v-btn:focus-visible, .os button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .v-btn:focus-visible, .os button:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 
   .pulse { background: transparent; border: 1px solid var(--line); border-radius: 0; padding: 22px 22px 18px; }
   .pulse-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; color: var(--muted); }
@@ -79,7 +79,7 @@
   .phases .mark { position: relative; width: 36px; height: 36px; border-radius: 0; display: grid; place-items: center; font: 400 13px var(--mono); background: var(--bg); border: 1px solid var(--line); color: var(--muted); margin-bottom: 14px; }
   .phases li.now .mark { border-color: var(--text); color: var(--bg); background: var(--text); }
   .phases h3 { font: 500 20px/1.25 var(--sans); letter-spacing: -.01em; margin: 0 0 6px; }
-  .phases .tag { display: inline-block; font: 400 11px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .phases .tag { display: inline-block; font: 400 12px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
   .phases li:not(.now) .tag { color: var(--muted); }
   .phases p { margin: 0; color: #a9adb4; font-size: 15px; max-width: 34ch; }
 

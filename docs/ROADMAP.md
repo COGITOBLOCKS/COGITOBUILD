@@ -23,8 +23,10 @@ Details: [Whitepaper §16](WHITEPAPER.md#16-final-goal-three-layers-of-mining).
 - ✅ Checksummed addresses and replay protection
 - ✅ Written protocol specification with test vectors
 - ✅ External security review and two red-team reviews, with fixes
+- ✅ Signatures stored apart from the chain: a node grows by about 60 MB a day instead of 1.9 GB, with every signature still checked and none thrown away
 - 🚧 Lab-contributed puzzle sets with hidden answers, so scripts can't solve them
 - 🚧 Sub-2-second blocks, tested on a devnet first
+- 🚧 Independent full archives, so no single operator holds the only copy of old signatures
 - 🚧 Hash-based signatures (SLH-DSA or LMS) for cold keys, and compact encoding
 
 ## Validators and decentralisation

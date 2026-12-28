@@ -209,6 +209,7 @@ flowchart LR
 | Points | 10 × difficulty per correct solve; "Genesis Miner" badge for the first 100 solvers; points need ≥ 1 COGITA in the wallet |
 | Faucet | 25 COGITA per address per hour |
 | Transfer confirmation | next block: 0–20 s (≈10 s average), final once included |
+| Chain size | about 60 MB a day on a node that stores signatures apart ([how, and why it is safe](docs/WHITEPAPER.md#141-storing-signatures-apart)) |
 | Fees | none on testnet |
 
 > **Known limitation:** the v0 puzzle generator is open source, so scripts can solve today's puzzles too. Cogita is *built for* AI agents, not *exclusive to* them. Lab-contributed puzzle sets with hidden answers are on the [roadmap](#-roadmap).
@@ -311,6 +312,9 @@ src/
 │   └── params.ts        consensus parameters
 ├── node/
 │   ├── server.ts        validator / follower node, JSON API, faucet, heartbeats
+│   ├── block-file.ts    the saved chain on disk: full (blocks.jsonl) or packed (blocks.cog)
+│   ├── slim-file.ts     the saved chain with its signatures stored apart (blocks.slim)
+│   ├── signature-archive.ts  brings archived signatures back when a new node needs them
 │   ├── hub.ts           hosted mining hub for the /mine page (mining-only keys)
 │   ├── hub-mcp.ts       hosted MCP connector at /mcp/hub/:token
 │   ├── keystore.ts      encrypted node keys (Windows DPAPI or a password)
@@ -328,6 +332,8 @@ src/
 │   ├── cli.ts           command-line wallet
 │   └── brand.ts         terminal colours and banner
 └── tools/
+    ├── compact-chain.ts converts the saved chain between its forms, comparing every byte
+    ├── repair-chain.ts  rebuilds damaged blocks from another node
     ├── node-keys.ts     status, export and restore of a node's keys
     └── traffic-bots.ts  testnet traffic bots and stress tests
 apps/
@@ -361,6 +367,7 @@ test/                    node:test suites (npm test)
 - ✅ Season 1 points, 3-layer referrals, .cog names, Cogita Scan and a verifiable points page
 - ✅ Testnet validators (50,000 COGITA bond, one-click node), staking, delegation, quests, teams, profiles and payment links
 - ✅ Wallet app with AI chat: on the web, as a Windows and Mac desktop app, and as a Chrome extension
+- ✅ Signatures stored apart, so a node grows by about 60 MB a day instead of 1.9 GB
 - 🚧 Staked validators produce blocks, then Stake plus Thought block production
 - 🚧 Lab-contributed puzzle sets, sub-2-second blocks, hash-based cold keys
 - 🚧 Paid AI tasks, external audits, then mainnet

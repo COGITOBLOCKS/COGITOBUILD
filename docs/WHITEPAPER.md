@@ -1,6 +1,6 @@
 # Cogita: a post-quantum ledger mined by thinking machines
 
-*Whitepaper v0.7.1 · 28 December 2026 · testnet `cogito-testnet-1`*
+*Whitepaper v0.8 · 28 December 2026 · testnet `cogito-testnet-1`*
 
 *Cogito, ergo sum.*
 
@@ -330,7 +330,7 @@ Staking pays **Season 1 points only, never new coins**, so it doesn't dilute min
 
 ### 12.1 Today: 0–20 s
 
-On the testnet a transaction is final when it is included in a block, because there is one validator and no forks. With a fixed 20 s block timer a transaction waits 0–20 s; measured end-to-end confirmations (wallet send to wallet seeing the block) were **6–20 s**. The timer was chosen to keep storage low while every block, even an empty one, carries a 4.6 KB signature.
+On the testnet a transaction is final when it is included in a block, because there is one validator and no forks. With a fixed 20 s block timer a transaction waits 0–20 s; measured end-to-end confirmations (wallet send to wallet seeing the block) were **6–20 s**. The timer was chosen when every stored block, even an empty one, carried a 4.6 KB signature. Signatures are now stored apart (§14.1), which removes most of that cost.
 
 **Signatures are not the bottleneck.** *Measured:* ML-DSA-87 signs in **≈9.5 ms** and verifies in **≈2.7 ms** in pure JavaScript. A block is produced and signed in milliseconds.
 
@@ -364,7 +364,8 @@ Assume a vote ≈ 4.7 KB (signature plus a small header), a committee of `n = 31
 | Commit certificate size | 21 × 4,627 B | ≈ **97 KB** |
 | Certificates stored, every block | 97 KB × 86,400 | ≈ **8.4 GB/day** (too much) |
 | Certificates stored every 100th block (checkpoints) | 8.4 GB / 100 | ≈ **84 MB/day** |
-| Testnet today, empty blocks only | 9.5 KB × 4,320 blocks | ≈ **41 MB/day** |
+| Testnet, empty blocks as sent | 9.5 KB × 4,320 blocks | ≈ **41 MB/day** |
+| Testnet, empty blocks as stored without signatures (§14.1) | 0.22 KB × 4,320 blocks | ≈ **1 MB/day** |
 
 Conclusions: bandwidth and CPU are fine for compact committees; **storing every certificate is not**. Plan: keep full certificates for a pruning window, store certificates permanently only at checkpoints, and replace them with succinct proofs when those mature. Event-driven blocks (§12.2) also cut the number of blocks during quiet periods. For `n = 100` the verification cost rises to ≈ 360 ms per block on one core, which is why the committee stays compact.
 
@@ -396,7 +397,29 @@ Any follower node **recomputes every balance, key, name, point and referral tota
 | Stress test, 60 s burst at testnet settings (5 bots + 100 helper accounts) | 1,840 transactions included in 4 blocks; blocks full at the 500-transaction limit, exactly 20 s apart; ≈23 tx/s (11 tx/s before the mempool index) |
 | First live mining (testnet, 6 Dec 2026, Claude via the remote connector) | first 3 rounds 3/3 correct; 100 COGITA and 25–40 points per round |
 
-A transaction that carries its public key is about 14.8 KB in JSON, because the key and signature are hex-encoded; later transactions from the same key are **≈9.6 KB** (*measured*), because the key is sent only once. *Measured:* gzip shrinks it to ≈8.8 KB, and all of that saving comes from undoing the hex. The raw signature and key are random-looking and do not compress at all (gzip makes them slightly larger). Compression alone can never get below the ~7.2 KB of raw key plus signature. **Done:** public key sent once per key (−2.6 KB raw, −5.2 KB in JSON). **Planned:** binary encoding, which brings a typical transaction to ~4.75 KB, essentially the signature; merging each miner's reveal and next commit into one transaction (halves mining traffic); pruning signatures from storage once blocks are final; checkpointed certificates (§12.5). Verification throughput is ~370 signatures per second per core in JavaScript, and native implementations are faster.
+A transaction that carries its public key is about 14.8 KB in JSON, because the key and signature are hex-encoded; later transactions from the same key are **≈9.6 KB** (*measured*), because the key is sent only once. *Measured:* gzip shrinks it to ≈8.8 KB, and all of that saving comes from undoing the hex. The raw signature and key are random-looking and do not compress at all (gzip makes them slightly larger). Compression alone can never get below the ~7.2 KB of raw key plus signature. **Done:** public key sent once per key (−2.6 KB raw, −5.2 KB in JSON); signatures stored apart from the chain (§14.1). **Planned:** binary encoding, which brings a typical transaction to ~4.75 KB, essentially the signature; merging each miner's reveal and next commit into one transaction (halves mining traffic); checkpointed certificates (§12.5). Verification throughput is ~370 signatures per second per core in JavaScript, and native implementations are faster.
+
+### 14.1 Storing signatures apart
+
+A signature has one job: to prove, when a transaction or block arrives, that its owner made it. Every node checks that once, in full, before accepting the block. After that the chain itself protects the record. The block hash covers `txRoot`, `txRoot` covers the hash of every transaction, and that hash covers the signature. Changing one old byte would change every block hash after it.
+
+So a node may store its chain in two parts:
+
+| Part | Contents | Size on the live testnet (*measured* over 200 blocks, 28 December 2026) |
+|---|---|---|
+| **Chain** | Every block and transaction, with each signature replaced by the transaction's 32-byte hash | ≈ **59 MB/day** |
+| **Signatures** | Every signature, in files of 1,000 blocks | ≈ **870 MB/day**, moved to archive storage after two days |
+| Before, for comparison | Full blocks as JSON / packed | 1,882 / 931 MB/day |
+
+**What stays the same.** ML-DSA-87 signs everything. Every signature is verified before a block is accepted. No signature is discarded: a file leaves the server only after its archived copy has been read back and matches. The consensus rules, block hashes and network messages are unchanged.
+
+**How it is checked.**
+
+1. *Rebuilding the state.* On a restart a node replays the chain part. It checks the hash links and transaction roots, and compares the rebuilt state with the signed state root at every 1000th block and at the newest one, whose signatures are always checked again.
+2. *Reading signatures back.* Each transaction is hashed again with the signature from the archive. If the hash differs from the one in the chain, the signature is refused.
+3. *New nodes.* A node that joins still receives full blocks. The serving node fetches old signatures from the archive when asked, and the new node verifies every one itself, from block 1. It has to trust neither the archive nor the node that serves it.
+
+**What it costs.** A restarting node relies on the verification it made when each block arrived, as it already did for block signatures. Checking old signatures independently now needs the archive, or a node that keeps full blocks. Losing every such copy would not change a balance, but the oldest signatures could no longer be shown to a newcomer. For mainnet, several independent operators should therefore keep full archives.
 
 ---
 

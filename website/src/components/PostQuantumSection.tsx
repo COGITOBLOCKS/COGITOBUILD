@@ -65,7 +65,7 @@ const EVIDENCE: Array<{ k: string; title: string; body: string; href: string; li
   {
     k: 'Open source',
     title: 'Every line is public',
-    body: 'The node, wallet, puzzle generator and this website are MIT licensed. Run a follower node and it re-verifies every block, signature and balance itself.',
+    body: 'The node, wallet, puzzle generator and this website are MIT licensed. Run a follower node and it re-verifies every block, signature and balance itself, from block 1.',
     href: COGITA_DOCS.github,
     link: 'View the code',
   },
@@ -99,7 +99,8 @@ export function PostQuantumSection() {
           </div>
           <p className="t-lead col-span-4 max-w-[52ch] lg:col-span-6 lg:col-start-7">
             Most blockchains sign with elliptic curves, which a large enough quantum computer could forge. Cogita Chain signs
-            everything with lattices instead. The cost is size, and it is shown here honestly.
+            everything with lattices instead. The cost is size, and it is shown here honestly. Nodes check every signature, then
+            store them apart from the chain, so the chain itself stays small.
           </p>
         </div>
 

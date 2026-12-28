@@ -30,6 +30,8 @@ import { Chain, type Block, type Genesis } from '../core/chain.ts';
 import type { Tx } from '../core/tx.ts';
 import { PARAMS } from '../core/params.ts';
 import { salvage } from '../node/block-file.ts';
+import { chainForm, FORMS } from '../node/open-chain.ts';
+import { readSlim } from '../node/slim-file.ts';
 
 const DATA = process.env.COGITO_DATA ?? join(process.cwd(), 'data');
 const args = process.argv.slice(2);
@@ -43,10 +45,10 @@ const TIMING_RATIO = num('SYBIL_TIMING_RATIO', 0.8);
 const UNIT = 10 ** PARAMS.decimals;
 
 const genesisFile = join(DATA, 'genesis.json');
-const packedFile = join(DATA, 'blocks.cog');
-const blocksFile = existsSync(packedFile) ? packedFile : join(DATA, 'blocks.jsonl');
+const form = chainForm(DATA);
+const blocksFile = join(DATA, FORMS[form]);
 if (!existsSync(genesisFile) || !existsSync(blocksFile)) {
-  console.error(`No chain in ${DATA} (needs genesis.json and blocks.jsonl or blocks.cog). Set COGITO_DATA.`);
+  console.error(`No chain in ${DATA} (needs genesis.json and blocks.jsonl, blocks.cog or blocks.slim). Set COGITO_DATA.`);
   process.exit(1);
 }
 const genesis = JSON.parse(readFileSync(genesisFile, 'utf8')) as Genesis;
@@ -85,11 +87,14 @@ function noteTx(tx: Tx, height: number) {
 
 const t0 = Date.now();
 let height = 0;
-for (const line of salvage(blocksFile)) {
-  const b = JSON.parse(line) as Block;
+function* savedBlocks(): Generator<Block> {
+  if (form === 'slim') yield* readSlim(blocksFile);
+  else for (const line of salvage(blocksFile)) yield JSON.parse(line) as Block;
+}
+for (const b of savedBlocks()) {
   // The node checked these blocks in full when it wrote them: skip the costly signature and state-root
   // checks except on every 1000th block (as the node does when it re-loads; see server.ts).
-  chain.applyBlock(b, Date.now(), { atomic: false, trusted: b.height % 1000 !== 0 });
+  chain.applyBlock(b, Date.now(), { atomic: false, trusted: b.height % 1000 !== 0, signaturesChecked: form === 'slim' });
   for (const tx of b.txs) noteTx(tx, b.height);
   height = b.height;
   if (height % 20000 === 0) console.error(`replayed ${height} blocks...`);

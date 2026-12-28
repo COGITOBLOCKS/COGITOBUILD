@@ -1,0 +1,16 @@
+{
+  "dark": {
+    "bg": "#08090b", "raise": "#0d0f12", "raise-2": "#13161a", "sink": "#050607",
+    "fg": "#ecedef", "fg-2": "#b3b4b6", "fg-3": "#909193", "fg-4": "#7a7b7d",
+    "line": "#1d1e21", "line-2": "#313234", "field": "#656668",
+    "accent": "#e2165b", "accent-ink": "#ffffff", "accent-text": "#ff5a91", "focus": "#ff8fb4",
+    "good": "#6ee7a0", "warn": "#ffb86b", "bad": "#ff7b7b"
+  },
+  "light": {
+    "bg": "#f0f1f2", "raise": "#e8e9eb", "raise-2": "#dfe1e4", "sink": "#e3e4e6",
+    "fg": "#0b0d10", "fg-2": "#2c2e31", "fg-3": "#4e5053", "fg-4": "#646669",
+    "line": "#cecfd0", "line-2": "#b1b3b5", "field": "#7c7d80",
+    "accent": "#d1114f", "accent-ink": "#ffffff", "accent-text": "#b80e45", "focus": "#b80e45",
+    "good": "#12733a", "warn": "#9a4a07", "bad": "#b3261e"
+  }
+}

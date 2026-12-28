@@ -161,7 +161,7 @@ Bot and node settings (`BOT_DAILY_TX`, `BOT_BURSTS`, `BURST_SECONDS`, `BURST_HEL
 | Path | What |
 |---|---|
 | `/opt/cogito` | the code (replaced by `cogito update`) |
-| `/var/lib/cogito` | the chain (`blocks.jsonl`), `genesis.json`, the encrypted keys `keys.protected.json`, `hub.json` (browser miners' hosted keys), `admin-token`, `bots/` |
+| `/var/lib/cogito` | the chain (`blocks.jsonl`, or `blocks.slim` and `signatures/`), `genesis.json`, the encrypted keys `keys.protected.json`, `hub.json` (browser miners' hosted keys), `admin-token`, `bots/` |
 | `/var/lib/cogito-wallet` | the remote mining wallet |
 | `/etc/cogito/cogito.env` | settings and the keys password (readable by root only) |
 
@@ -169,10 +169,65 @@ Only the `cogito` system account and root can read the data folders.
 
 ## Disk and machine size
 
-The chain grows by roughly 40 MB a day, plus about 60 MB a day while the bots' bursts run, so plan on about 3 GB a month. The node keeps the whole chain in memory. If `sudo cogito status` shows memory or disk getting full:
+At December 2026 traffic the chain grows by about 1.9 GB a day as full blocks, or about 60 MB a day after the steps in [Keep the disk small](#keep-the-disk-small). Old blocks are read from the disk, not kept in memory. If `sudo cogito status` shows memory or disk getting full:
 
 - **More memory:** stop the VM in the console, **Edit → Machine type** (e.g. e2-standard-2), start it. The setup gives Node 70% of memory; run `sudo cogito update` once after resizing so it picks up the new size.
 - **More disk:** **Compute Engine → Disks → cogito → Edit**, raise the size, save. Ubuntu grows the file system by itself at the next reboot (`sudo reboot`).
+
+## Keep the disk small
+
+Signatures are most of the chain. This stores them apart and moves old ones to cheap storage. Every signature is still checked, and none are lost: [how it works](guide/05-blocks-and-consensus.md#storing-signatures-apart).
+
+**1. Split the chain** (*VM*). The site is down for a few minutes. The original is kept.
+
+```bash
+sudo cogito shrink
+```
+
+When the site works again, free the space of the original: `sudo rm /var/lib/cogito/blocks.jsonl.original`.
+
+**2. Make a private bucket** (*Cloud Shell*), in the same region as the VM. Pick your own bucket name.
+
+```bash
+gcloud storage buckets create gs://cogito-signatures-<something> --location us-central1 --default-storage-class STANDARD --uniform-bucket-level-access --public-access-prevention --retention-period 10y --soft-delete-duration 30d
+```
+
+With the retention period, Google refuses to delete or replace a file for ten years, whoever asks. You can still remove that rule as the project owner; files deleted after that can be brought back for 30 days.
+
+**3. Let the VM add and read files there, but not change or delete them** (*Cloud Shell*).
+
+```bash
+SA=$(gcloud compute instances describe cogito --zone us-central1-a --format='value(serviceAccounts[0].email)')
+for role in roles/storage.objectCreator roles/storage.objectViewer; do gcloud storage buckets add-iam-policy-binding gs://cogito-signatures-<something> --member "serviceAccount:$SA" --role $role; done
+```
+
+New VMs may only read storage until you change their access scope, which needs a stop:
+
+```bash
+gcloud compute instances stop cogito --zone us-central1-a
+gcloud compute instances set-service-account cogito --zone us-central1-a --scopes storage-rw,logging-write,monitoring-write
+gcloud compute instances start cogito --zone us-central1-a
+```
+
+**4. Switch the archive on** (*VM*). It then runs every day.
+
+```bash
+sudo cogito archive set gs://cogito-signatures-<something>
+sudo cogito archive run 0
+sudo cogito archive status
+```
+
+The `0` moves everything but the newest two files now, instead of waiting two days. A file is deleted from the VM only after its copy has the same checksum. The newest two files always stay, as does anything younger than two days. When a new validator needs old blocks, the node fetches the files it needs and keeps at most six of them.
+
+**What if the archive is lost?** Balances, history and mining carry on: none of them need it. What would be gone is the proof, for a newcomer, that the oldest transactions were signed. The rules above stop accidents and a hacked VM. They do not help if the Google project itself is closed (for example over unpaid bills), so also keep a copy somewhere else, such as your own computer or another account:
+
+```bash
+gcloud storage rsync gs://cogito-signatures-<something>/signatures ./cogito-signatures
+```
+
+Every signature in a copy can be checked against the chain, so it does not matter where the copy was kept.
+
+**To go back:** `sudo cogito archive restore`, then stop the node and run `compact-chain.ts --undo` ([guide](guide/13-running-a-node.md#storing-signatures-apart)). It needs disk space for the full chain. `cogito update` refuses a version that cannot read `blocks.slim`.
 
 ## If something goes wrong
 
@@ -180,5 +235,5 @@ The chain grows by roughly 40 MB a day, plus about 60 MB a day while the bots' b
 |---|---|
 | `cogito-node` keeps restarting | `sudo cogito logs node`. "cannot decrypt" means the keys password in `/etc/cogito/cogito.env` doesn't match `keys.protected.json`: put the right password back (step 3). |
 | cogitachain.com shows a Cloudflare 502/1033 error | the tunnel or the node is down: `sudo cogito status`, then `sudo cogito logs tunnel`. Check in Cloudflare that the connector is Healthy. |
-| You need to go back to the Windows server | *VM:* `sudo systemctl disable --now cogito-node cogito-bots cloudflared`. On Windows: enable the "Cogito Testnet" task and the cloudflared service again, and run the setup command. Blocks made on the VM since the move are lost unless you copy `/var/lib/cogito/blocks.jsonl` back. |
+| You need to go back to the Windows server | *VM:* `sudo systemctl disable --now cogito-node cogito-bots cloudflared`. On Windows: enable the "Cogito Testnet" task and the cloudflared service again, and run the setup command. Blocks made on the VM since the move are lost unless you copy the chain back (from `blocks.slim`, run `compact-chain.ts --undo` first). |
 | You want a brand-new testnet instead | only if you are not moving one: `sudo cogito new-chain` |

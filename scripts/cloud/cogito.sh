@@ -21,6 +21,9 @@ Usage: sudo cogito <command>
   bots on|off|burst      traffic bots: switch on, switch off, or run one 60-second stress burst now
   mining on|off|url      remote mining connector for claude.ai web and phone, and its private URL
   backup [folder]        plain keys backup + full chain archive (default: your home folder)
+  shrink                 keep signatures apart from the chain: the chain file becomes about 30 times smaller
+  archive set gs://<bucket>   move signature files older than 2 days to that bucket, every day
+  archive run|status|restore  do it now | what is where | bring every archived file back
   sybil-report           group point earners that look like one operator (for airdrop review)
   rotate-password        new random keys password; re-encrypts the node keys (no restart, no downtime)
   update                 latest code from GitHub, rebuild, restart (keeps data, keys and settings)
@@ -85,7 +88,8 @@ cmd_import() {
   echo "checking $file ($(du -h "$file" | cut -f1), sha256 $(sha256sum "$file" | cut -c1-16)...)"
   local tmp; tmp=$(mktemp -d "$(dirname "$DATA")/cogito-import.XXXXXX")
   tar -xzf "$file" -C "$tmp"
-  for f in genesis.json blocks.jsonl; do [ -f "$tmp/$f" ] || { echo "The file has no $f: is it the Cogita export?"; rm -rf "$tmp"; exit 1; }; done
+  local chain=blocks.jsonl f; for f in blocks.cog blocks.slim; do [ -f "$tmp/$f" ] && chain=$f; done
+  for f in genesis.json "$chain"; do [ -f "$tmp/$f" ] || { echo "The file has no $f: is it the Cogita export?"; rm -rf "$tmp"; exit 1; }; done
   [ -f "$tmp/keys.json" ] || { echo "The file has no keys.json (validator and faucet keys). Export again on Windows."; rm -rf "$tmp"; exit 1; }
   rm -f "$tmp/keys.protected.json" "$tmp/server-settings.json" "$tmp/traffic-bots.on"
 
@@ -102,7 +106,7 @@ cmd_import() {
   cp -a "$tmp/." "$DATA/"; rm -rf "$tmp"
   chown -R "$SVC_USER:$SVC_USER" "$DATA" "$WALLET"; chmod 700 "$DATA" "$WALLET"; chmod 600 "$DATA/keys.json"
 
-  echo "the chain: $(wc -l < "$DATA/blocks.jsonl") blocks, $(du -h "$DATA/blocks.jsonl" | cut -f1)"
+  echo "the chain: $chain, $(du -h "$DATA/$chain" | cut -f1)"
   systemctl reset-failed cogito-node 2>/dev/null || true
   systemctl start cogito-node
   wait_for_node 3600
@@ -170,11 +174,96 @@ cmd_backup() {
   local keys="$dir/cogito-node-keys-$stamp.json" chain="$dir/cogito-chain-$stamp.tgz"
   tool src/tools/node-keys.ts export "/tmp/cogito-keys-$stamp.json" >/dev/null
   mv "/tmp/cogito-keys-$stamp.json" "$keys" 2>/dev/null || cp "/tmp/cogito-keys-$stamp.json" "$keys"
-  tar -czf "$chain" -C "$DATA" --exclude '*.log' .
+  tar -czf "$chain" -C "$DATA" --exclude '*.log' --exclude '*.original' --exclude '*.converting' --exclude ./signatures/fetched .
+  [ -f "$DATA/archive.txt" ] && echo "Older signatures are not in this file: they are in $(cat "$DATA/archive.txt")"
   chown "${SUDO_USER:-root}" "$keys" "$chain" 2>/dev/null || true; chmod 600 "$keys" "$chain"
   echo "keys (PLAIN, keep offline): $keys"
   echo "chain archive:              $chain ($(du -h "$chain" | cut -f1))"
   echo "Download both (SSH window > gear > Download file), then delete them here: rm $keys $chain"
+}
+
+cmd_shrink() {
+  [ -f "$DATA/blocks.slim" ] && { echo "Already done: $(du -h "$DATA/blocks.slim" | cut -f1) for the whole chain."; exit 0; }
+  local src=$DATA/blocks.jsonl; [ -f "$src" ] || src=$DATA/blocks.cog
+  local need free; need=$(( $(stat -c %s "$src") * 6 / 10 / 1048576 + 500 )); free=$(df -m --output=avail "$DATA" | tail -1 | tr -d ' ')
+  [ "$free" -gt "$need" ] || { echo "Needs $need MB free, there is $free MB."; exit 1; }
+  echo "Stopping the node. The site is down until this is done."
+  systemctl stop cogito-node
+  local ok=1; tool_public src/tools/compact-chain.ts --slim || ok=0
+  systemctl start cogito-node
+  for s in cogito-bots cogito-mining; do systemctl is-enabled -q "$s" 2>/dev/null && systemctl start "$s" || true; done
+  [ "$ok" = 1 ] || { echo "Nothing was changed; the node is starting on the same chain file as before."; exit 1; }
+  wait_for_node 3600
+  cmd_status
+}
+
+# Signature files are finished once a newer one exists. A file is deleted here only after the copy in the
+# bucket has the same MD5.
+# Prints nothing if the file is not in the bucket yet (gcloud then reports an error, which must not end the script).
+archived_md5() { { gcloud storage hash --hex --skip-crc32c "$1" 2>/dev/null || true; } | sed -n 's/^md5_hash: *\([0-9a-f]\{32\}\)$/\1/p'; }
+
+cmd_archive() {
+  local conf=$DATA/archive.txt dir=$DATA/signatures bucket=''
+  [ -f "$conf" ] && bucket=$(cat "$conf")
+  [[ -z "$bucket" || "$bucket" =~ ^gs://[a-z0-9._-]+$ ]] || { echo "$conf is not a bucket name"; exit 1; }
+  # Ubuntu installs gcloud as a snap, which the daily job does not look for by itself.
+  export PATH="$PATH:/snap/bin" HOME="${HOME:-/root}"
+  command -v gcloud >/dev/null || { echo "gcloud is not installed here: sudo snap install google-cloud-cli --classic"; exit 1; }
+  # Uploads in parts have no MD5 to compare.
+  export CLOUDSDK_STORAGE_PARALLEL_COMPOSITE_UPLOAD_ENABLED=False
+  case "${1:-status}" in
+    set)
+      [[ "${2:-}" =~ ^gs://[a-z0-9._-]+$ ]] || { echo "usage: sudo cogito archive set gs://<bucket>"; exit 1; }
+      [ -d "$dir" ] || { echo "Run this first: sudo cogito shrink"; exit 1; }
+      echo "write test $(date -u +%FT%TZ)" | gcloud storage cp - "$2/write-tests/$(date -u +%s)" 2>&1 || { echo "This server may not write to $2. See docs/CLOUD.md, \"Keep the disk small\"."; exit 1; }
+      echo "$2" > "$conf"; chmod 644 "$conf"
+      cat > /etc/systemd/system/cogito-archive.service <<UNIT
+[Unit]
+Description=Move old Cogita signature files to $2
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cogito archive run
+UNIT
+      cat > /etc/systemd/system/cogito-archive.timer <<UNIT
+[Unit]
+Description=Daily Cogita signature archive
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
+      systemctl daemon-reload; systemctl enable -q --now cogito-archive.timer
+      echo "Every day, signature files older than 2 days move to $2. To do it now: sudo cogito archive run" ;;
+    run)
+      [ -n "$bucket" ] || { echo "Set the bucket first: sudo cogito archive set gs://<bucket>"; exit 1; }
+      local days=${2:-2} f name here there out moved=0 newest
+      [[ "$days" =~ ^[0-9]+$ ]] || { echo "usage: sudo cogito archive run [days to keep here]"; exit 1; }
+      newest=$(ls "$dir" | grep -E '^[0-9]{9}-[0-9]{9}\.sig$' | sort | tail -2) # always keep the last two
+      for f in $(find "$dir" -maxdepth 1 -name '*.sig' -mmin "+$((days * 1440 - 1))" | sort); do
+        name=$(basename "$f")
+        grep -qx "$name" <<<"$newest" && continue
+        # The server may add files to the bucket but not replace or delete them, so never upload one twice.
+        here=$(md5sum "$f" | cut -c1-32)
+        there=$(archived_md5 "$bucket/signatures/$name")
+        if [ -z "$there" ]; then
+          out=$(gcloud storage cp "$f" "$bucket/signatures/$name" 2>&1) || { echo "$out"; echo "$name could not be uploaded, so it stays here."; exit 1; }
+          there=$(archived_md5 "$bucket/signatures/$name")
+        fi
+        [ -n "$there" ] && [ "$here" = "$there" ] || { echo "$name: the copy could not be confirmed, so it stays here. If this repeats, remove that file from the bucket."; exit 1; }
+        rm "$f"; moved=$((moved + 1)); echo "$name archived"
+      done
+      echo "$moved files moved to $bucket. Still here: $(du -sh "$dir" | cut -f1)" ;;
+    restore)
+      [ -n "$bucket" ] || { echo "No bucket is set."; exit 1; }
+      gcloud storage cp --no-clobber "$bucket/signatures/*.sig" "$dir/"; chown -R "$SVC_USER:$SVC_USER" "$dir" ;;
+    status)
+      [ -d "$dir" ] || { echo "Signatures are not stored apart yet: sudo cogito shrink"; exit 0; }
+      echo "chain: $(du -h "$DATA/blocks.slim" | cut -f1)   signatures here: $(du -sh "$dir" | cut -f1) in $(ls "$dir" | wc -l) files"
+      echo "archive: ${bucket:-not set}" ;;
+    *) echo "usage: sudo cogito archive set gs://<bucket> | run [days] | status | restore"; exit 1 ;;
+  esac
 }
 
 cmd_sybil_report() {
@@ -232,6 +321,8 @@ case "${1:-}" in
   mining) need_root mining; shift; cmd_mining "$@" ;;
   backup) need_root backup; shift; cmd_backup "$@" ;;
   update) need_root update; cmd_update ;;
+  shrink) need_root shrink; cmd_shrink ;;
+  archive) need_root archive; shift; cmd_archive "$@" ;;
   sybil-report) need_root sybil-report; cmd_sybil_report ;;
   rotate-password) need_root rotate-password; cmd_rotate_password ;;
   new-chain) need_root new-chain; cmd_new_chain ;;

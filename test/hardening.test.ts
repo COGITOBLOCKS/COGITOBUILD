@@ -5,18 +5,18 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Net } from './helpers.ts';
+import { Net, newAccount } from './helpers.ts';
 import { Chain, type Block } from '../src/core/chain.ts';
 import { canonicalJson, generateKeyPair, randomHex, sha3Hex, sign, utf8ToBytes } from '../src/core/crypto.ts';
 import { buildTx, txHash, type Tx } from '../src/core/tx.ts';
 import { clientIpFrom, rateKey, type ClientIpConfig } from '../src/node/clientip.ts';
 import { Hub } from '../src/node/hub.ts';
-import { encryptSecret, decryptSecret } from '../src/core/keys.ts';
+import { decryptSecret, encryptSecret } from '../src/core/keys.ts';
 
 /** A block signed by the real validator but with contents we choose (what a buggy or malicious validator could send). */
-function craftBlock(net: Net, follower: Chain, txs: Tx[], stateRoot: string): Block {
+function craftBlock(net: Net, follower: Chain, txs: Tx[], stateRoot: string, timestamp = follower.tipTimestamp + 1000): Block {
   const height = follower.height + 1;
-  const header = { height, prevHash: follower.tipHash, timestamp: follower.tipTimestamp + 1000, proposer: net.v.address, txRoot: sha3Hex(txs.map(txHash).join('')), stateRoot };
+  const header = { height, prevHash: follower.tipHash, timestamp, proposer: net.v.address, txRoot: sha3Hex(txs.map(txHash).join('')), stateRoot };
   const bytes = utf8ToBytes(`COGITO_BLOCK_V1|${canonicalJson(header)}`);
   return { ...header, txs, hash: sha3Hex(bytes), signature: sign(net.v.alg, net.v.secretKey, bytes) };
 }
@@ -123,4 +123,30 @@ test('keystore: tampered scrypt settings are refused instantly', () => {
   assert.throws(() => decryptSecret({ ...blob, salt: 'zz' }, 'correct horse'), /damaged keystore/);
   assert.ok(performance.now() - t0 < 100);
   assert.throws(() => decryptSecret(blob, 'wrong password'), /wrong password/);
+});
+
+test('a refused block undoes a settled round completely: points, ledgers, rounds and history', () => {
+  const net = new Net();
+  const follower = new Chain(net.genesis);
+  const [a, b] = [newAccount(), newAccount()];
+  for (const x of [a, b]) net.fund(x.root.address, 5_000_000);
+  const sync = () => { while (follower.height < net.chain.height) follower.applyBlock(net.chain.getBlock(follower.height + 1)!); };
+  for (let i = 0; i < 3; i++) net.round([{ account: a.root.address, key: a.root }, { account: b.root.address, key: b.root }]);
+  sync();
+  const PRIVATE = ['accounts', 'commits', 'reveals', 'rounds', 'miners', 'agents', 'accountTxs', 'names', 'ledgers', 'referralFrom', 'referralCarry', 'minedUnits', 'selfStakes', 'validators', 'teams'];
+  const all = (c: Chain) => structuredClone(Object.fromEntries(PRIVATE.map((k) => [k, (c as unknown as Record<string, unknown>)[k]])));
+  let settled = 0;
+  const ends = net.chain.height;
+  net.round([{ account: a.root.address, key: a.root }, { account: b.root.address, key: b.root }]);
+  for (let h = ends + 1; h <= net.chain.height; h++) {
+    const block = net.chain.getBlock(h)!;
+    const before = all(follower);
+    const rounds = follower.rounds.size;
+    assert.throws(() => follower.applyBlock(craftBlock(net, follower, block.txs, 'f'.repeat(64), block.timestamp)), /stateRoot mismatch/);
+    assert.deepEqual(all(follower), before);
+    follower.applyBlock(block);
+    settled += follower.rounds.size - rounds;
+  }
+  assert.ok(settled > 0, 'a round settled during the test');
+  assert.deepEqual(all(follower), all(net.chain));
 });

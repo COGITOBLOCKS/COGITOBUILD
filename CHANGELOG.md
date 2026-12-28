@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Followers check blocks faster
+
+- Before each block a follower copies its state, so a bad block can be undone. It no longer copies the whole history
+  (finished rounds, points ledgers, transaction lists) entry by entry. Outside validators keep up more easily.
+
 No testnet reset. **One planned rule change at block 122,000: every node must run this version before then.**
 
 ### Faster, smaller blocks from block 122,000
@@ -13,6 +18,55 @@ No testnet reset. **One planned rule change at block 122,000: every node must ru
   signature covers both. The mining hub and the wallet connector use it by themselves.
 - Blocks up to 122,000 keep their rules, so the saved chain loads as it is. A node on an older version stops following at
   the switch without damage and continues once updated. `/api/status` shows `upgrade`.
+
+### Archive fix
+
+- **`cogito archive run` uploads again.** It stopped without a message at the first file that was not in the bucket yet. No
+  signature was lost: files stay on the server until their copy is confirmed. Failed uploads now show the reason.
+
+### One set of colours, easier to read
+
+- **The home page, explorer, mining page and wallet share one set of colours**, kept in `assets/design-tokens.json` and
+  written into each stylesheet by `npm run build:tokens`. They had drifted into three versions.
+- **Input borders are visible:** at least 3:1 against every background (they were 1.25:1 to 1.67:1).
+- **Pink text is lighter** (`#ff5a91`, 6.8:1), including the brand name in the page header (it was 4.3:1).
+- The mining page no longer shows a sliver of an empty message box at the bottom.
+- **No text under 12 px** on the node's pages and in the wallet. Text fields show the same focus ring as everything else.
+
+### Signatures stored apart: about 60 MB a day instead of 1.9 GB
+
+**Why.** A block without its signatures is about 3% of its size. Signatures are random bytes, so they cannot be
+compressed, and they were filling the server's disk: 1.9 GB a day at the end of December 2026.
+
+**What changed.** `sudo cogito shrink` (or `compact-chain.ts --slim`) splits the saved chain in two:
+
+- `blocks.slim`: every block, with each signature replaced by the hash of its transaction. On 200 live blocks this is
+  59 MB a day, against 1,882 MB as `blocks.jsonl` and 931 MB as `blocks.cog`.
+- `signatures/`: the signatures, 1,000 blocks to a file. `sudo cogito archive` moves files older than two days to a
+  private storage bucket, so the part on the server stops growing.
+
+**Why security is not affected.**
+
+- **Nothing about signing changed.** ML-DSA-87 stays on every transaction and block, and every signature is still
+  checked in full before a block is accepted, from this node or any other.
+- **No signature is thrown away.** One is deleted from the server only after the archived copy has been read back
+  with the same checksum. The server can add to the archive but cannot change or delete what is in it.
+- **An archived signature cannot be swapped.** The block hash covers the hash of every transaction, signature
+  included. Signatures read back are checked against those hashes before they are used.
+- **New validators still check everything.** When one asks for old blocks, the node fetches the signatures from the
+  archive and sends the full blocks, byte for byte as they were made.
+- **Balances do not depend on the archive.** The state is rebuilt from `blocks.slim`, with the hash links checked, and
+  compared with the signed state root at every 1000th block and the last one.
+
+**What does change.** A restart no longer checks old transaction signatures a second time: it relies on the check made
+when the block arrived. And if the archive were lost, nobody could check signatures that old from this node, although
+balances and history would stay. Any node that keeps `blocks.jsonl` or `blocks.cog` still has everything.
+
+No chain rule changed: no reset, no activation height, and nodes in different forms sync with each other. The conversion
+compares every block byte for byte and keeps the original; `--undo` goes back. Versions before this one cannot read
+`blocks.slim`, and `cogito update` refuses to install one over it.
+
+Also: `cogito backup` leaves out converted originals, and `/api/block/:h` reports `signaturesArchived`.
 
 ### Audit
 

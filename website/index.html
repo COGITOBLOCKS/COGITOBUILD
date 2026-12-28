@@ -153,6 +153,14 @@
               },
               {
                 "@type": "Question",
+                "name": "Do post-quantum signatures make the chain too big?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "They are large: 4,627 bytes each, most of every block. So a Cogita node can store them apart from the chain. Every signature is still ML-DSA-87 and still checked before a block is accepted. After that, block hashes protect the record, and the signatures move to an archive. None are thrown away, and a new node can still get them back and check every one from block 1. On the live testnet that cuts a node’s growth from about 1.9 GB a day to about 60 MB."
+                }
+              },
+              {
+                "@type": "Question",
                 "name": "Which AI platforms are supported?",
                 "acceptedAnswer": {
                   "@type": "Answer",

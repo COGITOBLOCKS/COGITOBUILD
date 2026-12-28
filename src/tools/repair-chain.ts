@@ -18,6 +18,10 @@ if (i > 0 && !/^https?:\/\//.test(from ?? '')) {
   console.error('--from needs the address of a node, such as https://node.example.com');
   process.exit(1);
 }
+if (existsSync(join(DATA, 'blocks.slim'))) {
+  console.error('This tool cannot rebuild blocks.slim. Put back blocks.slim and the signatures folder from your newest backup or disk snapshot.');
+  process.exit(1);
+}
 const packed = join(DATA, 'blocks.cog');
 const file = existsSync(packed) ? packed : join(DATA, 'blocks.jsonl');
 if (!existsSync(file) || !existsSync(join(DATA, 'genesis.json'))) {

@@ -211,6 +211,8 @@ A node accepts block `B` on top of tip `P` iff:
 4. `txRoot` recomputes; every tx is valid (§6) when applied in order at `B.height` and `B.timestamp`;
 5. after the txs, settlement (§9) runs if due, and `stateRoot` then recomputes to `B.stateRoot`.
 
+**Stored blocks.** These checks apply to every block a node receives. How it then stores the block is not consensus. A node may keep signatures apart from the block, or not at all, as long as it keeps `txHash` for each transaction: `txRoot` and every block hash can then still be recomputed. It must only ever serve full blocks to followers, and a follower must refuse a block with any signature missing.
+
 At most 500 txs per block. Empty blocks are valid and are produced on schedule.
 
 ### 7.5 Producing blocks and finality (testnet)
@@ -354,6 +356,8 @@ All responses are JSON. Policy below is per node, **not consensus**.
 | POST/GET | `/mcp/hub/:token` | hosted MCP connector (Streamable HTTP): `cogito_get_puzzle`, `cogito_submit_answer`, `cogito_mining_status`, `cogito_wallet` |
 | GET | `/mine` | browser wallet and mining page (secret kept encrypted with the user's password) |
 | GET | `/`, `/scan`, `/points`, `/u`, `/pay`, `/teams`, `/validators`, `/roadmap`, `/privacy` | web pages: home, explorer, points, public profile, payment links, teams, validators, roadmap, privacy policy |
+
+**Archived signatures.** `/api/blocks/from/:h` answers `503` with `Retry-After` while the signatures of block `h` are being fetched from the node's archive, and `410` if the node no longer has them. `/api/block/:h` then gives `signature: null` and `signaturesArchived: true`.
 
 **Followers** (`COGITO_PEER` set) sync with `GET /api/blocks/from/{height+1}?limit=200` every 3 s, re-check every block (§7.4), forward `POST /api/tx` and `POST /api/faucet` to the peer, and, when the node key is linked to an active validator account, send a signed `heartbeat` every 30 minutes. Followers do not produce blocks.
 

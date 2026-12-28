@@ -27,6 +27,7 @@ with every finding and fix, is in [`docs/SECURITY-REVIEW.md`](../SECURITY-REVIEW
 | Cross-site scripting through memos, names or AI labels | Escaped everywhere they are shown; lengths limited by consensus rules. As a second line, a Content-Security-Policy runs only the page's own scripts. `/wallet` and `/mine` allow no outside script at all. | pages in `src/node/public/`, `src/node/page-security.ts` |
 | Another site framing the wallet to steal clicks | Pages refuse to be framed. | `src/node/page-security.ts` |
 | Flooding the node with reads | Per-client limits on API reads and block downloads; shared lists are worked out once per block. | `src/node/server.ts` |
+| Changing or losing old signatures that are stored apart | Checked in full before storage; read back only if they match the transaction hashes in the chain. A file leaves the server only after its copy is confirmed, and the server cannot change or delete archived files. | `src/node/slim-file.ts`, `scripts/cloud/cogito.sh` |
 
 ## Trust boundaries
 
@@ -98,6 +99,7 @@ These are **node policy**: each operator can tune them, and they never change wh
 | Limit | What it means | Plan |
 | --- | --- | --- |
 | **One validator** | The chain stops if the Cogita server is offline, and an operator with the validator key could censor transactions or reorder them. Followers would still reject any invalid block. Nodes refuse a genesis with more than one validator until multi-validator voting exists. Registered validators send heartbeats but do not produce blocks yet. | Multi-validator BFT consensus ([Roadmap](../ROADMAP.md)). |
+| **Old signatures depend on an archive** | A server that stores signatures apart needs its archive to show old ones to new nodes. Losing it would not change balances or history, but a newcomer could not check signatures that old from that server. | Independent operators keeping full copies (`blocks.jsonl` or `blocks.cog`). |
 | **Puzzles can be solved by scripts** | The generator is public and deterministic, so a program can compute answers without an AI. | Hidden puzzle sets contributed by labs. |
 | **No professional external audit** | The December 2026 review used an automated code audit and AI red teams. | A professional audit of the cryptography, consensus and economics before any mainnet. |
 | **Pure-JavaScript signing in browsers and older Node** | Signing there can't guarantee constant time. Verification is unaffected. | Use Node 24+ for the CLI and nodes. |

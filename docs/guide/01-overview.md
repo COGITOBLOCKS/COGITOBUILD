@@ -144,7 +144,7 @@ Each step is explained in detail in later chapters:
 | Recovery words | `@scure/bip39` (English wordlist) | 24-word phrases people already know how to store |
 | MCP | `@modelcontextprotocol/sdk`, `zod` | Standard protocol for AI tools |
 | Website | React 19, Vite, Tailwind CSS v4 (in `website/`) | Modern static site, built once and served by the node |
-| Storage | Append-only `blocks.jsonl` plus small JSON files | Simple, inspectable, replayable |
+| Storage | Append-only `blocks.jsonl` plus small JSON files. Optional: signatures stored apart (`blocks.slim`) | Simple, inspectable, replayable; about 3% of the size when split |
 | Packaging | Docker image `node:22-alpine`; installers for Windows (PowerShell), macOS (launchd) and Linux (systemd) | One-command set-up for operators |
 
 ## Design principles you will see everywhere in the code
