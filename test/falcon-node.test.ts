@@ -17,7 +17,7 @@ const V = `http://127.0.0.1:${PORT}`;
 const F = `http://127.0.0.1:${PORT + 1}`;
 const HEIGHT = 12;
 const tmp = mkdtempSync(join(tmpdir(), 'cogita-falcon-node-'));
-const nodes: ChildProcess[] = [];
+let nodes: ChildProcess[] = [];
 let log = '';
 function start(port: number, extra: Record<string, string>) {
   const n = spawn(process.execPath, ['--import', 'tsx', 'src/node/server.ts'], { env: { ...process.env, COGITO_DEV_FALCON_HEIGHT: String(HEIGHT), COGITO_PORT: String(port), COGITO_HOST: '127.0.0.1', COGITO_DATA: join(tmp, String(port)), ...extra }, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -45,8 +45,9 @@ test('falcon mining keys over HTTP: before the height, after it, and on a follow
   await until('faucet', async () => (await api(V, `/api/account/${root.address}`)).balanceUnits > 0);
   const early = await api(V, '/api/hub/join', { account: root.address });
   assert.equal(early.mining.alg, 'ML-DSA-87');
+  assert.equal((await api(V, '/api/status')).falcon.phase, 'scheduled');
 
-  await until('the height', async () => (await api(V, '/api/status')).falconMiningKeys.active);
+  await until('the height', async () => (await api(V, '/api/status')).falcon.phase === 'active');
   const j = await until('a Falcon key', async () => { const r = await api(V, '/api/hub/join', { account: root.address }); return r.mining.alg === 'FALCON-1024' && r; });
   const { nextNonce } = await api(V, `/api/account/${root.address}`);
   const add = await api(V, '/api/tx', buildTxFor(root.address, root, nextNonce, { type: 'key_add', role: 'mining', alg: j.mining.alg, publicKey: j.mining.publicKey, expiresAt: Date.now() + 86_400_000 }, genesisHash));
@@ -65,4 +66,22 @@ test('falcon mining keys over HTTP: before the height, after it, and on a follow
   const [a, b] = await Promise.all([V, F].map((n) => api(n, `/api/block/${height}`)));
   assert.equal(a.hash, b.hash);
   assert.equal((await api(F, `/api/account/${root.address}`)).keys[0].alg, 'FALCON-1024');
+  const said = async (n: string) => (await api(n, '/api/status')).falcon;
+  assert.match((await said(F)).notice.headline, /started at block 12/);
+
+  // Going back: both nodes restart with an end height. The pages change their words by themselves at the block.
+  await Promise.all(nodes.map((n) => new Promise((r) => { n.once('exit', r); n.kill(); })));
+  nodes = [];
+  const until_ = height + 14;
+  start(PORT, { COGITO_DEV_FALCON_UNTIL: String(until_) });
+  await until('the validator again', async () => (await said(V)).phase);
+  start(PORT + 1, { COGITO_PEER: V, COGITO_DEV_FALCON_UNTIL: String(until_) });
+  assert.equal((await said(V)).phase, 'returning');
+  assert.equal((await api(V, '/api/hub/join', { account: root.address })).mining.alg, 'ML-DSA-87');
+  assert.ok((await api(V, `/api/hub/me?token=${j.token}`)).miningEnabled);
+  await until('the end height', async () => (await said(V)).phase === 'returned');
+  assert.match((await said(V)).notice.headline, /back on ML-DSA-87/);
+  const me = await api(V, `/api/hub/me?token=${j.token}`);
+  assert.ok(!me.miningEnabled && /expired/.test(me.problem));
+  await until('the follower past it', async () => (await said(F)).phase === 'returned');
 });

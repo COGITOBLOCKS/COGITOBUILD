@@ -19,6 +19,12 @@
     strip.className = 'cg-up';
     strip.hidden = true;
     document.querySelector('.cg-top').after(strip);
+    // What the node says about the signature scheme (src/core/falcon-notice.ts).
+    const sig = document.createElement('p');
+    sig.className = 'cg-up';
+    sig.id = 'cg-sig';
+    sig.hidden = true;
+    strip.after(sig);
     let s = null, at = 0, text = '';
     const two = (n) => String(n).padStart(2, '0');
     const draw = () => {
@@ -38,6 +44,10 @@
       fetch(`${window.COGITO_API}/api/status`).then((r) => (r.ok ? r.json() : null)).then((d) => {
         if (!d || !(d.blockTimeMs > 0)) return;
         s = d; at = Date.now();
+        const note = d.falcon && d.falcon.notice;
+        sig.hidden = !note;
+        const words = note ? `<span><strong>${esc(note.headline)}.</strong> ${esc(note.text)}</span>` : '';
+        if (sig.innerHTML !== words) sig.innerHTML = words;
         document.getElementById('cg-tag').textContent = `TESTNET · ${d.blockTimeMs / 1000} s blocks`;
         draw();
       }).catch(() => {});

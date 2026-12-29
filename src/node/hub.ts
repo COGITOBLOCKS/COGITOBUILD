@@ -16,12 +16,12 @@
 
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { blockTimeMs, roundRewardUnits, roundSeconds, upgraded } from '../core/schedule.ts';
+import { blockTimeMs, falconAllowed, roundRewardUnits, roundSeconds, upgraded } from '../core/schedule.ts';
 import { generateKeyPair, keyPairFromSeed, isAddress, randomHex, type KeyPair, type SigAlg, falconKeyPair } from '../core/crypto.ts';
 import { buildTxFor, makeCommitment, nameProblem, namePriceUnits, type AgentInfo, type Tx, type TxPayload } from '../core/tx.ts';
 import { Chain } from '../core/chain.ts';
 import { PARAMS } from '../core/params.ts';
-import { falconKeys } from '../core/schedule.ts';
+import { falconPhase } from '../core/falcon-notice.ts';
 import { generatePuzzleWithAnswer } from '../core/puzzle.ts';
 
 export interface HubUser {
@@ -189,7 +189,7 @@ export class Hub {
       this.pending.delete(oldest);
       this.keys.delete(oldest);
     }
-    const k = (falconKeys(this.chain.height + 1) && this.falconKey()) || generateKeyPair();
+    const k = (falconPhase(this.chain.height + 1) === 'active' && this.falconKey()) || generateKeyPair();
     const token = randomHex(20);
     this.pending.set(token, { account, alg: k.alg, seed: k.seed, address: k.address, createdAt: Date.now() });
     this.keys.set(token, k);
@@ -234,9 +234,15 @@ export class Hub {
     const rec = this.keyRecord(u);
     if (rec && this.pending.has(token)) this.promote(token);
     if (!rec) return { ready: false, reason: 'Mining is not switched on yet. Open the Cogita mining page in the browser where you created your wallet; it finishes the setup automatically (takes about 20 seconds).' };
+    // The pages renew a key whose problem says "expired", and the new one is ML-DSA-87.
+    if (u.alg === 'FALCON-1024' && !falconAllowed(this.chain.height + 1)) return { ready: false, reason: 'Your mining key has expired, because mining signatures went back to ML-DSA-87. Open your wallet or the Cogita mining page: it renews automatically.' };
     if (rec.expiresAt !== undefined && rec.expiresAt < Date.now() + 60_000) return { ready: false, reason: 'Your mining permission has expired. Open the Cogita mining page in your wallet browser: it renews automatically.' };
-    if (u.alg === 'FALCON-1024' && !this.keys.has(token) && !this.falcon[u.address]) return { ready: false, reason: 'Your mining key is no longer on this server. Open the Cogita mining page in your wallet browser to get a new one.' };
-    return { ready: true, expiresAt: rec.expiresAt ?? null };
+    if (u.alg === 'FALCON-1024' && !this.keys.has(token) && !this.falcon[u.address]) return { ready: false, reason: 'Your mining key is no longer on this server, so it has expired. Open the Cogita mining page in your wallet browser to get a new one.' };
+    // Going back to ML-DSA-87: a Falcon key ends at that block, and the pages renew it in the week before.
+    const h = this.chain.height;
+    const ends = u.alg === 'FALCON-1024' && falconPhase(h + 1) === 'returning' ? (this.chain.tip?.timestamp ?? Date.now()) + (PARAMS.falcon.untilHeight - h) * blockTimeMs(h + 1) : Infinity;
+    const expiresAt = Math.min(rec.expiresAt ?? Infinity, ends);
+    return { ready: true, expiresAt: expiresAt === Infinity ? null : expiresAt };
   }
 
   /** An answer whose reveal is waiting for the next one, so that both go in one transaction. */

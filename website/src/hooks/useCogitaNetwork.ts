@@ -22,6 +22,8 @@ export interface CogitaStatus {
   roundBlocks: number;
   /** The planned change of block time (missing on nodes older than this version). */
   upgrade?: { fromHeight: number; active: boolean; blockTimeMs: number; roundBlocks: number; roundRewardCogi?: number };
+  /** The move of mining keys to Falcon-1024 and back (missing on older nodes). The node writes the words. */
+  falcon?: { phase: 'off' | 'scheduled' | 'active' | 'returning' | 'returned'; notice: { headline: string; text: string } | null };
   mining: {
     nextHeight: number;
     commitRound: number;

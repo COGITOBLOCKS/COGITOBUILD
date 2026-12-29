@@ -10,8 +10,8 @@ const after = (height: number) => height > PARAMS.upgrade.fromHeight;
 const firstNewRound = () => PARAMS.upgrade.fromHeight / PARAMS.roundBlocks;
 
 export const upgraded = after;
-/** May an account register a Falcon-1024 mining key in block `height`? */
-export const falconKeys = (height: number): boolean => height > PARAMS.falcon.fromHeight;
+/** May block `height` hold a Falcon-1024 mining key or a signature made with one? */
+export const falconAllowed = (height: number): boolean => height > PARAMS.falcon.fromHeight && height <= PARAMS.falcon.untilHeight;
 export const blockTimeMs = (height: number): number => (after(height) ? PARAMS.upgrade.blockTimeMs : PARAMS.blockTimeMs);
 export const roundBlocks = (height: number): number => (after(height) ? PARAMS.upgrade.roundBlocks : PARAMS.roundBlocks);
 export const maxTxPerBlock = (height: number): number => (after(height) ? PARAMS.upgrade.maxTxPerBlock : PARAMS.maxTxPerBlock);

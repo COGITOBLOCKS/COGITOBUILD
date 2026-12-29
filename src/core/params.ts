@@ -8,6 +8,9 @@
 /** True when running the dev-only fast chain. Never set this on a public node. */
 export const DEV_FAST = typeof process !== 'undefined' && process.env?.COGITO_DEV_FAST === '1';
 
+/** A height that never comes. */
+export const NOT_SCHEDULED = Number.MAX_SAFE_INTEGER - 1;
+
 export const PARAMS = {
   chainId: DEV_FAST ? 'cogito-devnet' : 'cogito-testnet-1',
   ticker: 'COGITA',
@@ -134,10 +137,15 @@ export const PARAMS = {
    */
   allowedSignatureAlgs: ['ML-DSA-87', 'ML-DSA-65'] as string[],
   /**
-   * Falcon-1024 mining keys (1,280-byte signatures instead of 4,627) for every block ABOVE fromHeight.
-   * Not scheduled on the testnet. Before setting a height every node must run a version that knows it.
+   * Falcon-1024 mining keys (1,280-byte signatures instead of 4,627), for every block ABOVE fromHeight.
+   * To go back to ML-DSA-87, set untilHeight: no block above it may use Falcon. Blocks in between stay valid,
+   * so never change fromHeight, or untilHeight, once reached. NOT_SCHEDULED means it is not planned.
+   * Every node must run the new numbers before the height. After a change: npm run build:signatures.
    */
-  falcon: { fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_FALCON_HEIGHT || Number.MAX_SAFE_INTEGER - 1) : Number.MAX_SAFE_INTEGER - 1 },
+  falcon: {
+    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_FALCON_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
+    untilHeight: DEV_FAST ? Number(process.env.COGITO_DEV_FALCON_UNTIL || NOT_SCHEDULED) : NOT_SCHEDULED,
+  },
 } as const;
 
 export const UNIT = 10 ** PARAMS.decimals;

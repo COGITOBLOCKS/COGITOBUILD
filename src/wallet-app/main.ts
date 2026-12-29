@@ -369,12 +369,20 @@ async function refresh() {
   const node = api();
   const a = session.root.address;
   try {
-    const [acct, txs, me] = await Promise.all([
+    const [acct, txs, me, status] = await Promise.all([
       node.get(`/api/account/${a}`),
       node.get(`/api/account/${a}/txs?limit=10`).catch(() => []),
       session.secrets.hubToken ? node.get(`/api/hub/me?token=${session.secrets.hubToken}`).catch(() => null) : null,
+      node.get('/api/status').catch(() => null),
     ]);
     overview = { acct, me };
+    // What the node says about the signature scheme (src/core/falcon-notice.ts).
+    const note = status?.falcon?.notice;
+    $('sigNote').hidden = !note;
+    if (note) {
+      $('sigNote').querySelector('h2')!.textContent = note.headline;
+      $('sigNote').querySelector('p')!.textContent = note.text;
+    }
     $('bal').textContent = acct.balance;
     $('myName').textContent = acct.name ? `${acct.name}.cog` : '';
     $('myAddrShort').textContent = short(a);

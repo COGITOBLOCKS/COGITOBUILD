@@ -10,6 +10,10 @@
 - **Falcon-1024 mining keys, not scheduled.** From `PARAMS.falcon.fromHeight` (unset on the testnet) the hub can give new
   miners a key with 1,280-byte signatures instead of 4,627. Mining keys only: accounts, device keys and blocks stay on
   ML-DSA-87. This is round 3 Falcon, not the unfinished FIPS 206. Setting a height is a consensus change.
+- **The announcement is automatic.** The node words it (`falcon.notice` in `/api/status`) and every page and the wallet show
+  it, from the day a height is set. `npm run build:signatures` puts the same into the docs; a test fails until it is run.
+- **The way back.** `PARAMS.falcon.untilHeight` ends Falcon at a block. New miners get ML-DSA-87 keys at once, the pages
+  renew old ones, and earlier blocks stay valid. Setting it is a consensus change too: every node must update first.
 
 ### Easier to find in search engines
 

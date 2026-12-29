@@ -21,8 +21,9 @@ import { BASE_HEADERS, pagePolicy } from './page-security.ts';
 import { nativeStatus } from '../core/native-mldsa.ts';
 import { loadNodeKeys, saveNodeKeys } from './keystore.ts';
 import { clientIpConfig, clientIpFrom, isLoopback } from './clientip.ts';
-import { blockTimeMs, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded, falconKeys } from '../core/schedule.ts';
+import { blockTimeMs, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded, falconAllowed } from '../core/schedule.ts';
 import { FalconKeys } from './falcon-keys.ts';
+import { falconNotice, falconPhase } from '../core/falcon-notice.ts';
 import { buildTx, buildTxFor, txHash, nameProblem, namePriceUnits, normalizeName, type Tx } from '../core/tx.ts';
 import { Hub, cleanAnswer } from './hub.ts';
 import { hubMcpHandler } from './hub-mcp.ts';
@@ -213,7 +214,7 @@ If every node stops at the same block, the software's rules have changed: go bac
 
 // ---------- mining hub (validator only): mine from any AI without installing anything ----------
 
-const falconPool = !PEER && validator && PARAMS.falcon.fromHeight < Number.MAX_SAFE_INTEGER - 1 ? new FalconKeys() : null;
+const falconPool = !PEER && validator && ['scheduled', 'active'].includes(falconPhase(chain.height + 1)) ? new FalconKeys() : null;
 const hub = !PEER && validator
   ? new Hub(chain, DATA, (tx) => (chain.mempool.length >= MEMPOOL_MAX ? { ok: false as const, error: 'the node is busy (mempool full); try the next round' } : chain.submitTx(tx)), () => falconPool?.take() ?? null)
   : null;
@@ -570,8 +571,9 @@ const server = createServer(async (req, res) => {
         supplyCogi: formatCogi(chain.supplyUnits()),
         namesClaimed: chain.names.size,
         burnedCogi: chain.burnedUnits / 10 ** PARAMS.decimals,
-        signatureAlgs: PARAMS.allowedSignatureAlgs,
-        falconMiningKeys: { scheduled: PARAMS.falcon.fromHeight < Number.MAX_SAFE_INTEGER - 1, active: falconKeys(chain.height + 1) },
+        signatureAlgs: falconAllowed(chain.height + 1) ? [...PARAMS.allowedSignatureAlgs, 'FALCON-1024'] : PARAMS.allowedSignatureAlgs,
+/** Falcon mining keys: where the move stands, and the words every page shows about it (null when not planned). */
+        falcon: { phase: falconPhase(chain.height + 1), notice: falconNotice(chain.height + 1) },
         mempool: chain.mempool.length,
         liveMiners: chain.liveMiners().length,
         totalMiners: chain.miners.size,
