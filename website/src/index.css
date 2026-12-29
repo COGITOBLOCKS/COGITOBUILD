@@ -192,6 +192,8 @@
 .genesis { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: var(--step-meta); color: var(--fg-2); letter-spacing: .04em; text-transform: uppercase; }
 .genesis .link-mark { width: 9px; height: 9px; border: 1px solid var(--accent); background: var(--accent); }
 .genesis .num { font-family: var(--font-mono); text-transform: none; letter-spacing: 0; color: var(--fg); }
+.blocktime { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 12px 0 0; font-size: var(--step-small); color: var(--fg-2); }
+.blocktime .t-data { color: var(--fg); }
 .ledger { display: grid; grid-template-columns: 1fr 1fr; margin: 0; border-top: 1px solid var(--line); }
 .ledger > div { display: flex; align-items: baseline; gap: 10px; padding: 14px 0; min-width: 0; }
 .ledger > div:nth-child(n+3) { border-top: 1px solid var(--line); }

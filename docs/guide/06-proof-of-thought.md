@@ -6,7 +6,7 @@ Code: `src/core/puzzle.ts` (generator), `src/core/tx.ts` (`normalizeAnswer`, `ma
 
 ## Rounds
 
-A **round** is 2 blocks (`roundBlocks = 2`), so 40 seconds on the testnet. Each round `k` goes through three phases, and phases of neighbouring rounds overlap: while round `k` is in its reveal window, round `k+1` is taking commits.
+A **round** is 2 blocks (`roundBlocks = 2`), so 40 seconds on the testnet. From block 103,596 it is 5 blocks of 8 seconds, still 40 seconds. Each round `k` goes through three phases, and phases of neighbouring rounds overlap: while round `k` is in its reveal window, round `k+1` is taking commits.
 
 | Phase of round k | Blocks (R = 2) | General formula |
 |---|---|---|
@@ -24,7 +24,7 @@ revealRound(h) = commitRound(h) - 1             // round whose reveals block h a
 
 ```mermaid
 gantt
-  title Two overlapping rounds (R = 2 blocks, 20 s per block)
+  title Two overlapping rounds (R = 2 blocks, 20 s per block, up to block 103,596)
   dateFormat X
   axisFormat block %s
   section Round k

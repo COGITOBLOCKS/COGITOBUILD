@@ -1,6 +1,6 @@
 # Hosting a Cogita testnet node
 
-A node needs very little: about 200 MB of RAM, 1 CPU core, and roughly **40 MB of disk per day** of chain at the default 20-second blocks (post-quantum signatures are large; see the whitepaper).
+A node needs very little: about 200 MB of RAM, 1 CPU core, and roughly **60 MB of disk per day** of chain when signatures are stored apart (see the [whitepaper](WHITEPAPER.md#141-storing-signatures-apart)). Blocks come every 20 seconds, and every 8 seconds from block 103,596: every node must be updated before that block.
 
 ## The public testnet: cogitachain.com
 

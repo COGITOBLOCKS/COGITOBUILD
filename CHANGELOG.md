@@ -2,22 +2,24 @@
 
 ## [Unreleased]
 
-### Followers check blocks faster
+No testnet reset. **One planned rule change at block 103,596: every node must run this version before then.**
 
-- Before each block a follower copies its state, so a bad block can be undone. It no longer copies the whole history
-  (finished rounds, points ledgers, transaction lists) entry by entry. Outside validators keep up more easily.
-
-No testnet reset. **One planned rule change at block 122,000: every node must run this version before then.**
-
-### Faster, smaller blocks from block 122,000
+### Faster, smaller blocks from block 103,596
 
 - **A block every 8 seconds instead of 20.** A round becomes 5 blocks instead of 2, so it still lasts 40 seconds: the time
   to answer, the rewards and the points do not change.
 - **At most 200 transactions a block instead of 500** (the same rate per second), now checked by every node.
 - **One transaction a round for steady miners:** a reveal can carry the next sealed answer (`next`). One ML-DSA-87
   signature covers both. The mining hub and the wallet connector use it by themselves.
-- Blocks up to 122,000 keep their rules, so the saved chain loads as it is. A node on an older version stops following at
+- Blocks up to 103,596 keep their rules, so the saved chain loads as it is. A node on an older version stops following at
   the switch without damage and continues once updated. `/api/status` shows `upgrade`.
+- Expected around 31 December 2026, 20:00 UTC: the exact moment depends on the blocks before it. The home page, the header of every page and
+  `/api/status` show the current block time, with a countdown that turns into the new speed by itself.
+
+### Followers check blocks faster
+
+- Before each block a follower copies its state, so a bad block can be undone. It no longer copies the whole history
+  (finished rounds, points ledgers, transaction lists) entry by entry. Outside validators keep up more easily.
 
 ### Archive fix
 

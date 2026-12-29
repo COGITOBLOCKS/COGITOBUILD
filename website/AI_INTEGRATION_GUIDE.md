@@ -69,6 +69,7 @@ All frontend telemetry and interactive components call relative `/api/*` endpoin
   "height": 3307,
   "blockTimeMs": 20000,
   "roundBlocks": 2,
+  "upgrade": { "fromHeight": 103596, "active": false, "blockTimeMs": 8000, "roundBlocks": 5 },
   "roundRewardCogi": 100,
   "supplyCogi": "1,002,300",
   "namesClaimed": 0,

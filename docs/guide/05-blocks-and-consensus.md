@@ -57,14 +57,14 @@ Because the header contains `txRoot` and `stateRoot`, the signature covers every
 
 ## Producing a block (validator)
 
-From block 122,001 the validator produces a block every **8 seconds**, a round is 5 blocks and a block holds at most 200 transactions (`PARAMS.upgrade`, `src/core/schedule.ts`). Rounds stay 40 seconds long. Up to block 122,000 the numbers in this chapter apply.
+From block 103,597 the validator produces a block every **8 seconds**, a round is 5 blocks and a block holds at most 200 transactions (`PARAMS.upgrade`, `src/core/schedule.ts`). Rounds stay 40 seconds long. Up to block 103,596 the numbers in this chapter apply.
 
 The validator produces a block every **20 seconds** (`blockTimeMs`), even when the mempool is empty, because empty blocks still move mining rounds forward.
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant T as Timer (aligned to 20 s wall-clock slots)
+  participant T as Timer (aligned to 20 s wall-clock slots, 8 s after the upgrade)
   participant C as Chain
   participant D as data/blocks.jsonl
   participant H as Mining hub
@@ -79,7 +79,7 @@ sequenceDiagram
   T->>H: hub.tick(): promote confirmed sign-ups,<br/>send due reveals for hub users
 ```
 
-- The first tick waits until the next multiple of 20 s on the wall clock, so blocks stay on a regular schedule after restarts.
+- The first tick waits until the next multiple of the block time (20 s, then 8 s) on the wall clock, so blocks stay on a regular schedule after restarts.
 - A block's timestamp is at least one millisecond after the previous block's.
 
 ## Applying a block (followers and start-up replay)
@@ -207,9 +207,9 @@ sequenceDiagram
 
 | Item | Value | Parameter |
 |---|---|---|
-| Block time | 20 s | `blockTimeMs` |
-| Blocks per mining round | 2 (40 s) | `roundBlocks` |
-| Max transactions per block | 500 | `maxTxPerBlock` |
+| Block time | 20 s; 8 s from block 103,596 | `blockTimeMs`, `upgrade.blockTimeMs` |
+| Blocks per mining round | 2; 5 from block 103,596 (40 s both) | `roundBlocks`, `upgrade.roundBlocks` |
+| Max transactions per block | 500; 200 from block 103,596 | `maxTxPerBlock`, `upgrade.maxTxPerBlock` |
 | Max pending transactions per account | 8 | `maxPendingPerAccount` |
 | Allowed clock drift for block timestamps | 15 s | `maxClockDriftMs` |
 | Follower sync interval | 3 s, up to 200 blocks or 16 MB per request | `server.ts` |

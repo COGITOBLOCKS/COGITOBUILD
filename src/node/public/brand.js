@@ -13,6 +13,41 @@
   /** API base for fetch calls: '' when the node serves the pages. */
   window.COGITO_API = String(C.api || '').replace(/\/$/, '');
 
+  /** The current block time next to TESTNET, and a countdown while a faster one is scheduled. Both follow the node. */
+  function blockTime() {
+    const strip = document.createElement('p');
+    strip.className = 'cg-up';
+    strip.hidden = true;
+    document.querySelector('.cg-top').after(strip);
+    let s = null, at = 0, text = '';
+    const two = (n) => String(n).padStart(2, '0');
+    const draw = () => {
+      if (!s) return;
+      const up = s.upgrade;
+      const show = !!up && !up.active && up.fromHeight - s.height < 1e6;
+      strip.hidden = !show;
+      if (!show) return;
+      const since = Math.min(s.blockTimeMs, Math.max(0, at - s.lastBlockTime));
+      const left = Math.ceil(Math.max(0, (up.fromHeight - s.height) * s.blockTimeMs - since - (Date.now() - at)) / 1000);
+      const line = `Blocks go from ${s.blockTimeMs / 1000} to ${up.blockTimeMs / 1000} seconds at block ${Number(up.fromHeight).toLocaleString('en-US')}`;
+      if (line !== text) { text = line; strip.innerHTML = `<span>${esc(line)}</span><b role="timer"></b>`; }
+      strip.lastChild.textContent = left > 0 ? `${Math.floor(left / 86400)}d ${two(Math.floor(left / 3600) % 24)}h ${two(Math.floor(left / 60) % 60)}m ${two(left % 60)}s` : 'switching now';
+    };
+    const load = () => {
+      if (document.hidden) return;
+      fetch(`${window.COGITO_API}/api/status`).then((r) => (r.ok ? r.json() : null)).then((d) => {
+        if (!d || !(d.blockTimeMs > 0)) return;
+        s = d; at = Date.now();
+        document.getElementById('cg-tag').textContent = `TESTNET · ${d.blockTimeMs / 1000} s blocks`;
+        draw();
+      }).catch(() => {});
+    };
+    load();
+    setInterval(load, 10_000);
+    setInterval(draw, 1000);
+    document.addEventListener('visibilitychange', load);
+  }
+
   const head = document.getElementById('cg-header');
   if (head) {
     const page = head.dataset.page;
@@ -32,12 +67,14 @@
         <div class="cg-drop" id="cg-g${i}" hidden><p class="cg-lede">${lede}</p><ul>${items.map(item).join('')}</ul></div></div>`;
     };
     head.outerHTML = `<header class="cg-top"><div class="cg-top-in">
-      <a class="cg-brand" href="${esc(P.home)}" aria-label="Cogita Chain home"><img src="logo-160.png" alt="Cogita Chain logo" width="30" height="30" /><b>&lt;Cogita Chain&gt;</b><span class="cg-tag">TESTNET</span></a>
+      <a class="cg-brand" href="${esc(P.home)}" aria-label="Cogita Chain home"><img src="logo-160.png" alt="Cogita Chain logo" width="30" height="30" /><b>&lt;Cogita Chain&gt;</b><span class="cg-tag" id="cg-tag">TESTNET</span></a>
       <nav class="cg-nav" aria-label="Main">${groups.map(group).join('')}</nav>
       <button type="button" class="cg-menu" aria-expanded="false" aria-controls="cg-sheet">Menu<i aria-hidden="true"></i></button>
       ${page === 'mine' ? '' : `<a class="cg-cta" href="${esc(P.mine)}">Start mining<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M5.5 4.5h6v6"/></svg></a>`}
     </div>
     <div class="cg-sheet" id="cg-sheet" hidden><div class="cg-sheet-in">${groups.map(([label, lede, items], i) => `<section><h2><span>${String(i + 1).padStart(2, '0')}</span> ${label}<em>${lede}</em></h2><ul>${items.map(item).join('')}</ul></section>`).join('')}</div></div></header>`;
+
+    blockTime();
 
     // Drops: open on click or hover, close on Esc, outside press or leaving with the keyboard.
     const top = document.querySelector('.cg-top');

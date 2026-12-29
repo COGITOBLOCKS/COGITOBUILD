@@ -112,7 +112,7 @@ Then the type's own rules:
 | `unstake` | amount below 1 COGITA; more than is staked (with that validator) |
 | `validator_register` | already active; this account was a validator before; balance below 50,000 COGITA; moniker or website invalid |
 | `validator_exit` | not an active validator |
-| `heartbeat` | the account is not an active validator; the named block is not one of the last 30 before this block; its hash does not match; less than 25 minutes since the last heartbeat |
+| `heartbeat` | the account is not an active validator; the named block is not one of the last 30 (75 from block 103,596) before this block; its hash does not match; less than 25 minutes since the last heartbeat |
 | `team_join` | already in a team; invalid name; the team does not exist and the name is reserved |
 | `team_leave` | not in a team |
 
@@ -149,7 +149,7 @@ sequenceDiagram
   V->>V: per-IP rate limit (429), mempool full? (503)
   V->>M: submitTx(tx): admission checks
   M-->>W: {ok: true, hash} or {ok: false, error}
-  Note over V,B: every 20 s
+  Note over V,B: every 20 s (8 s from block 103,596)
   V->>B: produceBlock(): take txs in arrival order
   B-->>W: GET /api/tx/:hash → status "confirmed", height
 ```

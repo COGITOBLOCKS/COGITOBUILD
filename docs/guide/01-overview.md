@@ -95,7 +95,7 @@ The same program, `src/node/server.ts`, runs in one of these modes:
 
 | Mode | How to start | What it does |
 |---|---|---|
-| **Validator** (the Cogita server) | `npm run node` with no `COGITO_PEER` | Creates genesis on first start, produces a block every 20 s, runs the faucet and the mining hub, accepts transactions |
+| **Validator** (the Cogita server) | `npm run node` with no `COGITO_PEER` | Creates genesis on first start, produces a block every 20 s (8 s from block 103,596), runs the faucet and the mining hub, accepts transactions |
 | **Follower** | `COGITO_PEER=https://cogitachain.com npm run node` | Downloads blocks from the peer every 3 s, checks every block itself, serves the same API and pages, forwards transactions and faucet requests to the peer |
 | **Testnet validator node** | A follower installed with `scripts/validator/*` and linked to a validator account | A follower that also signs a **heartbeat** every 30 minutes to prove it is online and synced, which earns uptime and points for its validator account |
 
@@ -114,15 +114,15 @@ sequenceDiagram
   U->>W: create wallet (24 words)
   W->>N: POST /api/faucet {address}
   N->>C: faucet transfer 25 COGITA (signed by faucet key)
-  Note over N,C: next block (≤ 20 s)
+  Note over N,C: next block (≤ 20 s, ≤ 8 s from block 103,596)
   U->>W: get puzzle
   W->>N: GET /api/puzzle
   N-->>W: round k, puzzle prompt
   U->>W: answer "42"
   W->>N: POST /api/tx commit SHA3(round|answer|address|salt)
-  Note over N,C: commit window closes after 2 blocks
+  Note over N,C: commit window closes after 2 blocks (5 from block 103,596)
   W->>N: POST /api/tx reveal {answer, salt}
-  Note over N,C: settled 2 blocks later
+  Note over N,C: settled 2 blocks later (5 from block 103,596)
   C-->>U: reward = 100 COGITA ÷ number of correct solvers, plus points
 ```
 

@@ -108,7 +108,7 @@ export const PARAMS = {
    * Also from there: a reveal may carry the sealed answer for the next round, one signature for both.
    */
   upgrade: {
-    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_UPGRADE_HEIGHT || Number.MAX_SAFE_INTEGER - 1) : 122_000,
+    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_UPGRADE_HEIGHT || Number.MAX_SAFE_INTEGER - 1) : 103_596,
     blockTimeMs: DEV_FAST ? 400 : 8_000,
     roundBlocks: 5,
     maxTxPerBlock: 200,
