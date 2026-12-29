@@ -87,7 +87,7 @@ const SITE_TYPES: Record<string, string> = {
   '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8', '.json': 'application/json; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.webmanifest': 'application/manifest+json',
 };
-const SITE_ROOT_FILES = new Set(['/robots.txt', '/sitemap.xml', '/site.webmanifest', '/.well-known/glama.json']);
+const SITE_ROOT_FILES = new Set(['/robots.txt', '/sitemap.xml', '/llms.txt', '/site.webmanifest', '/.well-known/glama.json']);
 function newSiteEnabled(): boolean {
   return process.env.COGITO_NEW_SITE !== '0' && existsSync(join(SITE_DIR, 'index.html'));
 }
@@ -399,6 +399,9 @@ const server = createServer(async (req, res) => {
   for (const [k, v] of Object.entries(BASE_HEADERS)) res.setHeader(k, v);
   const url = new URL(req.url ?? '/', 'http://x');
   const path = url.pathname;
+  // Link checkers and uptime monitors ask with HEAD: answer as for GET (Node leaves the body out). Never for
+  // /m/ mining links, where a GET locks in an answer.
+  if (req.method === 'HEAD' && (path === '/api/status' || !/^\/(api|m|mcp)(\/|$)/.test(path))) req.method = 'GET';
   try {
     if (req.method === 'OPTIONS') return send(res, 204, {});
 
@@ -502,6 +505,12 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && !path.startsWith('/api/')) {
       if (path.length > 1 && path.endsWith('/') && PAGES[path.replace(/\/+$/, '')]) {
         res.writeHead(301, { location: path.replace(/\/+$/, '') + url.search });
+        return res.end();
+      }
+      // One address per page, so search engines do not see copies: /mine.html goes to /mine.
+      const short = path === '/index.html' ? '/' : path === '/profile.html' ? '/u' : path.replace(/\.html$/, '');
+      if (short !== path && PAGES[path] && PAGES[short]) {
+        res.writeHead(301, { location: short + url.search });
         return res.end();
       }
       const clean = path.replace(/\/+$/, '') || '/';

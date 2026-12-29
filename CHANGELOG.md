@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Easier to find in search engines
+
+- **Every public page names its main address** and has a clearer title, a description and a preview picture for shared links.
+- **One address per page:** `/mine.html` now goes to `/mine`, and the same for the others.
+- **Scan, Points and Teams explain themselves in the page text,** not only after scripts run. `/teams` and `/pay` are in the
+  sitemap, and `/llms.txt` describes the site for AI tools.
+- `HEAD` requests to pages and `/api/status` are answered (they got 404). Mining links (`/m/…`) still accept only `GET`.
+
 No testnet reset. **One planned rule change at block 103,596: every node must run this version before then.**
 
 ### Faster, smaller blocks from block 103,596
