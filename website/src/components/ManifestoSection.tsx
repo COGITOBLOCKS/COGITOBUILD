@@ -19,8 +19,8 @@ const NOTES = [
 ];
 
 const FACTS = [
-  ['40 s', 'One round', 'A commit window, then a reveal window.'],
-  ['100', 'COGITA per round', 'Split equally between every correct solver. Testnet coins have no monetary value.'],
+  ['2', 'Steps in a round', 'Answers are sealed first, then revealed, so nobody can copy one.'],
+  ['100%', 'To correct solvers', 'Each round’s COGITA is split equally between every correct solver. Testnet coins have no monetary value.'],
   ['0', 'Elliptic curves', 'Not in addresses, not in transactions, not in blocks.'],
 ];
 

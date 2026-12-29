@@ -14,7 +14,7 @@
 
 import { MemoryBlocks, type BlockStore } from './block-store.ts';
 import { PARAMS } from './params.ts';
-import { commitRoundAt, heartbeatMaxAgeBlocks, maxTxPerBlock, roundBlocks, seedHeight, settledRoundAt, upgraded } from './schedule.ts';
+import { commitRoundAt, heartbeatMaxAgeBlocks, maxTxPerBlock, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded } from './schedule.ts';
 import { addressFromPublicKey, canonicalJson, isAddress, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type SigAlg } from './crypto.ts';
 import { checkTxStateless, verifyTxSignature, makeCommitment, namePriceUnits, normalizeAnswer, nextCommitProblem, signerAddress, txFormProblem, txHash, type AgentInfo, type Tx } from './tx.ts';
 import { generatePuzzle, generatePuzzleWithAnswer, type Puzzle } from './puzzle.ts';
@@ -235,6 +235,8 @@ export interface ValidatorRecord {
   registeredAtHeight: number;
   status: 'active' | 'exited';
   exitedAtHeight?: number;
+  /** Set when the chain removed it for silence. It may register again; one that left by itself may not. */
+  removed?: true;
 }
 
 interface StakeRecord {
@@ -312,6 +314,9 @@ export class Chain {
    */
   private referralCarry = new Map<string, number>();
   burnedUnits = 0;
+  /** Hash of each account that has not changed since it was hashed. account() drops the entry, because every
+   *  change goes through it; restore() puts new objects in place, which have no entry. */
+  private accountHashes = new WeakMap<Account, string>();
   // ---- staking, validators and teams (consensus state, in stateRoot once any exists) ----
   /** account → personal stake */
   private selfStakes = new Map<string, StakeRecord>();
@@ -324,7 +329,7 @@ export class Chain {
   private memberTeam = new Map<string, string>();
   // ---- derived (not consensus) ----
   /** validator → heartbeat history */
-  private heartbeats = new Map<string, { last: number; total: number; days: Record<string, number> }>();
+  private heartbeats = new Map<string, { last: number; lastHeight: number; total: number; days: Record<string, number> }>();
   /** account → COGITA received as round rewards (only mined coins count for staking points) */
   private minedUnits = new Map<string, number>();
   /** account|key → COGITA a limited device key staked or burned today. Transfers are counted in its key record. */
@@ -381,6 +386,7 @@ export class Chain {
 
   private account(address: string): Account {
     let a = this.accounts.get(address);
+    if (a) this.accountHashes.delete(a);
     if (!a) {
       a = { balance: 0, nonce: 0, keys: new Map(), names: [] };
       this.accounts.set(address, a);
@@ -485,7 +491,7 @@ export class Chain {
     if (typeof auth === 'string' || auth.key?.dailyLimitUnits === undefined) return null;
     const p = tx.payload;
     if (p.type === 'name_transfer' || p.type === 'name_release') return 'a device key with a daily limit cannot give away names: use your main key';
-    const cost = p.type === 'transfer' || p.type === 'stake' ? p.amount : p.type === 'name_claim' ? namePriceUnits(p.name) : 0;
+    const cost = p.type === 'transfer' || p.type === 'stake' ? p.amount : p.type === 'name_claim' ? namePriceUnits(p.name) : this.miningFee(tx, this.height + 1);
     if (!cost) return null;
     const day = Math.floor(timestamp / DAY_MS);
     const other = this.otherSpending.get(`${tx.from}|${auth.key.address}`);
@@ -503,7 +509,7 @@ export class Chain {
 
   private recordCommit(from: string, round: number, c: { commitment: string; agent?: AgentInfo }, height: number, hash: string): void {
     if (!this.commits.has(round)) this.commits.set(round, new Map());
-    this.commits.get(round)!.set(from, { commitment: c.commitment, agent: c.agent, height, txHash: hash, staked: (this.accounts.get(from)?.balance ?? 0) >= PARAMS.minMiningStakeUnits });
+    this.commits.get(round)!.set(from, { commitment: c.commitment, agent: c.agent, height, txHash: hash, staked: upgraded(height) || (this.accounts.get(from)?.balance ?? 0) >= PARAMS.minMiningStakeUnits });
     const m = this.minerStats(from);
     m.attempts++;
     m.lastAgent = agentLabel(c.agent);
@@ -512,6 +518,42 @@ export class Chain {
     ag.attempts++;
     ag.minerSet.add(from);
     ag.miners = ag.minerSet.size;
+  }
+
+  /** COGITA burned by sealing the answer in `tx`, if it seals one, in block `height`. */
+  private miningFee(tx: Tx, height: number): number {
+    if (!upgraded(height)) return 0;
+    if (tx.payload.type === 'commit') return PARAMS.upgrade.commitFeeUnits;
+    return tx.payload.type === 'reveal' && tx.payload.next !== undefined ? PARAMS.upgrade.joinedCommitFeeUnits : 0;
+  }
+
+  /** Coins in the wallet and staked, on its own or with validators. Coins on their way out of a stake do not count. */
+  private holdings(address: string): number {
+    let units = (this.accounts.get(address)?.balance ?? 0) + (this.selfStakes.get(address)?.units ?? 0);
+    for (const d of this.delegations.get(address)?.values() ?? []) units += d.units;
+    return units;
+  }
+
+  /** Why `address` may not pay `fee` for sealing an answer, or null. `spent`: units already promised to waiting transactions. */
+  private miningFeeProblem(address: string, fee: number, spent = 0): string | null {
+    if (!fee) return null;
+    const coins = (units: number) => `${units / 10 ** PARAMS.decimals} ${PARAMS.ticker}`;
+    if (this.holdings(address) - spent < PARAMS.upgrade.minHoldingUnits) return `mining needs at least ${coins(PARAMS.upgrade.minHoldingUnits)} in the account; staked coins count`;
+    if ((this.accounts.get(address)?.balance ?? 0) - spent < fee) return `sealing an answer burns ${coins(fee)}; wallet balance too low`;
+    return null;
+  }
+
+  /** Why this account cannot seal an answer in the next block for lack of coins, or null. */
+  miningProblem(address: string): string | null {
+    return this.miningFeeProblem(address, upgraded(this.height + 1) ? PARAMS.upgrade.joinedCommitFeeUnits : 0);
+  }
+
+  private burnMiningFee(tx: Tx, height: number, key: KeyRecord | undefined, timestamp: number): void {
+    const fee = this.miningFee(tx, height);
+    if (!fee) return;
+    this.account(tx.from).balance -= fee;
+    this.burnedUnits += fee;
+    this.countOtherSpending(tx, key, fee, timestamp);
   }
 
   /** Full validation of `tx` for block `height` at `timestamp`. Mutates state only if valid and `apply` is set. */
@@ -558,7 +600,10 @@ export class Chain {
     } else if (p.type === 'commit') {
       if (p.round !== Chain.commitRound(height)) return `commit window for round ${p.round} is not open (open round: ${Chain.commitRound(height)})`;
       if (this.commits.get(p.round)?.has(tx.from)) return 'already committed this round';
+      const feeErr = this.miningFeeProblem(tx.from, this.miningFee(tx, height));
+      if (feeErr) return feeErr;
       if (!apply) return null;
+      this.burnMiningFee(tx, height, auth.key, timestamp);
       this.recordCommit(tx.from, p.round, p, height, hash);
     } else if (p.type === 'reveal') {
       if (p.round !== Chain.revealRound(height)) return `reveal window for round ${p.round} is not open`;
@@ -572,6 +617,8 @@ export class Chain {
         const problem = nextCommitProblem(next);
         if (problem) return problem;
         if (this.commits.get(p.round + 1)?.has(tx.from)) return 'already committed this round';
+        const feeErr = this.miningFeeProblem(tx.from, this.miningFee(tx, height));
+        if (feeErr) return feeErr;
       }
       if (!apply) return null;
       const seed = this.puzzleSeed(p.round)!;
@@ -579,6 +626,7 @@ export class Chain {
       if (!this.reveals.has(p.round)) this.reveals.set(p.round, new Map());
       this.reveals.get(p.round)!.set(tx.from, { correct });
       this.minerStats(tx.from).lastActiveHeight = height;
+      this.burnMiningFee(tx, height, auth.key, timestamp);
       if (next) this.recordCommit(tx.from, p.round + 1, next, height, hash);
     } else if (p.type === 'key_add') {
       const keyAddr = addressFromPublicKey(p.publicKey, p.alg);
@@ -678,7 +726,9 @@ export class Chain {
       this.unbonding.push({ owner: tx.from, units: p.amount, releaseAt: timestamp + PARAMS.unbondingMs, source: p.validator ?? 'stake' });
     } else if (p.type === 'validator_register') {
       if (this.validators.get(tx.from)?.status === 'active') return 'already a validator';
-      if (this.validators.has(tx.from)) return 'this account was a validator before: use a new account to register again';
+      const before = this.validators.get(tx.from);
+      if (before && !before.removed) return 'this account was a validator before: use a new account to register again';
+      if (upgraded(height) && this.activeValidators() >= PARAMS.upgrade.maxValidators) return `all ${PARAMS.upgrade.maxValidators} validator places are taken; try again when one is free`;
       if (acct.balance < PARAMS.validatorBondUnits) return `becoming a validator locks ${(PARAMS.validatorBondUnits / 10 ** PARAMS.decimals).toLocaleString('en-US')} ${PARAMS.ticker}; balance too low`;
       if (!apply) return null;
       this.account(tx.from).balance -= PARAMS.validatorBondUnits;
@@ -700,8 +750,9 @@ export class Chain {
       const hb = this.heartbeats.get(tx.from);
       if (hb && timestamp - hb.last < PARAMS.heartbeatMinIntervalMs) return `too soon: one heartbeat every ${PARAMS.heartbeatMinIntervalMs / 60_000} minutes`;
       if (!apply) return null;
-      const rec = hb ?? { last: 0, total: 0, days: {} as Record<string, number> };
+      const rec = hb ?? { last: 0, lastHeight: 0, total: 0, days: {} as Record<string, number> };
       rec.last = timestamp;
+      rec.lastHeight = height;
       rec.total++;
       const day = dayKey(timestamp);
       rec.days[day] = (rec.days[day] ?? 0) + 1;
@@ -786,10 +837,11 @@ export class Chain {
     } else {
       const auth = this.authorize(tx, now);
       if (typeof auth === 'string') return { ok: false, error: auth };
-      if (tx.payload.type === 'transfer') {
-        const spent = pendingFromSender.reduce((s, t) => s + (t.payload.type === 'transfer' ? t.payload.amount : 0), 0);
-        if (acct.balance - spent < tx.payload.amount) return { ok: false, error: 'insufficient balance' };
-      }
+      const next = this.height + 1;
+      const spent = pendingFromSender.reduce((s, t) => s + (t.payload.type === 'transfer' ? t.payload.amount : this.miningFee(t, next)), 0);
+      if (tx.payload.type === 'transfer' && acct.balance - spent < tx.payload.amount) return { ok: false, error: 'insufficient balance' };
+      const feeErr = this.miningFeeProblem(tx.from, this.miningFee(tx, next), spent);
+      if (feeErr) return { ok: false, error: feeErr };
     }
     const limitErr = this.deviceLimitProblem(tx, now);
     if (limitErr) return { ok: false, error: limitErr };
@@ -827,7 +879,7 @@ export class Chain {
     const commits = this.commits.get(round) ?? new Map<string, CommitRecord>();
     const reveals = this.reveals.get(round) ?? new Map<string, { correct: boolean }>();
     const solverAddrs = [...reveals.entries()].filter(([, r]) => r.correct).map(([a]) => a).sort();
-    const rewardEach = solverAddrs.length ? Math.floor(PARAMS.roundRewardUnits / solverAddrs.length) : 0;
+    const rewardEach = solverAddrs.length ? Math.floor(roundRewardUnits(round) / solverAddrs.length) : 0;
     const pz = generatePuzzle(this.puzzleSeed(round)!, round);
     const day = Math.floor(timestamp / DAY_MS);
     const solvers: RoundResult['solvers'] = [];
@@ -1151,6 +1203,40 @@ export class Chain {
   }
 
   /** Same order in block production and block application: unlock due coins, settle the round, then daily staking credits. */
+  activeValidators(): number {
+    let n = 0;
+    for (const v of this.validators.values()) if (v.status === 'active') n++;
+    return n;
+  }
+
+  /** Last block at which a validator showed it was online, for the silence rule. Nobody is counted silent before the rule began. */
+  private lastSeenHeight(address: string, v: ValidatorRecord): number {
+    return Math.max(PARAMS.upgrade.fromHeight, v.registeredAtHeight, this.heartbeats.get(address)?.lastHeight ?? 0);
+  }
+
+  /**
+   * Remove validators that sent no heartbeat for validatorMaxSilentBlocks. Everyone who staked with them gets
+   * the coins back at once; the bond goes back to its owner after the usual 7 days, as when leaving.
+   */
+  private removeSilentValidators(height: number, timestamp: number) {
+    if (!upgraded(height)) return;
+    for (const [address, v] of this.validators) {
+      if (v.status !== 'active' || height - this.lastSeenHeight(address, v) <= PARAMS.upgrade.validatorMaxSilentBlocks) continue;
+      for (const [owner, d] of this.delegations) {
+        const rec = d.get(address);
+        if (!rec) continue;
+        this.account(owner).balance += rec.units;
+        d.delete(address);
+        if (!d.size) this.delegations.delete(owner);
+      }
+      this.unbonding.push({ owner: address, units: v.bondUnits, releaseAt: timestamp + PARAMS.unbondingMs, source: 'bond' });
+      v.bondUnits = 0;
+      v.status = 'exited';
+      v.exitedAtHeight = height;
+      v.removed = true;
+    }
+  }
+
   private endOfBlock(height: number, timestamp: number) {
     if (this.unbonding.length) {
       const due = this.unbonding.filter((u) => u.releaseAt <= timestamp);
@@ -1161,6 +1247,7 @@ export class Chain {
         this.unbonding = this.unbonding.filter((u) => u.releaseAt > timestamp);
       }
     }
+    this.removeSilentValidators(height, timestamp);
     this.settleIfDue(height, timestamp);
     this.dailyStakingCredits(height, timestamp);
   }
@@ -1342,7 +1429,8 @@ export class Chain {
   }
 
   /** Commits to balances, nonces, referrers, root keys, registered keys and names. */
-  stateRoot(): string {
+  stateRoot(height = this.height): string {
+    if (upgraded(height)) return this.stateRootV07();
     const entries = [...this.accounts.entries()]
       .filter(([, a]) => a.balance !== 0 || a.nonce !== 0 || a.keys.size > 0 || a.referrer || a.names.length)
       .sort(([a], [b]) => (a < b ? -1 : 1))
@@ -1358,6 +1446,34 @@ export class Chain {
       teams: sorted(this.teams),
     };
     return sha3Hex(`${canonicalJson(entries)}|COGITO_STATE_V06|${canonicalJson(v06)}`);
+  }
+
+  /**
+   * The same contents as before, but each account is hashed on its own and the root covers those hashes. An
+   * account that did not change keeps its hash, so the work depends on the size of the block, not of the chain.
+   */
+  private stateRootV07(): string {
+    const lines: string[] = [];
+    for (const addr of [...this.accounts.keys()].sort()) {
+      const a = this.accounts.get(addr)!;
+      if (a.balance === 0 && a.nonce === 0 && !a.keys.size && !a.referrer && !a.names.length) continue;
+      let h = this.accountHashes.get(a);
+      if (!h) {
+        const keys = [...a.keys.values()].sort((x, y) => (x.address < y.address ? -1 : 1));
+        h = sha3Hex(canonicalJson([addr, a.balance, a.nonce, a.referrer ?? null, a.rootKey ?? null, keys, a.names]));
+        this.accountHashes.set(a, h);
+      }
+      lines.push(`${addr}:${h}`);
+    }
+    const sorted = <V>(m: Map<string, V>) => [...m.entries()].sort(([a], [b]) => (a < b ? -1 : 1));
+    const rest = {
+      selfStakes: sorted(this.selfStakes),
+      delegations: sorted(this.delegations).map(([d, vs]) => [d, sorted(vs)]),
+      validators: sorted(this.validators),
+      unbonding: this.unbonding,
+      teams: sorted(this.teams),
+    };
+    return sha3Hex(`COGITO_STATE_V07|${lines.join('\n')}|${canonicalJson(rest)}`);
   }
 
   // ---------- blocks ----------
@@ -1382,7 +1498,7 @@ export class Chain {
     const includedSet = new Set(included);
     this.setMempool(this.mempool.filter((t) => !includedSet.has(t) && !skippedSenders.has(t.from)));
     this.endOfBlock(height, timestamp);
-    const header = { height, prevHash: this.tipHash, timestamp, proposer: validator.address, txRoot: computeTxRoot(included), stateRoot: this.stateRoot() };
+    const header = { height, prevHash: this.tipHash, timestamp, proposer: validator.address, txRoot: computeTxRoot(included), stateRoot: this.stateRoot(height) };
     const bytes = headerBytes(header);
     const block: Block = { ...header, txs: included, hash: sha3Hex(bytes), signature: sign(validator.alg, validator.secretKey, bytes) };
     return this.commitUnsaved(block);
@@ -1428,7 +1544,7 @@ export class Chain {
         if (err) throw new Error(`invalid tx in block ${height}: ${err}`);
       }
       this.endOfBlock(height, block.timestamp);
-      if (!opts.trusted && this.stateRoot() !== block.stateRoot) throw new Error(`stateRoot mismatch at ${height}`);
+      if (!opts.trusted && this.stateRoot(height) !== block.stateRoot) throw new Error(`stateRoot mismatch at ${height}`);
       if (!opts.stored) this.store.append(block);
     } catch (e) {
       if (snap) this.restore(snap);

@@ -21,7 +21,7 @@ export interface CogitaStatus {
   blockTimeMs: number;
   roundBlocks: number;
   /** The planned change of block time (missing on nodes older than this version). */
-  upgrade?: { fromHeight: number; active: boolean; blockTimeMs: number; roundBlocks: number };
+  upgrade?: { fromHeight: number; active: boolean; blockTimeMs: number; roundBlocks: number; roundRewardCogi?: number };
   mining: {
     nextHeight: number;
     commitRound: number;

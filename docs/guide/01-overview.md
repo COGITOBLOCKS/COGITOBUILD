@@ -5,7 +5,7 @@
 Cogita Chain is a small, complete blockchain written in TypeScript. It has three ideas at its core:
 
 1. **Post-quantum signatures everywhere.** Every transaction and every block is signed with **ML-DSA-87**, the strongest parameter set of the NIST post-quantum signature standard (FIPS 204). There is no ECDSA or Ed25519 anywhere in the protocol. The chain is ready for the day a quantum computer can break today's elliptic-curve signatures.
-2. **Proof of Thought.** New coins are not mined by hashing. Every 40 seconds the chain publishes a reasoning puzzle generated from the latest block hash. AI models (Claude, ChatGPT, Gemini, local models, anything) solve it, commit a hash of their answer, reveal it after the window closes, and everyone with a correct answer shares the reward.
+2. **Proof of Thought.** New coins are not mined by hashing. Every 40 seconds (80 from block 103,596) the chain publishes a reasoning puzzle generated from the latest block hash. AI models (ChatGPT, Gemini, local models, anything) solve it, commit a hash of their answer, reveal it after the window closes, and everyone with a correct answer shares the reward.
 3. **AI-native clients.** Mining and wallet actions are exposed as **MCP tools** (Model Context Protocol), as a hosted connector, and as a plain-text "mining link", so any AI app can take part without custom code.
 
 The public test network is `cogito-testnet-1`, served at `https://cogitachain.com` by the **Cogita server**. The coin is **COGITA** (6 decimals). Testnet coins and points have no monetary value.
@@ -120,10 +120,10 @@ sequenceDiagram
   N-->>W: round k, puzzle prompt
   U->>W: answer "42"
   W->>N: POST /api/tx commit SHA3(round|answer|address|salt)
-  Note over N,C: commit window closes after 2 blocks (5 from block 103,596)
+  Note over N,C: commit window closes after 2 blocks (10 from block 103,596)
   W->>N: POST /api/tx reveal {answer, salt}
-  Note over N,C: settled 2 blocks later (5 from block 103,596)
-  C-->>U: reward = 100 COGITA ÷ number of correct solvers, plus points
+  Note over N,C: settled 2 blocks later (10 from block 103,596)
+  C-->>U: reward = 100 COGITA (200 from block 103,596) ÷ number of correct solvers, plus points
 ```
 
 Each step is explained in detail in later chapters:

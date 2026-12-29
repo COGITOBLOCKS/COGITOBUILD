@@ -74,6 +74,8 @@ async function api<T = any>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const getStatus = () => api('/api/status');
+/** Length of a mining round on the network right now, in seconds. */
+export const roundSeconds = (status: { blockTimeMs: number; roundBlocks: number }): number => (status.blockTimeMs * status.roundBlocks) / 1000;
 export const getPuzzle = () => api('/api/puzzle');
 export const getAccount = (address: string) => api(`/api/account/${address}`);
 export const getAccountTxs = (address: string, limit = 50, offset = 0) => api<any[]>(`/api/account/${address}/txs?limit=${limit}&offset=${offset}`);
@@ -402,7 +404,8 @@ export async function commitAnswer(answer: string, agent: AgentInfo) {
   const salt = randomHex(32);
   const sealed = { commitment: makeCommitment(round, answer, s.account, salt), agent };
   // Where the chain allows it, one transaction reveals the previous answer and seals this one.
-  const mining = (await getStatus()).mining;
+  const status = await getStatus();
+  const mining = status.mining;
   const last = mining.revealCanSealNext && mining.revealRound === round - 1
     ? pending.find((p) => p.round === round - 1 && p.address === s.account && !p.revealed && !p.revealError) : undefined;
   let res: Awaited<ReturnType<typeof send>> | undefined;
@@ -416,7 +419,7 @@ export async function commitAnswer(answer: string, agent: AgentInfo) {
   pending.push({ round, answer, salt, address: s.account, committedAt: Date.now() });
   const newest = pending.reduce((m, x) => Math.max(m, x.round), 0);
   writeSecret(F.commits, pending.filter((x) => x.round > newest - 50));
-  return { round, txHash: res.hash };
+  return { round, txHash: res.hash, revealIn: roundSeconds(status) };
 }
 
 /** Reveal every committed answer whose reveal window is open. Safe to call often. `wait`: for programs that

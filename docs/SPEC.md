@@ -159,7 +159,7 @@ A transaction is valid in block `height` with timestamp `T` iff all of the follo
    - names and teams: §10.
    - `stake`: balance ≥ amount (amount ≥ 1 COGITA, checked statelessly). With `validator`: that address is a registered validator whose status is `active`. Effect: balance −= amount; the self-stake (no `validator`) or the delegation to `validator` grows by amount, and its `since` is set to `T` if it was 0.
    - `unstake`: the self-stake (or the delegation to `validator`) holds ≥ amount. Effect: it shrinks by amount (and is removed at 0); an unbonding entry `{owner, units, releaseAt: T + 7 days, source}` is appended, with `source` = the validator address or `"stake"`.
-   - `validator_register`: `from` has never been a validator (an exited validator cannot register again with the same account); balance ≥ 50,000 COGITA. Effect: 50,000 COGITA move from the balance into the validator's bond; status `active`.
+   - `validator_register`: `from` has never been a validator (an exited validator cannot register again with the same account, unless it was removed for silence, §7.5); balance ≥ 50,000 COGITA. Effect: 50,000 COGITA move from the balance into the validator's bond; status `active`.
    - `validator_exit`: `from` is an `active` validator. Effect: the whole bond goes to an unbonding entry (`source: "bond"`, released 7 days later); status `exited`. Existing delegations stay until their owners unstake them.
    - `heartbeat`: `from` is an `active` validator; `height − 30 ≤ p.height < height` and `p.hash` is the hash of block `p.height`; at least 25 minutes (by `T`) since this validator's previous heartbeat. Effect (derived): counts toward that UTC day's uptime, `heartbeats that day ÷ 48`, at most 100%.
 
@@ -222,18 +222,39 @@ At most 500 txs per block. Empty blocks are valid and are produced on schedule.
 | | Up to U | Above U |
 |---|---|---|
 | Block time | 20 s | 8 s |
-| Blocks per round, R | 2 | 5 |
+| Blocks per round, R | 2 (40 s) | 10 (80 s) |
+| Reward of a round of that kind | 100 COGITA | 200 COGITA |
+| Fee for a `commit`, burned | none | 0.4 COGITA |
+| Fee for a `reveal` with `next`, burned | none | 0.1 COGITA |
+| Coins needed to commit, or to reveal with `next` | none | 20 COGITA |
+| Active validators | no limit | at most 20 |
+| Validator without a heartbeat | stays | removed after 21,600 blocks (2 days) |
+| `stateRoot` | §7.3, V06 | one hash per account, V07 (below) |
 | Transactions per block | 500 (producer only) | 200 (checked by every node) |
 | Oldest block a heartbeat may name | 30 | 75 |
 | `reveal.next` = `{commitment, agent?}` | ignored in blocks, refused at admission | also commits for round + 1; refused if the account already committed there |
 
-Rounds keep counting: round U/2 is the first of the new kind. For round r ≥ U/2 the seed block is U + 5·(r − U/2), and its commit window is the 5 blocks after it.
+Rounds keep counting: round U/2 is the first of the new kind. For round r ≥ U/2 the seed block is U + 10·(r − U/2), and its commit window is the 10 blocks after it. A round before U/2 pays 100 COGITA even if it settles above U.
+
+**Coins needed and fee (above U).** A sealed answer is refused unless balance + self-stake + all delegations of `from` ≥ 20 COGITA, and its balance ≥ the fee. Coins in unbonding do not count. The fee leaves the balance and is added to the burned total; the 20 COGITA stay in the account. If a `reveal` carries a `next` that fails this check, the whole transaction is refused; the same reveal without `next` is still valid and free.
+
+**Silent validators (above U).** In every block, after unbonding releases and before settlement, each `active` validator with `height − max(U, registeredAtHeight, height of its last heartbeat) > 21,600` is removed. Every delegation to it returns to its owner's balance at once. Its bond becomes an unbonding entry (7 days). Its record gets `status: "exited"`, `exitedAtHeight` and `removed: true`. Only such an account may send `validator_register` again. The count is in blocks, so a pause of the chain removes nobody.
+
+**State root (above U).** With `entry` as in §7.3 for each non-empty account, sorted by address:
+
+```
+accountHash = SHA3( canonicalJson(entry) )
+stateRoot   = SHA3( "COGITO_STATE_V07|" + lines joined by "\n" + "|" + canonicalJson({selfStakes, delegations, validators, unbonding, teams}) )
+line        = address + ":" + accountHash
+```
+
+It commits to the same data as before. A node keeps the hash of every account that did not change, so the work follows the size of the block, not the number of accounts.
 
 The testnet has **one validator**. It produces a block every `blockTimeMs` = **20 s** (8 s above U), aligned to multiples of that time on its clock (devnet: 1 s). It takes mempool txs in arrival order. If a sender's tx fails, that sender's later txs are dropped from this block and the mempool. A block is **final as soon as it is published**: there are no forks with a single validator. The multi-validator BFT design is in the whitepaper, §11–12.
 
 ## 8. Mining rounds (Proof of Thought)
 
-`R = roundBlocks = 2`.
+`R = roundBlocks = 2` (10 above U, §7.5).
 
 ```
 commitRound(h) = floor((h − 1) / R)
@@ -279,8 +300,8 @@ v1 has 7 families: word arithmetic, sequences, letter count, ordering logic, cal
 At the end of block `h` with `h mod R == 0` and `h / R ≥ 2`, round `k = h/R − 2` settles:
 
 1. **Solvers** = accounts with a correct reveal for `k`, sorted by address.
-2. **Reward:** each solver's balance increases by `floor(100,000,000 / |solvers|)` units (100 COGITA split equally; the remainder is not minted). No solvers, no mint.
-3. **Season 1 points** (testnet only, not a token; they count toward the mainnet COGITA airdrop): for each solver that was **staked** (its balance was ≥ 1 COGITA, `minMiningStakeUnits`, when its commit was applied), in order. Unstaked solvers get the reward from step 2 and count as solvers, but earn no points and never take a Genesis Miner slot (the badge goes to the first 100 staked solvers):
+2. **Reward:** each solver's balance increases by `floor(100,000,000 / |solvers|)` units (100 COGITA split equally; the remainder is not minted). For rounds of the new kind (§7.5) it is `floor(200,000,000 / |solvers|)`. No solvers, no mint.
+3. **Season 1 points** (testnet only, not a token; they count toward the mainnet COGITA airdrop): for each solver that was **staked** (its balance was ≥ 1 COGITA, `minMiningStakeUnits`, when its commit was applied; above U every accepted commit qualifies), in order. Unstaked solvers get the reward from step 2 and count as solvers, but earn no points and never take a Genesis Miner slot (the badge goes to the first 100 staked solvers):
    - `streak` = previous streak + 1 if the solver's last solved round is within 3 rounds, else 1;
    - `raw = 10 × difficulty + min(25, 5 × (streak − 1))`;
    - points earned = `min(raw, 1,000 − pointsEarnedToday)` (UTC day of the block).

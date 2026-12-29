@@ -305,7 +305,7 @@ cd website && npm ci && npm run build && cd ..   # the React home page
 | Change | Switches on | How to check |
 | --- | --- | --- |
 | Puzzle generator v2 | testnet round 25,000 | `curl <node>/api/status` and read `mining.commitRound` |
-| 8-second blocks | block 103,596 (around 31 December 2026, 20:00 UTC) | `curl <node>/api/status` and read `height` and `upgrade` |
+| 8-second blocks, 80-second rounds, mining fee, 20 COGITA to mine, validator limits, new state root | block 103,596 (around 31 December 2026, 20:00 UTC) | `curl <node>/api/status` and read `height` and `upgrade` |
 
 A node that keeps old code past that round grades new rounds with the old puzzles and computes a different
 state, so after updating it cannot load that stretch of chain and must be reset.

@@ -57,7 +57,7 @@ Because the header contains `txRoot` and `stateRoot`, the signature covers every
 
 ## Producing a block (validator)
 
-From block 103,597 the validator produces a block every **8 seconds**, a round is 5 blocks and a block holds at most 200 transactions (`PARAMS.upgrade`, `src/core/schedule.ts`). Rounds stay 40 seconds long. Up to block 103,596 the numbers in this chapter apply.
+From block 103,597 the validator produces a block every **8 seconds**, a round is 10 blocks that pay 200 COGITA, and a block holds at most 200 transactions (`PARAMS.upgrade`, `src/core/schedule.ts`). A round lasts 80 seconds instead of 40. Up to block 103,596 the numbers in this chapter apply.
 
 The validator produces a block every **20 seconds** (`blockTimeMs`), even when the mempool is empty, because empty blocks still move mining rounds forward.
 
@@ -208,8 +208,13 @@ sequenceDiagram
 | Item | Value | Parameter |
 |---|---|---|
 | Block time | 20 s; 8 s from block 103,596 | `blockTimeMs`, `upgrade.blockTimeMs` |
-| Blocks per mining round | 2; 5 from block 103,596 (40 s both) | `roundBlocks`, `upgrade.roundBlocks` |
+| Blocks per mining round | 2 (40 s); 10 from block 103,596 (80 s) | `roundBlocks`, `upgrade.roundBlocks` |
 | Max transactions per block | 500; 200 from block 103,596 | `maxTxPerBlock`, `upgrade.maxTxPerBlock` |
+| Round reward | 100 COGITA; 200 from block 103,596 | `roundRewardUnits`, `upgrade.roundRewardUnits` |
+| Fee per sealed answer, burned | none; from block 103,596 0.4 COGITA, or 0.1 with a reveal | `upgrade.commitFeeUnits`, `upgrade.joinedCommitFeeUnits` |
+| Coins needed to mine | none; 20 COGITA from block 103,596 | `upgrade.minHoldingUnits` |
+| Active validators | no limit; 20 from block 103,596 | `upgrade.maxValidators` |
+| Silence that removes a validator | from block 103,596, 21,600 blocks (2 days) | `upgrade.validatorMaxSilentBlocks` |
 | Max pending transactions per account | 8 | `maxPendingPerAccount` |
 | Allowed clock drift for block timestamps | 15 s | `maxClockDriftMs` |
 | Follower sync interval | 3 s, up to 200 blocks or 16 MB per request | `server.ts` |

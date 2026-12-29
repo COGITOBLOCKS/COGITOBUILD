@@ -106,13 +106,26 @@ export const PARAMS = {
    * Faster, smaller blocks for every block ABOVE fromHeight (see schedule.ts). Every node must run this
    * version before that height. fromHeight must be a multiple of roundBlocks. Never change it once reached.
    * Also from there: a reveal may carry the sealed answer for the next round, one signature for both.
+   * Longer rounds, a mining fee and a minimum balance keep the number of transactions, and so the size of
+   * the chain, down. A round pays twice as much because it lasts twice as long: the daily total is the same.
    */
   upgrade: {
     fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_UPGRADE_HEIGHT || Number.MAX_SAFE_INTEGER - 1) : 103_596,
     blockTimeMs: DEV_FAST ? 400 : 8_000,
-    roundBlocks: 5,
+    roundBlocks: 10,
     maxTxPerBlock: 200,
     heartbeatMaxAgeBlocks: 75,
+    roundRewardUnits: 200_000_000, // 200 COGITA
+    /** Burned for each sealed answer: on its own, or carried by the reveal of the previous one. */
+    commitFeeUnits: 400_000, // 0.4 COGITA
+    joinedCommitFeeUnits: 100_000, // 0.1 COGITA
+    /** An account needs this much, in the wallet and staked together, to seal an answer. */
+    minHoldingUnits: 20_000_000, // 20 COGITA
+    /** At most this many active validators. */
+    maxValidators: 20,
+    /** A validator with no heartbeat for this many blocks is removed: 2 days of 8 s blocks. Counted in blocks,
+     *  not hours, so a pause of the chain itself never removes anyone. */
+    validatorMaxSilentBlocks: 21_600,
   },
   maxPendingPerAccount: 8,
   /**

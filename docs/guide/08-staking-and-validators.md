@@ -130,6 +130,17 @@ delegation:  eligible 700 → base 7, loyalty 10% → raw floor(7 × 1.1) = 7 �
 validator commission from this delegator: floor(7 × 10 / 100) = 0
 ```
 
+## Silent validators and the limit of 20
+
+From block 103,596:
+
+- **A validator that sends no heartbeat for 21,600 blocks (2 days) is removed.** Counting starts at block 103,596 at the earliest, so nobody is removed for silence before it. It counts blocks, not hours: if the chain pauses, nobody is removed for that.
+- **Everyone gets the coins back.** Delegations return to their owners' balances at once. The bond returns to the validator after the usual 7 days.
+- **It may come back.** An account removed this way can register again with a new 50,000 COGITA bond. One that left with `validator_exit` still cannot.
+- **At most 20 validators are active.** `validator_register` is refused while all places are taken. Validators already registered keep their place.
+
+The code is `removeSilentValidators` in `chain.ts`.
+
 ## Parameters
 
 | Parameter | Value |
@@ -139,7 +150,9 @@ validator commission from this delegator: floor(7 × 10 / 100) = 0
 | `unbondingMs` | 7 days |
 | `heartbeatMinIntervalMs` | 25 minutes |
 | `heartbeatsPerDay` | 48 |
-| `heartbeatMaxAgeBlocks` | 30 |
+| `heartbeatMaxAgeBlocks` | 30; 75 from block 103,596 |
+| `upgrade.maxValidators` | 20 active, from block 103,596 |
+| `upgrade.validatorMaxSilentBlocks` | 21,600 (2 days of 8 s blocks), from block 103,596 |
 | `stakingPointsPer100` | 1 |
 | `stakingLoyaltyPercentPerWeek` / `stakingLoyaltyMaxPercent` | 10% / 50% |
 | `stakingDailyCap` | 300 |

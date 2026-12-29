@@ -16,7 +16,7 @@
 
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { blockTimeMs } from '../core/schedule.ts';
+import { blockTimeMs, roundRewardUnits, roundSeconds, upgraded } from '../core/schedule.ts';
 import { generateKeyPair, keyPairFromSeed, isAddress, randomHex, type KeyPair, type SigAlg } from '../core/crypto.ts';
 import { buildTxFor, makeCommitment, nameProblem, namePriceUnits, type AgentInfo, type Tx, type TxPayload } from '../core/tx.ts';
 import { Chain } from '../core/chain.ts';
@@ -232,9 +232,9 @@ export class Hub {
     const round = m.commitRound;
     // The answer was for a puzzle that has since closed: never apply it to a different puzzle.
     if (expectedRound !== undefined && Number.isSafeInteger(expectedRound) && expectedRound !== round)
-      throw new Error(expectedRound < round ? `round ${expectedRound} has closed (a new puzzle opens every ${roundSeconds()} s); get the current puzzle (round ${round}) and answer that one` : `round ${expectedRound} has not opened yet`);
+      throw new Error(expectedRound < round ? `round ${expectedRound} has closed (a new puzzle opens every ${this.roundSeconds()} s); get the current puzzle (round ${round}) and answer that one` : `round ${expectedRound} has not opened yet`);
     const list = (this.data.commits[token] ??= []);
-    if (list.some((c) => c.round === round)) throw new Error(`you already answered round ${round}; wait for the next puzzle (a new one opens every ${roundSeconds()} s)`);
+    if (list.some((c) => c.round === round)) throw new Error(`you already answered round ${round}; wait for the next puzzle (a new one opens every ${this.roundSeconds()} s)`);
     const salt = randomHex(32);
     const a = { client: agent.client?.slice(0, 64) || undefined, model: agent.model?.slice(0, 64) || undefined };
     const sealed = { commitment: makeCommitment(round, answer, this.user(token)!.account, salt), agent: a.client || a.model ? a : undefined };
@@ -246,7 +246,7 @@ export class Hub {
     list.push({ round, answer, salt, agent: a, committedAt: Date.now() });
     if (list.length > 60) list.splice(0, list.length - 60);
     this.save();
-    return { round, txHash: r.hash, revealIn: roundSeconds() };
+    return { round, txHash: r.hash, revealIn: this.roundSeconds() };
   }
 
   /** Reveal every answer whose reveal window is open. Call after each block. */
@@ -378,10 +378,23 @@ export class Hub {
       genesisMiner: stats?.genesisMiner ?? false,
       miningEnabled: ready.ready,
       miningKeyExpiresAt: ready.ready ? ready.expiresAt : null,
-      problem: ready.ready ? undefined : ready.reason,
+      problem: ready.ready ? this.chain.miningProblem(u.account) ?? undefined : ready.reason,
+      /** True when the account holds too little to mine: the faucet can help. */
+      needsCoins: ready.ready && this.chain.miningProblem(u.account) !== null,
       miningKey: u.address,
       recentRounds: this.rounds(token),
     };
+  }
+
+  roundSeconds = () => roundSeconds(this.chain.height + 1);
+
+  /** What a correct answer pays, in words, for the round that is open now. */
+  reward(balanceUnits: number): string {
+    const c = (units: number) => `${units / 10 ** PARAMS.decimals} ${PARAMS.ticker}`;
+    const next = this.chain.height + 1;
+    const split = `${c(roundRewardUnits(Chain.commitRound(next)))} split between correct answers`;
+    if (upgraded(next)) return `${split}, plus points. Mining needs at least ${c(PARAMS.upgrade.minHoldingUnits)} in the account, and each answer burns ${c(PARAMS.upgrade.joinedCommitFeeUnits)} (${c(PARAMS.upgrade.commitFeeUnits)} for the first after a pause)`;
+    return balanceUnits >= PARAMS.minMiningStakeUnits ? `${split}, plus points` : `${split}. No points until the wallet holds ${c(PARAMS.minMiningStakeUnits)}: open the Cogita mining page once and it claims free faucet COGITA.`;
   }
 
   /** The open puzzle in the shape the page, the connector and the mining link use. */
@@ -391,12 +404,10 @@ export class Hub {
     const sinceLast = Date.now() - (last?.timestamp ?? Date.now());
     const secondsLeft = Math.max(0, Math.round((m.blocksLeftToCommit * blockTimeMs(m.nextHeight) - sinceLast) / 1000));
     return m.puzzle
-      ? { round: m.commitRound, puzzle: m.puzzle.prompt, answerFormat: m.puzzle.answerFormat, difficulty: m.puzzle.difficulty, secondsLeftToAnswer: secondsLeft, roundSeconds: roundSeconds() }
+      ? { round: m.commitRound, puzzle: m.puzzle.prompt, answerFormat: m.puzzle.answerFormat, difficulty: m.puzzle.difficulty, secondsLeftToAnswer: secondsLeft, roundSeconds: this.roundSeconds() }
       : null;
   }
 }
-
-export const roundSeconds = () => (PARAMS.blockTimeMs * PARAMS.roundBlocks) / 1000;
 
 /** Accept what people paste: "Answer: 42", "**42**", "`42`", quotes, a trailing full stop. */
 export function cleanAnswer(raw: unknown): string {

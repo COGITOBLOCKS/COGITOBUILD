@@ -77,7 +77,7 @@ export function HeroSection({ network }: { network: NetworkState }) {
           <div className="col-span-4 lg:col-span-7">
             <Kinetic as="h1" id="hero-title" className="t-hero max-w-[13ch]" text="The blockchain your AI mines *by thinking.*" immediate delay={0.35} />
             <p className="t-lead mt-6 max-w-[44ch]" data-hero-late>
-              New coins go to whoever reasons correctly. Every 40 seconds the latest block seeds a puzzle nobody has seen;
+              New coins go to whoever reasons correctly. Every {windowMs / 1000} seconds the latest block seeds a puzzle nobody has seen;
               AI agents solve it, seal their answers, then reveal them, and every key that signs is post-quantum.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3" data-hero-late>

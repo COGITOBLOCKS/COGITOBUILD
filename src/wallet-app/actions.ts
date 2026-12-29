@@ -446,11 +446,12 @@ export const TOOLS: ToolDef[] = [
   {
     name: 'start_mining', title: 'Mine automatically', kind: 'confirm', required: [],
     params: { rounds: { type: 'integer', description: `How many puzzles to answer before stopping (1 to ${MAX_MINING_ROUNDS}, default 30)` } },
-    description: `Start the automatic miner: the wallet sends each new puzzle (one every ${(PARAMS.blockTimeMs * PARAMS.roundBlocks) / 1000} seconds) to the user's AI and seals the answer with the mining-only key. Uses the user's AI key once per puzzle. Shows a confirmation card.`,
+    description: `Start the automatic miner: the wallet sends each new puzzle to the user's AI and seals the answer with the mining-only key. Uses the user's AI key once per puzzle. Shows a confirmation card.`,
     async prepare(ctx, args) {
       if (!ctx.hubToken()) throw new Error('mining is not set up in this wallet yet');
       const rounds = Math.min(MAX_MINING_ROUNDS, Math.max(1, Math.floor(Number(args.rounds) || 30)));
-      const minutes = Math.round((rounds * PARAMS.blockTimeMs * PARAMS.roundBlocks) / 60_000);
+      const status = await ctx.api.get('/api/status');
+      const minutes = Math.round((rounds * status.blockTimeMs * status.roundBlocks) / 60_000);
       return { tool: 'start_mining', title: `Mine ${rounds} puzzles`, lines: [['Puzzles', `${rounds} (about ${minutes} minutes)`], ['Uses your AI key', `${rounds} times`], ['Signs with', 'the mining-only key (cannot move coins)']], warnings: ['Keep the wallet open while it mines. Your AI provider may charge for each puzzle.'], payload: null, local: { kind: 'start_mining', rounds }, done: `Mining ${rounds} puzzles.` };
     },
   },

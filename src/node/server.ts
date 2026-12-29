@@ -21,9 +21,9 @@ import { BASE_HEADERS, pagePolicy } from './page-security.ts';
 import { nativeStatus } from '../core/native-mldsa.ts';
 import { loadNodeKeys, saveNodeKeys } from './keystore.ts';
 import { clientIpConfig, clientIpFrom, isLoopback } from './clientip.ts';
-import { blockTimeMs, roundBlocks, seedHeight, settledRoundAt, upgraded } from '../core/schedule.ts';
+import { blockTimeMs, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded } from '../core/schedule.ts';
 import { buildTx, buildTxFor, txHash, nameProblem, namePriceUnits, normalizeName, type Tx } from '../core/tx.ts';
-import { Hub, cleanAnswer, roundSeconds } from './hub.ts';
+import { Hub, cleanAnswer } from './hub.ts';
 import { hubMcpHandler } from './hub-mcp.ts';
 import { openBlockFile } from './open-chain.ts';
 import { SignatureArchive } from './signature-archive.ts';
@@ -474,7 +474,7 @@ const server = createServer(async (req, res) => {
           }
           try {
             const r = hub.answer(token, answer, { client: 'cogito-mining-link', model: url.searchParams.get('model') ?? undefined }, Number(hm[2]));
-            return sendText(res, 200, `COGITA: answer "${answer}" locked in for round ${r.round}.\nIt is revealed and scored automatically.\n\nNEXT: open ${base} for the next puzzle (a new one opens every ${roundSeconds()} seconds) and keep going.`);
+            return sendText(res, 200, `COGITA: answer "${answer}" locked in for round ${r.round}.\nIt is revealed and scored automatically.\n\nNEXT: open ${base} for the next puzzle (a new one opens every ${hub.roundSeconds()} seconds) and keep going.`);
           } catch (e) {
             return sendText(res, 200, `COGITA: not accepted: ${(e as Error).message}\n\nNEXT: open ${base} to get the current puzzle.`);
           }
@@ -558,9 +558,13 @@ const server = createServer(async (req, res) => {
         lastBlockTime: last?.timestamp ?? genesis.timestamp,
         blockTimeMs: blockTimeMs(chain.height + 1),
         roundBlocks: roundBlocks(chain.height + 1),
-        upgrade: { fromHeight: PARAMS.upgrade.fromHeight, active: upgraded(chain.height + 1), blockTimeMs: PARAMS.upgrade.blockTimeMs, roundBlocks: PARAMS.upgrade.roundBlocks },
+        upgrade: { fromHeight: PARAMS.upgrade.fromHeight, active: upgraded(chain.height + 1), blockTimeMs: PARAMS.upgrade.blockTimeMs, roundBlocks: PARAMS.upgrade.roundBlocks, roundRewardCogi: PARAMS.upgrade.roundRewardUnits / 10 ** PARAMS.decimals },
+        /** What sealing an answer costs (burned) and needs, for the next block. A joined answer travels with the reveal of the one before. */
+        miningRules: upgraded(chain.height + 1)
+          ? { minHoldingCogi: PARAMS.upgrade.minHoldingUnits / 10 ** PARAMS.decimals, feeCogi: PARAMS.upgrade.commitFeeUnits / 10 ** PARAMS.decimals, joinedFeeCogi: PARAMS.upgrade.joinedCommitFeeUnits / 10 ** PARAMS.decimals }
+          : { minHoldingCogi: 0, feeCogi: 0, joinedFeeCogi: 0 },
         mining: { ...m, secondsLeftToCommit: Math.max(0, Math.round((m.blocksLeftToCommit * blockTimeMs(m.nextHeight) - (Date.now() - (last?.timestamp ?? Date.now()))) / 1000)) },
-        roundRewardCogi: PARAMS.roundRewardUnits / 10 ** PARAMS.decimals,
+        roundRewardCogi: roundRewardUnits(m.commitRound) / 10 ** PARAMS.decimals,
         supplyCogi: formatCogi(chain.supplyUnits()),
         namesClaimed: chain.names.size,
         burnedCogi: chain.burnedUnits / 10 ** PARAMS.decimals,
@@ -570,7 +574,7 @@ const server = createServer(async (req, res) => {
         totalMiners: chain.miners.size,
         roundsSettled: chain.rounds.size,
         stakedCogi: chain.lockedUnits() / 10 ** PARAMS.decimals,
-        validators: { active: [...chain.validators.values()].filter((v) => v.status === 'active').length, bondCogi: PARAMS.validatorBondUnits / 10 ** PARAMS.decimals },
+        validators: { active: chain.activeValidators(), max: PARAMS.upgrade.maxValidators, bondCogi: PARAMS.validatorBondUnits / 10 ** PARAMS.decimals },
         teams: chain.teams.size,
       });
     }
