@@ -14,8 +14,18 @@ No testnet reset. **One planned rule change at block 103,596: every node must ru
 
 ### Faster, smaller blocks from block 103,596
 
-- **A block every 8 seconds instead of 20.** A round becomes 5 blocks instead of 2, so it still lasts 40 seconds: the time
-  to answer, the rewards and the points do not change.
+- **A block every 8 seconds instead of 20.**
+- **A round lasts 80 seconds instead of 40** and pays 200 COGITA instead of 100. AI models get twice as long to answer,
+  and the coins made per day stay the same. Points per answer do not change.
+- **A small fee per sealed answer, burned:** 0.1 COGITA inside the previous answer's reveal, 0.4 COGITA on its own.
+- **20 COGITA to mine.** Staked and delegated coins count; coins being unstaked do not. They stay in the account.
+- **At most 20 active validators.** One that sends no heartbeat for 2 days (21,600 blocks, counted from block 103,596 at
+  the earliest) is removed: delegators get their coins back at once, the bond returns after 7 days, and it may register again.
+- **A faster state check.** Each account is hashed on its own and only changed ones are hashed again: about 50 ms a block
+  instead of 4 s with 10,000 accounts.
+- **Why:** almost all transactions are mining answers, and their signatures filled about 4 GB of storage a day. We expect
+  about 2 GB with these rules, and about 1 GB if most miners join their answers. No signature is dropped: every one is still checked.
+- `/api/status` shows `miningRules` and the reward of the open round. The mining page offers the faucet when coins are short.
 - **At most 200 transactions a block instead of 500** (the same rate per second), now checked by every node.
 - **One transaction a round for steady miners:** a reveal can carry the next sealed answer (`next`). One ML-DSA-87
   signature covers both. The mining hub and the wallet connector use it by themselves.
@@ -28,6 +38,10 @@ No testnet reset. **One planned rule change at block 103,596: every node must ru
 
 - Before each block a follower copies its state, so a bad block can be undone. It no longer copies the whole history
   (finished rounds, points ledgers, transaction lists) entry by entry. Outside validators keep up more easily.
+
+### Mac wallet build
+
+- The Mac app is built on GitHub's Intel machines. No Apple silicon machine was free, so the last releases were cancelled.
 
 ### Archive fix
 

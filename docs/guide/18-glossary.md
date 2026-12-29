@@ -21,7 +21,8 @@ where the term maps to one.
 | **COGITA** | The testnet coin. 1 COGITA = 1,000,000 units. No monetary value. |
 | **Cogita Scan** | The block explorer at `/scan`. |
 | **Commit** | The first half of answering a puzzle: a transaction with a hash of the answer, round, address and a random salt. |
-| **Commit window** | The 2 blocks (5 from block 103,596; 40 seconds both) in which commits for a round are accepted. |
+| **Mining fee** | From block 103,596, the COGITA burned for each sealed answer: 0.1 with a reveal, 0.4 on its own. |
+| **Commit window** | The 2 blocks (40 seconds; 10 blocks and 80 seconds from block 103,596) in which commits for a round are accepted. |
 | **Commitment** | `SHA3("COGITO_COMMIT_V1|round|answer|address|salt")`, made by `makeCommitment`. |
 | **Connector** | An MCP server an AI app connects to. Cogita has a local one (`cogito-mcp`) and a hosted one (`/mcp/hub/<token>`). |
 | **Consensus change** | A change that alters which blocks or transactions are valid or the resulting state. A hard fork; pull requests are titled `[consensus]`. |
@@ -55,10 +56,10 @@ where the term maps to one.
 | **Quest** | A one-time task worth points (first send, first stake, claim a name ...), paid after 5 correct answers. |
 | **Referrer** | The account that invited you, set once with `set_referrer` before your first correct answer. Earns 10%, 5% and 2% of mining points over three levels. |
 | **Reveal** | The second half of answering: a transaction with the plain answer and salt, checked against the commit. |
-| **Reveal window** | The 2 blocks (5 from block 103,596) after the commit window closes, in which reveals for that round are accepted. |
+| **Reveal window** | The 2 blocks (10 from block 103,596) after the commit window closes, in which reveals for that round are accepted. |
 | **Root key** | The key with role `root`, derived from the 24 words. Controls the account and every other key. |
 | **Round** | One puzzle. Round `k`'s commit window is blocks `2k+1` and `2k+2`; its reveal window is the next two; it settles at the end of block `2k+4`. |
-| **Round reward** | 100 COGITA shared equally by everyone who answered correctly. |
+| **Round reward** | 100 COGITA (200 from block 103,596) shared equally by everyone who answered correctly. |
 | **Salt** | 32 random bytes (64 hex) in a commitment so nobody can guess the answer from the hash. |
 | **Season 1** | The current points season on the testnet. |
 | **Seed** | The value that decides a round's puzzle: the hash of the block just before its commit window opens, so the puzzle can't be known before that block exists. |

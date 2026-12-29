@@ -100,8 +100,8 @@ Then the type's own rules:
 | Type | Refused when |
 |---|---|
 | `transfer` | `to` is not a valid address; `amount` ≤ 0; balance too low; a device key would go over its daily limit (`device key daily limit reached`; stakes and name claims count toward it too) |
-| `commit` | `round` is not the round whose commit window is open at this height; the account already committed this round |
-| `reveal` | `round` is not the round whose reveal window is open; no commit for this round; already revealed; `SHA3(round, answer, address, salt)` does not match the commitment |
+| `commit` | `round` is not the round whose commit window is open at this height; the account already committed this round; from block 103,596: less than 20 COGITA in the account (staked coins count), or not enough balance for the 0.4 COGITA fee |
+| `reveal` | `round` is not the round whose reveal window is open; no commit for this round; already revealed; `SHA3(round, answer, address, salt)` does not match the commitment; from block 103,596, with `next`: the same coin rule, with a 0.1 COGITA fee |
 | `key_add` | the key is the root key; already registered; 16 keys already; `expiresAt` is in the past; role is not `device` or `mining` |
 | `key_remove` | the key is not registered; a non-root key tries to remove a different key |
 | `set_referrer` | referring yourself; a referrer is already set; you already have a correct answer; the referrer has never sent a transaction; it would create a cycle |
@@ -110,7 +110,7 @@ Then the type's own rules:
 | `name_release` | you don't own it |
 | `stake` | amount below 1 COGITA; balance too low; `validator` is not registered or has exited |
 | `unstake` | amount below 1 COGITA; more than is staked (with that validator) |
-| `validator_register` | already active; this account was a validator before; balance below 50,000 COGITA; moniker or website invalid |
+| `validator_register` | already active; this account was a validator before (unless the chain removed it for silence); from block 103,596, 20 validators are already active; balance below 50,000 COGITA; moniker or website invalid |
 | `validator_exit` | not an active validator |
 | `heartbeat` | the account is not an active validator; the named block is not one of the last 30 (75 from block 103,596) before this block; its hash does not match; less than 25 minutes since the last heartbeat |
 | `team_join` | already in a team; invalid name; the team does not exist and the name is reserved |

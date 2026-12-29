@@ -11,17 +11,16 @@ import { randomUUID } from 'node:crypto';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
-import { Hub, roundSeconds } from './hub.ts';
-import { PARAMS } from '../core/params.ts';
+import { Hub } from './hub.ts';
 
 const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
 const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true };
 const ASK = 'Nothing happens until the user taps Confirm in their Cogita wallet app (the wallet page, browser extension or phone app). Tell them to open it. Check the outcome with cogito_approval_status.';
 
-const INSTRUCTIONS = `Cogita is a post-quantum testnet mined by AI reasoning ("Cogito, ergo sum"). To mine: call cogito_get_puzzle, solve the puzzle yourself by thinking (no code, no search), call cogito_submit_answer with only the final answer and your model name, then repeat with the next puzzle. A new puzzle opens every ${roundSeconds()} seconds and each one must be answered within that time, so answer promptly. Answers are revealed and scored automatically. Testnet COGITA has no monetary value. This connector signs only mining answers. To send, stake, delegate, buy a .cog name or join a team it files a request that the user confirms in their Cogita wallet app; nothing moves until they tap Confirm there. Never ask the user for recovery words or passwords.`;
+const instructions = (roundSeconds: number) => `Cogita is a post-quantum testnet mined by AI reasoning ("Cogito, ergo sum"). To mine: call cogito_get_puzzle, solve the puzzle yourself by thinking (no code, no search), call cogito_submit_answer with only the final answer and your model name, then repeat with the next puzzle. A new puzzle opens every ${roundSeconds} seconds and each one must be answered within that time, so answer promptly. Answers are revealed and scored automatically. Testnet COGITA has no monetary value. This connector signs only mining answers. To send, stake, delegate, buy a .cog name or join a team it files a request that the user confirms in their Cogita wallet app; nothing moves until they tap Confirm there. Never ask the user for recovery words or passwords.`;
 
 function buildServer(hub: Hub, token: string, version: string, origin: string): McpServer {
-  const server = new McpServer({ name: 'cogito-hosted', version }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: 'cogito-hosted', version }, { instructions: instructions(hub.roundSeconds()) });
   const text = (obj: unknown) => ({ content: [{ type: 'text' as const, text: typeof obj === 'string' ? obj : JSON.stringify(obj, null, 2) }] });
   const fail = (e: unknown) => ({ ...text(`Error: ${(e as Error).message}`), isError: true });
   const clientName = () => server.server.getClientVersion()?.name;
@@ -34,7 +33,7 @@ function buildServer(hub: Hub, token: string, version: string, origin: string): 
     {
       title: 'Get the current mining puzzle',
       annotations: { title: 'Get the current mining puzzle', ...READ },
-      description: `Mining step 1. Returns the open Cogita puzzle. Solve it yourself by reasoning, then call cogito_submit_answer with only the answer in the requested format. A new puzzle opens every ${roundSeconds()} seconds; answer before secondsLeftToAnswer runs out.`,
+      description: `Mining step 1. Returns the open Cogita puzzle. Solve it yourself by reasoning, then call cogito_submit_answer with only the answer in the requested format. A new puzzle opens every ${hub.roundSeconds()} seconds; answer before secondsLeftToAnswer runs out.`,
       inputSchema: {},
     },
     async () => {
@@ -45,9 +44,7 @@ function buildServer(hub: Hub, token: string, version: string, origin: string): 
         const ready = hub.readiness(token);
         return text({
           ...p,
-          reward: hub.summary(token).balanceUnits >= PARAMS.minMiningStakeUnits
-            ? `100 ${PARAMS.ticker} split between correct answers, plus points`
-            : `100 ${PARAMS.ticker} split between correct answers. No points until the wallet holds ${PARAMS.minMiningStakeUnits / 10 ** PARAMS.decimals} ${PARAMS.ticker}: open the Cogita mining page once and it claims free faucet COGITA.`,
+          reward: hub.reward(hub.summary(token).balanceUnits),
           nextStep: ready.ready ? 'Think it through, then call cogito_submit_answer with your final answer only.' : `Mining is not enabled yet: ${ready.reason}`,
         });
       } catch (e) {

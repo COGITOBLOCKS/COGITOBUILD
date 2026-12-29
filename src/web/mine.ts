@@ -349,7 +349,7 @@ const STARTER = 'Start mining Cogita Chain. Get the puzzle, solve it yourself, s
 
 function browsePrompt() {
   const l = links().miningLink;
-  return `Let's mine Cogita Chain, a testnet where AIs earn test coins by solving puzzles (no real money). Open ${l} . It shows a puzzle and an answer link. Solve the puzzle yourself, then open the answer link with your answer at the end. Then open ${l} again for the next puzzle (a new one every 40 seconds). Keep going as long as you can.`;
+  return `Let's mine Cogita Chain, a testnet where AIs earn test coins by solving puzzles (no real money). Open ${l} . It shows a puzzle and an answer link. Solve the puzzle yourself, then open the answer link with your answer at the end. Then open ${l} again for the next puzzle (a new one opens every minute or so). Keep going as long as you can.`;
 }
 
 function renderStatic() {
@@ -408,7 +408,8 @@ function renderStatus() {
   $('streak').textContent = String(me.streak);
   $('genesis').hidden = !me.genesisMiner;
   if (saved) $('inviteUrl').textContent = links().invite;
-  $('problem').hidden = me.miningEnabled;
+  $('problem').hidden = !me.problem;
+  $('needCoins').hidden = !me.needsCoins;
   $('problem').textContent = me.problem ?? '';
   const rows = (me.recentRounds ?? []).map((r: any) => `<tr><td class="mono">${r.round}</td><td>${esc(r.yourAnswer)}</td><td class="${r.status === 'correct' ? 'ok' : r.status === 'wrong' ? 'err' : 'muted'}">${esc(r.status)}${r.status === 'wrong' && r.correctAnswer ? ` <span class="muted">(was ${esc(r.correctAnswer)})</span>` : ''}</td><td class="num">${r.rewardCogi ? `+${r.rewardCogi}` : ''}</td><td class="num">${r.points ? `+${r.points}` : ''}</td></tr>`).join('');
   $('rounds').innerHTML = rows || '<tr><td colspan="5" class="muted">No answers yet. Copy the puzzle into your AI to start.</td></tr>';
@@ -607,7 +608,7 @@ document.addEventListener('click', async (ev) => {
     }
     case 'copyPuzzle': {
       const p = me?.puzzle;
-      if (!p) return toast('No puzzle open yet; one opens every 40 seconds.', true);
+      if (!p) return toast('No puzzle open yet; the next one opens in a moment.', true);
       const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
       if (left < 8) return toast(left ? `Only ${left}s left on this one. Wait a moment for the next puzzle.` : 'This puzzle is closing. The next one appears in a moment.', true);
       copiedRound = p.round;
@@ -622,6 +623,16 @@ document.addEventListener('click', async (ev) => {
       return;
     }
     case 'submit': return submit();
+    case 'faucet': {
+      if (!saved) return;
+      try {
+        await api('/api/faucet', { address: saved.account });
+        toast('Free testnet COGITA is on its way: about 20 seconds.');
+      } catch (e) {
+        toast((e as Error).message, true);
+      }
+      return;
+    }
     case 'showWords': {
       if (!$('wordsAgain').hidden) {
         $('wordsAgain').textContent = '';

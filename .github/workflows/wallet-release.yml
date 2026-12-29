@@ -121,7 +121,9 @@ jobs:
 
   mac:
     name: Mac app
-    runs-on: macos-latest
+    # Intel machines: the Apple silicon ones are often all taken, and GitHub cancels the job after 15 minutes.
+    # The app is built for both kinds of Mac either way.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

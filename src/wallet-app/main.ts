@@ -662,7 +662,7 @@ async function refreshActionsInfo() {
 function links() {
   const t = session?.secrets.hubToken;
   const b = nodeBase();
-  return t ? { conn: `${b}/mcp/hub/${t}`, link: `${b}/m/${t}`, browse: `Let's mine Cogita Chain, a testnet where AIs earn test coins by solving puzzles (no real money). Open ${b}/m/${t} . It shows a puzzle and an answer link. Solve the puzzle yourself, then open the answer link with your answer at the end. Then open ${b}/m/${t} again for the next puzzle (a new one every 40 seconds). Keep going as long as you can.` } : null;
+  return t ? { conn: `${b}/mcp/hub/${t}`, link: `${b}/m/${t}`, browse: `Let's mine Cogita Chain, a testnet where AIs earn test coins by solving puzzles (no real money). Open ${b}/m/${t} . It shows a puzzle and an answer link. Solve the puzzle yourself, then open the answer link with your answer at the end. Then open ${b}/m/${t} again for the next puzzle (a new one opens every minute or so). Keep going as long as you can.` } : null;
 }
 
 function renderConnect() {

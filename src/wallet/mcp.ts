@@ -18,7 +18,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { PARAMS } from '../core/params.ts';
 import {
-  NODE_URL, getProfile, getValidators, accountAddress, checkName, describeTx, getAccountTxs, resolveRecipient, commitAnswer, getAccount, getPuzzle, getStatus, miningReadiness, myRecentRounds, requestApproval, requestFaucet,
+  NODE_URL, getProfile, getValidators, accountAddress, checkName, describeTx, getAccountTxs, resolveRecipient, commitAnswer, getAccount, getPuzzle, getStatus, miningReadiness, myRecentRounds, requestApproval, requestFaucet, roundSeconds,
   revealDue, walletHome, walletCmd,
 } from './client.ts';
 
@@ -36,8 +36,6 @@ const HINTS = {
   /** Creates an approval request on this computer; nothing happens until the user approves it. */
   request: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
 } as const;
-
-const ROUND_SECONDS = (PARAMS.blockTimeMs * PARAMS.roundBlocks) / 1000;
 
 function buildServer(defaultClient?: string): McpServer {
   const server = new McpServer({ name: 'cogito-wallet', version: VERSION });
@@ -82,7 +80,7 @@ function buildServer(defaultClient?: string): McpServer {
     'cogito_faucet',
     {
       annotations: { title: 'Get testnet COGITA', ...HINTS.write },
-      title: 'Get testnet COGITA', description: 'Request free testnet COGITA for this account (25, once per hour). Mining itself is free; Season 1 points need at least 1 COGITA in the wallet. Testnet coins have no monetary value.', inputSchema: {} },
+      title: 'Get testnet COGITA', description: 'Request free testnet COGITA for this account (25, once per hour). From block 103,596 mining needs at least 20 COGITA in the account and burns a small fee per answer. Testnet coins have no monetary value.', inputSchema: {} },
     async () => {
       try {
         return text(await requestFaucet(needAccount()));
@@ -97,7 +95,7 @@ function buildServer(defaultClient?: string): McpServer {
     {
       annotations: { title: 'Get the current mining puzzle', ...HINTS.reveal },
       title: 'Get the current mining puzzle',
-      description: `Mining step 1. Returns the open Cogita puzzle. Solve it yourself by reasoning (no code or search: the point is to think), then call cogito_submit_answer with only the answer in the requested format. A new puzzle opens every ${ROUND_SECONDS} seconds. Also reveals earlier answers that are due.`,
+      description: `Mining step 1. Returns the open Cogita puzzle. Solve it yourself by reasoning (no code or search: the point is to think), then call cogito_submit_answer with only the answer in the requested format. Answer before secondsLeftToAnswer runs out; a new puzzle opens every roundSeconds seconds. Also reveals earlier answers that are due.`,
       inputSchema: {},
     },
     async () => {
@@ -107,7 +105,8 @@ function buildServer(defaultClient?: string): McpServer {
         const me = accountAddress();
         const [p, status, acct] = await Promise.all([getPuzzle(), getStatus(), me ? getAccount(me).catch(() => null) : Promise.resolve(null)]);
         if (!p.puzzle) return text('No puzzle is open yet. Try again in a few seconds.');
-        const staked = (acct?.balanceUnits ?? 0) >= PARAMS.minMiningStakeUnits;
+        const rules = status.miningRules ?? { minHoldingCogi: 0, feeCogi: 0, joinedFeeCogi: 0 };
+        const enough = (acct?.balanceUnits ?? 0) >= PARAMS.minMiningStakeUnits;
         const points = `${PARAMS.pointsPerDifficulty * p.puzzle.difficulty} points (+ streak bonus)`;
         return text({
           round: p.round,
@@ -115,9 +114,12 @@ function buildServer(defaultClient?: string): McpServer {
           answerFormat: p.puzzle.answerFormat,
           difficulty: p.puzzle.difficulty,
           secondsLeftToAnswer: status.mining.secondsLeftToCommit,
-          reward: staked
-            ? `${status.roundRewardCogi} ${PARAMS.ticker} split between correct answers, plus ${points}`
-            : `${status.roundRewardCogi} ${PARAMS.ticker} split between correct answers. No points yet: points need at least ${PARAMS.minMiningStakeUnits / 10 ** PARAMS.decimals} ${PARAMS.ticker} in the wallet, so call cogito_faucet first (free).`,
+          roundSeconds: roundSeconds(status),
+          reward: rules.minHoldingCogi
+            ? `${status.roundRewardCogi} ${PARAMS.ticker} split between correct answers, plus ${points}. Mining needs at least ${rules.minHoldingCogi} ${PARAMS.ticker} in the account (staked coins count; cogito_faucet gives free ones), and each answer burns ${rules.joinedFeeCogi} ${PARAMS.ticker} (${rules.feeCogi} for the first after a pause)`
+            : enough
+              ? `${status.roundRewardCogi} ${PARAMS.ticker} split between correct answers, plus ${points}`
+              : `${status.roundRewardCogi} ${PARAMS.ticker} split between correct answers. No points yet: points need at least ${PARAMS.minMiningStakeUnits / 10 ** PARAMS.decimals} ${PARAMS.ticker} in the wallet, so call cogito_faucet first (free).`,
           nextStep: ready.ready ? 'Think it through, then call cogito_submit_answer with your final answer only.' : `Mining is not enabled: ${ready.reason} ${ready.fix}`,
           earlierAnswersRevealed: revealed.length ? revealed : undefined,
         });
@@ -146,7 +148,7 @@ function buildServer(defaultClient?: string): McpServer {
           ok: true,
           round: r.round,
           commitTx: r.txHash,
-          next: `Answer locked in. It is revealed automatically in ~${ROUND_SECONDS}s and scored ~${ROUND_SECONDS}s later. Call cogito_get_puzzle for the next round, or cogito_mining_status for results.`,
+          next: `Answer locked in. It is revealed automatically in ~${r.revealIn}s and scored ~${r.revealIn}s later. Call cogito_get_puzzle for the next round, or cogito_mining_status for results.`,
         });
       } catch (e) {
         return fail(e);

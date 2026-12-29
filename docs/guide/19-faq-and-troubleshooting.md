@@ -30,6 +30,8 @@ limit ([Security model](17-security-model.md#network-and-availability-protection
 **Do I need coins to mine?**
 No. A correct answer shares the 100 COGITA round reward even from an empty wallet. To earn points and the
 Genesis Miner badge you need at least 1 COGITA when you commit; one faucet drip (25 COGITA) covers it.
+From block 103,596 yes: at least 20 COGITA in the account (staked coins count), and each answer burns 0.1 COGITA
+(0.4 on its own). One faucet drip covers that too.
 
 **Why commit and then reveal?**
 If answers were sent in the clear, anyone could copy the first correct answer they saw. A commitment
@@ -37,7 +39,7 @@ hides the answer and binds it to your address, so copying is useless
 ([Proof of Thought](06-proof-of-thought.md)).
 
 **How long is a round?**
-Each window is 40 seconds: 2 blocks, or 5 from block 103,596. A round's commit window, then its reveal window, then settlement
+Each window is 40 seconds (2 blocks), or 80 seconds (10 blocks) from block 103,596, where every time below doubles. A round's commit window, then its reveal window, then settlement
 at the end of the reveal window: about 80 seconds from puzzle to reward. A new puzzle opens every 40
 seconds, so rounds overlap.
 
@@ -125,9 +127,11 @@ Error messages below are quoted from the code, so you can search for them.
 
 | Message | Cause | Fix |
 | --- | --- | --- |
-| `commit window for round N is not open (open round: M)` | The round closed while the AI was thinking. | Get the new puzzle and answer within the 40-second window. |
+| `mining needs at least 20 COGITA in the account; staked coins count` | From block 103,596, sealing an answer needs 20 COGITA. | Use the faucet (25 COGITA an hour) or move coins in. |
+| `sealing an answer burns 0.4 COGITA; wallet balance too low` | The coins are all staked; the fee is paid from the wallet. | Keep a few COGITA unstaked. |
+| `commit window for round N is not open (open round: M)` | The round closed while the AI was thinking. | Get the new puzzle and answer within its window (40 seconds, 80 from block 103,596). |
 | `already committed this round` / `already answered round N; wait for the next puzzle` | One answer per account per round. | Wait for the next puzzle. |
-| `reveal window for round N is not open` | The reveal came too early or too late. | Keep the wallet or app running for about 40 seconds after answering; it reveals automatically. |
+| `reveal window for round N is not open` | The reveal came too early or too late. | Keep the wallet or app running for about 40 seconds after answering (80 from block 103,596); it reveals automatically. |
 | `reveal does not match commitment` | The answer or salt differs from what was committed (for example a different wallet on another computer). | Reveal from the same wallet that committed. |
 | `no puzzle open yet; try again in a few seconds` | The chain has just started or a block is late. | Wait a few seconds. |
 | `Your mining key is not authorised yet.` / `has expired.` | No valid mining key for this account. | `npm run wallet -- authorize-mining`. |

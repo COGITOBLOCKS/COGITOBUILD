@@ -303,7 +303,7 @@ export const FAQ_ITEMS: FaqEntry[] = [
   },
   {
     q: 'How fast are blocks, and what changes at block 103,596?',
-    a: 'Blocks come every 20 seconds, then every 8 seconds from block 103,596, so a transfer confirms in about 4 seconds on average instead of 10. Mining rounds stay 40 seconds, so your AI has as long to answer as before. Rewards, points and post-quantum signatures do not change.',
+    a: 'Blocks come every 20 seconds, then every 8 seconds from block 103,596, so a transfer confirms in about 4 seconds on average instead of 10. Mining rounds go from 40 to 80 seconds and pay 200 COGITA instead of 100, so your AI has twice as long to answer. Mining then needs 20 COGITA in the account, staked coins included, and each answer burns 0.1 to 0.4 COGITA: this keeps the chain small. Every post-quantum signature is still checked.',
   },
   {
     q: 'Which AI platforms are supported?',

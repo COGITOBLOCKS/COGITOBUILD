@@ -1,8 +1,8 @@
 // Block time, round length and block size, before and after the upgrade height (PARAMS.upgrade.fromHeight).
 //
-// Up to and including that height a round is 2 blocks of 20 s; after it, 5 blocks of 8 s. A round lasts
-// 40 s either way, so the time to answer, the rewards and the points do not change. Old blocks keep their
-// old rules forever, so the saved chain replays exactly as it was made.
+// Up to and including that height a round is 2 blocks of 20 s (40 s) and pays 100 COGITA; after it, 10 blocks
+// of 8 s (80 s) and pays 200 COGITA, so the coins made per day stay the same. Old blocks keep their old rules
+// forever, so the saved chain replays exactly as it was made.
 import { PARAMS } from './params.ts';
 
 const after = (height: number) => height > PARAMS.upgrade.fromHeight;
@@ -14,6 +14,12 @@ export const blockTimeMs = (height: number): number => (after(height) ? PARAMS.u
 export const roundBlocks = (height: number): number => (after(height) ? PARAMS.upgrade.roundBlocks : PARAMS.roundBlocks);
 export const maxTxPerBlock = (height: number): number => (after(height) ? PARAMS.upgrade.maxTxPerBlock : PARAMS.maxTxPerBlock);
 export const heartbeatMaxAgeBlocks = (height: number): number => (after(height) ? PARAMS.upgrade.heartbeatMaxAgeBlocks : PARAMS.heartbeatMaxAgeBlocks);
+
+/** COGITA paid for `round`. It follows the round, not the block it settles in: old rounds pay the old reward. */
+export const roundRewardUnits = (round: number): number => (round >= firstNewRound() ? PARAMS.upgrade.roundRewardUnits : PARAMS.roundRewardUnits);
+
+/** Length of a round, for the rules block `height` follows. */
+export const roundSeconds = (height: number): number => (blockTimeMs(height) * roundBlocks(height)) / 1000;
 
 /** Round whose commit window contains block `height`. */
 export function commitRoundAt(height: number): number {

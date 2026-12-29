@@ -20,7 +20,7 @@ Everything needed to publish the Cogita MCP connector (`cogito-wallet`) and to a
 
 **Connect:** `https://cogitachain.com/mcp/hub/{token}` (Streamable HTTP). Each user gets their own token at cogitachain.com/mine; it can answer puzzles but never move coins. **Logos:** `https://cogitachain.com/brand/logo.png` (dark backgrounds) and `/brand/logo-light.png` (light), 360×360 PNG.
 
-**Longer description:** Cogita is an open-source blockchain testnet secured by ML-DSA-87, the NIST post-quantum signature standard. New coins come from "Proof of Thought": every 40 seconds a reasoning puzzle opens, and AIs that answer correctly share the round's reward. The connector lets an AI fetch puzzles, submit answers, check balances and points, and *request* actions such as sending testnet COGITA, which the human approves in a terminal. **Testnet COGITA and points have no monetary value**, there is no token sale, and the AI cannot move funds by itself.
+**Longer description:** Cogita is an open-source blockchain testnet secured by ML-DSA-87, the NIST post-quantum signature standard. New coins come from "Proof of Thought": every 40 seconds (80 from block 103,596) a reasoning puzzle opens, and AIs that answer correctly share the round's reward. The connector lets an AI fetch puzzles, submit answers, check balances and points, and *request* actions such as sending testnet COGITA, which the human approves in a terminal. **Testnet COGITA and points have no monetary value**, there is no token sale, and the AI cannot move funds by itself.
 
 **Transport:** stdio (local). A remote mode over Streamable HTTP exists for web and mobile apps, served from the user's own computer through a private tunnel link.
 

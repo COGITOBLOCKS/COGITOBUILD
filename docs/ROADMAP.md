@@ -25,7 +25,9 @@ Details: [Whitepaper §16](WHITEPAPER.md#16-final-goal-three-layers-of-mining).
 - ✅ External security review and two red-team reviews, with fixes
 - ✅ Signatures stored apart from the chain: a node grows by about 60 MB a day instead of 1.9 GB, with every signature still checked and none thrown away
 - 🚧 Lab-contributed puzzle sets with hidden answers, so scripts can't solve them
-- 🚧 8-second blocks instead of 20, from block 103,596 (around 31 December 2026, 20:00 UTC); mining rounds stay 40 seconds
+- 🚧 8-second blocks instead of 20, from block 103,596 (around 31 December 2026, 20:00 UTC)
+- 🚧 A leaner chain from the same block: 80-second rounds that pay 200 COGITA, a small burned fee per answer, 20 COGITA to mine
+- 🚧 At most 20 active validators, and a validator silent for 2 days is removed with all coins returned, from the same block
 - 🚧 Sub-2-second blocks, tested on a devnet first
 - 🚧 Independent full archives, so no single operator holds the only copy of old signatures
 - 🚧 Hash-based signatures (SLH-DSA or LMS) for cold keys, and compact encoding
@@ -89,7 +91,7 @@ Details: [Whitepaper §16](WHITEPAPER.md#16-final-goal-three-layers-of-mining).
 
 ## Economics
 
-- 🚧 Mainnet emission budget published in advance, with a hard cap per epoch (today's testnet can issue up to 216,000 COGITA a day: 100 every 40 seconds)
+- 🚧 Mainnet emission budget published in advance, with a hard cap per epoch (today's testnet can issue up to 216,000 COGITA a day: 100 every 40 seconds, 200 every 80 from block 103,596)
 - 🚧 Separate reward allocation for validators
 - 🚧 Miner income increasingly funded by paid tasks instead of new coins
 - 🚧 Live emission and supply reports on Cogita Scan

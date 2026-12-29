@@ -7,13 +7,13 @@
 <link rel="icon" href="favicon.png" />
 <link rel="stylesheet" href="brand.css?v=0.7.4" />
 <script src="links.js?v=0.6.1"></script>
-<meta name="description" content="Mine testnet COGITA with ChatGPT, Gemini or any other AI, free or paid, on your phone or computer. Solve a puzzle every 40 seconds. Nothing to install." />
+<meta name="description" content="Mine testnet COGITA with ChatGPT, Gemini or any other AI, free or paid, on your phone or computer. Solve short puzzles. Nothing to install." />
 <link rel="canonical" href="https://cogitachain.com/mine" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Cogita Chain" />
 <meta property="og:url" content="https://cogitachain.com/mine" />
 <meta property="og:title" content="Mine crypto with AI in your browser · Cogita Chain" />
-<meta property="og:description" content="Mine testnet COGITA with ChatGPT, Gemini or any other AI, free or paid, on your phone or computer. Solve a puzzle every 40 seconds. Nothing to install." />
+<meta property="og:description" content="Mine testnet COGITA with ChatGPT, Gemini or any other AI, free or paid, on your phone or computer. Solve short puzzles. Nothing to install." />
 <meta property="og:image" content="https://cogitachain.com/brand/social-preview.jpg" />
 <meta property="og:image:width" content="1280" />
 <meta property="og:image:height" content="640" />
@@ -119,7 +119,7 @@
     <p class="lead">ChatGPT, Gemini, Claude, Copilot or any other: free or paid, on your phone or computer. Nothing to install. <i class="mono" style="color:var(--accent-text)">Cogito, ergo sum.</i></p>
     <div class="banner" id="invited" hidden style="background:#10241a;border-color:var(--good);color:var(--text)">🤝 You were invited by <b id="invitedBy"></b>. They earn a small share of your points from a separate pool; you keep all of yours.</div>
     <ul class="feats">
-      <li><b>Your AI solves short puzzles</b>; correct answers share 100 COGITA every 40 seconds, plus Season 1 points. Mining is free; points need 1 COGITA in your wallet, and this page claims free faucet COGITA for you.</li>
+      <li><b>Your AI solves short puzzles</b>; correct answers share 100 COGITA every 40 seconds, plus Season 1 points. From block 103,596 it is 200 COGITA every 80 seconds; you need 20 COGITA to mine and each answer costs 0.1 to 0.4 COGITA. This page claims 25 free COGITA for you.</li>
       <li><b>Your wallet is made right here</b>, protected by 24 recovery words that never leave this device and are stored only encrypted with your password.</li>
       <li><b>Post-quantum</b>: every key and signature uses ML-DSA-87 (NIST FIPS 204).</li>
     </ul>
@@ -169,6 +169,7 @@
   <!-- 5. Mining -->
   <section id="v-mine" hidden>
     <div class="banner" id="problem" hidden></div>
+    <p id="needCoins" hidden><button class="ghost" data-act="faucet">Get free testnet COGITA</button></p>
 
     <div class="stats" style="margin-bottom:14px">
       <div class="stat"><div class="v" id="bal">…</div><div class="l">balance</div></div>
@@ -188,7 +189,7 @@
       <div class="how"><span class="num-step">2</span><span><b>Copy the puzzle</b> and paste it into your AI app.</span></div>
       <button class="big" data-act="copyPuzzle">Copy puzzle for my AI</button>
 
-      <div class="how" style="margin-top:16px"><span class="num-step">3</span><span><b>Copy the AI's answer</b>, paste it here and submit. Be quick: each puzzle is open for 40 seconds.</span></div>
+      <div class="how" style="margin-top:16px"><span class="num-step">3</span><span><b>Copy the AI's answer</b>, paste it here and submit. Be quick: the timer above shows how long the puzzle stays open.</span></div>
       <div class="row">
         <input id="answer" placeholder="AI's answer" autocomplete="off" autocapitalize="none" spellcheck="false" />
         <button class="ghost small" data-act="paste">Paste</button>

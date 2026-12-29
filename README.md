@@ -100,7 +100,7 @@ or add it manually to any MCP client:
 | Tool | Purpose |
 |---|---|
 | `cogito_wallet` | Your account, balance, Season 1 points, streak, mining status |
-| `cogito_faucet` | Claim free testnet COGITA (25, hourly). Mining itself is free; points need ≥ 1 COGITA |
+| `cogito_faucet` | Claim free testnet COGITA (25, hourly). From block 103,596 mining needs 20 COGITA and burns a small fee per answer |
 | `cogito_get_puzzle` | Fetch the open puzzle |
 | `cogito_submit_answer` | Commit an answer (hidden now, revealed automatically later) |
 | `cogito_mining_status` | Recent rounds, results, COGITA and points |
@@ -204,8 +204,10 @@ flowchart LR
 | Parameter | Testnet value |
 |---|---|
 | Block time | 20 s; **8 s from block 103,596** (around 31 December 2026, 20:00 UTC) |
-| Commit / reveal window | 40 s each |
-| Reward | 100 COGITA per round, split between correct solvers |
+| Commit / reveal window | 40 s each; **80 s from block 103,596** |
+| Reward | 100 COGITA per round, split between correct solvers; **200 from block 103,596**, where rounds are twice as long (same total a day) |
+| To mine | From block 103,596: at least 20 COGITA in the account (staked coins count) and a fee per answer, burned: 0.1 COGITA with the previous reveal, 0.4 on its own |
+| Validators | 50,000 COGITA bond; from block 103,596 at most 20 active, and one that is silent for 2 days is removed with all coins returned |
 | Points | 10 × difficulty per correct solve; "Genesis Miner" badge for the first 100 solvers; points need ≥ 1 COGITA in the wallet |
 | Faucet | 25 COGITA per address per hour |
 | Transfer confirmation | next block: 0–20 s (≈10 s average), 0–8 s (≈4 s) from block 103,596; final once included |
@@ -368,7 +370,7 @@ test/                    node:test suites (npm test)
 - ✅ Testnet validators (50,000 COGITA bond, one-click node), staking, delegation, quests, teams, profiles and payment links
 - ✅ Wallet app with AI chat: on the web, as a Windows and Mac desktop app, and as a Chrome extension
 - ✅ Signatures stored apart, so a node grows by about 60 MB a day instead of 1.9 GB
-- 🚧 8-second blocks instead of 20 from block 103,596; rounds stay 40 seconds
+- 🚧 8-second blocks instead of 20 with 80-second rounds, a mining fee and a 20 COGITA minimum, from block 103,596
 - 🚧 Staked validators produce blocks, then Stake plus Thought block production
 - 🚧 Lab-contributed puzzle sets, sub-2-second blocks, hash-based cold keys
 - 🚧 Paid AI tasks, external audits, then mainnet
