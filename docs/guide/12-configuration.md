@@ -193,6 +193,8 @@ them, not so you can change them.
 | --- | --- | --- |
 | `chainId` | `cogito-testnet-1` | `cogito-devnet` |
 | `blockTimeMs` | 20 000 (20 s) | 1 000 (1 s) |
+| `upgrade.fromHeight` | 103 596 | none, or `COGITO_DEV_UPGRADE_HEIGHT` |
+| `upgrade.blockTimeMs` | 8 000 (8 s) | 400 (0.4 s) |
 | `puzzleV2FromRound` | 25 000 | 0 |
 | `faucetCooldownMs` | 1 hour | 2 seconds |
 

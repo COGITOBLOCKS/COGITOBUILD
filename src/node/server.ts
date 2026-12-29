@@ -21,6 +21,7 @@ import { BASE_HEADERS, pagePolicy } from './page-security.ts';
 import { nativeStatus } from '../core/native-mldsa.ts';
 import { loadNodeKeys, saveNodeKeys } from './keystore.ts';
 import { clientIpConfig, clientIpFrom, isLoopback } from './clientip.ts';
+import { blockTimeMs, roundBlocks, seedHeight, settledRoundAt, upgraded } from '../core/schedule.ts';
 import { buildTx, buildTxFor, txHash, nameProblem, namePriceUnits, normalizeName, type Tx } from '../core/tx.ts';
 import { Hub, cleanAnswer, roundSeconds } from './hub.ts';
 import { hubMcpHandler } from './hub-mcp.ts';
@@ -227,19 +228,25 @@ if (!PEER && validator) {
       } catch (e) {
         log('hub reveal failed', e);
       }
-      const r = chain.rounds.get(b.height / PARAMS.roundBlocks - 2);
-      if (r && r.settledAtHeight === b.height) log(`block ${b.height} | round ${r.round} settled: ${r.solvers.length}/${r.reveals} correct`);
+      const r = chain.rounds.get(settledRoundAt(b.height) ?? -1);
+      if (r) log(`block ${b.height} | round ${r.round} settled: ${r.solvers.length}/${r.reveals} correct`);
       else if (b.txs.length) log(`block ${b.height} | ${b.txs.length} txs`);
     } catch (e) {
-      if (chain.waitingToSave) log(`PAUSED at block ${chain.height}: ${(e as Error).message}. No blocks are made until this one is saved; trying again in ${PARAMS.blockTimeMs / 1000} s`);
+      if (chain.waitingToSave) log(`PAUSED at block ${chain.height}: ${(e as Error).message}. No blocks are made until this one is saved; trying again in ${blockTimeMs(chain.height + 1) / 1000} s`);
       else log('block production failed', e);
     }
   };
-  // Align to wall-clock slots so block times stay regular after restarts.
-  setTimeout(() => {
-    tick();
-    setInterval(tick, PARAMS.blockTimeMs);
-  }, PARAMS.blockTimeMs - (Date.now() % PARAMS.blockTimeMs));
+  // Align to wall-clock slots so block times stay regular after restarts. The slot length can change
+  // from one block to the next (upgrade height), so each block schedules the one after it.
+  const schedule = () => {
+    const slot = blockTimeMs(chain.height + 1);
+    const wait = slot - (Date.now() % slot);
+    setTimeout(() => {
+      tick();
+      schedule();
+    }, wait < slot / 10 ? wait + slot : wait); // a timer can fire a moment early: never use the same slot twice
+  };
+  schedule();
   log(`validator ${validator.address}`);
   log(nativeStatus.enabled ? `signing with ${nativeStatus.backend}` : `signing with noble (pure JavaScript): ${nativeStatus.reason}`);
 } else if (PEER) {
@@ -540,9 +547,10 @@ const server = createServer(async (req, res) => {
         /** True while the newest block cannot be written to disk: the chain is paused until it can. */
         waitingToSave: chain.waitingToSave,
         lastBlockTime: last?.timestamp ?? genesis.timestamp,
-        blockTimeMs: PARAMS.blockTimeMs,
-        roundBlocks: PARAMS.roundBlocks,
-        mining: { ...m, secondsLeftToCommit: Math.max(0, Math.round(((m.blocksLeftToCommit - 1) * PARAMS.blockTimeMs + (PARAMS.blockTimeMs - (Date.now() - (last?.timestamp ?? Date.now())))) / 1000)) },
+        blockTimeMs: blockTimeMs(chain.height + 1),
+        roundBlocks: roundBlocks(chain.height + 1),
+        upgrade: { fromHeight: PARAMS.upgrade.fromHeight, active: upgraded(chain.height + 1), blockTimeMs: PARAMS.upgrade.blockTimeMs, roundBlocks: PARAMS.upgrade.roundBlocks },
+        mining: { ...m, secondsLeftToCommit: Math.max(0, Math.round((m.blocksLeftToCommit * blockTimeMs(m.nextHeight) - (Date.now() - (last?.timestamp ?? Date.now()))) / 1000)) },
         roundRewardCogi: PARAMS.roundRewardUnits / 10 ** PARAMS.decimals,
         supplyCogi: formatCogi(chain.supplyUnits()),
         namesClaimed: chain.names.size,
@@ -659,7 +667,7 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && (m = path.match(/^\/api\/round\/(\d+)$/))) {
       const k = Number(m[1]);
       const r = chain.rounds.get(k);
-      return send(res, 200, { round: k, puzzle: chain.puzzle(k), result: r ?? null });
+      return send(res, 200, { round: k, seedHeight: seedHeight(k), puzzle: chain.puzzle(k), result: r ?? null });
     }
     if (req.method === 'GET' && path === '/api/rounds') {
       const limit = queryInt(url, 'limit', 10, 1, 50);
@@ -712,7 +720,7 @@ const server = createServer(async (req, res) => {
         return send(res, r.status, await r.json());
       }
       if (chain.mempool.length >= MEMPOOL_MAX || chain.waitingToSave) {
-        res.setHeader('retry-after', String(Math.ceil(PARAMS.blockTimeMs / 1000)));
+        res.setHeader('retry-after', String(Math.ceil(blockTimeMs(chain.height + 1) / 1000)));
         return send(res, 503, { ok: false, error: chain.waitingToSave ? 'the node cannot save blocks right now; try again shortly' : 'the node is busy (mempool full); try again after the next block' });
       }
       const r = chain.submitTx(tx);
@@ -743,7 +751,7 @@ const server = createServer(async (req, res) => {
       if (!r.ok) {
         // The faucet can have only a few transactions pending at once: that's "busy", not a server error.
         if (/too many pending/.test(r.error)) {
-          res.setHeader('retry-after', String(Math.ceil(PARAMS.blockTimeMs / 1000)));
+          res.setHeader('retry-after', String(Math.ceil(blockTimeMs(chain.height + 1) / 1000)));
           return send(res, 503, { ok: false, error: 'the faucet is busy; try again after the next block' });
         }
         return send(res, 500, r);
@@ -751,7 +759,7 @@ const server = createServer(async (req, res) => {
       faucetDrips.push(Date.now());
       lastDrip.set(`a:${address}`, Date.now());
       lastDrip.set(`i:${ip}`, Date.now());
-      return send(res, 200, { ok: true, hash: r.hash, amount: formatCogi(PARAMS.faucetDripUnits), note: `arrives in the next block (~${PARAMS.blockTimeMs / 1000}s)` });
+      return send(res, 200, { ok: true, hash: r.hash, amount: formatCogi(PARAMS.faucetDripUnits), note: `arrives in the next block (~${blockTimeMs(chain.height + 1) / 1000}s)` });
     }
 
     // A person who follows a dead link gets a page, not JSON; scripts and the API still get JSON.

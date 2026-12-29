@@ -126,7 +126,7 @@ Tx {
 | `unstake` | `amount` ≥ 1 COGITA, `validator?`: address | creates an unbonding entry released at `timestamp + 7 days` |
 | `validator_register` | `moniker` (3–32 letters, digits, spaces, `.` `_` `-`), `website?` (https, ≤ 100) | root key; locks 50,000 COGITA; once per account |
 | `validator_exit` | – | root key; bond starts unbonding |
-| `heartbeat` | `height`, `hash`: 64 hex | any key of an active validator account; `hash` must equal the hash at `height`, one of the last 30 blocks; at most one per 25 minutes |
+| `heartbeat` | `height`, `hash`: 64 hex | any key of an active validator account; `hash` must equal the hash at `height`, one of the last 30 blocks (75 above the upgrade height, §7.5); at most one per 25 minutes |
 | `team_join` | `team` (name rules, §10) | one team at a time; created on first join; reserved names refused |
 | `team_leave` | – | an empty team is removed |
 
@@ -217,7 +217,19 @@ At most 500 txs per block. Empty blocks are valid and are produced on schedule.
 
 ### 7.5 Producing blocks and finality (testnet)
 
-The testnet has **one validator**. It produces a block every `blockTimeMs` = **20 s**, aligned to multiples of 20 s on its clock (devnet: 1 s). It takes mempool txs in arrival order. If a sender's tx fails, that sender's later txs are dropped from this block and the mempool. A block is **final as soon as it is published**: there are no forks with a single validator. The multi-validator BFT design is in the whitepaper, §11–12.
+**Upgrade at height U = 103,596.** Blocks above U follow these rules; blocks up to U keep the older ones below.
+
+| | Up to U | Above U |
+|---|---|---|
+| Block time | 20 s | 8 s |
+| Blocks per round, R | 2 | 5 |
+| Transactions per block | 500 (producer only) | 200 (checked by every node) |
+| Oldest block a heartbeat may name | 30 | 75 |
+| `reveal.next` = `{commitment, agent?}` | ignored in blocks, refused at admission | also commits for round + 1; refused if the account already committed there |
+
+Rounds keep counting: round U/2 is the first of the new kind. For round r ≥ U/2 the seed block is U + 5·(r − U/2), and its commit window is the 5 blocks after it.
+
+The testnet has **one validator**. It produces a block every `blockTimeMs` = **20 s** (8 s above U), aligned to multiples of that time on its clock (devnet: 1 s). It takes mempool txs in arrival order. If a sender's tx fails, that sender's later txs are dropped from this block and the mempool. A block is **final as soon as it is published**: there are no forks with a single validator. The multi-validator BFT design is in the whitepaper, §11–12.
 
 ## 8. Mining rounds (Proof of Thought)
 

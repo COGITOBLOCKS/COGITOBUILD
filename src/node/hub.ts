@@ -16,6 +16,7 @@
 
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { blockTimeMs } from '../core/schedule.ts';
 import { generateKeyPair, keyPairFromSeed, isAddress, randomHex, type KeyPair, type SigAlg } from '../core/crypto.ts';
 import { buildTxFor, makeCommitment, nameProblem, namePriceUnits, type AgentInfo, type Tx, type TxPayload } from '../core/tx.ts';
 import { Chain } from '../core/chain.ts';
@@ -209,6 +210,11 @@ export class Hub {
     return { ready: true, expiresAt: rec.expiresAt ?? null };
   }
 
+  /** An answer whose reveal is waiting for the next one, so that both go in one transaction. */
+  private heldReveal(token: string, m: { revealCanSealNext: boolean; revealRound: number | null }): HubCommit | undefined {
+    return m.revealCanSealNext ? this.data.commits[token]?.find((c) => c.round === m.revealRound && !c.revealed && !c.revealError) : undefined;
+  }
+
   private send(token: string, payload: TxPayload) {
     const u = this.user(token)!;
     const tx = buildTxFor(u.account, this.key(token), this.chain.getAccount(u.account).pendingNonce, payload, this.chain.genesisHash, { keyKnown: true });
@@ -231,7 +237,11 @@ export class Hub {
     if (list.some((c) => c.round === round)) throw new Error(`you already answered round ${round}; wait for the next puzzle (a new one opens every ${roundSeconds()} s)`);
     const salt = randomHex(32);
     const a = { client: agent.client?.slice(0, 64) || undefined, model: agent.model?.slice(0, 64) || undefined };
-    const r = this.send(token, { type: 'commit', round, commitment: makeCommitment(round, answer, this.user(token)!.account, salt), agent: a.client || a.model ? a : undefined });
+    const sealed = { commitment: makeCommitment(round, answer, this.user(token)!.account, salt), agent: a.client || a.model ? a : undefined };
+    const held = this.heldReveal(token, m);
+    let r = held ? this.send(token, { type: 'reveal', round: held.round, answer: held.answer, salt: held.salt, next: sealed }) : null;
+    if (held && r?.ok) held.revealed = true;
+    if (!r?.ok) r = this.send(token, { type: 'commit', round, ...sealed }); // tick() still sends the held reveal on its own
     if (!r.ok) throw new Error(r.error);
     list.push({ round, answer, salt, agent: a, committedAt: Date.now() });
     if (list.length > 60) list.splice(0, list.length - 60);
@@ -243,8 +253,15 @@ export class Hub {
   tick() {
     for (const t of [...this.pending.keys()]) this.promote(t);
     if (Math.random() < 0.01) this.prune();
-    const revealRound = this.chain.miningStatus().revealRound;
+    const m = this.chain.miningStatus();
+    const revealRound = m.revealRound;
     if (revealRound === null) return;
+    if (m.revealCanSealNext) {
+      // Wait for the next answer while there is time, so one transaction carries both. With many waiting,
+      // start earlier: they must all fit in the blocks that are left.
+      const waiting = Object.keys(this.data.commits).filter((t) => this.heldReveal(t, m)).length;
+      if (m.revealClosesAfterHeight! - this.chain.height > (waiting > 150 ? 4 : 2)) return;
+    }
     let changed = false;
     for (const [token, list] of Object.entries(this.data.commits)) {
       if (!this.user(token)) continue;
@@ -372,7 +389,7 @@ export class Hub {
     const m = this.chain.miningStatus();
     const last = this.chain.tip;
     const sinceLast = Date.now() - (last?.timestamp ?? Date.now());
-    const secondsLeft = Math.max(0, Math.round(((m.blocksLeftToCommit - 1) * PARAMS.blockTimeMs + (PARAMS.blockTimeMs - sinceLast)) / 1000));
+    const secondsLeft = Math.max(0, Math.round((m.blocksLeftToCommit * blockTimeMs(m.nextHeight) - sinceLast) / 1000));
     return m.puzzle
       ? { round: m.commitRound, puzzle: m.puzzle.prompt, answerFormat: m.puzzle.answerFormat, difficulty: m.puzzle.difficulty, secondsLeftToAnswer: secondsLeft, roundSeconds: roundSeconds() }
       : null;

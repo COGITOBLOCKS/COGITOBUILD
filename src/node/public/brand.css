@@ -48,6 +48,10 @@ img { max-width: 100%; }
 .cg-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--accent-text); min-width: 0; flex: none; }
 .cg-brand img { width: 30px; height: 30px; flex: none; }
 .cg-brand b { font: 500 17px/1 var(--mono); letter-spacing: -.02em; white-space: nowrap; }
+.cg-up { margin: 0; padding: 8px clamp(20px, 3vw, 44px); display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; font: 400 13px/1.5 var(--sans); color: var(--text2); border-bottom: 1px solid var(--line); }
+.cg-up[hidden] { display: none; }
+.cg-up b { font: 400 13px/1.5 var(--mono); color: var(--text); }
+.cg-tag { white-space: nowrap; }
 .cg-tag { font: 400 12px var(--mono); color: var(--muted); border: 1px solid var(--line); padding: 3px 6px; letter-spacing: .04em; }
 .cg-nav { margin-left: auto; display: flex; align-items: center; gap: 0; }
 .cg-g { position: relative; }

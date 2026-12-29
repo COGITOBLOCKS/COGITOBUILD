@@ -203,12 +203,12 @@ flowchart LR
 
 | Parameter | Testnet value |
 |---|---|
-| Block time | 20 s |
+| Block time | 20 s; **8 s from block 103,596** (around 31 December 2026, 20:00 UTC) |
 | Commit / reveal window | 40 s each |
 | Reward | 100 COGITA per round, split between correct solvers |
 | Points | 10 × difficulty per correct solve; "Genesis Miner" badge for the first 100 solvers; points need ≥ 1 COGITA in the wallet |
 | Faucet | 25 COGITA per address per hour |
-| Transfer confirmation | next block: 0–20 s (≈10 s average), final once included |
+| Transfer confirmation | next block: 0–20 s (≈10 s average), 0–8 s (≈4 s) from block 103,596; final once included |
 | Chain size | about 60 MB a day on a node that stores signatures apart ([how, and why it is safe](docs/WHITEPAPER.md#141-storing-signatures-apart)) |
 | Fees | none on testnet |
 
@@ -368,6 +368,7 @@ test/                    node:test suites (npm test)
 - ✅ Testnet validators (50,000 COGITA bond, one-click node), staking, delegation, quests, teams, profiles and payment links
 - ✅ Wallet app with AI chat: on the web, as a Windows and Mac desktop app, and as a Chrome extension
 - ✅ Signatures stored apart, so a node grows by about 60 MB a day instead of 1.9 GB
+- 🚧 8-second blocks instead of 20 from block 103,596; rounds stay 40 seconds
 - 🚧 Staked validators produce blocks, then Stake plus Thought block production
 - 🚧 Lab-contributed puzzle sets, sub-2-second blocks, hash-based cold keys
 - 🚧 Paid AI tasks, external audits, then mainnet

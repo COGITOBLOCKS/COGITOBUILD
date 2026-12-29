@@ -94,7 +94,7 @@ export function describeTx(t: { from: string; payload: TxPayload }, me: string):
     case 'name_release': return `Released ${p.name}.cog`;
     case 'name_transfer': return out ? `Gave ${p.name}.cog to ${short(p.to)}` : `Received ${p.name}.cog from ${short(t.from)}`;
     case 'commit': return `Answered the puzzle for round ${p.round} (sealed)`;
-    case 'reveal': return `Revealed the answer for round ${p.round}`;
+    case 'reveal': return `Revealed the answer for round ${p.round}${p.next ? ` and answered round ${p.round + 1} (sealed)` : ''}`;
     case 'stake': return p.validator ? (out ? `Delegated ${cogi(p.amount)} to validator ${short(p.validator)}` : `New delegation: ${cogi(p.amount)} from ${short(t.from)}`) : `Staked ${cogi(p.amount)}`;
     case 'unstake': return `Unstaked ${cogi(p.amount)}${p.validator ? ` from validator ${short(p.validator)}` : ''} (unlocks in ${PARAMS.unbondingMs / 86_400_000} days)`;
     case 'validator_register': return `Became a testnet validator ("${p.moniker}"), bond ${cogi(PARAMS.validatorBondUnits)}`;
@@ -400,15 +400,28 @@ export async function commitAnswer(answer: string, agent: AgentInfo) {
   const pending = readJson<PendingCommit[]>(F.commits, []);
   if (pending.some((p) => p.round === round && p.address === s.account)) throw new Error(`already answered round ${round}; wait for the next puzzle`);
   const salt = randomHex(32);
-  const res = await send(s.account, s.key, { type: 'commit', round, commitment: makeCommitment(round, answer, s.account, salt), agent });
+  const sealed = { commitment: makeCommitment(round, answer, s.account, salt), agent };
+  // Where the chain allows it, one transaction reveals the previous answer and seals this one.
+  const mining = (await getStatus()).mining;
+  const last = mining.revealCanSealNext && mining.revealRound === round - 1
+    ? pending.find((p) => p.round === round - 1 && p.address === s.account && !p.revealed && !p.revealError) : undefined;
+  let res: Awaited<ReturnType<typeof send>> | undefined;
+  if (last) {
+    try {
+      res = await send(s.account, s.key, { type: 'reveal', round: last.round, answer: last.answer, salt: last.salt, next: sealed });
+      last.revealed = true;
+    } catch { /* sent apart instead: the answer now, the reveal by revealDue() */ }
+  }
+  res ??= await send(s.account, s.key, { type: 'commit', round, ...sealed });
   pending.push({ round, answer, salt, address: s.account, committedAt: Date.now() });
   const newest = pending.reduce((m, x) => Math.max(m, x.round), 0);
   writeSecret(F.commits, pending.filter((x) => x.round > newest - 50));
   return { round, txHash: res.hash };
 }
 
-/** Reveal every committed answer whose reveal window is open. Safe to call often. */
-export async function revealDue(): Promise<{ round: number; ok: boolean; error?: string }[]> {
+/** Reveal every committed answer whose reveal window is open. Safe to call often. `wait`: for programs that
+ *  keep running: hold a reveal until near the end of its window, so the next answer can go with it. */
+export async function revealDue(opts: { wait?: boolean } = {}): Promise<{ round: number; ok: boolean; error?: string }[]> {
   const s = miningSigner();
   if (!s) return [];
   const pending = readJson<PendingCommit[]>(F.commits, []);
@@ -417,8 +430,9 @@ export async function revealDue(): Promise<{ round: number; ok: boolean; error?:
   const status = await getStatus();
   const revealRound: number | null = status.mining.revealRound;
   const out: { round: number; ok: boolean; error?: string }[] = [];
+  const hold = opts.wait && status.mining.revealCanSealNext && status.mining.revealClosesAfterHeight - status.height > 2;
   for (const p of todo) {
-    if (revealRound === null || p.round > revealRound) continue;
+    if (revealRound === null || p.round > revealRound || (hold && p.round === revealRound)) continue;
     if (p.round < revealRound) {
       p.revealError = 'reveal window missed';
       out.push({ round: p.round, ok: false, error: p.revealError });
@@ -433,6 +447,7 @@ export async function revealDue(): Promise<{ round: number; ok: boolean; error?:
       out.push({ round: p.round, ok: false, error: p.revealError });
     }
   }
+  if (!out.length) return out;
   writeSecret(F.commits, pending);
   return out;
 }

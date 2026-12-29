@@ -15,7 +15,7 @@ flowchart TB
   F --> G
   G --> H["Replay the saved chain<br/>(exit with repair advice if it fails)"]
   H --> I{"Validator?"}
-  I -- yes --> J["Start the mining hub and hosted MCP;<br/>start the 20 s block timer"]
+  I -- yes --> J["Start the mining hub and hosted MCP;<br/>start the block timer (20 s, 8 s from block 103,596)"]
   I -- no --> K["Start the 3 s sync loop;<br/>create validator-node-key.json;<br/>start the heartbeat checker (every 60 s)"]
   J --> L["Listen on COGITO_HOST:COGITO_PORT"]
   K --> L
@@ -67,6 +67,7 @@ The one call a client needs to orient itself.
   "lastBlockTime": 1765400000000,
   "blockTimeMs": 20000,
   "roundBlocks": 2,
+  "upgrade": { "fromHeight": 103596, "active": false, "blockTimeMs": 8000, "roundBlocks": 5 },
   "mining": { "nextHeight": 51235, "commitRound": 25617, "commitClosesAfterHeight": 51236, "blocksLeftToCommit": 2,
               "revealRound": 25616, "revealClosesAfterHeight": 51234, "puzzle": { … }, "secondsLeftToCommit": 31 },
   "roundRewardCogi": 100,
@@ -158,7 +159,7 @@ Body: `{ "address": "<address or name>" }`. Sends **25 COGITA** from the faucet 
 
 | Response | Meaning |
 |---|---|
-| `200 {"ok":true,"hash":"…","amount":"25","note":"arrives in the next block (~20s)"}` | Drip submitted |
+| `200 {"ok":true,"hash":"…","amount":"25","note":"arrives in the next block (~20s)"}` (`~8s` from block 103,596) | Drip submitted |
 | `400` | Not a valid address (and not a known name) |
 | `429` | Cooldown: once per hour **per address and per IP** (`faucet cooldown: try again in N min`), or the global limit of 200 drips per rolling hour |
 | `503` + `Retry-After` | The faucet already has 8 drips pending; try after the next block |

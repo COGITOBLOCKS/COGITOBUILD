@@ -3,6 +3,7 @@ import { COGITA_DOCS, COGITA_PAGES } from '../data/cogitaData';
 import type { NetworkState } from '../hooks/useCogitaNetwork';
 import type { ThemeMode } from '../hooks/useTheme';
 import { DUR, EASE, gsap, useMotion } from '../motion/motion';
+import { blockTimeLabel } from './BlockTime';
 import { HashGlyph } from './HashGlyph';
 import { ActArrow, Icon } from './Icon';
 
@@ -219,7 +220,7 @@ export function Navbar({ network, theme, onToggleTheme }: NavbarProps) {
           <a
             href="#network"
             className="ml-2 hidden items-center gap-3 border-l border-[var(--line)] pl-5 text-[13px] text-[var(--fg-3)] transition-colors hover:text-[var(--fg)] md:flex"
-            aria-label={live ? `Testnet live, block ${status.height}, ${secondsLeft} seconds left in the commit window` : 'Testnet status'}
+            aria-label={live ? `Testnet live, ${blockTimeLabel(status)}, block ${status.height}, ${secondsLeft} seconds left in the commit window` : 'Testnet status'}
           >
             <span className={`status ${live ? 'live' : offline ? 'warn' : ''}`}>
               <i />
@@ -227,6 +228,7 @@ export function Navbar({ network, theme, onToggleTheme }: NavbarProps) {
             </span>
             {live && (
               <>
+                <span className="t-data whitespace-nowrap text-[var(--fg-2)]">{blockTimeLabel(status)}</span>
                 <span className="t-data text-[var(--fg-2)]">#{status.height.toLocaleString('en-US')}</span>
                 <HashGlyph hash={status.tipHash} />
                 <span className="t-data w-[3ch] text-right text-[var(--fg-2)]">{secondsLeft}s</span>

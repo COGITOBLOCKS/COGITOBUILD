@@ -4,6 +4,7 @@ import type { NetworkState } from '../hooks/useCogitaNetwork';
 import { copyText, fmt } from '../lib/format';
 import { Kinetic } from '../motion/Kinetic';
 import { DUR, EASE, gsap, useMotion } from '../motion/motion';
+import { BlockTimeCountdown } from './BlockTime';
 import { ActArrow, Icon } from './Icon';
 
 export function HeroSection({ network }: { network: NetworkState }) {
@@ -68,6 +69,9 @@ export function HeroSection({ network }: { network: NetworkState }) {
           <span className="fg-3 hidden sm:inline">Proof of Thought</span>
           <span className="fg-3 hidden md:inline">{status?.chainId ?? 'cogito-testnet-1'}</span>
         </p>
+        <div data-hero-late>
+          <BlockTimeCountdown network={network} />
+        </div>
 
         <div className="grid12 mt-auto items-end gap-y-10 pb-8 pt-[40vh] lg:pt-24">
           <div className="col-span-4 lg:col-span-7">

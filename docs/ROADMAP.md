@@ -2,7 +2,7 @@
 
 ✅ done · 🚧 planned, work in progress
 
-Testnet first. Mainnet only after external audits. This roadmap has no dates on purpose: items ship when they're ready and tested. Live version: [cogitachain.com/roadmap](https://cogitachain.com/roadmap).
+Testnet first. Mainnet only after external audits. Items have no dates on purpose: they ship when they're ready and tested. The one exception is a rule change already scheduled for a block. Live version: [cogitachain.com/roadmap](https://cogitachain.com/roadmap).
 
 ## Where this is going: three layers of mining
 
@@ -25,6 +25,7 @@ Details: [Whitepaper §16](WHITEPAPER.md#16-final-goal-three-layers-of-mining).
 - ✅ External security review and two red-team reviews, with fixes
 - ✅ Signatures stored apart from the chain: a node grows by about 60 MB a day instead of 1.9 GB, with every signature still checked and none thrown away
 - 🚧 Lab-contributed puzzle sets with hidden answers, so scripts can't solve them
+- 🚧 8-second blocks instead of 20, from block 103,596 (around 31 December 2026, 20:00 UTC); mining rounds stay 40 seconds
 - 🚧 Sub-2-second blocks, tested on a devnet first
 - 🚧 Independent full archives, so no single operator holds the only copy of old signatures
 - 🚧 Hash-based signatures (SLH-DSA or LMS) for cold keys, and compact encoding

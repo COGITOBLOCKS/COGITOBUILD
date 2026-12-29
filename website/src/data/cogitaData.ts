@@ -223,6 +223,7 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
     statusLabel: 'In progress',
     summary: 'Expanding multi-validator consensus and Stake + Thought block production.',
     items: [
+      '8-second blocks from block 103,596 (20 seconds before)',
       'Staked validators produce blocks',
       'Per-model AI benchmark and public round dataset',
       'Multi-validator consensus',
@@ -258,6 +259,9 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
     ],
   },
 ];
+
+/** The planned change of block time, shown until the node answers. Same numbers as PARAMS.upgrade in src/core/params.ts. */
+export const BLOCK_TIME_UPGRADE = { fromHeight: 103_596, blockTimeMs: 8_000 };
 
 export interface FaqEntry {
   q: string;
@@ -296,6 +300,10 @@ export const FAQ_ITEMS: FaqEntry[] = [
   {
     q: 'Do post-quantum signatures make the chain too big?',
     a: 'They are large: 4,627 bytes each, most of every block. So a Cogita node can store them apart from the chain. Every signature is still ML-DSA-87 and still checked before a block is accepted. After that, block hashes protect the record, and the signatures move to an archive. None are thrown away, and a new node can still get them back and check every one from block 1. On the live testnet that cuts a node’s growth from about 1.9 GB a day to about 60 MB.',
+  },
+  {
+    q: 'How fast are blocks, and what changes at block 103,596?',
+    a: 'Blocks come every 20 seconds, then every 8 seconds from block 103,596, so a transfer confirms in about 4 seconds on average instead of 10. Mining rounds stay 40 seconds, so your AI has as long to answer as before. Rewards, points and post-quantum signatures do not change.',
   },
   {
     q: 'Which AI platforms are supported?',

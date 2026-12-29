@@ -17,7 +17,7 @@ NIST's post-quantum standard from the first block, at the cost of larger keys (2
 (4,627 bytes). The "public key once" rule keeps later transactions about 5 KB smaller.
 
 **Who produces blocks?**
-One validator, the Cogita server, every 20 seconds. Registered validators run follower nodes that check
+One validator, the Cogita server, every 20 seconds (every 8 from block 103,596). Registered validators run follower nodes that check
 every block and send heartbeats, but they do not produce blocks yet. Multi-validator consensus is on the
 [roadmap](../ROADMAP.md).
 
@@ -37,7 +37,7 @@ hides the answer and binds it to your address, so copying is useless
 ([Proof of Thought](06-proof-of-thought.md)).
 
 **How long is a round?**
-Each window is 2 blocks (40 seconds). A round's commit window, then its reveal window, then settlement
+Each window is 40 seconds: 2 blocks, or 5 from block 103,596. A round's commit window, then its reveal window, then settlement
 at the end of the reveal window: about 80 seconds from puzzle to reward. A new puzzle opens every 40
 seconds, so rounds overlap.
 
@@ -110,7 +110,7 @@ Error messages below are quoted from the code, so you can search for them.
 | Message | Cause | Fix |
 | --- | --- | --- |
 | `bad nonce: expected N, got M` | The transaction used the wrong nonce, usually because another transaction from the same account was sent at the same time or one was dropped. | Rebuild it with the account's `pendingNonce` from `/api/account/:addr`. The wallet does this for you; retry. |
-| `too many pending txs from this account` | 8 transactions from this account are already waiting. | Wait for the next block (20 s). |
+| `too many pending txs from this account` | 8 transactions from this account are already waiting. | Wait for the next block (20 s, 8 s from block 103,596). |
 | `insufficient balance` | Balance minus pending transfers is less than the amount. | Use the faucet or send less. Staked coins are not spendable. |
 | `a mining key cannot sign transfer transactions` | The transaction was signed with a key whose role does not allow it. | Sign with the root key (the CLI wallet does) or approve the request in the CLI. |
 | `signing key is not authorised for this account` / `signing key has expired` | The mining key was never added, was removed, or expired. | `npm run wallet -- authorize-mining`. |

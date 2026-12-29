@@ -10,10 +10,13 @@ export interface AgentInfo {
   model?: string; // what the model says it is, e.g. "claude-opus-5-5"
 }
 
+export interface NextCommit { commitment: string; agent?: AgentInfo }
+
 export type TxPayload =
   | { type: 'transfer'; to: string; amount: number; memo?: string }
   | { type: 'commit'; round: number; commitment: string; agent?: AgentInfo }
-  | { type: 'reveal'; round: number; answer: string; salt: string }
+  /** `next` (from PARAMS.upgrade.fromHeight): also seals an answer for the round after `round`, so mining needs one transaction a round. */
+  | { type: 'reveal'; round: number; answer: string; salt: string; next?: NextCommit }
   /** Root key only: authorise a device key (sending, with optional daily limit) or a mining key (answers only). */
   | { type: 'key_add'; role: 'device' | 'mining'; alg: SigAlg; publicKey: string; expiresAt?: number; dailyLimitUnits?: number; label?: string }
   /** Root key, or a key removing itself. */
@@ -118,6 +121,24 @@ export function makeCommitment(round: number, answer: string, address: string, s
   return sha3Hex(`COGITO_COMMIT_V1|${round}|${normalizeAnswer(answer)}|${address}|${salt}`);
 }
 
+function agentProblem(agent: unknown): string | null {
+  if (agent === undefined) return null;
+  if (typeof agent !== 'object' || agent === null) return 'bad agent';
+  for (const k of ['client', 'model'] as const) {
+    const v = (agent as AgentInfo)[k];
+    if (v !== undefined && (typeof v !== 'string' || v.length > 64)) return `bad agent.${k}`;
+  }
+  return null;
+}
+
+/** Checks a reveal's `next`. Apart from checkTxStateless, because blocks before the upgrade ignore the field. */
+export function nextCommitProblem(next: unknown): string | null {
+  if (typeof next !== 'object' || next === null) return 'bad next';
+  const n = next as NextCommit;
+  if (typeof n.commitment !== 'string' || !/^[0-9a-f]{64}$/.test(n.commitment)) return 'bad next.commitment';
+  return agentProblem(n.agent);
+}
+
 /** Stateless checks: shape, chain id, algorithm allowed, address matches key, signature valid. */
 /** Stateless checks. `verifySignature: false` checks shape only (callers then verify once, after the cheap checks). */
 export function checkTxStateless(tx: Tx, opts: { verifySignature?: boolean } = {}): string | null {
@@ -143,13 +164,7 @@ export function checkTxStateless(tx: Tx, opts: { verifySignature?: boolean } = {
     case 'commit':
       if (!Number.isSafeInteger(p.round) || p.round < 0) return 'bad round';
       if (typeof p.commitment !== 'string' || !/^[0-9a-f]{64}$/.test(p.commitment)) return 'bad commitment';
-      if (p.agent !== undefined) {
-        if (typeof p.agent !== 'object' || p.agent === null) return 'bad agent';
-        for (const k of ['client', 'model'] as const) {
-          const v = p.agent[k];
-          if (v !== undefined && (typeof v !== 'string' || v.length > 64)) return `bad agent.${k}`;
-        }
-      }
+      if (agentProblem(p.agent)) return agentProblem(p.agent);
       break;
     case 'reveal':
       if (!Number.isSafeInteger(p.round) || p.round < 0) return 'bad round';
@@ -210,7 +225,7 @@ const TX_FIELDS = ['chainId', 'genesis', 'from', 'alg', 'publicKey', 'signer', '
 const PAYLOAD_FIELDS: Record<TxPayload['type'], string[]> = {
   transfer: ['to', 'amount', 'memo'],
   commit: ['round', 'commitment', 'agent'],
-  reveal: ['round', 'answer', 'salt'],
+  reveal: ['round', 'answer', 'salt', 'next'],
   key_add: ['role', 'alg', 'publicKey', 'expiresAt', 'dailyLimitUnits', 'label'],
   key_remove: ['key'],
   set_referrer: ['referrer'],
@@ -244,7 +259,13 @@ export function txFormProblem(tx: Tx): string | null {
   for (const k of Object.keys(tx)) if (!TX_FIELDS.includes(k)) return `unknown field "${k.slice(0, 40)}"`;
   const p = tx.payload;
   for (const k of Object.keys(p)) if (k !== 'type' && !PAYLOAD_FIELDS[p.type].includes(k)) return `unknown field "payload.${k.slice(0, 40)}"`;
-  if (p.type === 'commit' && p.agent) for (const k of Object.keys(p.agent)) if (k !== 'client' && k !== 'model') return `unknown field "payload.agent.${k.slice(0, 40)}"`;
+  if (p.type === 'reveal' && p.next !== undefined) {
+    const problem = nextCommitProblem(p.next);
+    if (problem) return problem;
+    for (const k of Object.keys(p.next)) if (k !== 'commitment' && k !== 'agent') return `unknown field "payload.next.${k.slice(0, 40)}"`;
+  }
+  const agent = p.type === 'commit' ? p.agent : p.type === 'reveal' ? p.next?.agent : undefined;
+  if (agent) for (const k of Object.keys(agent)) if (k !== 'client' && k !== 'model') return `unknown field "payload.agent.${k.slice(0, 40)}"`;
   if (!isHex(tx.signature, HEX_SIZE[tx.alg].signature)) return 'the signature must be lowercase hex of the right length';
   if (tx.publicKey !== undefined && !isHex(tx.publicKey, HEX_SIZE[tx.alg].publicKey)) return 'the public key must be lowercase hex of the right length';
   if (p.type === 'key_add' && !isHex(p.publicKey, HEX_SIZE[p.alg].publicKey)) return 'the new key must be lowercase hex of the right length';

@@ -19,7 +19,7 @@ flowchart TD
 | Setup | Produces blocks? | Holds the genesis keys? | Typical machine |
 | --- | --- | --- | --- |
 | Local devnet | Yes, every second | Yes (throwaway) | Your development machine |
-| Main node | Yes, every 20 s | **Yes: the validator and faucet keys** | The Cogita server, a VPS or a container |
+| Main node | Yes, every 20 s (8 s from block 103,596) | **Yes: the validator and faucet keys** | The Cogita server, a VPS or a container |
 | Follower | No, checks and stores every block | No | Anything with Node.js 20+ |
 | Validator node | No; it is a follower that also sends signed heartbeats | No; only a heartbeat-only node key | Any desktop or server that stays on |
 
@@ -293,8 +293,8 @@ Logs: `<data folder>/node.log`.
 
 ## Scheduled upgrades (no reset needed)
 
-Some rule changes switch on at a fixed future round, so existing chain data keeps working. Update **before**
-that round:
+Some rule changes switch on at a fixed future round or block, so existing chain data keeps working. Update **before**
+it:
 
 ```bash
 git pull && npm install
@@ -302,12 +302,16 @@ cd website && npm ci && npm run build && cd ..   # the React home page
 # restart the node (Windows server: run setup again)
 ```
 
-| Change | Switches on | How to check the current round |
+| Change | Switches on | How to check |
 | --- | --- | --- |
 | Puzzle generator v2 | testnet round 25,000 | `curl <node>/api/status` and read `mining.commitRound` |
+| 8-second blocks | block 103,596 (around 31 December 2026, 20:00 UTC) | `curl <node>/api/status` and read `height` and `upgrade` |
 
 A node that keeps old code past that round grades new rounds with the old puzzles and computes a different
 state, so after updating it cannot load that stretch of chain and must be reset.
+
+For the 8-second blocks, a node on old code refuses the first new block and stops following. Nothing is damaged:
+update it and it continues from where it stopped.
 
 ## Repairing a damaged chain
 

@@ -1,7 +1,7 @@
 // The Cogita state machine: blocks, accounts and keys, mining rounds, settlement,
 // Season 1 points and referrals.
 //
-// Mining ("Proof of Thought") works in rounds of PARAMS.roundBlocks blocks:
+// Mining ("Proof of Thought") works in rounds of blocks (how many: see schedule.ts):
 //   round k puzzle  = generated from the hash of block k*R (nobody knows it earlier)
 //   commit window   = blocks k*R+1 .. (k+1)*R        miners post SHA3(answer|account|salt)
 //   reveal window   = blocks (k+1)*R+1 .. (k+2)*R    miners reveal answer + salt
@@ -14,8 +14,9 @@
 
 import { MemoryBlocks, type BlockStore } from './block-store.ts';
 import { PARAMS } from './params.ts';
+import { commitRoundAt, heartbeatMaxAgeBlocks, maxTxPerBlock, roundBlocks, seedHeight, settledRoundAt, upgraded } from './schedule.ts';
 import { addressFromPublicKey, canonicalJson, isAddress, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type SigAlg } from './crypto.ts';
-import { checkTxStateless, verifyTxSignature, makeCommitment, namePriceUnits, normalizeAnswer, signerAddress, txFormProblem, txHash, type AgentInfo, type Tx } from './tx.ts';
+import { checkTxStateless, verifyTxSignature, makeCommitment, namePriceUnits, normalizeAnswer, nextCommitProblem, signerAddress, txFormProblem, txHash, type AgentInfo, type Tx } from './tx.ts';
 import { generatePuzzle, generatePuzzleWithAnswer, type Puzzle } from './puzzle.ts';
 
 export interface GenesisValidator {
@@ -272,12 +273,12 @@ export function genesisHash(g: Genesis): string {
   return sha3Hex(`COGITO_GENESIS_V1|${canonicalJson(g)}`);
 }
 
-function headerBytes(b: Omit<Block, 'hash' | 'signature' | 'txs'>): Uint8Array {
+export function headerBytes(b: Omit<Block, 'hash' | 'signature' | 'txs'>): Uint8Array {
   const { height, prevHash, timestamp, proposer, txRoot, stateRoot } = b;
   return utf8ToBytes(`COGITO_BLOCK_V1|${canonicalJson({ height, prevHash, timestamp, proposer, txRoot, stateRoot })}`);
 }
 
-function computeTxRoot(txs: Tx[]): string {
+export function computeTxRoot(txs: Tx[]): string {
   return sha3Hex(txs.map(hashOf).join(''));
 }
 
@@ -415,7 +416,7 @@ export class Chain {
 
   /** Round whose commit window contains block `height`. */
   static commitRound(height: number): number {
-    return Math.floor((height - 1) / PARAMS.roundBlocks);
+    return commitRoundAt(height);
   }
 
   /** Round whose reveal window contains block `height` (-1 if none). */
@@ -424,7 +425,7 @@ export class Chain {
   }
 
   puzzleSeed(round: number): string | null {
-    const h = round * PARAMS.roundBlocks;
+    const h = seedHeight(round);
     return h <= this.height ? this.hashes[h] : null;
   }
 
@@ -435,17 +436,18 @@ export class Chain {
 
   miningStatus() {
     const next = this.height + 1;
-    const R = PARAMS.roundBlocks;
     const commitRound = Chain.commitRound(next);
     const revealRound = Chain.revealRound(next);
-    const commitClosesAfterHeight = (commitRound + 1) * R;
+    const commitClosesAfterHeight = seedHeight(commitRound + 1);
     return {
       nextHeight: next,
       commitRound,
       commitClosesAfterHeight,
       blocksLeftToCommit: commitClosesAfterHeight - this.height,
       revealRound: revealRound >= 0 ? revealRound : null,
-      revealClosesAfterHeight: revealRound >= 0 ? (revealRound + 2) * R : null,
+      revealClosesAfterHeight: revealRound >= 0 ? seedHeight(revealRound + 2) : null,
+      /** A reveal may also seal the answer for the open round (`next`). */
+      revealCanSealNext: upgraded(next),
       puzzle: this.puzzle(commitRound),
     };
   }
@@ -499,6 +501,19 @@ export class Chain {
     this.otherSpending.set(id, { day, units: (rec?.day === day ? rec.units : 0) + units });
   }
 
+  private recordCommit(from: string, round: number, c: { commitment: string; agent?: AgentInfo }, height: number, hash: string): void {
+    if (!this.commits.has(round)) this.commits.set(round, new Map());
+    this.commits.get(round)!.set(from, { commitment: c.commitment, agent: c.agent, height, txHash: hash, staked: (this.accounts.get(from)?.balance ?? 0) >= PARAMS.minMiningStakeUnits });
+    const m = this.minerStats(from);
+    m.attempts++;
+    m.lastAgent = agentLabel(c.agent);
+    m.lastActiveHeight = height;
+    const ag = this.agentStats(m.lastAgent);
+    ag.attempts++;
+    ag.minerSet.add(from);
+    ag.miners = ag.minerSet.size;
+  }
+
   /** Full validation of `tx` for block `height` at `timestamp`. Mutates state only if valid and `apply` is set. */
   private processTx(tx: Tx, height: number, timestamp: number, apply: boolean, signatureChecked = false): string | null {
     const err = checkTxStateless(tx, { verifySignature: !signatureChecked });
@@ -544,28 +559,27 @@ export class Chain {
       if (p.round !== Chain.commitRound(height)) return `commit window for round ${p.round} is not open (open round: ${Chain.commitRound(height)})`;
       if (this.commits.get(p.round)?.has(tx.from)) return 'already committed this round';
       if (!apply) return null;
-      if (!this.commits.has(p.round)) this.commits.set(p.round, new Map());
-      this.commits.get(p.round)!.set(tx.from, { commitment: p.commitment, agent: p.agent, height, txHash: hash, staked: acct.balance >= PARAMS.minMiningStakeUnits });
-      const m = this.minerStats(tx.from);
-      m.attempts++;
-      m.lastAgent = agentLabel(p.agent);
-      m.lastActiveHeight = height;
-      const ag = this.agentStats(m.lastAgent);
-      ag.attempts++;
-      ag.minerSet.add(tx.from);
-      ag.miners = ag.minerSet.size;
+      this.recordCommit(tx.from, p.round, p, height, hash);
     } else if (p.type === 'reveal') {
       if (p.round !== Chain.revealRound(height)) return `reveal window for round ${p.round} is not open`;
       const c = this.commits.get(p.round)?.get(tx.from);
       if (!c) return 'no commit found for this round';
       if (this.reveals.get(p.round)?.has(tx.from)) return 'already revealed';
       if (makeCommitment(p.round, p.answer, tx.from, p.salt) !== c.commitment) return 'reveal does not match commitment';
+      // Before the upgrade `next` means nothing: a block that holds one is read as it was made.
+      const next = upgraded(height) ? p.next : undefined;
+      if (next !== undefined) {
+        const problem = nextCommitProblem(next);
+        if (problem) return problem;
+        if (this.commits.get(p.round + 1)?.has(tx.from)) return 'already committed this round';
+      }
       if (!apply) return null;
       const seed = this.puzzleSeed(p.round)!;
       const correct = generatePuzzleWithAnswer(seed, p.round).plainAnswer === normalizeAnswer(p.answer);
       if (!this.reveals.has(p.round)) this.reveals.set(p.round, new Map());
       this.reveals.get(p.round)!.set(tx.from, { correct });
       this.minerStats(tx.from).lastActiveHeight = height;
+      if (next) this.recordCommit(tx.from, p.round + 1, next, height, hash);
     } else if (p.type === 'key_add') {
       const keyAddr = addressFromPublicKey(p.publicKey, p.alg);
       if (keyAddr === tx.from) return 'the root key is already the account key';
@@ -681,7 +695,7 @@ export class Chain {
     } else if (p.type === 'heartbeat') {
       if (this.validators.get(tx.from)?.status !== 'active') return 'heartbeats are only for active validators';
       // The block named must be on this chain and recent: proof the node is synced, not just alive.
-      if (p.height >= height || p.height < height - PARAMS.heartbeatMaxAgeBlocks) return `heartbeat must name one of the last ${PARAMS.heartbeatMaxAgeBlocks} blocks`;
+      if (p.height >= height || p.height < height - heartbeatMaxAgeBlocks(height)) return `heartbeat must name one of the last ${heartbeatMaxAgeBlocks(height)} blocks`;
       if (this.hashes[p.height] !== p.hash) return 'heartbeat block hash does not match this chain';
       const hb = this.heartbeats.get(tx.from);
       if (hb && timestamp - hb.last < PARAMS.heartbeatMinIntervalMs) return `too soon: one heartbeat every ${PARAMS.heartbeatMinIntervalMs / 60_000} minutes`;
@@ -749,6 +763,7 @@ export class Chain {
     if (shapeErr) return { ok: false, error: shapeErr };
     const formErr = txFormProblem(tx);
     if (formErr) return { ok: false, error: formErr };
+    if (tx.payload.type === 'reveal' && tx.payload.next !== undefined && !upgraded(this.height + 1)) return { ok: false, error: `a reveal can carry the next answer only after block ${PARAMS.upgrade.fromHeight}` };
     const hash = hashOf(tx);
     if (this.txIndex.has(hash) || this.mempoolIndex.has(hash)) return { ok: false, error: 'duplicate tx' };
     if (tx.genesis !== this.genesisHash) return { ok: false, error: GENESIS_MISMATCH };
@@ -807,9 +822,8 @@ export class Chain {
   // ---------- settlement, points and referrals ----------
 
   private settleIfDue(height: number, timestamp: number): void {
-    const R = PARAMS.roundBlocks;
-    if (height % R !== 0 || height / R < 2) return;
-    const round = height / R - 2;
+    const round = settledRoundAt(height);
+    if (round === null) return;
     const commits = this.commits.get(round) ?? new Map<string, CommitRecord>();
     const reveals = this.reveals.get(round) ?? new Map<string, { correct: boolean }>();
     const solverAddrs = [...reveals.entries()].filter(([, r]) => r.correct).map(([a]) => a).sort();
@@ -1360,7 +1374,7 @@ export class Chain {
     const included: Tx[] = [];
     const skippedSenders = new Set<string>();
     for (const tx of this.mempool) {
-      if (included.length >= PARAMS.maxTxPerBlock) break;
+      if (included.length >= maxTxPerBlock(height)) break;
       if (skippedSenders.has(tx.from)) continue;
       if (this.deviceLimitProblem(tx, timestamp) === null && this.processTx(tx, height, timestamp, true, this.verified.has(tx)) === null) included.push(tx);
       else skippedSenders.add(tx.from);
@@ -1405,6 +1419,7 @@ export class Chain {
     const bytes = headerBytes(block);
     if (sha3Hex(bytes) !== block.hash) throw new Error('bad block hash');
     if (!opts.trusted && !opts.signaturesChecked && !verify(v.alg, v.publicKey, bytes, block.signature)) throw new Error('bad block signature');
+    if (upgraded(height) && block.txs.length > maxTxPerBlock(height)) throw new Error(`more than ${maxTxPerBlock(height)} transactions`);
     if (computeTxRoot(block.txs) !== block.txRoot) throw new Error('bad txRoot');
     const snap = opts.atomic === false ? null : this.snapshot();
     try {
@@ -1426,14 +1441,21 @@ export class Chain {
 
   /** Copy of everything a block can change, for all-or-nothing block application. */
   private snapshot() {
-    return structuredClone({
-      accounts: this.accounts, commits: this.commits, reveals: this.reveals, rounds: this.rounds, miners: this.miners,
-      agents: this.agents, accountTxs: this.accountTxs, names: this.names, ledgers: this.ledgers, referees: this.referees,
+    // History is most of the state and only grows: finished rounds, ledger entries and transaction hashes are
+    // never changed once written. Copying the lists that hold them is enough, and many times faster.
+    const history = {
+      rounds: new Map(this.rounds),
+      accountTxs: new Map(Array.from(this.accountTxs, ([a, l]) => [a, l.slice()])),
+      ledgers: new Map(Array.from(this.ledgers, ([a, l]) => [a, { carry: { ...l.carry }, entries: l.entries.slice() }])),
+    };
+    return Object.assign(history, structuredClone({
+      accounts: this.accounts, commits: this.commits, reveals: this.reveals, miners: this.miners,
+      agents: this.agents, names: this.names, referees: this.referees,
       referralFrom: this.referralFrom, referralCarry: this.referralCarry, burnedUnits: this.burnedUnits,
       selfStakes: this.selfStakes, delegations: this.delegations, validators: this.validators, unbonding: this.unbonding,
       teams: this.teams, memberTeam: this.memberTeam, heartbeats: this.heartbeats, minedUnits: this.minedUnits, stakeDay: this.stakeDay,
       otherSpending: this.otherSpending,
-    });
+    }));
   }
 
   private restore(s: ReturnType<Chain['snapshot']>) {
@@ -1469,7 +1491,7 @@ export class Chain {
   }
 
   liveMiners(rounds = 3) {
-    const since = this.height - rounds * PARAMS.roundBlocks;
+    const since = this.height - rounds * roundBlocks(this.height);
     return [...this.miners.values()].filter((m) => m.lastActiveHeight > since).sort((a, b) => b.lastActiveHeight - a.lastActiveHeight).map((m) => ({ ...m, name: this.primaryName(m.address) }));
   }
 
