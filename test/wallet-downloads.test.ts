@@ -22,7 +22,7 @@ test('the release workflow publishes the files the website links to', () => {
     }
   }
   assert.ok(workflow.includes('SHA256SUMS.txt'), 'checksums are published');
-  assert.match(workflow, /if: github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'/, 'pull requests never publish');
+  assert.match(workflow, /if: \$\{\{ !cancelled\(\) && github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main' && needs\.extension\.result == 'success' && needs\.windows\.result == 'success' \}\}/, 'pull requests never publish');
 });
 
 test('the desktop app gives the page no access to the computer', () => {

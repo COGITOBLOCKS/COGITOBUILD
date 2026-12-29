@@ -170,7 +170,9 @@ jobs:
 
   release:
     name: Publish the release
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # The Mac app may be missing: GitHub cancels its job when no Mac machine is free. The Mac file already
+    # published is kept then, and the other two are still released.
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.extension.result == 'success' && needs.windows.result == 'success' }}
     needs: [extension, windows, mac]
     runs-on: ubuntu-latest
     permissions:
@@ -181,6 +183,14 @@ jobs:
         with:
           path: out
           merge-multiple: true
+      - name: Keep the published Mac app if this run built none
+        if: needs.mac.result != 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -f out/Cogita-Wallet-Mac.dmg
+          gh release download --pattern Cogita-Wallet-Mac.dmg --dir out
+          echo "::warning::The Mac app was not built. The release keeps the Mac app published before."
       - name: Checksums
         working-directory: out
         run: |

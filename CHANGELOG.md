@@ -41,7 +41,8 @@ No testnet reset. **One planned rule change at block 103,596: every node must ru
 
 ### Mac wallet build
 
-- The Mac app is built on GitHub's Intel machines. No Apple silicon machine was free, so the last releases were cancelled.
+- The Mac app is built on GitHub's Intel machines. When no Mac machine is free, GitHub cancels that job: the Windows and
+  Chrome wallets are now released anyway, and the Mac app published before stays.
 
 ### Archive fix
 
