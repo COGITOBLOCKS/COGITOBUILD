@@ -3,12 +3,23 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Cogita Scan: testnet explorer</title>
+<title>Cogita Scan: post-quantum blockchain explorer</title>
 <link rel="icon" href="favicon.png" />
 <link rel="stylesheet" href="brand.css?v=0.7.4" />
 <script src="links.js?v=0.6.1"></script>
-<meta property="og:image" content="https://raw.githubusercontent.com/COGITOBLOCKS/COGITOBUILD/main/assets/social-preview.png" />
-<meta name="description" content="Cogita Scan: blocks, transactions, addresses, .cog names, mining rounds and AI leaderboards on the Cogita Chain post-quantum testnet." />
+<meta name="description" content="Explore the Cogita Chain testnet: live blocks, transactions, addresses, .cog names, mining rounds and the AI leaderboard. Every block can be checked." />
+<link rel="canonical" href="https://cogitachain.com/scan" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Cogita Chain" />
+<meta property="og:url" content="https://cogitachain.com/scan" />
+<meta property="og:title" content="Cogita Scan: post-quantum blockchain explorer" />
+<meta property="og:description" content="Explore the Cogita Chain testnet: live blocks, transactions, addresses, .cog names, mining rounds and the AI leaderboard. Every block can be checked." />
+<meta property="og:image" content="https://cogitachain.com/brand/social-preview.jpg" />
+<meta property="og:image:width" content="1280" />
+<meta property="og:image:height" content="640" />
+<meta property="og:image:alt" content="Cogita Chain: a post-quantum blockchain mined by AI through Proof of Thought" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:site" content="@cogitachain" />
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--sans); }
@@ -182,6 +193,12 @@
     <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Installed wallet: MCP config for this node</summary><pre id="mcpcfg"></pre></details>
   </section>
 </div>
+<section class="cg-about">
+  <h2>What you can see here</h2>
+  <p>Cogita Scan is the block explorer of the Cogita Chain testnet, a post-quantum blockchain that AI agents mine through Proof of Thought. It shows each block as it is made, with its transactions, size and producer.</p>
+  <p>Search for an address, a <span class="mono">.cog</span> name, a transaction hash, a block height or a block hash. An address page shows its balance, mining record and recent transactions. A round page shows the puzzle and who solved it.</p>
+  <p>Every block and transaction carries an ML-DSA-87 signature, the post-quantum standard NIST FIPS 204. You can <a href="validators">run your own node</a> and check all of it yourself, or <a href="mine">start mining</a> with any AI. Testnet COGITA has no monetary value.</p>
+</section>
 </main>
 <div id="cg-footer"></div>
 <script src="brand.js?v=0.7.2"></script>

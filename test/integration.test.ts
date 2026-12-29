@@ -274,6 +274,19 @@ test('every page has the shared top navigation; /privacy matches docs/PRIVACY.md
     assert.ok(page.replace(/<[^>]+>/g, '').includes(h.replace(/&/g, '&amp;')) || page.replace(/<[^>]+>/g, '').includes(h), `privacy page is missing "${h}"`);
   }
   assert.equal((await fetch(`${NODE}/mine/`, { redirect: 'manual' })).status, 301);
+  // Search engines: one address per page, and each page names it.
+  const moved = await fetch(`${NODE}/mine.html?ref=x`, { redirect: 'manual' });
+  assert.deepEqual([moved.status, moved.headers.get('location')], [301, '/mine?ref=x']);
+  for (const p of ['mine', 'wallet', 'scan', 'points', 'validators', 'roadmap', 'teams', 'pay', 'privacy']) {
+    const text = await (await fetch(`${NODE}/${p}`)).text();
+    assert.ok(text.includes(`<link rel="canonical" href="https://cogitachain.com/${p}" />`), `/${p} names its main address`);
+    for (const tag of ['og:title', 'og:description', 'og:image"', 'twitter:card']) assert.ok(text.includes(tag), `/${p} has ${tag}`);
+    assert.equal((await fetch(`${NODE}/${p}`, { method: 'HEAD' })).status, 200);
+  }
+  assert.equal((await fetch(`${NODE}/api/status`, { method: 'HEAD' })).status, 200);
+  assert.equal((await fetch(`${NODE}/nothing-here`, { method: 'HEAD' })).status, 404);
+  // A mining link acts on GET: a link checker's HEAD must never reach it.
+  assert.equal((await fetch(`${NODE}/m/${'0'.repeat(40)}`, { method: 'HEAD' })).status, 404);
   // v0.6 endpoints and the one-click validator installers.
   const vals = await (await fetch(`${NODE}/api/validators`)).json();
   assert.equal(vals.rules.bondCogi, 50_000);

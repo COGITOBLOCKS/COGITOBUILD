@@ -48,6 +48,11 @@ img { max-width: 100%; }
 .cg-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--accent-text); min-width: 0; flex: none; }
 .cg-brand img { width: 30px; height: 30px; flex: none; }
 .cg-brand b { font: 500 17px/1 var(--mono); letter-spacing: -.02em; white-space: nowrap; }
+.cg-about { max-width: 1180px; margin: 0 auto; padding: 40px 20px 56px; }
+.cg-about h2 { font: 500 24px/1.15 var(--sans); letter-spacing: -.015em; color: var(--text); text-transform: none; margin: 0 0 14px; }
+.cg-about p { max-width: 68ch; margin: 0 0 12px; color: var(--text2); font-size: 15px; line-height: 1.6; }
+.cg-about a { color: var(--text); }
+main.pg .cg-about, main.cg-wrap .cg-about { padding-inline: 0; }
 .cg-up { margin: 0; padding: 8px clamp(20px, 3vw, 44px); display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; font: 400 13px/1.5 var(--sans); color: var(--text2); border-bottom: 1px solid var(--line); }
 .cg-up[hidden] { display: none; }
 .cg-up b { font: 400 13px/1.5 var(--mono); color: var(--text); }
