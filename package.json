@@ -26,8 +26,9 @@
     "typecheck": "tsc --noEmit",
     "connect": "tsx src/wallet/connect.ts",
     "build:tokens": "node scripts/design-tokens.mjs",
+    "build:signatures": "tsx scripts/signature-docs.ts",
     "build:roadmap": "node scripts/roadmap-html.mjs",
-    "build:web": "esbuild src/web/mine.ts --bundle --minify --format=iife --target=es2020 --legal-comments=none --outfile=src/node/public/mine.js && esbuild src/web/qr.ts --bundle --minify --format=iife --target=es2020 --legal-comments=none --outfile=src/node/public/qr.js && esbuild src/wallet-app/main.ts --bundle --minify --format=iife --target=es2020 --legal-comments=none --outfile=src/node/public/wallet.js",
+    "build:web": "esbuild src/web/mine.ts --bundle --alias:@noble/post-quantum/falcon.js=./src/web/no-falcon.ts --minify --format=iife --target=es2020 --legal-comments=none --outfile=src/node/public/mine.js && esbuild src/web/qr.ts --bundle --minify --format=iife --target=es2020 --legal-comments=none --outfile=src/node/public/qr.js && esbuild src/wallet-app/main.ts --bundle --alias:@noble/post-quantum/falcon.js=./src/web/no-falcon.ts --minify --format=iife --target=es2020 --legal-comments=none --outfile=src/node/public/wallet.js",
     "build:apps": "npm run build:web && node scripts/build-wallet-apps.mjs"
   },
   "repository": {

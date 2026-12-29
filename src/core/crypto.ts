@@ -7,10 +7,19 @@
 // by a coordinated upgrade without changing address formats or wallet code.
 
 import { ml_dsa65, ml_dsa87 } from '@noble/post-quantum/ml-dsa.js';
+import { falcon1024padded } from '@noble/post-quantum/falcon.js';
 import { sha3_256 } from '@noble/hashes/sha3.js';
 import { bytesToHex, hexToBytes, randomBytes, utf8ToBytes } from '@noble/hashes/utils.js';
 
-export type SigAlg = 'ML-DSA-87' | 'ML-DSA-65';
+/**
+ * FALCON-1024 is the round 3 Falcon with fixed-length signatures, for mining keys only (PARAMS.falcon).
+ * It is not FN-DSA (FIPS 206), which will need a name and address tag of its own.
+ */
+export type SigAlg = 'ML-DSA-87' | 'ML-DSA-65' | 'FALCON-1024';
+export type MlDsaAlg = Exclude<SigAlg, 'FALCON-1024'>;
+
+export const SIG_BYTES: Record<SigAlg, number> = { 'ML-DSA-87': 4627, 'ML-DSA-65': 3309, 'FALCON-1024': 1280 };
+export const PUBLIC_KEY_BYTES: Record<SigAlg, number> = { 'ML-DSA-87': 2592, 'ML-DSA-65': 1952, 'FALCON-1024': 1793 };
 
 interface Scheme {
   keygen(seed: Uint8Array): { publicKey: Uint8Array; secretKey: Uint8Array };
@@ -21,16 +30,17 @@ interface Scheme {
 const SCHEMES: Record<SigAlg, Scheme> = {
   'ML-DSA-87': ml_dsa87 as unknown as Scheme,
   'ML-DSA-65': ml_dsa65 as unknown as Scheme,
+  'FALCON-1024': falcon1024padded as unknown as Scheme,
 };
 
 /** One-byte tags baked into addresses. */
-const ALG_TAG: Record<SigAlg, string> = { 'ML-DSA-87': '87', 'ML-DSA-65': '65' };
+const ALG_TAG: Record<SigAlg, string> = { 'ML-DSA-87': '87', 'ML-DSA-65': '65', 'FALCON-1024': 'f1' };
 
 export const DEFAULT_ALG: SigAlg = 'ML-DSA-87';
 
 export interface KeyPair {
   alg: SigAlg;
-  seed: string; // hex, 32 bytes: the only secret you need to back up
+  seed: string; // hex, 32 bytes: the only secret you need to back up ('' for Falcon: keep secretKey)
   publicKey: string; // hex
   secretKey: string; // hex (derived from seed)
   address: string;
@@ -50,8 +60,8 @@ export function isSigAlg(x: unknown): x is SigAlg {
 
 export interface MLDSABackend {
   name: string;
-  publicKeyFromSeed(alg: SigAlg, seed: Uint8Array): Uint8Array;
-  signWithSeed(alg: SigAlg, seed: Uint8Array, msg: Uint8Array): Uint8Array;
+  publicKeyFromSeed(alg: MlDsaAlg, seed: Uint8Array): Uint8Array;
+  signWithSeed(alg: MlDsaAlg, seed: Uint8Array, msg: Uint8Array): Uint8Array;
 }
 let backend: MLDSABackend | null = null;
 /** Keys made while a backend is active carry `seed:<hex>` instead of the expanded secret key. */
@@ -65,6 +75,8 @@ export function mldsaBackendName(): string {
 }
 
 export function keyPairFromSeed(seedHex: string, alg: SigAlg = DEFAULT_ALG): KeyPair {
+  // Another Falcon implementation, or a later version of this one, can make a different key from the same seed.
+  if (alg === 'FALCON-1024') throw new Error('a Falcon key cannot be restored from a seed');
   const seed = hexToBytes(seedHex);
   if (seed.length !== 32) throw new Error('seed must be 32 bytes');
   if (backend) {
@@ -77,7 +89,16 @@ export function keyPairFromSeed(seedHex: string, alg: SigAlg = DEFAULT_ALG): Key
 }
 
 export function generateKeyPair(alg: SigAlg = DEFAULT_ALG): KeyPair {
+  if (alg === 'FALCON-1024') {
+    const { publicKey, secretKey } = falcon1024padded.keygen(randomBytes(48));
+    return falconKeyPair(bytesToHex(publicKey), bytesToHex(secretKey));
+  }
   return keyPairFromSeed(bytesToHex(randomBytes(32)), alg);
+}
+
+/** A Falcon key from its saved halves. Making one takes about 0.4 s: a server does that in src/node/falcon-keys.ts. */
+export function falconKeyPair(publicKey: string, secretKey: string): KeyPair {
+  return { alg: 'FALCON-1024', seed: '', publicKey, secretKey, address: addressFromPublicKey(publicKey, 'FALCON-1024') };
 }
 
 // ---------- addresses (v2) ----------
@@ -90,6 +111,9 @@ export function generateKeyPair(alg: SigAlg = DEFAULT_ALG): KeyPair {
 const CHECK_ALPHABET = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
 const ADDRESS_RE = /^cog(87|65)_[0-9a-f]{64}_[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{4}$/;
 export const ADDRESS_PATTERN = 'cog(?:87|65)_[0-9a-f]{64}_[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{4}';
+
+/** A Falcon key's own address. Never an account: isAddress says no, so nothing can be sent to it. */
+const FALCON_RE = /^cogf1_[0-9a-f]{64}_[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{4}$/;
 
 function addressChecksum(body: string): string {
   const h = sha3_256(utf8ToBytes(`COGITO_ADDR_V2|${body}`));
@@ -113,6 +137,16 @@ export function isAddress(x: unknown): x is string {
   return addressChecksum(x.slice(0, i)) === x.slice(i + 1);
 }
 
+/** The address of a key that can sign for an account: an account address, or a Falcon mining key's. */
+export function isKeyAddress(x: unknown): x is string {
+  if (isAddress(x)) return true;
+  if (typeof x !== 'string' || !FALCON_RE.test(x)) return false;
+  const i = x.lastIndexOf('_');
+  return addressChecksum(x.slice(0, i)) === x.slice(i + 1);
+}
+
+export const algOfAddress = (address: string): SigAlg => (Object.keys(ALG_TAG) as SigAlg[]).find((a) => address.startsWith(`cog${ALG_TAG[a]}_`)) ?? DEFAULT_ALG;
+
 /** Why an address-looking string is invalid, for friendly error messages. */
 export function addressProblem(x: string): string | null {
   if (isAddress(x)) return null;
@@ -123,11 +157,11 @@ export function addressProblem(x: string): string | null {
 
 /** Short display form: cog87_59038894…c47d_k7q2 */
 export function shortAddress(a: string): string {
-  return isAddress(a) ? `${a.slice(0, 14)}…${a.slice(-9)}` : a;
+  return isKeyAddress(a) ? `${a.slice(0, 14)}…${a.slice(-9)}` : a;
 }
 
 export function sign(alg: SigAlg, secretKeyHex: string, msg: Uint8Array): string {
-  if (secretKeyHex.startsWith(SEED_PREFIX)) {
+  if (alg !== 'FALCON-1024' && secretKeyHex.startsWith(SEED_PREFIX)) {
     const seed = hexToBytes(secretKeyHex.slice(SEED_PREFIX.length));
     if (backend) return bytesToHex(backend.signWithSeed(alg, seed, msg));
     return bytesToHex(SCHEMES[alg].sign(msg, SCHEMES[alg].keygen(seed).secretKey)); // backend switched off since

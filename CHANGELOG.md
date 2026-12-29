@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### A smaller chain (nothing switches on by itself)
+
+- **blocks.slim version 2: about 37% smaller on December traffic.** Addresses and the genesis hash are written once, then
+  named by number. `sudo cogito shrink` converts an existing blocks.slim, without needing archived signatures; every block
+  is compared and the original kept. A version 1 file keeps working. Earlier versions refuse a version 2 file.
+- **Falcon-1024 mining keys, not scheduled.** From `PARAMS.falcon.fromHeight` (unset on the testnet) the hub can give new
+  miners a key with 1,280-byte signatures instead of 4,627. Mining keys only: accounts, device keys and blocks stay on
+  ML-DSA-87. This is round 3 Falcon, not the unfinished FIPS 206. Setting a height is a consensus change.
+- **The announcement is automatic.** The node words it (`falcon.notice` in `/api/status`) and every page and the wallet show
+  it, from the day a height is set. `npm run build:signatures` puts the same into the docs; a test fails until it is run.
+- **The way back.** `PARAMS.falcon.untilHeight` ends Falcon at a block. New miners get ML-DSA-87 keys at once, the pages
+  renew old ones, and earlier blocks stay valid. Setting it is a consensus change too: every node must update first.
+
 ### Easier to find in search engines
 
 - **Every public page names its main address** and has a clearer title, a description and a preview picture for shared links.

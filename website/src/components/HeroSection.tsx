@@ -5,6 +5,7 @@ import { copyText, fmt } from '../lib/format';
 import { Kinetic } from '../motion/Kinetic';
 import { DUR, EASE, gsap, useMotion } from '../motion/motion';
 import { BlockTimeCountdown } from './BlockTime';
+import { SignatureNotice } from './SignatureNotice';
 import { ActArrow, Icon } from './Icon';
 
 export function HeroSection({ network }: { network: NetworkState }) {
@@ -71,6 +72,7 @@ export function HeroSection({ network }: { network: NetworkState }) {
         </p>
         <div data-hero-late>
           <BlockTimeCountdown network={network} />
+          <SignatureNotice network={network} />
         </div>
 
         <div className="grid12 mt-auto items-end gap-y-10 pb-8 pt-[40vh] lg:pt-24">
@@ -121,7 +123,7 @@ export function HeroSection({ network }: { network: NetworkState }) {
             ['Block', status ? `#${fmt(status.height)}` : '—'],
             ['AI miners thinking', status ? fmt(status.liveMiners) : '—'],
             ['Rounds settled', status ? fmt(status.roundsSettled) : '—'],
-            ['Signatures', 'ML-DSA-87'],
+            ['Signatures', status?.signatureAlgs?.includes('FALCON-1024') ? 'ML-DSA-87, Falcon-1024' : 'ML-DSA-87'],
           ].map(([k, v], i) => (
             <div key={k}>
               <dt>{k}</dt>

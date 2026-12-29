@@ -2,7 +2,7 @@
 // carries its algorithm tag and public key, so verification needs no prior state.
 
 import { PARAMS } from './params.ts';
-import { canonicalJson, isAddress, isSigAlg, addressFromPublicKey, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type SigAlg } from './crypto.ts';
+import { canonicalJson, isAddress, isKeyAddress, isSigAlg, PUBLIC_KEY_BYTES, SIG_BYTES, addressFromPublicKey, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type SigAlg } from './crypto.ts';
 
 /** Self-reported identity of the AI doing the mining. Not verifiable; shown as such. */
 export interface AgentInfo {
@@ -145,12 +145,15 @@ export function checkTxStateless(tx: Tx, opts: { verifySignature?: boolean } = {
   if (!tx || typeof tx !== 'object') return 'malformed tx';
   if (tx.chainId !== PARAMS.chainId) return 'wrong chainId';
   if (typeof tx.genesis !== 'string' || !/^[0-9a-f]{64}$/.test(tx.genesis)) return 'missing or bad genesis hash (update your wallet)';
-  if (!isSigAlg(tx.alg) || !PARAMS.allowedSignatureAlgs.includes(tx.alg)) return `signature algorithm not allowed: ${tx.alg}`;
+  if (tx.alg === 'FALCON-1024') {
+    // Only a registered mining key can use it (key_add), never an account's own key.
+    if (tx.publicKey !== undefined || tx.signer === undefined) return 'a Falcon key can only sign as a registered mining key';
+  } else if (!isSigAlg(tx.alg) || !PARAMS.allowedSignatureAlgs.includes(tx.alg)) return `signature algorithm not allowed: ${tx.alg}`;
   if (!isAddress(tx.from)) return 'bad from address';
   if (tx.publicKey !== undefined) {
     if (typeof tx.publicKey !== 'string' || !/^[0-9a-f]+$/.test(tx.publicKey)) return 'bad public key';
     if (tx.signer !== undefined) return 'give either publicKey or signer, not both';
-  } else if (tx.signer !== undefined && !isAddress(tx.signer)) return 'bad signer address';
+  } else if (tx.signer !== undefined && !isKeyAddress(tx.signer)) return 'bad signer address';
   if (!Number.isSafeInteger(tx.nonce) || tx.nonce < 0) return 'bad nonce';
   if (!Number.isSafeInteger(tx.timestamp)) return 'bad timestamp';
   const p = tx.payload;
@@ -173,14 +176,16 @@ export function checkTxStateless(tx: Tx, opts: { verifySignature?: boolean } = {
       break;
     case 'key_add':
       if (p.role !== 'device' && p.role !== 'mining') return 'bad key role';
-      if (!isSigAlg(p.alg) || !PARAMS.allowedSignatureAlgs.includes(p.alg)) return 'key algorithm not allowed';
+      if (p.alg === 'FALCON-1024') {
+        if (p.role !== 'mining') return 'a Falcon key can only be a mining key';
+      } else if (!isSigAlg(p.alg) || !PARAMS.allowedSignatureAlgs.includes(p.alg)) return 'key algorithm not allowed';
       if (typeof p.publicKey !== 'string' || !/^[0-9a-f]+$/.test(p.publicKey)) return 'bad key public key';
       if (p.expiresAt !== undefined && !Number.isSafeInteger(p.expiresAt)) return 'bad expiresAt';
       if (p.dailyLimitUnits !== undefined && (!Number.isSafeInteger(p.dailyLimitUnits) || p.dailyLimitUnits < 0)) return 'bad dailyLimitUnits';
       if (p.label !== undefined && (typeof p.label !== 'string' || p.label.length > 40)) return 'label too long';
       break;
     case 'key_remove':
-      if (!isAddress(p.key)) return 'bad key address';
+      if (!isKeyAddress(p.key)) return 'bad key address';
       break;
     case 'set_referrer':
       if (!isAddress(p.referrer)) return 'bad referrer address';
@@ -240,11 +245,6 @@ const PAYLOAD_FIELDS: Record<TxPayload['type'], string[]> = {
   team_join: ['team'],
   team_leave: [],
 };
-/** Sizes in hex characters. */
-const HEX_SIZE: Record<SigAlg, { publicKey: number; signature: number }> = {
-  'ML-DSA-87': { publicKey: 5184, signature: 9254 },
-  'ML-DSA-65': { publicKey: 3904, signature: 6618 },
-};
 const isHex = (v: unknown, length: number) => typeof v === 'string' && v.length === length && /^[0-9a-f]+$/.test(v);
 
 /**
@@ -266,9 +266,9 @@ export function txFormProblem(tx: Tx): string | null {
   }
   const agent = p.type === 'commit' ? p.agent : p.type === 'reveal' ? p.next?.agent : undefined;
   if (agent) for (const k of Object.keys(agent)) if (k !== 'client' && k !== 'model') return `unknown field "payload.agent.${k.slice(0, 40)}"`;
-  if (!isHex(tx.signature, HEX_SIZE[tx.alg].signature)) return 'the signature must be lowercase hex of the right length';
-  if (tx.publicKey !== undefined && !isHex(tx.publicKey, HEX_SIZE[tx.alg].publicKey)) return 'the public key must be lowercase hex of the right length';
-  if (p.type === 'key_add' && !isHex(p.publicKey, HEX_SIZE[p.alg].publicKey)) return 'the new key must be lowercase hex of the right length';
+  if (!isHex(tx.signature, 2 * SIG_BYTES[tx.alg])) return 'the signature must be lowercase hex of the right length';
+  if (tx.publicKey !== undefined && !isHex(tx.publicKey, 2 * PUBLIC_KEY_BYTES[tx.alg])) return 'the public key must be lowercase hex of the right length';
+  if (p.type === 'key_add' && !isHex(p.publicKey, 2 * PUBLIC_KEY_BYTES[p.alg])) return 'the new key must be lowercase hex of the right length';
   return null;
 }
 

@@ -14,8 +14,8 @@
 
 import { MemoryBlocks, type BlockStore } from './block-store.ts';
 import { PARAMS } from './params.ts';
-import { commitRoundAt, heartbeatMaxAgeBlocks, maxTxPerBlock, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded } from './schedule.ts';
-import { addressFromPublicKey, canonicalJson, isAddress, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type SigAlg } from './crypto.ts';
+import { commitRoundAt, heartbeatMaxAgeBlocks, maxTxPerBlock, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded, falconAllowed } from './schedule.ts';
+import { addressFromPublicKey, canonicalJson, isAddress, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type SigAlg, PUBLIC_KEY_BYTES } from './crypto.ts';
 import { checkTxStateless, verifyTxSignature, makeCommitment, namePriceUnits, normalizeAnswer, nextCommitProblem, signerAddress, txFormProblem, txHash, type AgentInfo, type Tx } from './tx.ts';
 import { generatePuzzle, generatePuzzleWithAnswer, type Puzzle } from './puzzle.ts';
 
@@ -274,6 +274,11 @@ export function agentLabel(agent?: AgentInfo): string {
 export function genesisHash(g: Genesis): string {
   return sha3Hex(`COGITO_GENESIS_V1|${canonicalJson(g)}`);
 }
+
+const falconProblem = (tx: Tx, height: number): string | null =>
+  (tx.alg === 'FALCON-1024' || (tx.payload.type === 'key_add' && tx.payload.alg === 'FALCON-1024')) && !falconAllowed(height)
+    ? height > PARAMS.falcon.fromHeight ? 'Falcon mining keys are switched off again: use an ML-DSA-87 key' : 'Falcon mining keys are not switched on yet'
+    : null;
 
 export function headerBytes(b: Omit<Block, 'hash' | 'signature' | 'txs'>): Uint8Array {
   const { height, prevHash, timestamp, proposer, txRoot, stateRoot } = b;
@@ -561,6 +566,8 @@ export class Chain {
     const err = checkTxStateless(tx, { verifySignature: !signatureChecked });
     if (err) return err;
     if (tx.genesis !== this.genesisHash) return GENESIS_MISMATCH;
+    const falconErr = falconProblem(tx, height);
+    if (falconErr) return falconErr;
     if (!signatureChecked) {
       const sigErr = this.checkSignature(tx);
       if (sigErr) return sigErr;
@@ -629,6 +636,7 @@ export class Chain {
       this.burnMiningFee(tx, height, auth.key, timestamp);
       if (next) this.recordCommit(tx.from, p.round + 1, next, height, hash);
     } else if (p.type === 'key_add') {
+      if (p.alg === 'FALCON-1024' && p.publicKey.length !== 2 * PUBLIC_KEY_BYTES[p.alg]) return 'bad key public key';
       const keyAddr = addressFromPublicKey(p.publicKey, p.alg);
       if (keyAddr === tx.from) return 'the root key is already the account key';
       if (acct.keys.has(keyAddr)) return 'key already registered';
@@ -815,6 +823,8 @@ export class Chain {
     const formErr = txFormProblem(tx);
     if (formErr) return { ok: false, error: formErr };
     if (tx.payload.type === 'reveal' && tx.payload.next !== undefined && !upgraded(this.height + 1)) return { ok: false, error: `a reveal can carry the next answer only after block ${PARAMS.upgrade.fromHeight}` };
+    const falconErr = falconProblem(tx, this.height + 1);
+    if (falconErr) return { ok: false, error: falconErr };
     const hash = hashOf(tx);
     if (this.txIndex.has(hash) || this.mempoolIndex.has(hash)) return { ok: false, error: 'duplicate tx' };
     if (tx.genesis !== this.genesisHash) return { ok: false, error: GENESIS_MISMATCH };

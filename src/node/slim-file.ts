@@ -13,12 +13,15 @@ import { closeSync, existsSync, fstatSync, fsyncSync, ftruncateSync, mkdirSync, 
 import { join } from 'node:path';
 import { rememberTxHash, type Block } from '../core/chain.ts';
 import { txHash, type Tx } from '../core/tx.ts';
+import { SIG_BYTES, algOfAddress } from '../core/crypto.ts';
+import { InternCodec } from './intern.ts';
 import { PackedBlockFile, syncFolder, type DiskIo } from './block-file.ts';
 
 export const BLOCKS_PER_FILE = 1_000;
 /** Inside signatures/: files brought back from the archive for a while (signature-archive.ts). */
 export const FETCHED = 'fetched';
-const MAGIC = 'COGSLM1\n';
+/** Version 2 writes addresses once (intern.ts). A version 1 file stays version 1 until it is converted. */
+const MAGIC = { 1: 'COGSLM1\n', 2: 'COGSLM2\n' } as const;
 const MARK = '#';
 const RECORD_HEAD = 12; // height, length, checksum of both and the body
 const isHex = (s: string) => s.length % 2 === 0 && /^[0-9a-f]*$/.test(s);
@@ -164,11 +167,26 @@ function readAt(fd: number, start: number, length: number): Buffer | undefined {
   return out;
 }
 
+export function slimVersion(path: string): 1 | 2 {
+  if (!existsSync(path)) return 2;
+  const fd = openSync(path, 'r');
+  try {
+    return readAt(fd, 0, MAGIC[1].length)?.toString('latin1') === MAGIC[1] ? 1 : 2;
+  } finally {
+    closeSync(fd);
+  }
+}
+
+/** The blocks of a blocks.slim as they are saved: "#" and a hash for each signature. */
+export function openSlimmed(path: string, version = slimVersion(path), io?: DiskIo): PackedBlockFile {
+  return new PackedBlockFile(path, io, MAGIC[version], version === 2 ? new InternCodec() : undefined);
+}
+
 export class SlimBlockFile extends PackedBlockFile {
   private readonly signatures: SignatureFiles;
 
-  constructor(path: string, signaturesDir: string, io?: DiskIo) {
-    super(path, io, MAGIC);
+  constructor(path: string, signaturesDir: string, io?: DiskIo, version = slimVersion(path)) {
+    super(path, io, MAGIC[version], version === 2 ? new InternCodec() : undefined);
     this.signatures = new SignatureFiles(signaturesDir, this.io);
   }
 
@@ -190,7 +208,7 @@ export class SlimBlockFile extends PackedBlockFile {
   }
 
   protected override fullChars(text: string, block: Block): number {
-    return text.length + signatureChars(block.proposer) - MARK.length + block.txs.reduce((n, t) => n + fullTxChars(t) - JSON.stringify(t).length, 0);
+    return text.length + 2 * SIG_BYTES[algOfAddress(block.proposer)] - MARK.length + block.txs.reduce((n, t) => n + fullTxChars(t) - JSON.stringify(t).length, 0);
   }
 
   /** The whole block, byte for byte as it was made; undefined once its signatures are archived. */
@@ -243,20 +261,18 @@ export class SlimBlockFile extends PackedBlockFile {
 /** The hash cannot be worked out without the signature, so use the one that was saved. */
 const remember = (tx: Tx) => rememberTxHash(tx, tx.signature.slice(1));
 
-const signatureChars = (address: string) => 2 * (address.startsWith('cog65') ? 3309 : 4627);
-
 /** Has this signature been moved to the archive? (What is left is "#" and a hash.) */
 export const isArchived = (signature: string): boolean => signature.startsWith(MARK);
 
 /** Length of a transaction's JSON text with its signature, also when that is archived. */
 export function fullTxChars(tx: Tx): number {
   const chars = JSON.stringify(tx).length;
-  return isArchived(tx.signature) ? chars - tx.signature.length + signatureChars(tx.alg === 'ML-DSA-65' ? 'cog65' : 'cog87') : chars;
+  return isArchived(tx.signature) ? chars - tx.signature.length + 2 * SIG_BYTES[tx.alg] : chars;
 }
 
 /** Every block of a blocks.slim, without its signatures. For tools; the node may be running. */
 export function* readSlim(path: string): Generator<Block> {
-  const file = new PackedBlockFile(path, undefined, MAGIC);
+  const file = openSlimmed(path);
   try {
     for (const span of file.spans()) {
       if (!span.text) return; // being written right now
