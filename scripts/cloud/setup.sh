@@ -69,6 +69,9 @@ if [ -d "$APP/.git" ]; then
   if [ -f "${DATA:-/var/lib/cogito}/blocks.slim" ] && ! as_svc git -C "$APP" cat-file -e FETCH_HEAD:src/node/slim-file.ts 2>/dev/null; then
     echo "That version cannot read blocks.slim. Nothing was changed. Convert back first: docs/CLOUD.md, \"Keep the disk small\"."; exit 1
   fi
+  if [ "$(head -c 7 "${DATA:-/var/lib/cogito}/blocks.slim" 2>/dev/null)" = COGSLM2 ] && ! as_svc git -C "$APP" cat-file -e FETCH_HEAD:src/node/intern.ts 2>/dev/null; then
+    echo "That version cannot read this blocks.slim. Nothing was changed. Put blocks.slim.original back, or convert back first: docs/CLOUD.md, \"Keep the disk small\"."; exit 1
+  fi
   as_svc git -C "$APP" reset -q --hard FETCH_HEAD
 else
   install -d -m 0755 -o "$SVC_USER" -g "$SVC_USER" "$APP"

@@ -133,6 +133,11 @@ export const PARAMS = {
    * Retiring a scheme = removing it from this list in a coordinated upgrade.
    */
   allowedSignatureAlgs: ['ML-DSA-87', 'ML-DSA-65'] as string[],
+  /**
+   * Falcon-1024 mining keys (1,280-byte signatures instead of 4,627) for every block ABOVE fromHeight.
+   * Not scheduled on the testnet. Before setting a height every node must run a version that knows it.
+   */
+  falcon: { fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_FALCON_HEIGHT || Number.MAX_SAFE_INTEGER - 1) : Number.MAX_SAFE_INTEGER - 1 },
 } as const;
 
 export const UNIT = 10 ** PARAMS.decimals;

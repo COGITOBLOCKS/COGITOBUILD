@@ -183,8 +183,10 @@ cmd_backup() {
 }
 
 cmd_shrink() {
-  [ -f "$DATA/blocks.slim" ] && { echo "Already done: $(du -h "$DATA/blocks.slim" | cut -f1) for the whole chain."; exit 0; }
+  # Version 1 of blocks.slim can still be made smaller; that does not need the signatures.
+  [ -f "$DATA/blocks.slim" ] && [ "$(head -c 7 "$DATA/blocks.slim")" != COGSLM1 ] && { echo "Already done: $(du -h "$DATA/blocks.slim" | cut -f1) for the whole chain."; exit 0; }
   local src=$DATA/blocks.jsonl; [ -f "$src" ] || src=$DATA/blocks.cog
+  [ -f "$src" ] || src=$DATA/blocks.slim
   local need free; need=$(( $(stat -c %s "$src") * 6 / 10 / 1048576 + 500 )); free=$(df -m --output=avail "$DATA" | tail -1 | tr -d ' ')
   [ "$free" -gt "$need" ] || { echo "Needs $need MB free, there is $free MB."; exit 1; }
   echo "Stopping the node. The site is down until this is done."

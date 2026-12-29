@@ -21,22 +21,22 @@ const DICTIONARY = Buffer.from(
 );
 
 /** Layout: 4 bytes length of the deflated text, the deflated text, then the raw bytes in order. */
-export function pack(text: string): Buffer {
+export function pack(text: string, dictionary = DICTIONARY): Buffer {
   const raw: Buffer[] = [];
   const rest = text.replace(HEX, (run) => {
     const even = run.length & ~1;
     raw.push(Buffer.from(run.slice(0, even), 'hex'));
     return `\x01${(even / 2).toString(36)}\x02${run.slice(even)}`;
   });
-  const deflated = deflateRawSync(Buffer.from(rest, 'utf8'), { level: 9, dictionary: DICTIONARY });
+  const deflated = deflateRawSync(Buffer.from(rest, 'utf8'), { level: 9, dictionary });
   const size = Buffer.alloc(4);
   size.writeUInt32LE(deflated.length);
   return Buffer.concat([size, deflated, ...raw]);
 }
 
-export function unpack(data: Buffer): string {
+export function unpack(data: Buffer, dictionary = DICTIONARY): string {
   let at = 4 + data.readUInt32LE(0);
-  return inflateRawSync(data.subarray(4, at), { dictionary: DICTIONARY })
+  return inflateRawSync(data.subarray(4, at), { dictionary })
     .toString('utf8')
     .replace(MARK, (_, n: string) => data.toString('hex', at, (at += parseInt(n, 36))));
 }

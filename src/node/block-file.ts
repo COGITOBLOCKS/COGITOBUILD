@@ -12,7 +12,7 @@ import type { Block } from '../core/chain.ts';
 import type { BlockStore } from '../core/block-store.ts';
 import type { Tx } from '../core/tx.ts';
 import { readLineSpans, type LineSpan } from './jsonl.ts';
-import { pack, unpack } from './pack.ts';
+import { PLAIN, type PartCodec } from './intern.ts';
 
 export type BlockHeader = Omit<Block, 'txs'>;
 
@@ -268,8 +268,11 @@ const checksum = (size: Buffer, body: Buffer) => createHash('sha256').update(siz
  * (pack.ts), so one transaction can be read without the rest of the block.
  */
 export class PackedBlockFile extends BlockFile {
-  constructor(path: string, io?: DiskIo, magic = 'COGBLK1\n') {
+  private readonly codec: PartCodec;
+
+  constructor(path: string, io?: DiskIo, magic = 'COGBLK1\n', codec: PartCodec = PLAIN) {
     super(path, io);
+    this.codec = codec;
     const MAGIC = Buffer.from(magic);
     const size = fstatSync(this.fd).size;
     if (size < MAGIC.length) this.writeAll(MAGIC, 0); // new, or stopped while being created
@@ -278,6 +281,7 @@ export class PackedBlockFile extends BlockFile {
   }
 
   protected override *scan(): Generator<LineSpan> {
+    this.codec.begin();
     const size = fstatSync(this.fd).size;
     for (let at = MAGIC_BYTES; at < size; ) {
       const start = at + RECORD_HEAD;
@@ -286,7 +290,7 @@ export class PackedBlockFile extends BlockFile {
       if (next <= size && next > start) {
         const body = this.read(start, next);
         if (checksum(head.subarray(MARKER.length, MARKER.length + 4), body).equals(head.subarray(MARKER.length + 4))) {
-          yield { text: joinBlock(splitParts(body).map(unpack)), start, end: next, next, terminated: true };
+          yield { text: this.learn(body), start, end: next, next, terminated: true };
           at = next;
           continue;
         }
@@ -295,6 +299,27 @@ export class PackedBlockFile extends BlockFile {
       const after = this.findMarker(at + 1, size);
       yield { text: '', start: at, end: after ?? size, next: after ?? size, terminated: after !== undefined };
       at = after ?? size;
+    }
+  }
+
+  /** '' if the block names something from an earlier block that could not be read. */
+  private learn(body: Buffer): string {
+    const mark = this.codec.mark();
+    try {
+      return joinBlock(splitParts(body).map((p) => this.codec.learn(p)));
+    } catch {
+      this.codec.rollback(mark);
+      return '';
+    }
+  }
+
+  override append(block: Block): void {
+    const mark = this.codec.mark();
+    try {
+      super.append(block);
+    } catch (e) {
+      this.codec.rollback(mark);
+      throw e;
     }
   }
 
@@ -319,7 +344,7 @@ export class PackedBlockFile extends BlockFile {
     const at = locateTxs(text, block);
     const bytes = Buffer.from(text);
     const texts = [Buffer.concat([bytes.subarray(0, at[0]), bytes.subarray(at[at.length - 1])]).toString('utf8'), ...block.txs.map((t) => JSON.stringify(t))];
-    const parts = texts.map(pack);
+    const parts = texts.map((t) => this.codec.encode(t));
     const table = Buffer.alloc(4 * (1 + parts.length));
     table.writeUInt32LE(parts.length, 0);
     parts.forEach((p, i) => table.writeUInt32LE(p.length, 4 * (i + 1)));
@@ -331,19 +356,19 @@ export class PackedBlockFile extends BlockFile {
 
   override text(height: number): Buffer | undefined {
     const e = this.entries[height - 1];
-    return e && Buffer.from(joinBlock(splitParts(this.read(e.start, e.end)).map(unpack)));
+    return e && Buffer.from(joinBlock(splitParts(this.read(e.start, e.end)).map((p) => this.codec.decode(p))));
   }
 
   override tx(height: number, index: number): Tx | undefined {
     const e = this.entries[height - 1];
     if (!e || index < 0 || index >= e.txAt.length - 1) return undefined;
-    return JSON.parse(unpack(this.read(e.start + e.txAt[index], e.start + e.txAt[index + 1]))) as Tx;
+    return JSON.parse(this.codec.decode(this.read(e.start + e.txAt[index], e.start + e.txAt[index + 1]))) as Tx;
   }
 
   override header(height: number): (BlockHeader & { txCount: number; bytes: number }) | undefined {
     const e = this.entries[height - 1];
     if (!e) return undefined;
-    const { txs: _none, ...rest } = JSON.parse(unpack(this.read(e.start + 4 * (e.txAt.length + 1), e.start + e.txAt[0]))) as Block;
+    const { txs: _none, ...rest } = JSON.parse(this.codec.decode(this.read(e.start + 4 * (e.txAt.length + 1), e.start + e.txAt[0]))) as Block;
     return { ...rest, txCount: e.txAt.length - 1, bytes: e.chars };
   }
 }

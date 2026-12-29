@@ -12,22 +12,22 @@
 // COGITO_CRYPTO=noble switches this off.
 
 import { createPrivateKey, createPublicKey, sign as osslSign, type KeyObject } from 'node:crypto';
-import { addressFromPublicKey, setMLDSABackend, verify, type SigAlg, type MLDSABackend } from './crypto.ts';
+import { addressFromPublicKey, setMLDSABackend, verify, type MlDsaAlg, type MLDSABackend } from './crypto.ts';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import './native-sha3.ts'; // OpenSSL SHA3-256 (same hashes, faster)
 
 /** ML-DSA object identifiers (NIST CSOR 2.16.840.1.101.3.4.3.x), DER-encoded. */
-const OID: Record<SigAlg, string> = { 'ML-DSA-65': '0609608648016503040312', 'ML-DSA-87': '0609608648016503040313' };
-const PUBLIC_KEY_BYTES: Record<SigAlg, number> = { 'ML-DSA-65': 1952, 'ML-DSA-87': 2592 };
+const OID: Record<MlDsaAlg, string> = { 'ML-DSA-65': '0609608648016503040312', 'ML-DSA-87': '0609608648016503040313' };
+const PUBLIC_KEY_BYTES: Record<MlDsaAlg, number> = { 'ML-DSA-65': 1952, 'ML-DSA-87': 2592 };
 
 /** PKCS#8 PrivateKeyInfo holding only the seed: SEQUENCE { 0, SEQUENCE { OID }, OCTET STRING { [0] seed } }. */
-export function seedOnlyPkcs8(alg: SigAlg, seed: Uint8Array): Buffer {
+export function seedOnlyPkcs8(alg: MlDsaAlg, seed: Uint8Array): Buffer {
   if (seed.length !== 32) throw new Error('seed must be 32 bytes');
   return Buffer.concat([Buffer.from(`3034020100300b${OID[alg]}04228020`, 'hex'), Buffer.from(seed)]);
 }
 
 const cache = new Map<string, KeyObject>();
-function privateKey(alg: SigAlg, seed: Uint8Array): KeyObject {
+function privateKey(alg: MlDsaAlg, seed: Uint8Array): KeyObject {
   const id = `${alg}:${bytesToHex(seed)}`;
   let k = cache.get(id);
   if (!k) {
@@ -50,7 +50,7 @@ const opensslBackend: MLDSABackend = {
 };
 
 /** Published test vectors (docs/SPEC.md §12): seed 00×32 → these addresses. */
-const VECTORS: [SigAlg, string][] = [
+const VECTORS: [MlDsaAlg, string][] = [
   ['ML-DSA-87', 'cog87_277f050a0046117517849a91a6b320111934a576e89d0637794c2c595376665f_fldj'],
   ['ML-DSA-65', 'cog65_d284e8886bf6bcee8d443b3f386e241975e26be73d9521a3e6760488e27693df_9dlj'],
 ];

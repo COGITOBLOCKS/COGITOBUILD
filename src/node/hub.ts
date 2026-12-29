@@ -17,16 +17,17 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { blockTimeMs, roundRewardUnits, roundSeconds, upgraded } from '../core/schedule.ts';
-import { generateKeyPair, keyPairFromSeed, isAddress, randomHex, type KeyPair, type SigAlg } from '../core/crypto.ts';
+import { generateKeyPair, keyPairFromSeed, isAddress, randomHex, type KeyPair, type SigAlg, falconKeyPair } from '../core/crypto.ts';
 import { buildTxFor, makeCommitment, nameProblem, namePriceUnits, type AgentInfo, type Tx, type TxPayload } from '../core/tx.ts';
 import { Chain } from '../core/chain.ts';
 import { PARAMS } from '../core/params.ts';
+import { falconKeys } from '../core/schedule.ts';
 import { generatePuzzleWithAnswer } from '../core/puzzle.ts';
 
 export interface HubUser {
   account: string;
   alg: SigAlg;
-  seed: string; // mining key seed (mining-only; cannot move funds)
+  seed: string; // mining key seed (mining-only; cannot move funds); '' for Falcon
   address: string; // mining key address
   createdAt: number;
 }
@@ -96,15 +97,21 @@ const REQUEST_TTL_MS = 30 * 60_000;
 const MAX_WAITING_REQUESTS = 10;
 const KEEP_REQUESTS = 20;
 
+/** Falcon keys cannot be made again from a seed, so both halves are saved, by key address. In a file of
+ *  their own, because hub.json is written again for every answer and these are 8 KB each. */
+type FalconFile = Record<string, { publicKey: string; secretKey: string }>;
+
 export class Hub {
   private data: HubFile = { version: 1, users: {}, commits: {} };
   private file: string;
+  private falconFile: string;
+  private falcon: FalconFile = {};
   private keys = new Map<string, KeyPair>();
   private requests = new Map<string, HubRequest[]>();
   /** token → sign-up whose key isn't authorised on-chain yet (insertion order = age). */
   private pending = new Map<string, HubUser>();
 
-  constructor(private chain: Chain, dataDir: string, private submit: Submit) {
+  constructor(private chain: Chain, dataDir: string, private submit: Submit, private falconKey: () => KeyPair | null = () => null) {
     this.file = join(dataDir, 'hub.json'); // SECRET-ish: mining-only keys and tokens
     if (existsSync(this.file)) {
       try {
@@ -113,12 +120,24 @@ export class Hub {
         /* start empty rather than refuse to boot */
       }
     }
+    this.falconFile = join(dataDir, 'hub-falcon.json'); // as secret as hub.json
+    if (existsSync(this.falconFile)) {
+      try {
+        this.falcon = JSON.parse(readFileSync(this.falconFile, 'utf8'));
+      } catch {
+        console.error('[hub] hub-falcon.json cannot be read: those miners must sign up again');
+      }
+    }
   }
 
   private save() {
-    const tmp = `${this.file}.tmp`;
-    writeFileSync(tmp, JSON.stringify(this.data), { mode: 0o600 });
-    renameSync(tmp, this.file);
+    this.write(this.file, this.data);
+  }
+
+  private write(file: string, data: unknown) {
+    const tmp = `${file}.tmp`;
+    writeFileSync(tmp, JSON.stringify(data), { mode: 0o600 });
+    renameSync(tmp, file);
   }
 
   static isToken(t: unknown): t is string {
@@ -133,7 +152,8 @@ export class Hub {
     let k = this.keys.get(token);
     if (!k) {
       const u = this.user(token)!;
-      k = keyPairFromSeed(u.seed, u.alg);
+      const saved = this.falcon[u.address];
+      k = saved ? falconKeyPair(saved.publicKey, saved.secretKey) : keyPairFromSeed(u.seed, u.alg);
       this.keys.set(token, k);
     }
     return k;
@@ -150,6 +170,11 @@ export class Hub {
     if (!u || !this.keyRecord(u)) return;
     if (this.users >= MAX_USERS) return; // stays pending (and keeps working) until there's room
     this.pending.delete(token);
+    const k = this.keys.get(token);
+    if (u.alg === 'FALCON-1024' && k) {
+      this.falcon[u.address] = { publicKey: k.publicKey, secretKey: k.secretKey };
+      this.write(this.falconFile, this.falcon); // before hub.json names it
+    }
     this.data.users[token] = u;
     this.save();
   }
@@ -164,7 +189,7 @@ export class Hub {
       this.pending.delete(oldest);
       this.keys.delete(oldest);
     }
-    const k = generateKeyPair();
+    const k = (falconKeys(this.chain.height + 1) && this.falconKey()) || generateKeyPair();
     const token = randomHex(20);
     this.pending.set(token, { account, alg: k.alg, seed: k.seed, address: k.address, createdAt: Date.now() });
     this.keys.set(token, k);
@@ -184,15 +209,18 @@ export class Hub {
   private prune() {
     const now = Date.now();
     let changed = false;
+    let falconChanged = false;
     for (const [t, u] of Object.entries(this.data.users)) {
       if (now - u.createdAt > STALE_JOIN_MS && !this.keyRecord(u)) {
         delete this.data.users[t];
         delete this.data.commits[t];
         this.keys.delete(t);
         changed = true;
+        if (this.falcon[u.address]) falconChanged = delete this.falcon[u.address];
       }
     }
     if (changed) this.save();
+    if (falconChanged) this.write(this.falconFile, this.falcon);
   }
 
   private keyRecord(u: HubUser) {
@@ -207,6 +235,7 @@ export class Hub {
     if (rec && this.pending.has(token)) this.promote(token);
     if (!rec) return { ready: false, reason: 'Mining is not switched on yet. Open the Cogita mining page in the browser where you created your wallet; it finishes the setup automatically (takes about 20 seconds).' };
     if (rec.expiresAt !== undefined && rec.expiresAt < Date.now() + 60_000) return { ready: false, reason: 'Your mining permission has expired. Open the Cogita mining page in your wallet browser: it renews automatically.' };
+    if (u.alg === 'FALCON-1024' && !this.keys.has(token) && !this.falcon[u.address]) return { ready: false, reason: 'Your mining key is no longer on this server. Open the Cogita mining page in your wallet browser to get a new one.' };
     return { ready: true, expiresAt: rec.expiresAt ?? null };
   }
 
