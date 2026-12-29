@@ -123,7 +123,7 @@ the test that needs OpenSSL ML-DSA is skipped with the reason shown.
 |---|---|---|
 | Chrome extension | `ubuntu-latest` | `Cogita-Wallet-Chrome-Extension.zip` |
 | Windows app | `windows-latest` | `Cogita-Wallet-Windows-Setup.exe` (runs `cargo test` first) |
-| Mac app | `macos-latest` | `Cogita-Wallet-Mac.dmg`, universal (runs `cargo test` first) |
+| Mac app | `macos-15-intel` | `Cogita-Wallet-Mac.dmg`, universal (runs `cargo test` first) |
 | Publish the release | `ubuntu-latest` | the release `wallet-v<version>` with the three files and `SHA256SUMS.txt` |
 
 Pull requests that touch the wallet run the three build jobs only, so a broken build shows before
