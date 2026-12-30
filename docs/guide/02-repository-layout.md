@@ -51,6 +51,7 @@ Pure, deterministic code. Nothing here opens a socket or reads the clock for con
 | `open-chain.ts` | Opens a data folder in whichever form it has. |
 | `repair.ts` | Rebuilds a saved chain with missing or damaged blocks from another node's copy. Used by `src/tools/repair-chain.ts`. |
 | `hub.ts` | The **mining hub**. Lets browser and AI-app users mine without installing anything: the hub holds a *mining-only* key per user (it can never move coins), commits their answers and reveals them automatically. Saves to `data/hub.json`. |
+| `docs-pages.ts` | The documentation as web pages at `/docs`, made from the Markdown in `docs/`. |
 | `hub-mcp.ts` | The **hosted MCP connector** at `/mcp/hub/<token>`: mining tools (`cogito_get_puzzle`, `cogito_submit_answer`, `cogito_mining_status`, `cogito_wallet`), read tools (`cogito_check_name`, `cogito_payment_link`, `cogito_approval_status`) and request tools (`cogito_request_send`, `_stake`, `_name`, `_team`) that only ask the person to confirm in the wallet app, over Streamable HTTP, backed by the hub. |
 | `keystore.ts` | Protects the node's own secret keys (validator and faucet) at rest: Windows DPAPI, or scrypt with `COGITO_KEYS_PASSWORD`, or plain JSON with a warning. Migrates and verifies safely. |
 | `clientip.ts` | Works out the real client IP for rate limiting. Trusts proxy headers only from loopback or listed proxies; groups IPv6 by /64. |

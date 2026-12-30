@@ -46,7 +46,9 @@ export const MENU: Array<{ id: string; label: string; lede: string; items: Route
     label: 'Learn',
     lede: 'Read every line',
     items: [
-      { id: 'howto', label: 'How-to guide', href: COGITA_DOCS.userGuide, note: 'The user guide', external: true },
+      { id: 'docs', label: 'Documentation', href: COGITA_DOCS.home, note: 'Every guide, in one place' },
+      { id: 'howto', label: 'How-to guide', href: COGITA_DOCS.userGuide, note: 'The user guide' },
+      { id: 'whitepaper', label: 'Whitepaper', href: COGITA_DOCS.whitepaperText, note: 'The whole design' },
       { id: 'github', label: 'GitHub', href: COGITA_DOCS.github, note: 'MIT licensed', external: true },
     ],
   },

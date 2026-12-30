@@ -10,4 +10,29 @@
   <url><loc>https://cogitachain.com/teams</loc><changefreq>daily</changefreq><priority>0.5</priority></url>
   <url><loc>https://cogitachain.com/pay</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
   <url><loc>https://cogitachain.com/privacy</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://cogitachain.com/docs</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://cogitachain.com/docs/user-guide</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://cogitachain.com/docs/faq</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://cogitachain.com/docs/airdrop-rules</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://cogitachain.com/docs/glossary</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://cogitachain.com/docs/overview</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://cogitachain.com/docs/proof-of-thought</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://cogitachain.com/docs/cryptography</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://cogitachain.com/docs/transactions</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://cogitachain.com/docs/blocks-and-consensus</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://cogitachain.com/docs/points</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://cogitachain.com/docs/staking</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://cogitachain.com/docs/names-and-teams</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://cogitachain.com/docs/security-model</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://cogitachain.com/docs/whitepaper</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://cogitachain.com/docs/specification</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://cogitachain.com/docs/wallets</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://cogitachain.com/docs/wallet-app</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://cogitachain.com/docs/running-a-node</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://cogitachain.com/docs/node-api</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://cogitachain.com/docs/configuration</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://cogitachain.com/docs/contributing</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://cogitachain.com/docs/repository-layout</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://cogitachain.com/docs/testing</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://cogitachain.com/docs/website-and-explorer</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
 </urlset>

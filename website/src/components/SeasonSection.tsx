@@ -126,11 +126,11 @@ export function SeasonSection() {
             <p className="mt-6 border-l-2 border-[var(--warn)] pl-4 text-[var(--step-small)] text-[var(--fg-2)]">
               Testnet COGITA has no monetary value. Season 1 points earned through testnet activity count toward the
               mainnet COGITA airdrop.{' '}
-              <a className="underline decoration-[var(--line-2)] underline-offset-4 hover:decoration-[var(--fg)]" href={COGITA_DOCS.howToPoints} target="_blank" rel="noopener noreferrer">
+              <a className="underline decoration-[var(--line-2)] underline-offset-4 hover:decoration-[var(--fg)]" href={COGITA_DOCS.howToPoints}>
                 Read the points rules
               </a>{' '}
               and{' '}
-              <a className="underline decoration-[var(--line-2)] underline-offset-4 hover:decoration-[var(--fg)]" href={COGITA_DOCS.airdropRules} target="_blank" rel="noopener noreferrer">
+              <a className="underline decoration-[var(--line-2)] underline-offset-4 hover:decoration-[var(--fg)]" href={COGITA_DOCS.airdropRules}>
                 one person, one account
               </a>
               .

@@ -26,6 +26,7 @@ import { FalconKeys } from './falcon-keys.ts';
 import { falconNotice, falconPhase } from '../core/falcon-notice.ts';
 import { buildTx, buildTxFor, txHash, nameProblem, namePriceUnits, normalizeName, type Tx } from '../core/tx.ts';
 import { Hub, cleanAnswer } from './hub.ts';
+import { diagramFile, docsPage } from './docs-pages.ts';
 import { hubMcpHandler } from './hub-mcp.ts';
 import { openBlockFile } from './open-chain.ts';
 import { SignatureArchive } from './signature-archive.ts';
@@ -514,7 +515,7 @@ const server = createServer(async (req, res) => {
     // Website, explorer ("scan") and points page. Each is a separate static page that talks to
     // this node's JSON API, so they can also be hosted elsewhere (see docs/DEPLOY.md).
     if (req.method === 'GET' && !path.startsWith('/api/')) {
-      if (path.length > 1 && path.endsWith('/') && PAGES[path.replace(/\/+$/, '')]) {
+      if (path.length > 1 && path.endsWith('/') && (PAGES[path.replace(/\/+$/, '')] || docsPage(path.replace(/\/+$/, '')))) {
         res.writeHead(301, { location: path.replace(/\/+$/, '') + url.search });
         return res.end();
       }
@@ -533,6 +534,13 @@ const server = createServer(async (req, res) => {
         // Vite gives every build's scripts and styles a new hashed name, so those can cache for a year.
         res.writeHead(200, { 'content-type': siteFile.type, 'cache-control': siteFile.immutable ? 'public, max-age=31536000, immutable' : 'public, max-age=3600' });
         return res.end(readFileSync(siteFile.file));
+      }
+      const doc = docsPage(clean);
+      if (doc) return sendPage(res, doc.replace(/\?v=[\w.-]+"/g, `?v=${ASSET_VERSION}"`), { analytics: true });
+      const diagram = diagramFile(path);
+      if (diagram) {
+        res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=31536000, immutable' }); // named by its content
+        return res.end(readFileSync(diagram));
       }
       const page = PAGES[clean];
       if (page) {

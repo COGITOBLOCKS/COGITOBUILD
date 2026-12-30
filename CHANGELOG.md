@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Documentation on the website
+
+- **25 new pages at `/docs`:** the user guide, whitepaper, specification, FAQ, glossary and every guide chapter, each with its own
+  address, title, description and next and previous links. The node makes them from `docs/`, so they always match the repository.
+- **Every page is linked** from `/docs`, the home page footer, `sitemap.xml` and `llms.txt`; menus and footers lead to these pages
+  instead of GitHub. The dead "AI integration guide" link on the home page is gone.
+- Diagrams are drawn as pictures: run `npm run build:diagrams` after changing one. A test checks every link and section.
+
 ### Faster pages when many people mine
 
 - **Answers are saved together, once a second.** The node wrote the whole of `hub.json` for every hosted answer, and pages

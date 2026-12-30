@@ -284,6 +284,17 @@ test('every page has the shared top navigation; /privacy matches docs/PRIVACY.md
     assert.equal((await fetch(`${NODE}/${p}`, { method: 'HEAD' })).status, 200);
   }
   assert.equal((await fetch(`${NODE}/api/status`, { method: 'HEAD' })).status, 200);
+  // The documentation, made from docs/*.md.
+  for (const p of ['/docs', '/docs/faq']) {
+    const r = await fetch(`${NODE}${p}`);
+    const text = await r.text();
+    assert.equal(r.status, 200);
+    assert.ok(text.includes(`<link rel="canonical" href="https://cogitachain.com${p}" />`) && text.includes('/docs/proof-of-thought'));
+    assert.equal((await fetch(`${NODE}${p}/`, { redirect: 'manual' })).headers.get('location'), p);
+  }
+  const diagram = /\/docs\/diagrams\/\w+\.svg/.exec(await (await fetch(`${NODE}/docs/proof-of-thought`)).text())![0];
+  assert.equal((await fetch(NODE + diagram)).headers.get('content-type'), 'image/svg+xml');
+  assert.equal((await fetch(`${NODE}/docs/not-a-page`)).status, 404);
   assert.equal((await fetch(`${NODE}/nothing-here`, { method: 'HEAD' })).status, 404);
   // A mining link acts on GET: a link checker's HEAD must never reach it.
   assert.equal((await fetch(`${NODE}/m/${'0'.repeat(40)}`, { method: 'HEAD' })).status, 404);
