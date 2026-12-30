@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Faster pages when many people mine
+
+- **Answers are saved together, once a second.** The node wrote the whole of `hub.json` for every hosted answer, and pages
+  waited each time. It now keeps the last 20 answers of each person instead of 60, and saves when it is stopped.
+  A crash (not a normal restart) can lose the hosted answers of the last second or so.
+
 ### A smaller chain (nothing switches on by itself)
 
 - **blocks.slim version 2: about 37% smaller on December traffic.** Addresses and the genesis hash are written once, then
