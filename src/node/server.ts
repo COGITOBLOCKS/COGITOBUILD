@@ -218,6 +218,14 @@ const falconPool = !PEER && validator && ['scheduled', 'active'].includes(falcon
 const hub = !PEER && validator
   ? new Hub(chain, DATA, (tx) => (chain.mempool.length >= MEMPOOL_MAX ? { ok: false as const, error: 'the node is busy (mempool full); try the next round' } : chain.submitTx(tx)), () => falconPool?.take() ?? null)
   : null;
+// A stop or restart (systemd sends SIGTERM) must not lose the answers waiting to be written.
+if (hub) for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, () => {
+  try {
+    hub.flush();
+  } finally {
+    process.exit(0);
+  }
+});
 const hubMcp = hub ? hubMcpHandler(hub, VERSION, publicOrigin) : null;
 
 // ---------- block production / sync ----------

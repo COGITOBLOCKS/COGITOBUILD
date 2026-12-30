@@ -15,6 +15,7 @@
 // connector, or through the mining link).
 
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { blockTimeMs, falconAllowed, roundRewardUnits, roundSeconds, upgraded } from '../core/schedule.ts';
 import { generateKeyPair, keyPairFromSeed, isAddress, randomHex, type KeyPair, type SigAlg, falconKeyPair } from '../core/crypto.ts';
@@ -50,6 +51,11 @@ interface HubFile {
 
 type Submit = (tx: Tx) => { ok: true; hash: string } | { ok: false; error: string };
 
+/** Answers are written to hub.json together, at most this often: writing the whole file for each one kept a busy node's
+ *  only thread occupied, and every page waited. A crash can lose the answers of this last moment. */
+const SAVE_EVERY_MS = 1_000;
+/** Answers kept per person. The pages show the last 8. */
+const KEEP_ANSWERS = 20;
 /** Unauthorised sign-ups (the browser never finished) are dropped after this long. */
 const STALE_JOIN_MS = 24 * 3_600_000;
 const MAX_USERS = 50_000;
@@ -110,6 +116,9 @@ export class Hub {
   private requests = new Map<string, HubRequest[]>();
   /** token → sign-up whose key isn't authorised on-chain yet (insertion order = age). */
   private pending = new Map<string, HubUser>();
+  private unsaved = false;
+  private saves = 0;
+  private timer: NodeJS.Timeout | null = null;
 
   constructor(private chain: Chain, dataDir: string, private submit: Submit, private falconKey: () => KeyPair | null = () => null) {
     this.file = join(dataDir, 'hub.json'); // SECRET-ish: mining-only keys and tokens
@@ -119,6 +128,7 @@ export class Hub {
       } catch {
         /* start empty rather than refuse to boot */
       }
+      for (const list of Object.values(this.data.commits)) if (list.length > KEEP_ANSWERS) list.splice(0, list.length - KEEP_ANSWERS);
     }
     this.falconFile = join(dataDir, 'hub-falcon.json'); // as secret as hub.json
     if (existsSync(this.falconFile)) {
@@ -130,8 +140,39 @@ export class Hub {
     }
   }
 
+  /** Write now. For sign-ups: a lost one could never mine with the key it just authorised. */
   private save() {
+    this.saves++;
+    this.unsaved = false;
     this.write(this.file, this.data);
+  }
+
+  /** Write within SAVE_EVERY_MS, together with whatever else changes until then. */
+  private saveSoon() {
+    this.unsaved = true;
+    this.timer ??= setTimeout(() => void this.saveInBackground(), SAVE_EVERY_MS).unref();
+  }
+
+  private async saveInBackground() {
+    const mine = ++this.saves;
+    const tmp = `${this.file}.next`;
+    this.unsaved = false;
+    try {
+      await writeFile(tmp, JSON.stringify(this.data), { mode: 0o600 });
+      // save() may have written something newer meanwhile: never put this older copy over it.
+      if (mine === this.saves) renameSync(tmp, this.file);
+      else await rm(tmp, { force: true });
+    } catch (e) {
+      this.unsaved = true;
+      console.error(`[hub] hub.json could not be written, trying again: ${(e as Error).message}`);
+    }
+    this.timer = null;
+    if (this.unsaved) this.saveSoon();
+  }
+
+  /** Before the program ends: write what is still waiting. */
+  flush() {
+    if (this.unsaved || this.timer) this.save();
   }
 
   private write(file: string, data: unknown) {
@@ -279,8 +320,8 @@ export class Hub {
     if (!r?.ok) r = this.send(token, { type: 'commit', round, ...sealed }); // tick() still sends the held reveal on its own
     if (!r.ok) throw new Error(r.error);
     list.push({ round, answer, salt, agent: a, committedAt: Date.now() });
-    if (list.length > 60) list.splice(0, list.length - 60);
-    this.save();
+    if (list.length > KEEP_ANSWERS) list.splice(0, list.length - KEEP_ANSWERS);
+    this.saveSoon();
     return { round, txHash: r.hash, revealIn: this.roundSeconds() };
   }
 
@@ -312,7 +353,7 @@ export class Hub {
         else c.revealError = r.error;
       }
     }
-    if (changed) this.save();
+    if (changed) this.saveSoon();
   }
 
   /** Recent rounds with results, newest first. */
