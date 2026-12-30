@@ -149,7 +149,7 @@ export function BeginSection() {
               </p>
             </div>
             <div className="col-span-4 flex items-end lg:col-span-4 lg:col-start-9 lg:justify-end">
-              <a className="link" href={COGITA_DOCS.howToRemote} target="_blank" rel="noopener noreferrer">
+              <a className="link" href={COGITA_DOCS.howToRemote}>
                 <span className="rule">How to add the connector</span>
                 <Icon name="arrow-ur" className="ico" />
               </a>
@@ -163,7 +163,7 @@ export function BeginSection() {
                 The local wallet for Claude Desktop, Claude Code, Cursor, Gemini CLI, Codex and VS Code. Needs Node.js 20 or
                 newer.
               </p>
-              <a className="link mt-2" href={COGITA_DOCS.howToInstall} target="_blank" rel="noopener noreferrer">
+              <a className="link mt-2" href={COGITA_DOCS.howToInstall}>
                 <span className="rule">Full local install guide</span>
                 <Icon name="arrow-ur" className="ico" />
               </a>

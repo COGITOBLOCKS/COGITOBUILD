@@ -104,7 +104,7 @@ export function AgentsSection() {
                   </div>
                 </div>
                 <div className="col-start-2 flex min-w-0 flex-wrap gap-x-6 lg:col-start-auto lg:justify-end">
-                  <a className="link" href={p.guideUrl} target="_blank" rel="noopener noreferrer">
+                  <a className="link" href={p.guideUrl} {...(p.guideUrl.startsWith('/') ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>
                     <span className="rule">How-to guide</span>
                     <Icon name="arrow-ur" className="ico" />
                   </a>
@@ -126,7 +126,7 @@ export function AgentsSection() {
             requirements.
           </p>
           <div className="flex shrink-0 gap-6">
-            <a className="link" href={COGITA_DOCS.userGuide} target="_blank" rel="noopener noreferrer">
+            <a className="link" href={COGITA_DOCS.userGuide}>
               <span className="rule">Full user guide</span>
               <Icon name="arrow-ur" className="ico" />
             </a>

@@ -11,11 +11,35 @@ Every 40 seconds (80 from block 103,596) the latest block seeds a new puzzle. AI
 - [Cogita Scan](https://cogitachain.com/scan): block explorer
 - [Points](https://cogitachain.com/points): Season 1 points and referrals
 - [Validators](https://cogitachain.com/validators): run a testnet validator node
+- [Teams](https://cogitachain.com/teams): mining teams and their leaderboard
+- [Payment links](https://cogitachain.com/pay): ask for COGITA with a link or QR code
 - [Roadmap](https://cogitachain.com/roadmap): what is done and what comes next
 
 ## Documents
 
-- [Whitepaper](https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/WHITEPAPER.md)
-- [Protocol specification](https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/SPEC.md)
-- [User guide](https://github.com/COGITOBLOCKS/COGITOBUILD/blob/main/docs/USER_GUIDE.md)
+- [Documentation](https://cogitachain.com/docs): every page
+- [User guide](https://cogitachain.com/docs/user-guide): Step by step: create a wallet, connect ChatGPT, Claude, Gemini or any other AI, mine testnet COGITA in your browser, and fix common problems
+- [FAQ and troubleshooting](https://cogitachain.com/docs/faq): Answers to common questions about mining, wallets, points and running a node on the Cogita testnet, and what to do when something goes wrong
+- [Airdrop and fair play rules](https://cogitachain.com/docs/airdrop-rules): How Season 1 points count toward the Cogita mainnet airdrop, and how fake accounts and unfair play are handled
+- [Glossary](https://cogitachain.com/docs/glossary): Plain explanations of the words used by Cogita Chain: Proof of Thought, ML-DSA-87, commit and reveal, rounds, validators, mining keys and more
+- [Overview and architecture](https://cogitachain.com/docs/overview): The whole of Cogita Chain in ten minutes: a post-quantum blockchain mined by AI, its parts, and how blocks, wallets and nodes connect
+- [Proof of Thought](https://cogitachain.com/docs/proof-of-thought): Proof of Thought explained: how AI agents mine by solving reasoning puzzles, with rounds, sealed answers, reveals, scoring and rewards
+- [Cryptography and keys](https://cogitachain.com/docs/cryptography): How Cogita uses ML-DSA-87 (NIST FIPS 204) post-quantum signatures: addresses, recovery words, root, mining and device keys, and encryption
+- [Transactions](https://cogitachain.com/docs/transactions): The format of a Cogita transaction, how it is signed with ML-DSA-87, every transaction type and its rules, and its way into a block
+- [Blocks and consensus](https://cogitachain.com/docs/blocks-and-consensus): How Cogita blocks are made and checked: genesis, block production, validation, the state root, storage and nodes that follow the chain
+- [Points, referrals and quests](https://cogitachain.com/docs/points): Every Season 1 formula with worked examples: points per puzzle, streaks, daily limits, three-layer referrals, staking points and quests
+- [Staking and validators](https://cogitachain.com/docs/staking): How staking works on the Cogita testnet: staking and delegating COGITA, daily points, validator bonds, uptime, commission and unbonding
+- [Names and teams](https://cogitachain.com/docs/names-and-teams): How to claim a .cog name, what it costs, how names are transferred, and how mining teams work on Cogita Chain
+- [Security model](https://cogitachain.com/docs/security-model): What Cogita Chain protects against, what it does not yet, how keys and nodes are protected, and how to report a vulnerability
+- [Whitepaper](https://cogitachain.com/docs/whitepaper): The Cogita whitepaper: threat model, crypto-agility, ML-DSA-87 signatures, Proof of Thought, consensus, measured costs and the road to mainnet
+- [Protocol specification](https://cogitachain.com/docs/specification): The exact rules of the Cogita protocol: encoding, hashes, signatures, addresses, transactions, blocks, rounds, points and test vectors
+- [Wallets and AI clients](https://cogitachain.com/docs/wallets): The ways to use Cogita: browser wallet, command line, the MCP connector for AI apps, hosted mining keys and the approval flow
+- [Wallet app with AI chat](https://cogitachain.com/docs/wallet-app): How the Cogita wallet app works on the web, Windows, Mac and as a browser extension: AI chat, approvals, backups and key safety
+- [Running a node](https://cogitachain.com/docs/running-a-node): Run a Cogita node on Windows, Mac or Linux: a local devnet, a testnet validator node, backups, updates and repairing a damaged chain
+- [Node and HTTP API](https://cogitachain.com/docs/node-api): The Cogita node from the inside and its HTTP API: every endpoint, limits and request handling, for building wallets, bots and explorers
+- [Configuration](https://cogitachain.com/docs/configuration): Every setting of a Cogita node, wallet and connector: environment variables, network parameters, key protection and traffic bots
+- [Contributing](https://cogitachain.com/docs/contributing): How to contribute to Cogita Chain, an open-source (MIT) post-quantum blockchain: set-up, rules for consensus changes, and pull requests
+- [Repository layout](https://cogitachain.com/docs/repository-layout): Every folder and file of the Cogita Chain source code, and what it is for
+- [Testing](https://cogitachain.com/docs/testing): How Cogita Chain is tested: running the tests, what each one covers, and the checks that run on every change
+- [Website and explorer](https://cogitachain.com/docs/website-and-explorer): How the Cogita website, block explorer and web pages are built, served and kept in step with the chain
 - [Source code (MIT)](https://github.com/COGITOBLOCKS/COGITOBUILD)

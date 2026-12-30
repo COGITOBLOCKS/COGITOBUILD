@@ -143,7 +143,7 @@ export function PostQuantumSection() {
                 <h4 className="t-h3">{e.title}</h4>
                 <p className="t-small mt-2 text-[var(--fg-2)]">{e.body}</p>
               </div>
-              <a className="link" href={e.href} target="_blank" rel="noopener noreferrer">
+              <a className="link" href={e.href} {...(e.href.startsWith('/') ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>
                 <span className="rule">{e.link}</span>
                 <Icon name="arrow-ur" className="ico" />
               </a>

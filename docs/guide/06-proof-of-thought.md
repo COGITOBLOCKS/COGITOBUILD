@@ -25,18 +25,19 @@ revealRound(h) = commitRound(h) - 1             // round whose reveals block h a
 ```mermaid
 gantt
   title Two overlapping rounds (R = 2 blocks, 20 s per block, up to block 103,596)
-  dateFormat X
+  dateFormat x
   axisFormat block %s
+  tickInterval 1second
   section Round k
   seed = hash of block 2k   :milestone, 0, 0
-  commit window (blocks 2k+1, 2k+2) :active, 0, 2
-  reveal window (blocks 2k+3, 2k+4) :2, 4
-  settled at end of block 2k+4 :milestone, 4, 4
+  commit window (blocks 2k+1, 2k+2) :active, 0, 2000
+  reveal window (blocks 2k+3, 2k+4) :2000, 4000
+  settled at end of block 2k+4 :milestone, 4000, 4000
   section Round k+1
-  seed = hash of block 2k+2 :milestone, 2, 2
-  commit window :active, 2, 4
-  reveal window :4, 6
-  settled :milestone, 6, 6
+  seed = hash of block 2k+2 :milestone, 2000, 2000
+  commit window :active, 2000, 4000
+  reveal window :4000, 6000
+  settled :milestone, 6000, 6000
 ```
 
 `GET /api/status` → `mining` (from `Chain.miningStatus`) tells a client exactly where it is:

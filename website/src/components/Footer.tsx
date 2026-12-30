@@ -1,4 +1,4 @@
-import { COGITA_DOCS, COGITA_DOWNLOADS, COGITA_PAGES, COGITA_SOCIAL } from '../data/cogitaData';
+import { DOC_PAGES, COGITA_DOCS, COGITA_DOWNLOADS, COGITA_PAGES, COGITA_SOCIAL } from '../data/cogitaData';
 import type { NetworkState } from '../hooks/useCogitaNetwork';
 import { fmt } from '../lib/format';
 import { Kinetic } from '../motion/Kinetic';
@@ -24,7 +24,7 @@ const COLS: Array<{ h: string; links: Array<[string, string, boolean?]> }> = [
       ['Points', COGITA_PAGES.points],
       ['Validators', COGITA_PAGES.validators],
       ['Roadmap', COGITA_PAGES.roadmap],
-      ['Run a node', COGITA_DOCS.runNode, true],
+      ['Run a node', COGITA_DOCS.runNode],
     ],
   },
   {
@@ -39,9 +39,9 @@ const COLS: Array<{ h: string; links: Array<[string, string, boolean?]> }> = [
   {
     h: 'Read',
     links: [
-      ['User guide', COGITA_DOCS.userGuide, true],
+      ['Documentation', COGITA_DOCS.home],
+      ['User guide', COGITA_DOCS.userGuide],
       ['Whitepaper (PDF)', COGITA_DOCS.whitepaper, true],
-      ['AI integration guide', '/AI_INTEGRATION_GUIDE.md', true],
       ['Build journal', COGITA_DOCS.journal, true],
       ['Changelog', COGITA_DOCS.changelog, true],
     ],
@@ -123,6 +123,19 @@ export function Footer({ network }: { network: NetworkState }) {
               </li>
             </ul>
           </div>
+        </nav>
+
+        <nav aria-label="Documentation" className="mt-[var(--space-l)] border-t border-[var(--line)] pt-8">
+          <h3 className="t-label">Documentation</h3>
+          <ul className="mt-4 grid list-none grid-cols-2 gap-x-[var(--gutter)] gap-y-1 p-0 md:grid-cols-3 lg:grid-cols-6">
+            {DOC_PAGES.map(([slug, label]) => (
+              <li key={slug}>
+                <a className="link-quiet inline-block py-1 text-[var(--step-small)]" href={`/docs/${slug}`}>
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
         </nav>
 
         <div className="mt-[var(--space-l)] flex flex-col justify-between gap-2 border-t border-[var(--line)] py-5 text-[var(--step-meta)] text-[var(--fg-3)] sm:flex-row">

@@ -17,7 +17,7 @@
 4. [Cryptography and crypto-agility](#4-cryptography-and-crypto-agility)
 5. [Addresses v2](#5-addresses-v2)
 6. [The key system](#6-the-key-system)
-7. [Cogita names (name.cog)](#7-cogito-names-namecog)
+7. [Cogita names (name.cog)](#7-cogita-names-namecog)
 8. [Proof of Thought](#8-proof-of-thought)
 9. [Season 1 points](#9-season-1-points)
 10. [Three-layer referrals](#10-three-layer-referrals)

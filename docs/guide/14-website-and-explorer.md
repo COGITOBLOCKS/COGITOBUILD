@@ -42,6 +42,7 @@ at `/classic`.
 | `/validators` | `validators.html` | Validator list, uptime, how to become one | `/api/validators` |
 | `/roadmap` | `roadmap.html` | The roadmap as a web page (built from `docs/ROADMAP.md` by `npm run build:roadmap`) | none |
 | `/privacy` | `privacy.html` | The privacy policy (`docs/PRIVACY.md` as HTML) | none |
+| `/docs`, `/docs/<name>` | made by `src/node/docs-pages.ts` | The documents in `docs/` as pages. New page: add it to `DOC_GROUPS` there, and to `DOC_PAGES` in `website/src/data/cogitaData.ts`, `sitemap.xml` and `llms.txt` (a test compares them). Changed diagram: `npm run build:diagrams` | none |
 
 Shared files:
 

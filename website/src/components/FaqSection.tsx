@@ -14,7 +14,7 @@ export function FaqSection() {
             <div className="lg:sticky lg:top-[calc(var(--nav-h)+48px)]">
               <Kinetic as="h2" id="faq-title" className="t-h2" text="Asked, *answered.*" />
               <p className="t-small mt-6 max-w-[34ch]">Anything else is in the user guide, or ask in the open on GitHub.</p>
-              <a className="link mt-2" href={COGITA_DOCS.userGuide} target="_blank" rel="noopener noreferrer">
+              <a className="link mt-2" href={COGITA_DOCS.userGuide}>
                 <span className="rule">Read the user guide</span>
                 <Icon name="arrow-ur" className="ico" />
               </a>
