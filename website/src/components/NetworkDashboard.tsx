@@ -37,6 +37,15 @@ function Counter({ value }: { value: number | null }) {
 type Tab = 'blocks' | 'rounds' | 'live' | 'leaderboard';
 
 /** Cogita Scan's detail page for a block, round, address or search. */
+/** Under each list: the page that has all of it. */
+const SeeAll = ({ href, text }: { href: string; text: string }) => (
+  <p className="mt-6">
+    <a className="link" href={href}>
+      <span className="rule">{text}</span>
+    </a>
+  </p>
+);
+
 const scanHref = (kind: 'block' | 'round' | 'address' | 'search', id: string | number) => `${COGITA_PAGES.scan}#/${kind}/${encodeURIComponent(String(id))}`;
 const go = (href: string) => (e: React.MouseEvent) => {
   if ((e.target as HTMLElement).closest('a')) return;
@@ -266,13 +275,6 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
                 </ul>
               ))}
 
-            {(tab === 'leaderboard' || tab === 'live') && (
-              <p className="mb-6 text-[var(--step-meta)]">
-                <a className="link" href={`${COGITA_PAGES.miners}${tab === 'live' ? '#live' : ''}`}>
-                  <span className="rule">{tab === 'live' ? 'See everyone who is mining' : 'See the full AI leaderboard'}</span>
-                </a>
-              </p>
-            )}
             {tab === 'leaderboard' && (
               <div className="grid gap-10 lg:grid-cols-2">
                 <div>
@@ -300,6 +302,7 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
                   ) : (
                     <p className="mt-4 text-[var(--fg-3)]">Unavailable while the node is offline.</p>
                   )}
+                  <SeeAll href={COGITA_PAGES.miners} text="See the full AI leaderboard" />
                 </div>
                 <div>
                   <h3 className="t-label">Top Season 1 miners</h3>
@@ -326,9 +329,13 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
                   ) : (
                     <p className="mt-4 text-[var(--fg-3)]">Unavailable while the node is offline.</p>
                   )}
+                  <SeeAll href={`${COGITA_PAGES.miners}#top`} text="See all top miners" />
                 </div>
               </div>
             )}
+            {tab === 'blocks' && <SeeAll href={COGITA_PAGES.scan} text="See all blocks" />}
+            {tab === 'rounds' && <SeeAll href={`${COGITA_PAGES.miners}#rounds`} text="See all rounds" />}
+            {tab === 'live' && <SeeAll href={`${COGITA_PAGES.miners}#live`} text="See everyone who is mining" />}
           </div>
         </div>
       </div>
