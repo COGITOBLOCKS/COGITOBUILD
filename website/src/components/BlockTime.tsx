@@ -4,7 +4,7 @@ import type { CogitaStatus, NetworkState } from '../hooks/useCogitaNetwork';
 import { fmt } from '../lib/format';
 
 const seconds = (ms: number) => String(ms / 1000);
-/** The block time the network runs at now, as the node reports it: "20 s blocks", then "8 s blocks". */
+/** The block time the network runs at now, as the node reports it: "8 s blocks". */
 export const blockTimeLabel = (status: CogitaStatus) => `${seconds(status.blockTimeMs)} s blocks`;
 
 /** Milliseconds until the last block at the old speed. Uses the node's own height, so a pause moves it. */
@@ -19,11 +19,11 @@ function clock(ms: number): string {
   return `${Math.floor(s / 86400)}d ${two(Math.floor(s / 3600) % 24)}h ${two(Math.floor(s / 60) % 60)}m ${two(s % 60)}s`;
 }
 
-/** Countdown to the faster blocks. Turns into a plain statement by itself once the node reports the switch. */
+/** The block time, or a countdown while the node reports a change that is still to come. */
 export function BlockTimeCountdown({ network }: { network: NetworkState }) {
   const { status, lastUpdatedAt } = network;
   const [, tick] = useState(0);
-  const up = status?.upgrade ?? { ...BLOCK_TIME_UPGRADE, active: false };
+  const up = status?.upgrade ?? { ...BLOCK_TIME_UPGRADE, active: true };
   const counting = !!status && !!lastUpdatedAt && !up.active;
   useEffect(() => {
     if (!counting) return;

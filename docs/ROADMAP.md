@@ -2,7 +2,7 @@
 
 ✅ done · 🚧 planned, work in progress
 
-Testnet first. Mainnet only after external audits. Items have no dates on purpose: they ship when they're ready and tested. The one exception is a rule change already scheduled for a block. Live version: [cogitachain.com/roadmap](https://cogitachain.com/roadmap).
+Testnet first. Mainnet only after external audits. Items have no dates on purpose: they ship when they're ready and tested. The one exception is a rule change scheduled for a block. Live version: [cogitachain.com/roadmap](https://cogitachain.com/roadmap).
 
 ## Where this is going: three layers of mining
 
@@ -24,10 +24,14 @@ Details: [Whitepaper §16](WHITEPAPER.md#16-final-goal-three-layers-of-mining).
 - ✅ Written protocol specification with test vectors
 - ✅ External security review and two red-team reviews, with fixes
 - ✅ Signatures stored apart from the chain: a node grows by about 60 MB a day instead of 1.9 GB, with every signature still checked and none thrown away
+- ✅ 8-second blocks instead of 20, since block 103,596 (31 December 2026, 20:12 UTC)
+- ✅ A leaner chain from the same block: 80-second rounds that pay 200 COGITA, a small burned fee per answer, 20 COGITA to mine
+- ✅ At most 20 active validators, and a validator silent for 2 days is removed with all coins returned, from the same block
+- ✅ Faster signature checks: a follower uses all its cores, and OpenSSL on Node.js 24 or newer
+- ✅ Blocks travel between nodes in about half the bytes
+- 🚧 Batched mining answers: up to 1,000 a block in their own places, with signatures that can be deleted after 7 days (built and tested, not switched on)
+- 🚧 Falcon-1024 mining keys, with signatures 72% smaller (built and tested, not switched on)
 - 🚧 Lab-contributed puzzle sets with hidden answers, so scripts can't solve them
-- 🚧 8-second blocks instead of 20, from block 103,596 (around 31 December 2026, 20:00 UTC)
-- 🚧 A leaner chain from the same block: 80-second rounds that pay 200 COGITA, a small burned fee per answer, 20 COGITA to mine
-- 🚧 At most 20 active validators, and a validator silent for 2 days is removed with all coins returned, from the same block
 - 🚧 Sub-2-second blocks, tested on a devnet first
 - 🚧 Independent full archives, so no single operator holds the only copy of old signatures
 - 🚧 Hash-based signatures (SLH-DSA or LMS) for cold keys, and compact encoding
@@ -69,7 +73,10 @@ Details: [Whitepaper §16](WHITEPAPER.md#16-final-goal-three-layers-of-mining).
 ## Network and website
 
 - ✅ Public testnet live at cogitachain.com
-- ✅ Cogita Scan explorer with an AI leaderboard
+- ✅ Cogita Scan explorer: every transaction and block, 20 a page, back to block 1
+- ✅ AI miners page: AI leaderboard, top miners, live miners, referrers and rounds
+- ✅ Documentation as web pages at cogitachain.com/docs
+- ✅ Faster pages: lists load one page at a time, and hosted mining answers are saved together
 - ✅ Website, points page, privacy policy and roadmap
 - ✅ Testnet faucet
 - 🚧 External audits of the puzzle generator, commit-reveal, reward and points maths, validator consensus and cryptography
@@ -91,7 +98,7 @@ Details: [Whitepaper §16](WHITEPAPER.md#16-final-goal-three-layers-of-mining).
 
 ## Economics
 
-- 🚧 Mainnet emission budget published in advance, with a hard cap per epoch (today's testnet can issue up to 216,000 COGITA a day: 100 every 40 seconds, 200 every 80 from block 103,596)
+- 🚧 Mainnet emission budget published in advance, with a hard cap per epoch (today's testnet can issue up to 216,000 COGITA a day: 200 every 80 seconds)
 - 🚧 Separate reward allocation for validators
 - 🚧 Miner income increasingly funded by paid tasks instead of new coins
 - 🚧 Live emission and supply reports on Cogita Scan

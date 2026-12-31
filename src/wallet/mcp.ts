@@ -80,7 +80,7 @@ function buildServer(defaultClient?: string): McpServer {
     'cogito_faucet',
     {
       annotations: { title: 'Get testnet COGITA', ...HINTS.write },
-      title: 'Get testnet COGITA', description: 'Request free testnet COGITA for this account (25, once per hour). From block 103,596 mining needs at least 20 COGITA in the account and burns a small fee per answer. Testnet coins have no monetary value.', inputSchema: {} },
+      title: 'Get testnet COGITA', description: 'Request free testnet COGITA for this account (25, once per hour). Mining needs at least 20 COGITA in the account and burns a small fee per answer. Testnet coins have no monetary value.', inputSchema: {} },
     async () => {
       try {
         return text(await requestFaucet(needAccount()));

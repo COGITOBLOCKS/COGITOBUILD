@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### 8-second blocks are live
+
+- **Block 103,596 came on 31 December 2026 at 20:12 UTC.** The roadmap, home page, node pages, documentation and whitepaper now
+  describe 8-second blocks, 80-second rounds, 200 COGITA a round, the mining fee and the 20 COGITA minimum as the rules of today.
+- The home page no longer shows a countdown to that block for a moment while it loads.
+- The roadmap, README, home page and guides also list what else is new: Cogita Scan in pages, AI miners, web documentation, faster
+  signature checks and smaller transfers. Batched answers and Falcon-1024 mining keys are listed as built, not switched on.
+
 ### Shorter lists, faster pages
 
 - **Cogita Scan** shows transactions and blocks, 20 at a time, and older pages go back to block 1. New blocks don't move the
@@ -66,7 +74,7 @@
   sitemap, and `/llms.txt` describes the site for AI tools.
 - `HEAD` requests to pages and `/api/status` are answered (they got 404). Mining links (`/m/…`) still accept only `GET`.
 
-No testnet reset. **One planned rule change at block 103,596: every node must run this version before then.**
+No testnet reset. **One rule change at block 103,596 (31 December 2026): a node on an older version stops there until it is updated.**
 
 ### Faster, smaller blocks from block 103,596
 

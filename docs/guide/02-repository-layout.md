@@ -43,7 +43,7 @@ Pure, deterministic code. Nothing here opens a socket or reads the clock for con
 
 | File | What it contains |
 |---|---|
-| `server.ts` | The node program. Reads settings from environment variables, loads or creates genesis and keys, replays `blocks.jsonl`, runs the **validator loop** (a block every 20 s, 8 s from block 103,596) or the **follower loop** (sync every 3 s), sends **heartbeats** for linked validator nodes, serves the **HTTP API**, the web pages and downloads, the **faucet**, the **mining hub** routes and the **hosted MCP** endpoint. |
+| `server.ts` | The node program. Reads settings from environment variables, loads or creates genesis and keys, replays `blocks.jsonl`, runs the **validator loop** (a block every 8 s; 20 s up to block 103,596) or the **follower loop** (sync every 3 s), sends **heartbeats** for linked validator nodes, serves the **HTTP API**, the web pages and downloads, the **faucet**, the **mining hub** routes and the **hosted MCP** endpoint. |
 | `block-file.ts` | The saved chain on disk (`blocks.jsonl`): writes and flushes each block, keeps an index of where blocks and transactions sit, and reads them back on request. |
 | `pack.ts`, `compact.ts` | Lossless packing for blocks, and the conversion between the three saved forms. Used by `src/tools/compact-chain.ts`. |
 | `packed-blocks.ts` | Blocks on their way to another node, in about half the bytes of the JSON. |

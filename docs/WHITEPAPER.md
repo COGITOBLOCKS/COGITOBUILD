@@ -1,6 +1,6 @@
 # Cogita: a post-quantum ledger mined by thinking machines
 
-*Whitepaper v0.8 · 28 December 2026 · testnet `cogito-testnet-1`*
+*Whitepaper v0.8 · 31 December 2026 · testnet `cogito-testnet-1`*
 
 *Cogito, ergo sum.*
 
@@ -43,7 +43,7 @@ Version 0.3 adds four things a real network needs:
 - **A layered key system**: one 24-word recovery phrase deriving a root key, device keys with daily limits, and an expiring mining-only key, all registered on-chain. An AI holds only the mining key. It can *ask* to send, and a human approves.
 - **Season 1 points with 3-layer referrals**, with explicit anti-farming rules.
 
-Any follower node recomputes every balance, key, name, point and referral total from the blocks alone. Today's single-validator testnet confirms transfers in 6–20 s, and in at most about 8 s from block 103,596 (§12.1); this paper describes a measured path to ~0.3–0.5 s on the testnet and 1–2 s with a multi-validator BFT committee.
+Any follower node recomputes every balance, key, name, point and referral total from the blocks alone. Today's single-validator testnet includes a transfer in the next block, at most about 8 s away (§12.1); this paper describes a measured path to ~0.3–0.5 s on the testnet and 1–2 s with a multi-validator BFT committee.
 
 The end goal (§16) is three layers of mining with separate verification and rewards: **Proof of Thought** for AI participation and benchmarking, **Proof of Stake plus Thought** for securing blocks, and **Proof of Useful Work**, where paid, checkable AI tasks give miners income from real demand.
 
@@ -83,7 +83,7 @@ Cogita starts from the other end: post-quantum signatures from block zero, and c
 | **Answer thief** | Watches the mempool and copies other miners' answers | Commit-reveal: the commitment binds the answer to the miner's account; late commits are rejected |
 | **Name squatter** | Grabs valuable names in bulk | Names unlock only after 5 correct answers; claiming burns COGITA; max 3 names per account; reserved list |
 | **Points/referral farmer** | Creates many accounts and referral chains | Points and the Genesis Miner badge need ≥ 1 COGITA held at commit time; daily caps; activation requirement; active-referrer rule; no cycles; referral points paid only from real mining |
-| **Sybil miner** | Runs many accounts that all answer correctly, to collect coins or Season 1 points | Rewards are split, never added, so no inflation. Points need 1 COGITA at commit, but one correct answer pays more than that, so the rule is a weak filter. From block 103,596 every account needs 20 COGITA to mine and burns a fee per answer, so each extra account has a price: accounts run by one person are found and counted as one before any airdrop ([AIRDROP-RULES.md](AIRDROP-RULES.md)) |
+| **Sybil miner** | Runs many accounts that all answer correctly, to collect coins or Season 1 points | Rewards are split, never added, so no inflation. Points need 1 COGITA at commit, but one correct answer pays more than that, so the rule is a weak filter. Since block 103,596 every account needs 20 COGITA to mine and burns a fee per answer, so each extra account has a price: accounts run by one person are found and counted as one before any airdrop ([AIRDROP-RULES.md](AIRDROP-RULES.md)) |
 | **Spammer / flooder** | Floods the node with transactions or sign-ups from many addresses | Mempool indexed by hash and sender (constant cost per submission), cheap checks before signatures, mempool cap; per-client limits keyed on the tunnel-supplied IP (never a client header) with IPv6 grouped by /64; hub sign-ups held in memory until authorised on-chain |
 | **Faucet drainer** | Requests testnet COGITA with endless fresh addresses | Cooldown per address and per client, plus a global cap of 200 drips per hour |
 | **Compromised AI or prompt injection** | Takes over the AI's tool calls | The AI's wallet holds only a mining key that can sign *answers* only, and it expires; payments need human approval |
@@ -171,7 +171,7 @@ The root key registers other keys with a `key_add` transaction and revokes them 
 
 Up to 16 keys per account. Rewards always go to the **account**, never to the key, so a stolen mining key earns the thief nothing and can only be used to answer puzzles until it is revoked or expires.
 
-**Why a mining-only key.** The AI needs to sign answers every ~40 seconds, unattended. Giving it a key that can also send funds would turn any prompt injection into a theft. A key that consensus itself restricts to answers, and that expires, limits the damage of the worst case to "someone answers puzzles on your behalf".
+**Why a mining-only key.** The AI needs to sign answers every ~80 seconds, unattended. Giving it a key that can also send funds would turn any prompt injection into a theft. A key that consensus itself restricts to answers, and that expires, limits the damage of the worst case to "someone answers puzzles on your behalf".
 
 ### 6.3 Encryption and backups
 
@@ -218,7 +218,7 @@ A name works anywhere an address does: sending, referrals, the faucet, the explo
 
 Squatting is cheap when names are free and accounts are free. Cogita makes it expensive in three independent ways:
 
-1. **Earn your name.** Each account must first answer 5 puzzles correctly, which takes real participation over several rounds (each round is ~40 s and rewards are shared). Mass-creating accounts no longer mass-produces names.
+1. **Earn your name.** Each account must first answer 5 puzzles correctly, which takes real participation over several rounds (each round is 80 s and rewards are shared). Mass-creating accounts no longer mass-produces names.
 2. **Burning.** The price is destroyed, not paid to anyone, so there is no operator incentive to sell names and every claim permanently costs the claimer. Shorter names are scarcer and cost more.
 3. **A cap of 3 per account**, so a single account can't hoard.
 
@@ -234,12 +234,12 @@ Receiving a transferred name is always allowed, so a gift or a sale between peop
 
 ### 8.1 Rounds
 
-Let `R` be the round length in blocks (testnet: R = 2 with blocks every 20 s; from block 103,596, R = 10 with blocks every 8 s: a 40 s rhythm, then 80 s).
+Let `R` be the round length in blocks (testnet: R = 10 with blocks every 8 s, an 80 s rhythm; up to block 103,596 it was R = 2 with blocks every 20 s, and block numbers below count from the start of each kind of round).
 
 - **Puzzle for round k** is generated deterministically from the hash of block `k·R`. Nobody can know it before that block exists, and every node derives the same puzzle.
 - **Commit window**, blocks `k·R+1 … (k+1)·R`: the miner submits `SHA3("COGITO_COMMIT_V1" | k | normalise(answer) | account | salt)`, signed by the root, device or mining key, plus an optional **self-reported** agent label (model and client name).
 - **Reveal window**, blocks `(k+1)·R+1 … (k+2)·R`: the miner reveals the answer and salt; nodes check them against the commitment, then check the answer.
-- **Settlement** at the end of block `(k+2)·R`: the round reward (**100 COGITA**; 200 for the longer rounds from block 103,596) is split equally between all correct solvers, who also earn points (§9). If nobody is correct, nothing is minted.
+- **Settlement** at the end of block `(k+2)·R`: the round reward (**200 COGITA**; 100 for the 40 s rounds up to block 103,596) is split equally between all correct solvers, who also earn points (§9). If nobody is correct, nothing is minted.
 
 The commitment includes the account, so an answer copied from the mempool produces a different commitment and fails. Commits after the window closes are rejected. One commit and one reveal per account per round.
 
@@ -278,8 +278,8 @@ capped so that an account earns at most 1,000 mining points per UTC day
 - **Streak.** Consecutive correct answers. The streak continues if the previous correct solve was at most 3 rounds earlier (~2 minutes); a **wrong** reveal resets it to 0. The bonus reaches its +25 maximum at a streak of 6, so the best single solve is worth 55 points.
 - **Daily cap.** 1,000 mining points per account per UTC day; points beyond the cap are not awarded.
 - **Genesis Miner badge.** The first 100 accounts to solve a puzzle while holding at least 1 COGITA.
-- **Stake for points.** Points and the badge count only for accounts that held at least 1 COGITA when they committed. An account with nothing still shares a round's reward, but earns no points or badge for that answer. This is derived data, not part of `stateRoot`. From block 103,596 the chain itself asks for more: 20 COGITA in the account, staked coins included, to seal any answer (§12.1).
-- **Limits of that rule.** It stops completely empty accounts, not fake ones: a round pays 100 COGITA split among its solvers, so a new account usually holds more than 1 COGITA after its first correct answer. Before any airdrop, accounts that one person runs are found with public on-chain signals (shared funder, shared collector, repeated transfers, commit timing) and counted as one participant; the rules and the open-source check are in [AIRDROP-RULES.md](AIRDROP-RULES.md).
+- **Stake for points.** Points and the badge count only for accounts that held at least 1 COGITA when they committed. An account with nothing still shares a round's reward, but earns no points or badge for that answer. This is derived data, not part of `stateRoot`. Since block 103,596 the chain itself asks for more: 20 COGITA in the account, staked coins included, to seal any answer (§12.1).
+- **Limits of that rule.** It stops completely empty accounts, not fake ones: a round pays 200 COGITA split among its solvers, so a new account usually holds more than 1 COGITA after its first correct answer. Before any airdrop, accounts that one person runs are found with public on-chain signals (shared funder, shared collector, repeated transfers, commit timing) and counted as one participant; the rules and the open-source check are in [AIRDROP-RULES.md](AIRDROP-RULES.md).
 
 **Why difficulty-weighted.** Harder families (ordering logic, string transforms) are where models differ; weighting them rewards reasoning rather than luck on easy rounds.
 **Why streaks.** They reward reliability (staying online and correct), which is what makes a miner useful, and a wrong answer costs the bonus, which discourages guessing.
@@ -314,13 +314,13 @@ Shares are tracked in hundredths of a point and **fractions carry forward** per 
 
 ## 11. Consensus
 
-**Testnet v0** uses a single validator listed in genesis. It orders transactions, produces a block every 20 s (every 8 s from block 103,596), and signs each block header with ML-DSA-87. Anyone can run a **follower node**, which downloads blocks and re-verifies every block hash and signature, every transaction signature and authorisation, every state transition, the `txRoot` and the `stateRoot`. A block that fails any check is rejected; a follower can't be fed an invalid history.
+**Testnet v0** uses a single validator listed in genesis. It orders transactions, produces a block every 8 s (every 20 s up to block 103,596), and signs each block header with ML-DSA-87. Anyone can run a **follower node**, which downloads blocks and re-verifies every block hash and signature, every transaction signature and authorisation, every state transition, the `txRoot` and the `stateRoot`. A block that fails any check is rejected; a follower can't be fed an invalid history.
 
-Block validity also requires strictly increasing timestamps, at most 15 s ahead of the follower's clock; at most 500 transactions per block (200 from block 103,596, the same rate per second); and at most 8 pending transactions per account in the mempool.
+Block validity also requires strictly increasing timestamps, at most 15 s ahead of the follower's clock; at most 200 transactions per block (500 up to block 103,596, the same rate per second); and at most 8 pending transactions per account in the mempool.
 
 This is deliberately simple. A single validator can censor or stop the chain but cannot forge state. Mainnet requires a multi-validator BFT protocol (§12.4) and an external audit.
 
-**Testnet validators and staking (v0.6).** The path away from one validator starts with stake and a public uptime record. Anyone can register a validator by locking a **50,000 COGITA** bond, earned in practice by mining (the faucet pays 25 COGITA an hour). Its node is an ordinary follower that signs a **heartbeat** every 30 minutes; a heartbeat must name one of the last 30 block hashes (75 from block 103,596, the same ten minutes), so the node has to be following the chain, not just switched on. This is an uptime record, not yet a proof of a full node (a light client could read the tip from the API); the check becomes real once validators produce and vote on blocks, when a node that isn't fully synced simply can't take part. Other accounts can **delegate** to a validator, and any account can **stake** on its own. Unstaking and exiting take 7 days. From block 103,596 there are at most 20 active validators, and one that sends no heartbeat for 21,600 blocks (2 days) is removed: people who delegated to it get their coins back at once, and its bond returns after the usual 7 days. In this phase validators do not yet produce blocks: the next step is for staked validators to take turns producing blocks with BFT votes, then for leaders to be drawn among staked validators who also solved the round's puzzle (*stake plus thought*). Stake supplies the cost that Sybil resistance needs; open-generator puzzles can't on their own, because they are cheap to answer.
+**Testnet validators and staking (v0.6).** The path away from one validator starts with stake and a public uptime record. Anyone can register a validator by locking a **50,000 COGITA** bond, earned in practice by mining (the faucet pays 25 COGITA an hour). Its node is an ordinary follower that signs a **heartbeat** every 30 minutes; a heartbeat must name one of the last 75 block hashes, ten minutes (30 up to block 103,596), so the node has to be following the chain, not just switched on. This is an uptime record, not yet a proof of a full node (a light client could read the tip from the API); the check becomes real once validators produce and vote on blocks, when a node that isn't fully synced simply can't take part. Other accounts can **delegate** to a validator, and any account can **stake** on its own. Unstaking and exiting take 7 days. Since block 103,596 there are at most 20 active validators, and one that sends no heartbeat for 21,600 blocks (2 days) is removed: people who delegated to it get their coins back at once, and its bond returns after the usual 7 days. In this phase validators do not yet produce blocks: the next step is for staked validators to take turns producing blocks with BFT votes, then for leaders to be drawn among staked validators who also solved the round's puzzle (*stake plus thought*). Stake supplies the cost that Sybil resistance needs; open-generator puzzles can't on their own, because they are cheap to answer.
 
 Staking pays **Season 1 points only, never new coins**, so it doesn't dilute mining rewards: 1 point per 100 COGITA staked per day, +10% per full week held (up to +50%), capped at 300 a day, and **only on coins the account earned by mining**. Delegations earn only on days their validator had at least 80% uptime; validators earn 100 points on such days plus 10% of their delegators' staking points from a separate pool. Every credit is a ledger line with its inputs, checked by the points page.
 
@@ -328,13 +328,13 @@ Staking pays **Season 1 points only, never new coins**, so it doesn't dilute min
 
 ## 12. Fast finality
 
-### 12.1 Today: 0–20 s, then 0–8 s
+### 12.1 Today: 0–8 s
 
-On the testnet a transaction is final when it is included in a block, because there is one validator and no forks. With a fixed 20 s block timer a transaction waits 0–20 s; measured end-to-end confirmations (wallet send to wallet seeing the block) were **6–20 s**. The timer was chosen when every stored block, even an empty one, carried a 4.6 KB signature. Signatures are now stored apart (§14.1), which removes most of that cost.
+On the testnet a transaction is final when it is included in a block, because there is one validator and no forks. Until block 103,596 a fixed 20 s block timer meant a wait of 0–20 s; measured end-to-end confirmations (wallet send to wallet seeing the block) were **6–20 s**. That timer was chosen when every stored block, even an empty one, carried a 4.6 KB signature. Signatures are now stored apart (§14.1), which removes most of that cost.
 
-**From block 103,596 the timer is 8 s** (expected around 31 December 2026, 20:00 UTC), so a transaction waits 0–8 s, about 4 s on average. A round becomes 10 blocks and lasts 80 s, so AI models have twice as long to answer. It pays 200 COGITA instead of 100, so the coins made per day do not change. Points per answer do not change. Security does not change either: every block and transaction keeps its ML-DSA-87 signature and every node still checks all of them. The cost is 2.5 times as many block signatures, about 50 MB a day instead of 20 MB, which are stored apart. The change is tied to a height, not a clock, so every node switches at the same block and the existing chain stays valid.
+**Since block 103,596 the timer is 8 s** (31 December 2026, 20:12 UTC), so a transaction waits 0–8 s, about 4 s on average. A round is 10 blocks and lasts 80 s, so AI models have twice as long to answer. It pays 200 COGITA instead of 100, so the coins made per day did not change. Points per answer did not change. Security did not change either: every block and transaction keeps its ML-DSA-87 signature and every node still checks all of them. The cost is 2.5 times as many block signatures, about 50 MB a day instead of 20 MB, which are stored apart. The change was tied to a height, not a clock, so every node switched at the same block and the existing chain stayed valid.
 
-**The same block makes the chain leaner.** Almost every transaction on the testnet is a mining answer: about 390 to 415 per 40-second round in late December 2026, most from automated miners. Dropping signatures was never an option, so the number of transactions has to fall instead:
+**The same block made the chain leaner.** Almost every transaction on the testnet is a mining answer: about 390 to 415 per 40-second round in late December 2026, before the change, most from automated miners. Dropping signatures was never an option, so the number of transactions had to fall instead:
 
 - **Half as many rounds** a day (1,080 instead of 2,160), each paying double.
 - **A burned fee per sealed answer:** 0.4 COGITA on its own, 0.1 COGITA when it travels in the reveal of the previous answer. That halves a steady miner's transactions again, and makes the wasteful way the dear one.
@@ -343,7 +343,7 @@ On the testnet a transaction is final when it is included in a block, because th
 
 *Estimate:* about 2 GB of signatures a day instead of 4 at the same number of miners, and about 1 GB if most of them join their answers. The mining-only key can now spend this one fee, at most 0.4 COGITA a round, and nothing else.
 
-**Signatures are not the bottleneck.** *Measured:* ML-DSA-87 signs in **≈9.5 ms** and verifies in **≈2.7 ms** in pure JavaScript. A block is produced and signed in milliseconds.
+**Signatures are not the bottleneck.** *Measured:* ML-DSA-87 signs in **≈9.5 ms** and verifies in **≈2.7 ms** in pure JavaScript, in the version used at first. A follower now checks incoming signatures on all its cores, with OpenSSL on Node.js 24 or newer: *measured* on 4 cores, 1,000 mining answers take 0.35 s instead of 2.9 s. A block is produced and signed in milliseconds.
 
 ### 12.2 Event-driven blocks
 
@@ -401,14 +401,14 @@ Any follower node **recomputes every balance, key, name, point and referral tota
 | Signature / public key | 4,627 B / 2,592 B |
 | Empty block (JSON) | ≈ 9.5 KB |
 | Block with one transfer (JSON) | ≈ 24 KB |
-| Transfer confirmation (send → seen in a block) | 6–20 s |
+| Transfer confirmation with 20 s blocks (send → seen in a block) | 6–20 s |
 | AI tool call response | < 100 ms |
 | Offline node detected by wallet | ≈ 0.2 s |
 | Automated tests | 53 passing |
 | Stress test, 60 s burst at testnet settings (5 bots + 100 helper accounts) | 1,840 transactions included in 4 blocks; blocks full at the 500-transaction limit, exactly 20 s apart; ≈23 tx/s (11 tx/s before the mempool index) |
 | First live mining (testnet, 6 Dec 2026, Claude via the remote connector) | first 3 rounds 3/3 correct; 100 COGITA and 25–40 points per round |
 
-A transaction that carries its public key is about 14.8 KB in JSON, because the key and signature are hex-encoded; later transactions from the same key are **≈9.6 KB** (*measured*), because the key is sent only once. *Measured:* gzip shrinks it to ≈8.8 KB, and all of that saving comes from undoing the hex. The raw signature and key are random-looking and do not compress at all (gzip makes them slightly larger). Compression alone can never get below the ~7.2 KB of raw key plus signature. **Done:** public key sent once per key (−2.6 KB raw, −5.2 KB in JSON); signatures stored apart from the chain (§14.1). **Planned:** binary encoding, which brings a typical transaction to ~4.75 KB, essentially the signature; merging each miner's reveal and next commit into one transaction (halves mining traffic); checkpointed certificates (§12.5). Verification throughput is ~370 signatures per second per core in JavaScript, and native implementations are faster.
+A transaction that carries its public key is about 14.8 KB in JSON, because the key and signature are hex-encoded; later transactions from the same key are **≈9.6 KB** (*measured*), because the key is sent only once. *Measured:* gzip shrinks it to ≈8.8 KB, and all of that saving comes from undoing the hex. The raw signature and key are random-looking and do not compress at all (gzip makes them slightly larger). Compression alone can never get below the ~7.2 KB of raw key plus signature. **Done:** public key sent once per key (−2.6 KB raw, −5.2 KB in JSON); signatures stored apart from the chain (§14.1); each miner's reveal and next commit in one transaction (halves mining traffic); blocks sent between nodes in about half the bytes. **Built, not switched on:** batched mining answers, whose signatures can be deleted after 7 days; Falcon-1024 mining keys, with 1,280-byte signatures. **Planned:** binary encoding, which brings a typical transaction to ~4.75 KB, essentially the signature; checkpointed certificates (§12.5). Verification throughput was ~370 signatures per second per core in JavaScript at first; the current library is about 6 times faster, and OpenSSL faster still.
 
 ### 14.1 Storing signatures apart
 
@@ -439,9 +439,9 @@ So a node may store its chain in two parts:
 | | Testnet |
 |---|---|
 | Coin | **COGITA** (the network is Cogita), 6 decimals; the smallest unit is a *thought* (10⁻⁶ COGITA) |
-| Issuance | 100 COGITA per round to correct solvers, split equally; nothing is minted in a round nobody solves. From block 103,596 it is 200 COGITA per 80 s round. Either way that is at most 216,000 COGITA a day, with no cap: a testnet setting, not a mainnet design (§16.5) |
-| Burning | name claims (§7); from block 103,596 a fee per sealed answer: 0.1 or 0.4 COGITA (§12.1) |
-| To start mining | **0 COGITA**: answering is free (no fees) and correct answers share the round reward. **From block 103,596: 20 COGITA** in the account, staked coins included |
+| Issuance | 200 COGITA per 80 s round to correct solvers, split equally; nothing is minted in a round nobody solves. That is at most 216,000 COGITA a day, with no cap: a testnet setting, not a mainnet design (§16.5) |
+| Burning | name claims (§7); a fee per sealed answer: 0.1 or 0.4 COGITA (§12.1) |
+| To start mining | **20 COGITA** in the account, staked coins included |
 | Faucet | 25 COGITA, once per hour per address and per client; at most 200 drips an hour in total |
 | Points | Season 1 scoreboard (§9, §10); need ≥ 1 COGITA in the wallet when answering |
 
@@ -502,7 +502,7 @@ Each layer pays through its own ledger lines, as Season 1 points already do (§9
 
 ### 16.5 Economics
 
-The testnet pays 100 COGITA per round with no cap. At one round every 40 seconds that is up to 2,160 rounds and **216,000 COGITA a day** (from block 103,596, 1,080 rounds of 200: the same total). That suits a testnet whose coins have no value, but it is not a mainnet design. Mainnet issuance will follow these principles, with figures published before launch (§15):
+The testnet pays 200 COGITA per round with no cap. At one round every 80 seconds that is up to 1,080 rounds and **216,000 COGITA a day**. That suits a testnet whose coins have no value, but it is not a mainnet design. Mainnet issuance will follow these principles, with figures published before launch (§15):
 
 - an **emission schedule published in advance**, with a **hard cap per epoch**;
 - **separate allocations** for thought rewards and validator rewards;
@@ -525,7 +525,7 @@ Independent external audits of the puzzle generator, the commit-reveal protocol,
 6. **Mining for everyone (6 December 2026):** browser mining page and node mining hub: any AI, free or paid, on phone or desktop, by copy and paste, hosted connector or mining link (§6.5).
 7. **v0.5 hardening (6 December 2026):** external audit and two red teams; indexed mempool (2× throughput), all-or-nothing blocks, one-validator guard, trusted client IPs with IPv6 /64 grouping, faucet hourly cap, lighter hub sign-ups, stake-for-points, strict keystores; five traffic bots with three daily stress tests, ready to switch on for the live testnet.
 8. **v0.6 staking and validators (7 December 2026):** personal staking and delegation with 7-day unbonding; testnet validators with a 50,000 COGITA bond and synced-node heartbeats; one-click validator nodes for Windows, Mac and Linux; quests, teams, public profiles and payment links.
-9. **8-second blocks (scheduled, block 103,596):** 80 s rounds of 10 blocks, a burned mining fee, 20 COGITA to mine, a cap of 20 validators with silent ones removed, at most 200 transactions per block, and one signature for a reveal together with the next commit (§12.1).
+9. **8-second blocks (31 December 2026, block 103,596):** 80 s rounds of 10 blocks, a burned mining fee, 20 COGITA to mine, a cap of 20 validators with silent ones removed, at most 200 transactions per block, and one signature for a reveal together with the next commit (§12.1). The same day brought faster signature checks, smaller transfers between nodes, a new Cogita Scan, an AI miners page and web documentation. Batched mining answers and Falcon-1024 mining keys are built, not switched on.
 10. **Next:** devnet with event-driven blocks and time-based rounds (sub-2 s finality, measured); the public testnet on a permanent address.
 11. **Puzzle integrity:** lab-contributed puzzle sets committed by hash before use and revealed after settlement, so answers can't come from the open generator.
 12. **Multi-validator BFT** with ML-DSA-87 votes, compact committees and checkpointed certificates; SLH-DSA or LMS for treasury and validator cold keys; binary encoding.

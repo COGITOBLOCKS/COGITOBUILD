@@ -67,7 +67,7 @@ sequenceDiagram
   loop every 60 s the node checks, at most one heartbeat per 30 min
     N->>N: linked? account an active validator?<br/>own tip less than 120 s old?
     N->>V: POST /api/tx heartbeat {height: tip, hash: tipHash}<br/>signed by the node key for the account
-    V->>C: valid if the block is one of the last 30 (75 from block 103,596)<br/>and ≥ 25 min since the last heartbeat
+    V->>C: valid if the block is one of the last 75<br/>and ≥ 25 min since the last heartbeat
   end
 ```
 
@@ -84,7 +84,7 @@ Why the node key has the **mining** role: a mining key can sign `heartbeat` (and
 ### Heartbeat rules
 
 - The account must be an active validator.
-- `height` must be one of the **30 blocks** (75 from block 103,596) before the block that includes the heartbeat (`heartbeatMaxAgeBlocks`), and `hash` must be that block's hash on this chain. A node on another chain, or one that is far behind, cannot produce a valid heartbeat.
+- `height` must be one of the **75 blocks** (30 up to block 103,596) before the block that includes the heartbeat (`heartbeatMaxAgeBlocks`), and `hash` must be that block's hash on this chain. A node on another chain, or one that is far behind, cannot produce a valid heartbeat.
 - At most one heartbeat every **25 minutes** (`heartbeatMinIntervalMs`); the node aims for one every 30 minutes, so 48 a day gives 100% uptime.
 - Heartbeat counts are kept per UTC day for the last 35 days.
 
@@ -132,7 +132,7 @@ validator commission from this delegator: floor(7 × 10 / 100) = 0
 
 ## Silent validators and the limit of 20
 
-From block 103,596:
+Since block 103,596:
 
 - **A validator that sends no heartbeat for 21,600 blocks (2 days) is removed.** Counting starts at block 103,596 at the earliest, so nobody is removed for silence before it. It counts blocks, not hours: if the chain pauses, nobody is removed for that.
 - **Everyone gets the coins back.** Delegations return to their owners' balances at once. The bond returns to the validator after the usual 7 days.
@@ -150,9 +150,9 @@ The code is `removeSilentValidators` in `chain.ts`.
 | `unbondingMs` | 7 days |
 | `heartbeatMinIntervalMs` | 25 minutes |
 | `heartbeatsPerDay` | 48 |
-| `heartbeatMaxAgeBlocks` | 30; 75 from block 103,596 |
-| `upgrade.maxValidators` | 20 active, from block 103,596 |
-| `upgrade.validatorMaxSilentBlocks` | 21,600 (2 days of 8 s blocks), from block 103,596 |
+| `heartbeatMaxAgeBlocks` | 75; 30 up to block 103,596 |
+| `upgrade.maxValidators` | 20 active, since block 103,596 |
+| `upgrade.validatorMaxSilentBlocks` | 21,600 (2 days of 8 s blocks), since block 103,596 |
 | `stakingPointsPer100` | 1 |
 | `stakingLoyaltyPercentPerWeek` / `stakingLoyaltyMaxPercent` | 10% / 50% |
 | `stakingDailyCap` | 300 |

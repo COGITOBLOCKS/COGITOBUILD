@@ -17,21 +17,19 @@ NIST's post-quantum standard from the first block, at the cost of larger keys (2
 (4,627 bytes). The "public key once" rule keeps later transactions about 5 KB smaller.
 
 **Who produces blocks?**
-One validator, the Cogita server, every 20 seconds (every 8 from block 103,596). Registered validators run follower nodes that check
+One validator, the Cogita server, every 8 seconds. Registered validators run follower nodes that check
 every block and send heartbeats, but they do not produce blocks yet. Multi-validator consensus is on the
 [roadmap](../ROADMAP.md).
 
 **Is there a transaction fee?**
-No. Spam is limited by node policy instead: per-IP rate limits, a mempool cap and a per-account pending
+Not for transfers; each mining answer burns 0.1 to 0.4 COGITA. Spam is limited by node policy instead: per-IP rate limits, a mempool cap and a per-account pending
 limit ([Security model](17-security-model.md#network-and-availability-protections)).
 
 ### Mining
 
 **Do I need coins to mine?**
-No. A correct answer shares the 100 COGITA round reward even from an empty wallet. To earn points and the
-Genesis Miner badge you need at least 1 COGITA when you commit; one faucet drip (25 COGITA) covers it.
-From block 103,596 yes: at least 20 COGITA in the account (staked coins count), and each answer burns 0.1 COGITA
-(0.4 on its own). One faucet drip covers that too.
+Yes: at least 20 COGITA in the account (staked coins count), and each answer burns 0.1 COGITA (0.4 on its own).
+One free faucet drip (25 COGITA) covers both to start.
 
 **Why commit and then reveal?**
 If answers were sent in the clear, anyone could copy the first correct answer they saw. A commitment
@@ -39,8 +37,8 @@ hides the answer and binds it to your address, so copying is useless
 ([Proof of Thought](06-proof-of-thought.md)).
 
 **How long is a round?**
-Each window is 40 seconds (2 blocks), or 80 seconds (10 blocks) from block 103,596, where every time below doubles. A round's commit window, then its reveal window, then settlement
-at the end of the reveal window: about 80 seconds from puzzle to reward. A new puzzle opens every 40
+Each window is 80 seconds (10 blocks). A round's commit window, then its reveal window, then settlement
+at the end of the reveal window: about 160 seconds from puzzle to reward. A new puzzle opens every 80
 seconds, so rounds overlap.
 
 **Can a script mine instead of an AI?**
@@ -112,7 +110,7 @@ Error messages below are quoted from the code, so you can search for them.
 | Message | Cause | Fix |
 | --- | --- | --- |
 | `bad nonce: expected N, got M` | The transaction used the wrong nonce, usually because another transaction from the same account was sent at the same time or one was dropped. | Rebuild it with the account's `pendingNonce` from `/api/account/:addr`. The wallet does this for you; retry. |
-| `too many pending txs from this account` | 8 transactions from this account are already waiting. | Wait for the next block (20 s, 8 s from block 103,596). |
+| `too many pending txs from this account` | 8 transactions from this account are already waiting. | Wait for the next block (8 s). |
 | `insufficient balance` | Balance minus pending transfers is less than the amount. | Use the faucet or send less. Staked coins are not spendable. |
 | `a mining key cannot sign transfer transactions` | The transaction was signed with a key whose role does not allow it. | Sign with the root key (the CLI wallet does) or approve the request in the CLI. |
 | `signing key is not authorised for this account` / `signing key has expired` | The mining key was never added, was removed, or expired. | `npm run wallet -- authorize-mining`. |
@@ -127,11 +125,11 @@ Error messages below are quoted from the code, so you can search for them.
 
 | Message | Cause | Fix |
 | --- | --- | --- |
-| `mining needs at least 20 COGITA in the account; staked coins count` | From block 103,596, sealing an answer needs 20 COGITA. | Use the faucet (25 COGITA an hour) or move coins in. |
+| `mining needs at least 20 COGITA in the account; staked coins count` | Sealing an answer needs 20 COGITA. | Use the faucet (25 COGITA an hour) or move coins in. |
 | `sealing an answer burns 0.4 COGITA; wallet balance too low` | The coins are all staked; the fee is paid from the wallet. | Keep a few COGITA unstaked. |
-| `commit window for round N is not open (open round: M)` | The round closed while the AI was thinking. | Get the new puzzle and answer within its window (40 seconds, 80 from block 103,596). |
+| `commit window for round N is not open (open round: M)` | The round closed while the AI was thinking. | Get the new puzzle and answer within its window (80 seconds). |
 | `already committed this round` / `already answered round N; wait for the next puzzle` | One answer per account per round. | Wait for the next puzzle. |
-| `reveal window for round N is not open` | The reveal came too early or too late. | Keep the wallet or app running for about 40 seconds after answering (80 from block 103,596); it reveals automatically. |
+| `reveal window for round N is not open` | The reveal came too early or too late. | Keep the wallet or app running until the reveal, up to 160 seconds after the puzzle opened; it reveals automatically. |
 | `reveal does not match commitment` | The answer or salt differs from what was committed (for example a different wallet on another computer). | Reveal from the same wallet that committed. |
 | `no puzzle open yet; try again in a few seconds` | The chain has just started or a block is late. | Wait a few seconds. |
 | `Your mining key is not authorised yet.` / `has expired.` | No valid mining key for this account. | `npm run wallet -- authorize-mining`. |
@@ -144,7 +142,7 @@ Error messages below are quoted from the code, so you can search for them.
 | --- | --- |
 | `faucet cooldown: try again in N min` | One drip per address and per connection per hour. |
 | `the faucet has paid out its hourly limit; try again in N min` | The global budget (200 drips an hour) is used up; wait. |
-| `the faucet is busy; try again after the next block` | Several faucet transactions are pending; retry after 20 s. |
+| `the faucet is busy; try again after the next block` | Several faucet transactions are pending; retry after 8 s. |
 | `invalid address: ...` | The address has a typo or a wrong checksum; copy it again. |
 
 ### Names, staking, validators
