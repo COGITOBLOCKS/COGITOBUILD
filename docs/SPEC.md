@@ -186,6 +186,15 @@ signature   = ML-DSA.Sign(proposerKey, headerBytes)
 txRoot      = SHA3( concat of txHash(tx) hex strings, in block order )     // SHA3("") for an empty block
 ```
 
+**Batched answers (not scheduled on the testnet).** Above `PARAMS.batching.fromHeight`, `commit` and `reveal` transactions are *answers*. Transactions stay in one ordered list, but `txRoot` also covers each answer without its signature:
+
+```
+answerId(tx) = SHA3( "COGITO_ANSWER_V1|" + canonicalJson(tx without signature) )
+part(tx)     = answerId(tx) + txHash(tx)   for an answer
+             = txHash(tx)                  for any other transaction
+txRoot       = SHA3( "COGITO_TXROOT_V2|" + parts joined with "|" )
+```
+
 ### 7.3 State root
 
 ```
@@ -211,9 +220,11 @@ A node accepts block `B` on top of tip `P` iff:
 4. `txRoot` recomputes; every tx is valid (§6) when applied in order at `B.height` and `B.timestamp`;
 5. after the txs, settlement (§9) runs if due, and `stateRoot` then recomputes to `B.stateRoot`.
 
-**Stored blocks.** These checks apply to every block a node receives. How it then stores the block is not consensus. A node may keep signatures apart from the block, or not at all, as long as it keeps `txHash` for each transaction: `txRoot` and every block hash can then still be recomputed. It must only ever serve full blocks to followers, and a follower must refuse a block with any signature missing.
+**Stored blocks.** These checks apply to every block a node receives. How it then stores the block is not consensus. A node may keep signatures apart from the block, or not at all, as long as it keeps `txHash` for each transaction: `txRoot` and every block hash can then still be recomputed. It must only ever serve full blocks to followers, and a follower must refuse a block with any signature missing, with one exception:
 
-At most 500 txs per block. Empty blocks are valid and are produced on schedule.
+**Expired answer signatures.** In a block with batched answers whose timestamp is more than 7 days (`PARAMS.batching.keepSignaturesMs`) before the local clock, the `signature` of every answer may read `"#" + txHash` instead: all answers of the block or none. The node uses that hash for `txRoot` and skips only those signature checks. A wrong signature is refused at any age, and payments, keys, stakes, names and the block itself always need theirs. A node that joins later therefore relies, for those answers, on the validator that signed the block and on the nodes that checked it in the first 7 days.
+
+At most 500 txs per block (200 from the upgrade height). With batched answers, at most 1,000 answers as well, counted apart. Empty blocks are valid and are produced on schedule.
 
 ### 7.5 Producing blocks and finality (testnet)
 

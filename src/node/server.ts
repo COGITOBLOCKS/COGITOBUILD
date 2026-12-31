@@ -10,7 +10,7 @@ import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { PARAMS, formatCogi } from '../core/params.ts';
+import { NOT_SCHEDULED, PARAMS, formatCogi } from '../core/params.ts';
 import { generateKeyPair, keyPairFromSeed, isAddress, addressProblem, ADDRESS_PATTERN, type KeyPair } from '../core/crypto.ts';
 
 const ACCOUNT_RE = new RegExp(`^/api/account/(${ADDRESS_PATTERN})$`);
@@ -21,16 +21,16 @@ import { BASE_HEADERS, pagePolicy } from './page-security.ts';
 import { nativeStatus } from '../core/native-mldsa.ts';
 import { loadNodeKeys, saveNodeKeys } from './keystore.ts';
 import { clientIpConfig, clientIpFrom, isLoopback } from './clientip.ts';
-import { blockTimeMs, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded, falconAllowed } from '../core/schedule.ts';
+import { blockTimeMs, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded, falconAllowed, answersBatched } from '../core/schedule.ts';
 import { FalconKeys } from './falcon-keys.ts';
 import { falconNotice, falconPhase } from '../core/falcon-notice.ts';
-import { buildTx, buildTxFor, txHash, nameProblem, namePriceUnits, normalizeName, type Tx } from '../core/tx.ts';
+import { buildTx, buildTxFor, isAnswer, txHash, nameProblem, namePriceUnits, normalizeName, type Tx } from '../core/tx.ts';
 import { Hub, cleanAnswer } from './hub.ts';
 import { diagramFile, docsPage } from './docs-pages.ts';
 import { hubMcpHandler } from './hub-mcp.ts';
 import { openBlockFile } from './open-chain.ts';
 import { SignatureArchive } from './signature-archive.ts';
-import { fullTxChars, isArchived } from './slim-file.ts';
+import { fullTxChars, isArchived, SlimBlockFile } from './slim-file.ts';
 
 const DATA = process.env.COGITO_DATA ?? join(process.cwd(), 'data');
 const PORT = Number(process.env.COGITO_PORT ?? 7777);
@@ -229,6 +229,21 @@ if (hub) for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signa
 });
 const hubMcp = hub ? hubMcpHandler(hub, VERSION, publicOrigin) : null;
 
+// Signatures of old mining answers may be deleted (PARAMS.batching). Only a node told to do so deletes any.
+if (process.env.COGITO_PRUNE_ANSWERS === '1' && blockFile instanceof SlimBlockFile) {
+  const slim = blockFile;
+  const prune = () => {
+    try {
+      const n = slim.pruneAnswers();
+      if (n) log(`deleted ${n} file(s) with signatures of mining answers older than ${PARAMS.batching.keepSignaturesMs / 86_400_000} days`);
+    } catch (e) {
+      log('could not delete old answer signatures', (e as Error).message);
+    }
+  };
+  prune();
+  setInterval(prune, 3_600_000).unref();
+}
+
 // ---------- block production / sync ----------
 
 if (!PEER && validator) {
@@ -382,7 +397,8 @@ function blockSummary(height: number) {
 
 function txSummary(tx: Tx, height?: number) {
   const p = tx.payload;
-  return { hash: txHash(tx), height, from: tx.from, type: p.type, nonce: tx.nonce, alg: tx.alg, timestamp: tx.timestamp, payload: p, bytes: fullTxChars(tx) };
+  // Without its signature the hash cannot be worked out: the saved one stands in the signature's place.
+  return { hash: isArchived(tx.signature) ? tx.signature.slice(1) : txHash(tx), height, from: tx.from, type: p.type, nonce: tx.nonce, alg: tx.alg, timestamp: tx.timestamp, payload: p, bytes: fullTxChars(tx) };
 }
 
 // Lists that change only with a new block are worked out once per block, however many people ask.
@@ -588,7 +604,9 @@ const server = createServer(async (req, res) => {
         namesClaimed: chain.names.size,
         burnedCogi: chain.burnedUnits / 10 ** PARAMS.decimals,
         signatureAlgs: falconAllowed(chain.height + 1) ? [...PARAMS.allowedSignatureAlgs, 'FALCON-1024'] : PARAMS.allowedSignatureAlgs,
-/** Falcon mining keys: where the move stands, and the words every page shows about it (null when not planned). */
+        /** Mining answers in their own places of a block: from which height (null = not planned), and how long every node keeps their signatures. */
+        batching: { fromHeight: PARAMS.batching.fromHeight < NOT_SCHEDULED ? PARAMS.batching.fromHeight : null, active: answersBatched(chain.height + 1), maxAnswersPerBlock: PARAMS.batching.maxAnswersPerBlock, keepSignaturesDays: PARAMS.batching.keepSignaturesMs / 86_400_000 },
+        /** Falcon mining keys: where the move stands, and the words every page shows about it (null when not planned). */
         falcon: { phase: falconPhase(chain.height + 1), notice: falconNotice(chain.height + 1) },
         mempool: chain.mempool.length,
         liveMiners: chain.liveMiners().length,
@@ -652,7 +670,7 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && (m = path.match(/^\/api\/block\/(\d+|[0-9a-f]{64})$/))) {
       // By height or by block hash (the explorer's search box accepts both).
       const b = chain.getBlock(m[1].length === 64 ? chain.hashes.indexOf(m[1]) : Number(m[1]));
-      return b ? send(res, 200, { ...blockSummary(b.height), signature: isArchived(b.signature) ? null : b.signature, signaturesArchived: isArchived(b.signature), txs: b.txs.map((t) => txSummary(t, b.height)) }) : send(res, 404, { error: 'not found' });
+      return b ? send(res, 200, { ...blockSummary(b.height), signature: isArchived(b.signature) ? null : b.signature, signaturesArchived: isArchived(b.signature), answerCount: b.txs.filter(isAnswer).length, answerSignaturesDeleted: !isArchived(b.signature) && b.txs.some((t) => isArchived(t.signature)), txs: b.txs.map((t) => txSummary(t, b.height)) }) : send(res, 404, { error: 'not found' });
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/tx\/([0-9a-f]{64})$/))) {
       const t = chain.getTx(m[1]);

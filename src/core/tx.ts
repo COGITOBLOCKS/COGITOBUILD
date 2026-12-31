@@ -72,6 +72,18 @@ export function txHash(tx: Tx): string {
   return sha3Hex(canonicalJson(tx));
 }
 
+/** A mining answer, sealed or opened. */
+export const isAnswer = (tx: Tx): boolean => tx.payload?.type === 'commit' || tx.payload?.type === 'reveal';
+
+/** Names an answer without its signature, so the answer can still be checked against its block when that is gone. */
+export function answerId(tx: Tx): string {
+  const { signature: _, ...rest } = tx;
+  return sha3Hex(`COGITO_ANSWER_V1|${canonicalJson(rest)}`);
+}
+
+/** What takes the place of a deleted or archived signature: "#" and the hash of the transaction it belonged to. */
+export const SIGNATURE_GONE = /^#[0-9a-f]{64}$/;
+
 export function buildTx(key: KeyPair, nonce: number, payload: TxPayload, genesis: string, opts: { keyKnown?: boolean } = {}): Tx {
   const unsigned: UnsignedTx = {
     chainId: PARAMS.chainId,

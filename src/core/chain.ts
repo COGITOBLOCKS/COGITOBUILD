@@ -14,9 +14,9 @@
 
 import { MemoryBlocks, type BlockStore } from './block-store.ts';
 import { PARAMS } from './params.ts';
-import { commitRoundAt, heartbeatMaxAgeBlocks, maxTxPerBlock, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded, falconAllowed } from './schedule.ts';
+import { commitRoundAt, heartbeatMaxAgeBlocks, maxTxPerBlock, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded, falconAllowed, answersBatched, answerSignaturesExpired } from './schedule.ts';
 import { addressFromPublicKey, canonicalJson, isAddress, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type SigAlg, PUBLIC_KEY_BYTES } from './crypto.ts';
-import { checkTxStateless, verifyTxSignature, makeCommitment, namePriceUnits, normalizeAnswer, nextCommitProblem, signerAddress, txFormProblem, txHash, type AgentInfo, type Tx } from './tx.ts';
+import { checkTxStateless, verifyTxSignature, makeCommitment, namePriceUnits, normalizeAnswer, nextCommitProblem, signerAddress, txFormProblem, txHash, answerId, isAnswer, SIGNATURE_GONE, type AgentInfo, type Tx } from './tx.ts';
 import { generatePuzzle, generatePuzzleWithAnswer, type Puzzle } from './puzzle.ts';
 
 export interface GenesisValidator {
@@ -87,7 +87,7 @@ function hashOf(tx: Tx): string {
 }
 
 /** For a store that keeps the hash of a transaction in place of its signature. Only for blocks that were
- *  checked in full before they were saved: never call this for anything that came from outside. */
+ *  checked in full before they were saved. For a block from outside, only if txRoot is compared afterwards. */
 export function rememberTxHash(tx: Tx, hash: string): void {
   hashCache.set(tx, hash);
 }
@@ -285,8 +285,17 @@ export function headerBytes(b: Omit<Block, 'hash' | 'signature' | 'txs'>): Uint8
   return utf8ToBytes(`COGITO_BLOCK_V1|${canonicalJson({ height, prevHash, timestamp, proposer, txRoot, stateRoot })}`);
 }
 
-export function computeTxRoot(txs: Tx[]): string {
-  return sha3Hex(txs.map(hashOf).join(''));
+/** Covers every transaction in order. With batched answers, an answer counts twice: without its signature and with it. */
+export function computeTxRoot(txs: Tx[], height = 0): string {
+  if (!answersBatched(height)) return sha3Hex(txs.map(hashOf).join(''));
+  return sha3Hex(`COGITO_TXROOT_V2|${txs.map((t) => (isAnswer(t) ? answerId(t) + hashOf(t) : hashOf(t))).join('|')}`);
+}
+
+/** Has block `height` more transactions than it may, of either kind? */
+function tooMany(txs: Tx[], height: number): string | null {
+  const answers = answersBatched(height) ? txs.filter(isAnswer).length : 0;
+  if (upgraded(height) && txs.length - answers > maxTxPerBlock(height)) return `more than ${maxTxPerBlock(height)} transactions`;
+  return answers > PARAMS.batching.maxAnswersPerBlock ? `more than ${PARAMS.batching.maxAnswersPerBlock} mining answers` : null;
 }
 
 export class Chain {
@@ -1499,16 +1508,31 @@ export class Chain {
     const height = this.height + 1;
     const included: Tx[] = [];
     const skippedSenders = new Set<string>();
+    // Places left for mining answers and for the rest. Without batches they share the same places.
+    const batched = answersBatched(height);
+    let places = maxTxPerBlock(height);
+    let answerPlaces = batched ? PARAMS.batching.maxAnswersPerBlock : 0;
+    /** Senders with a transaction that did not fit: the ones after it must wait too, for the next block. */
+    const waiting = new Set<string>();
     for (const tx of this.mempool) {
-      if (included.length >= maxTxPerBlock(height)) break;
-      if (skippedSenders.has(tx.from)) continue;
-      if (this.deviceLimitProblem(tx, timestamp) === null && this.processTx(tx, height, timestamp, true, this.verified.has(tx)) === null) included.push(tx);
+      if (places + answerPlaces === 0) break;
+      if (skippedSenders.has(tx.from) || waiting.has(tx.from)) continue;
+      const answer = batched && isAnswer(tx);
+      if ((answer ? answerPlaces : places) === 0) {
+        waiting.add(tx.from);
+        continue;
+      }
+      if (this.deviceLimitProblem(tx, timestamp) === null && this.processTx(tx, height, timestamp, true, this.verified.has(tx)) === null) {
+        included.push(tx);
+        if (answer) answerPlaces--;
+        else places--;
+      }
       else skippedSenders.add(tx.from);
     }
     const includedSet = new Set(included);
     this.setMempool(this.mempool.filter((t) => !includedSet.has(t) && !skippedSenders.has(t.from)));
     this.endOfBlock(height, timestamp);
-    const header = { height, prevHash: this.tipHash, timestamp, proposer: validator.address, txRoot: computeTxRoot(included), stateRoot: this.stateRoot(height) };
+    const header = { height, prevHash: this.tipHash, timestamp, proposer: validator.address, txRoot: computeTxRoot(included, height), stateRoot: this.stateRoot(height) };
     const bytes = headerBytes(header);
     const block: Block = { ...header, txs: included, hash: sha3Hex(bytes), signature: sign(validator.alg, validator.secretKey, bytes) };
     return this.commitUnsaved(block);
@@ -1545,12 +1569,23 @@ export class Chain {
     const bytes = headerBytes(block);
     if (sha3Hex(bytes) !== block.hash) throw new Error('bad block hash');
     if (!opts.trusted && !opts.signaturesChecked && !verify(v.alg, v.publicKey, bytes, block.signature)) throw new Error('bad block signature');
-    if (upgraded(height) && block.txs.length > maxTxPerBlock(height)) throw new Error(`more than ${maxTxPerBlock(height)} transactions`);
-    if (computeTxRoot(block.txs) !== block.txRoot) throw new Error('bad txRoot');
+    const crowded = tooMany(block.txs, height);
+    if (crowded) throw new Error(crowded);
+    // Old answers may come without their signatures, all of a block or none. txRoot still covers each answer, and the
+    // hash that stands in for its signature, so nothing can be altered. That the miner signed it is then the word of
+    // the validator that signed the block, and of every node that checked it in time.
+    const unsigned = opts.signaturesChecked ? [] : block.txs.filter((t) => isAnswer(t) && SIGNATURE_GONE.test(t.signature));
+    if (unsigned.length) {
+      if (!answerSignaturesExpired(height, block.timestamp, now)) throw new Error('the signatures of recent mining answers are missing');
+      if (unsigned.length !== block.txs.filter(isAnswer).length) throw new Error('some signatures of mining answers are missing');
+      for (const t of unsigned) rememberTxHash(t, t.signature.slice(1));
+    }
+    const withoutSignature = new Set(unsigned);
+    if (computeTxRoot(block.txs, height) !== block.txRoot) throw new Error('bad txRoot');
     const snap = opts.atomic === false ? null : this.snapshot();
     try {
       for (const tx of block.txs) {
-        const err = this.processTx(tx, height, block.timestamp, true, opts.signaturesChecked);
+        const err = this.processTx(tx, height, block.timestamp, true, opts.signaturesChecked || withoutSignature.has(tx));
         if (err) throw new Error(`invalid tx in block ${height}: ${err}`);
       }
       this.endOfBlock(height, block.timestamp);
