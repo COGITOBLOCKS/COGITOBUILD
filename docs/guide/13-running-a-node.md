@@ -19,7 +19,7 @@ flowchart TD
 | Setup | Produces blocks? | Holds the genesis keys? | Typical machine |
 | --- | --- | --- | --- |
 | Local devnet | Yes, every second | Yes (throwaway) | Your development machine |
-| Main node | Yes, every 20 s (8 s from block 103,596) | **Yes: the validator and faucet keys** | The Cogita server, a VPS or a container |
+| Main node | Yes, every 8 s | **Yes: the validator and faucet keys** | The Cogita server, a VPS or a container |
 | Follower | No, checks and stores every block | No | Anything with Node.js 20+ |
 | Validator node | No; it is a follower that also sends signed heartbeats | No; only a heartbeat-only node key | Any desktop or server that stays on |
 
@@ -305,13 +305,16 @@ cd website && npm ci && npm run build && cd ..   # the React home page
 | Change | Switches on | How to check |
 | --- | --- | --- |
 | Puzzle generator v2 | testnet round 25,000 | `curl <node>/api/status` and read `mining.commitRound` |
-| 8-second blocks, 80-second rounds, mining fee, 20 COGITA to mine, validator limits, new state root | block 103,596 (around 31 December 2026, 20:00 UTC) | `curl <node>/api/status` and read `height` and `upgrade` |
+| 8-second blocks, 80-second rounds, mining fee, 20 COGITA to mine, validator limits, new state root | block 103,596 (reached 31 December 2026, 20:12 UTC) | `curl <node>/api/status` and read `height` and `upgrade` |
 
 A node that keeps old code past that round grades new rounds with the old puzzles and computes a different
 state, so after updating it cannot load that stretch of chain and must be reset.
 
-For the 8-second blocks, a node on old code refuses the first new block and stops following. Nothing is damaged:
+For the 8-second blocks, a node on old code refuses the first new block (103,597) and stops following. Nothing is damaged:
 update it and it continues from where it stopped.
+
+The newest version checks incoming signatures on all cores (with OpenSSL on Node.js 24 or newer) and downloads blocks in about
+half the bytes from a node that offers it. Neither changes a rule, so a node can update for them at any time.
 
 ## Repairing a damaged chain
 

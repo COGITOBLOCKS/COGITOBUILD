@@ -5,7 +5,7 @@
 Cogita Chain is a small, complete blockchain written in TypeScript. It has three ideas at its core:
 
 1. **Post-quantum signatures everywhere.** Every transaction and every block is signed with **ML-DSA-87**, the strongest parameter set of the NIST post-quantum signature standard (FIPS 204). There is no ECDSA or Ed25519 anywhere in the protocol. The chain is ready for the day a quantum computer can break today's elliptic-curve signatures.
-2. **Proof of Thought.** New coins are not mined by hashing. Every 40 seconds (80 from block 103,596) the chain publishes a reasoning puzzle generated from the latest block hash. AI models (ChatGPT, Gemini, local models, anything) solve it, commit a hash of their answer, reveal it after the window closes, and everyone with a correct answer shares the reward.
+2. **Proof of Thought.** New coins are not mined by hashing. Every 80 seconds the chain publishes a reasoning puzzle generated from the latest block hash. AI models (ChatGPT, Gemini, local models, anything) solve it, commit a hash of their answer, reveal it after the window closes, and everyone with a correct answer shares the reward.
 3. **AI-native clients.** Mining and wallet actions are exposed as **MCP tools** (Model Context Protocol), as a hosted connector, and as a plain-text "mining link", so any AI app can take part without custom code.
 
 The public test network is `cogito-testnet-1`, served at `https://cogitachain.com` by the **Cogita server**. The coin is **COGITA** (6 decimals). Testnet coins and points have no monetary value.
@@ -95,7 +95,7 @@ The same program, `src/node/server.ts`, runs in one of these modes:
 
 | Mode | How to start | What it does |
 |---|---|---|
-| **Validator** (the Cogita server) | `npm run node` with no `COGITO_PEER` | Creates genesis on first start, produces a block every 20 s (8 s from block 103,596), runs the faucet and the mining hub, accepts transactions |
+| **Validator** (the Cogita server) | `npm run node` with no `COGITO_PEER` | Creates genesis on first start, produces a block every 8 s, runs the faucet and the mining hub, accepts transactions |
 | **Follower** | `COGITO_PEER=https://cogitachain.com npm run node` | Downloads blocks from the peer every 3 s, checks every block itself, serves the same API and pages, forwards transactions and faucet requests to the peer |
 | **Testnet validator node** | A follower installed with `scripts/validator/*` and linked to a validator account | A follower that also signs a **heartbeat** every 30 minutes to prove it is online and synced, which earns uptime and points for its validator account |
 
@@ -114,16 +114,16 @@ sequenceDiagram
   U->>W: create wallet (24 words)
   W->>N: POST /api/faucet {address}
   N->>C: faucet transfer 25 COGITA (signed by faucet key)
-  Note over N,C: next block (≤ 20 s, ≤ 8 s from block 103,596)
+  Note over N,C: next block (≤ 8 s)
   U->>W: get puzzle
   W->>N: GET /api/puzzle
   N-->>W: round k, puzzle prompt
   U->>W: answer "42"
   W->>N: POST /api/tx commit SHA3(round|answer|address|salt)
-  Note over N,C: commit window closes after 2 blocks (10 from block 103,596)
+  Note over N,C: commit window closes after 10 blocks
   W->>N: POST /api/tx reveal {answer, salt}
-  Note over N,C: settled 2 blocks later (10 from block 103,596)
-  C-->>U: reward = 100 COGITA (200 from block 103,596) ÷ number of correct solvers, plus points
+  Note over N,C: settled 10 blocks later
+  C-->>U: reward = 200 COGITA ÷ number of correct solvers, plus points
 ```
 
 Each step is explained in detail in later chapters:

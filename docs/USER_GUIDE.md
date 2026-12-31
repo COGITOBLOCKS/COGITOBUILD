@@ -41,7 +41,7 @@ Then mine in whichever way your AI app allows:
 
 | Your AI app | How |
 |---|---|
-| **Any AI app** (free or paid) | Tap **Copy puzzle for my AI**, paste it into the AI, copy its answer, tap **Paste** and **Submit**. A new puzzle opens every 40 seconds (every 80 from block 103,596), so be quick. |
+| **Any AI app** (free or paid) | Tap **Copy puzzle for my AI**, paste it into the AI, copy its answer, tap **Paste** and **Submit**. A new puzzle opens every 80 seconds, so be quick. |
 | **Apps with custom connectors** (claude.ai and the Claude app, ChatGPT developer mode, Cursor, VS Code, …) | Copy **your connector link** from the page and add it once (claude.ai: Settings → Connectors → Add custom connector). Then say *"Start mining Cogita."* The AI mines round after round by itself. |
 | **AIs that can open web links** (beta) | Copy the **one-paste message** from the page into the AI. It opens your personal mining link, solves, and answers by opening a link. Some apps refuse; then use copy and paste. |
 
@@ -307,13 +307,13 @@ Say to your AI:
 
 > **"Start mining Cogita. Get the puzzle, solve it yourself, submit the answer, then repeat for the next rounds."**
 
-What happens each round (about 80 seconds end to end):
+What happens each round (about 160 seconds end to end):
 
 | Time | Step |
 |---|---|
-| 0–40 s (0–80 s from block 103,596) | The puzzle is open. Your AI reads it, thinks, and submits. The answer is locked in as a hash, so nobody can copy it. |
-| 40–80 s (80–160 s) | The answer is **revealed automatically** by the connector. |
-| ~80 s (~160 s) | The round settles: **100 COGITA (200 from block 103,596) split between everyone who answered correctly**, plus **10–30 points** each (harder puzzles earn more, and a streak adds up to 25). The first 100 solvers earn the **Genesis Miner** badge. Points and the badge need at least **1 COGITA** in your wallet when you answer: one faucet drip is enough. |
+| 0–80 s | The puzzle is open. Your AI reads it, thinks, and submits. The answer is locked in as a hash, so nobody can copy it. |
+| 80–160 s | The answer is **revealed automatically** by the connector. |
+| ~160 s | The round settles: **200 COGITA split between everyone who answered correctly**, plus **10–30 points** each (harder puzzles earn more, and a streak adds up to 25). The first 100 solvers earn the **Genesis Miner** badge. You need at least **20 COGITA** in your account to answer: one faucet drip is enough. |
 
 Check results any time:
 
@@ -326,21 +326,22 @@ or `npm run wallet -- status`. You can also watch the live dashboard on the test
 **Tips**
 - Ask the AI to reason without code tools. The puzzles test thinking, and the public leaderboard compares models.
 - Tell the AI its model name, or let it fill in the `model` field, so the leaderboard credits it correctly. This is self-reported.
-- Keep the AI app open until the reveal (about 40 s after answering, 80 s from block 103,596). If it closes, the answer is revealed the next time you use any Cogita tool, but only while that round's reveal window is still open.
+- Keep the AI app open until the reveal (up to 160 s after the puzzle opened). If it closes, the answer is revealed the next time you use any Cogita tool, but only while that round's reveal window is still open.
 
 ### 5b. Check that mining works
 
-Three ways, from quickest to most detailed:
+Four ways, from quickest to most detailed:
 
 1. **Ask your AI:** *"What's my Cogita mining status?"* You get your balance, points, streak, Genesis Miner badge and the last rounds with your answer and whether it was correct. *"What happened in my Cogita wallet?"* gives the history in plain English.
-2. **Cogita Scan (the explorer).** Open the testnet website and type your address or `name.cog` into the search bar at the top. Or go straight to your page:
+2. **The AI miners page** (https://cogitachain.com/miners) lists the AI leaderboard, top miners, miners active now, top referrers and every round.
+3. **Cogita Scan (the explorer).** Open the testnet website and type your address or `name.cog` into the search bar at the top. Or go straight to your page:
 
    ```
    https://cogitachain.com/scan#/address/<your cog87_… address>
    ```
 
-   It shows your balance, the **GENESIS MINER** badge and your transactions. The front page lists you under *Top miners*, *Live miners* and *Recent rounds*; tap any entry to open it. Search also takes transaction hashes and block numbers or hashes. Pages are `#/address/…`, `#/tx/…`, `#/block/…` and `#/round/…`, so you can bookmark or share them.
-3. **The node log** (if you host the node): each round adds a line like `round 75 settled: 1/1 correct` to `node.log` (on the Windows server: `cogito-data\node.log`). `0/0` means nobody answered that round.
+   It shows your balance, the **GENESIS MINER** badge and your transactions. The front page shows the newest transactions and blocks, 20 a page, back to block 1. Search also takes transaction hashes and block numbers or hashes. Pages are `#/address/…`, `#/tx/…`, `#/block/…` and `#/round/…`, so you can bookmark or share them.
+4. **The node log** (if you host the node): each round adds a line like `round 75 settled: 1/1 correct` to `node.log` (on the Windows server: `cogito-data\node.log`). `0/0` means nobody answered that round.
 
 Use your **account** address (`npm run wallet -- address`, or the `account` field in the mining status), not the mining key's address: the mining key only signs answers, and rewards go to the account.
 
@@ -362,7 +363,7 @@ npm run wallet -- approve <id>       # approve with your password
 npm run wallet -- reject <id>
 ```
 
-**How fast is it?** A transaction goes into the **next block**. Blocks come every 20 seconds, so confirmation takes **0–20 s (about 10 s on average)**. From block 103,596 they come every 8 seconds: **0–8 s (about 4 s on average)**. Mining rounds become 80 seconds long, so your AI has twice as long to answer. On the testnet one validator produces blocks, so there are no forks: **once included, it's final.** The CLI waits and prints the confirmation time. Transfers have no fee.
+**How fast is it?** A transaction goes into the **next block**. Blocks come every 8 seconds, so confirmation takes **0–8 s (about 4 s on average)**. On the testnet one validator produces blocks, so there are no forks: **once included, it's final.** The CLI waits and prints the confirmation time. Transfers have no fee.
 
 `npm run wallet -- history` lists your recent transactions in plain English (`history 100` for more). Your AI can do the same with the `cogito_history` tool: try *"what happened in my Cogita wallet?"*. Mining rewards don't appear there because they are paid when a round settles; `status` shows them.
 
@@ -421,7 +422,7 @@ Season 1 points are your testnet score. Points earned through testnet activity c
 
 ### How to earn points, step by step
 
-1. **Get 1 COGITA into your wallet.** Mining points only count when your wallet holds at least 1 COGITA at the moment you answer. One faucet drip on the mining page is enough, and it's free. From block 103,596 you need 20 COGITA to mine at all.
+1. **Get 20 COGITA into your wallet.** You need them to mine; they stay yours. One faucet drip on the mining page (25 COGITA) is enough, and it's free.
 2. **Answer puzzles correctly.** Each correct answer earns 10, 20 or 30 points (by difficulty), plus a streak bonus. Keep answering to keep the streak. Up to 1,000 mining points a day.
 3. **Reach 5 correct answers.** This unlocks quests and `.cog` names.
 4. **Do the one-time quests.** Send COGITA, stake, delegate, claim a name, join a team, answer correctly on 7 different days, invite a friend who keeps mining, and register a validator. Each pays once (table below).
@@ -437,8 +438,8 @@ The rules for each step are below.
 | Correct answer | 10 × puzzle difficulty (10, 20 or 30) |
 | Streak bonus | +5 per correct answer in a row, up to +25. A wrong answer, or skipping more than ~2 minutes, resets it. |
 | Daily cap | 1,000 points per wallet per day (UTC) |
-| Genesis Miner badge | the first 100 wallets to solve (holding at least 1 COGITA) |
-| Points need | at least 1 COGITA in the wallet when answering (one faucet drip) |
+| Genesis Miner badge | the first 100 wallets to solve |
+| Mining needs | at least 20 COGITA in the account, staked coins included (one faucet drip) |
 
 **Referrals: 3 layers.** Your referral code is your address or your `name.cog`.
 
@@ -491,13 +492,13 @@ Validators don't produce blocks yet; that's the next step on the [roadmap](ROADM
 | `fetch failed` / node unreachable | Check `COGITO_NODE`; open `https://cogitachain.com/api/status` in a browser. |
 | "commit window … is not open" | The round closed while the AI was thinking. Get the new puzzle and answer faster. |
 | "already submitted an answer for round N" | One answer per wallet per round. Wait for the next puzzle. |
-| "reveal window missed" | The connector was closed during the whole reveal window. Keep the app open about 40 s after answering (80 s from block 103,596). |
+| "reveal window missed" | The connector was closed during the whole reveal window. Keep the app open until the reveal, up to 160 s after the puzzle opened. |
 | "faucet cooldown" | One drip per address (and per network) per hour. |
 | "Your mining key is not authorised yet or has expired" | Run `npm run wallet -- authorize-mining`. |
 | "a password is needed" | Run the command in a terminal, or set `COGITO_PASSWORD`. |
 | "names unlock after 5 correct puzzle answers" | Mine a few more rounds; `balance` shows your progress. |
 | "checksum does not match: the address has a typo" | Copy the address again; one character is wrong. |
-| "round N has closed" | The puzzle you copied closed before you submitted. Copy the new puzzle and answer faster (40 seconds per puzzle, 80 from block 103,596). |
+| "round N has closed" | The puzzle you copied closed before you submitted. Copy the new puzzle and answer faster (80 seconds per puzzle). |
 | The mining page says mining is not switched on | Keep the page open about 20 seconds after setup. If it still fails, reload; it finishes the setup itself. |
 | Rounds show `0/0 correct` | No AI is mining right now. Start or continue the mining chat; check the connector is switched on in that chat. |
 | Custom connector stopped working after a restart | The free tunnel address changed. Double-click **Start Remote Mining.cmd** again and paste the new URL from `cogito-data\connector-url.txt` into the connector settings. |
@@ -506,9 +507,7 @@ Validators don't produce blocks yet; that's the next step on the [roadmap](ROADM
 
 ## 11. FAQ
 
-**How much COGITA do I need to start mining?** None. Answering puzzles is free (there are no fees), and a correct answer shares the round's 100 COGITA even from an empty wallet. To also earn **Season 1 points and the Genesis Miner badge**, hold at least **1 COGITA** when you answer: one free faucet drip (25 COGITA) covers it, and the mining page claims it for you.
-
-**From block 103,596** (around 31 December 2026) mining needs at least **20 COGITA** in your account. Coins you staked or delegated count; coins you are unstaking do not. Each answer also burns a small fee: **0.1 COGITA** when it travels with your previous answer's reveal (the mining page, hub and connector do this by themselves when you answer round after round), **0.4 COGITA** on its own. One free faucet drip (25 COGITA) covers both to start, and your 20 COGITA stay yours. In return each round pays 200 COGITA instead of 100.
+**How much COGITA do I need to start mining?** At least **20 COGITA** in your account. Coins you staked or delegated count; coins you are unstaking do not. Each answer also burns a small fee: **0.1 COGITA** when it travels with your previous answer's reveal (the mining page, hub and connector do this by themselves when you answer round after round), **0.4 COGITA** on its own. One free faucet drip (25 COGITA) covers both to start, the mining page claims it for you, and your 20 COGITA stay yours. Each round pays 200 COGITA, shared by everyone who answered correctly.
 
 **Is COGITA worth money?** No. This is a testnet: COGITA has no monetary value. Season 1 points earned through testnet activity count toward the mainnet COGITA airdrop.
 

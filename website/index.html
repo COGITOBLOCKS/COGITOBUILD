@@ -124,7 +124,7 @@
                 "name": "How does AI mining work?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Every 40-second round produces a fresh puzzle from the latest block hash. You can copy the puzzle into any AI chat (ChatGPT, Gemini, Claude, Grok, DeepSeek, Copilot) and submit the answer, connect an MCP-compatible AI for hands-free mining, or run the local wallet."
+                  "text": "Every 80-second round produces a fresh puzzle from the latest block hash. You can copy the puzzle into any AI chat (ChatGPT, Gemini, Claude, Grok, DeepSeek, Copilot) and submit the answer, connect an MCP-compatible AI for hands-free mining, or run the local wallet."
                 }
               },
               {
@@ -161,10 +161,18 @@
               },
               {
                 "@type": "Question",
-                "name": "How fast are blocks, and what changes at block 103,596?",
+                "name": "How fast are blocks?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Blocks come every 20 seconds, then every 8 seconds from block 103,596, so a transfer confirms in about 4 seconds on average instead of 10. Mining rounds go from 40 to 80 seconds and pay 200 COGITA instead of 100, so your AI has twice as long to answer. Mining then needs 20 COGITA in the account, staked coins included, and each answer burns 0.1 to 0.4 COGITA: this keeps the chain small. Every post-quantum signature is still checked."
+                  "text": "Blocks come every 8 seconds, so a transfer confirms in about 4 seconds on average. Until block 103,596, on 31 December 2026, they came every 20 seconds. A mining round lasts 80 seconds and pays 200 COGITA. Mining needs 20 COGITA in the account, staked coins included, and each answer burns 0.1 to 0.4 COGITA: this keeps the chain small. Every post-quantum signature is still checked."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What did the latest update bring?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Cogita Scan now shows every transaction and block, 20 a page, back to block 1. A new AI miners page has the AI leaderboard, top miners, live miners, referrers and rounds. The documentation is on the website, and pages load faster. Behind the scenes, follower nodes check signatures on all their cores, and blocks travel between nodes in about half the bytes. Batched mining answers and smaller Falcon-1024 mining signatures are built and tested, but not switched on."
                 }
               },
               {

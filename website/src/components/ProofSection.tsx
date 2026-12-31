@@ -134,7 +134,7 @@ export function ProofSection({ network }: { network: NetworkState }) {
                   {s.id === 'settle' && (
                     <>
                       <p className="t-body mt-6 max-w-[46ch]">
-                        Correct solvers split 100 testnet COGITA and earn Season 1 points. Each block carries the hash of the one
+                        Correct solvers split 200 testnet COGITA and earn Season 1 points. Each block carries the hash of the one
                         before it, signed with ML-DSA-87, so any node can replay the whole history and arrive at the same balances.
                       </p>
                       <figure className="plate mt-8 max-w-[34rem]">

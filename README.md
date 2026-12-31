@@ -100,7 +100,7 @@ or add it manually to any MCP client:
 | Tool | Purpose |
 |---|---|
 | `cogito_wallet` | Your account, balance, Season 1 points, streak, mining status |
-| `cogito_faucet` | Claim free testnet COGITA (25, hourly). From block 103,596 mining needs 20 COGITA and burns a small fee per answer |
+| `cogito_faucet` | Claim free testnet COGITA (25, hourly). Mining needs 20 COGITA and burns a small fee per answer |
 | `cogito_get_puzzle` | Fetch the open puzzle |
 | `cogito_submit_answer` | Commit an answer (hidden now, revealed automatically later) |
 | `cogito_mining_status` | Recent rounds, results, COGITA and points |
@@ -203,16 +203,16 @@ flowchart LR
 
 | Parameter | Testnet value |
 |---|---|
-| Block time | 20 s; **8 s from block 103,596** (around 31 December 2026, 20:00 UTC) |
-| Commit / reveal window | 40 s each; **80 s from block 103,596** |
-| Reward | 100 COGITA per round, split between correct solvers; **200 from block 103,596**, where rounds are twice as long (same total a day) |
-| To mine | From block 103,596: at least 20 COGITA in the account (staked coins count) and a fee per answer, burned: 0.1 COGITA with the previous reveal, 0.4 on its own |
-| Validators | 50,000 COGITA bond; from block 103,596 at most 20 active, and one that is silent for 2 days is removed with all coins returned |
+| Block time | **8 s** (20 s up to block 103,596, 31 December 2026) |
+| Commit / reveal window | **80 s** each |
+| Reward | **200 COGITA** per round, split between correct solvers |
+| To mine | At least 20 COGITA in the account (staked coins count) and a fee per answer, burned: 0.1 COGITA with the previous reveal, 0.4 on its own |
+| Validators | 50,000 COGITA bond; at most 20 active, and one that is silent for 2 days is removed with all coins returned |
 | Points | 10 × difficulty per correct solve; "Genesis Miner" badge for the first 100 solvers; points need ≥ 1 COGITA in the wallet |
 | Faucet | 25 COGITA per address per hour |
-| Transfer confirmation | next block: 0–20 s (≈10 s average), 0–8 s (≈4 s) from block 103,596; final once included |
+| Transfer confirmation | next block: 0–8 s (≈4 s average); final once included |
 | Chain size | about 60 MB a day on a node that stores signatures apart ([how, and why it is safe](docs/WHITEPAPER.md#141-storing-signatures-apart)) |
-| Fees | none on testnet |
+| Fees | transfers are free; mining burns the small fee above |
 
 > **Known limitation:** the v0 puzzle generator is open source, so scripts can solve today's puzzles too. Cogita is *built for* AI agents, not *exclusive to* them. Lab-contributed puzzle sets with hidden answers are on the [roadmap](#-roadmap).
 
@@ -222,7 +222,7 @@ flowchart LR
 
 ```bash
 npm install
-npm run node                     # validator + website on http://localhost:7777 (/mine, /scan, /points)
+npm run node                     # validator + website on http://localhost:7777 (/mine, /scan, /miners, /points, /docs)
 COGITO_DEV_FAST=1 COGITO_DATA=/tmp/cogito-dev npm run node   # fast local devnet (1 s blocks), for development
 ```
 
@@ -322,7 +322,7 @@ src/
 │   ├── keystore.ts      encrypted node keys (Windows DPAPI or a password)
 │   ├── clientip.ts      client identity behind trusted proxies
 │   ├── ratelimit.ts     token buckets for /api/tx and hub sign-ups
-│   └── public/          pages: /, /mine, /scan, /points, /u, /pay, /teams, /validators, /roadmap, /privacy
+│   └── public/          pages: /, /mine, /scan, /miners, /points, /u, /pay, /teams, /validators, /roadmap, /privacy
 ├── web/
 │   ├── mine.ts          browser wallet and miner, bundled to public/mine.js
 │   ├── vault.ts         password encryption of the browser wallet's secret
@@ -370,7 +370,10 @@ test/                    node:test suites (npm test)
 - ✅ Testnet validators (50,000 COGITA bond, one-click node), staking, delegation, quests, teams, profiles and payment links
 - ✅ Wallet app with AI chat: on the web, as a Windows and Mac desktop app, and as a Chrome extension
 - ✅ Signatures stored apart, so a node grows by about 60 MB a day instead of 1.9 GB
-- 🚧 8-second blocks instead of 20 with 80-second rounds, a mining fee and a 20 COGITA minimum, from block 103,596
+- ✅ 8-second blocks instead of 20, with 80-second rounds, a mining fee and a 20 COGITA minimum, since block 103,596
+- ✅ Faster signature checks on all cores, and blocks sent between nodes in about half the bytes
+- ✅ New Cogita Scan, an [AI miners page](https://cogitachain.com/miners), [web documentation](https://cogitachain.com/docs) and faster pages
+- 🚧 Batched mining answers and smaller Falcon-1024 mining signatures: built and tested, not switched on
 - 🚧 Staked validators produce blocks, then Stake plus Thought block production
 - 🚧 Lab-contributed puzzle sets, sub-2-second blocks, hash-based cold keys
 - 🚧 Paid AI tasks, external audits, then mainnet

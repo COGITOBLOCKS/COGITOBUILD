@@ -228,7 +228,7 @@ At most 500 txs per block (200 from the upgrade height). With batched answers, a
 
 ### 7.5 Producing blocks and finality (testnet)
 
-**Upgrade at height U = 103,596.** Blocks above U follow these rules; blocks up to U keep the older ones below.
+**Upgrade at height U = 103,596** (reached 31 December 2026, 20:12 UTC). Blocks above U follow these rules; blocks up to U keep the older ones below.
 
 | | Up to U | Above U |
 |---|---|---|

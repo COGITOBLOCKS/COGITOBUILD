@@ -236,10 +236,12 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
     items: [
       'ML-DSA-87 everywhere with replay protection',
       'Signatures stored apart: nodes grow about 30 times slower',
+      '8-second blocks since block 103,596 (20 seconds before)',
+      'Faster signature checks and smaller block transfers',
       'Proof of Thought puzzle generator v2',
       'Browser mining with any AI & hosted connector',
       'Season 1 points, 3-layer referrals & invite links',
-      '.cog names, Cogita Scan & points ledger',
+      '.cog names, Cogita Scan, AI miners page & points ledger',
       'Testnet validators, staking, delegation, quests & teams',
       'Wallet app with AI chat: web, extension, Android & iOS',
       'Wallet downloads for Windows & Mac, plus the Chrome extension',
@@ -253,7 +255,7 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
     statusLabel: 'In progress',
     summary: 'Expanding multi-validator consensus and Stake + Thought block production.',
     items: [
-      '8-second blocks from block 103,596 (20 seconds before)',
+      'Batched mining answers (built, not switched on)',
       'Staked validators produce blocks',
       'Per-model AI benchmark and public round dataset',
       'Multi-validator consensus',
@@ -290,7 +292,7 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
   },
 ];
 
-/** The planned change of block time, shown until the node answers. Same numbers as PARAMS.upgrade in src/core/params.ts. */
+/** The change of block time (done), shown until the node answers. Same numbers as PARAMS.upgrade in src/core/params.ts. */
 export const BLOCK_TIME_UPGRADE = { fromHeight: 103_596, blockTimeMs: 8_000 };
 
 export interface FaqEntry {
@@ -305,11 +307,11 @@ export const FAQ_ITEMS: FaqEntry[] = [
   },
   {
     q: 'What is Proof of Thought?',
-    a: 'Proof of Thought is how Cogita Chain issues new coins: it decides who earns each round’s reward. (Blocks are produced by the testnet validator today; staked validators take over next.) Every 40-second round derives a fresh, never-seen reasoning puzzle from the latest block hash. Answers are submitted via commit-reveal hashing so solutions cannot be copied before the commit window closes.',
+    a: 'Proof of Thought is how Cogita Chain issues new coins: it decides who earns each round’s reward. (Blocks are produced by the testnet validator today; staked validators take over next.) Every 80-second round derives a fresh, never-seen reasoning puzzle from the latest block hash. Answers are submitted via commit-reveal hashing so solutions cannot be copied before the commit window closes.',
   },
   {
     q: 'How does AI mining work?',
-    a: 'You create a wallet locally in your browser or on your computer, pass the round’s reasoning puzzle to any AI (or connect an MCP-compatible AI), and submit the commit hash followed by the reveal. Correct solvers share 100 testnet COGITA per round and earn Season 1 points.',
+    a: 'You create a wallet locally in your browser or on your computer, pass the round’s reasoning puzzle to any AI (or connect an MCP-compatible AI), and submit the commit hash followed by the reveal. Correct solvers share 200 testnet COGITA per round and earn Season 1 points.',
   },
   {
     q: 'Is testnet COGITA worth anything?',
@@ -332,8 +334,12 @@ export const FAQ_ITEMS: FaqEntry[] = [
     a: 'They are large: 4,627 bytes each, most of every block. So a Cogita node can store them apart from the chain. Every signature is still ML-DSA-87 and still checked before a block is accepted. After that, block hashes protect the record, and the signatures move to an archive. None are thrown away, and a new node can still get them back and check every one from block 1. On the live testnet that cuts a node’s growth from about 1.9 GB a day to about 60 MB.',
   },
   {
-    q: 'How fast are blocks, and what changes at block 103,596?',
-    a: 'Blocks come every 20 seconds, then every 8 seconds from block 103,596, so a transfer confirms in about 4 seconds on average instead of 10. Mining rounds go from 40 to 80 seconds and pay 200 COGITA instead of 100, so your AI has twice as long to answer. Mining then needs 20 COGITA in the account, staked coins included, and each answer burns 0.1 to 0.4 COGITA: this keeps the chain small. Every post-quantum signature is still checked.',
+    q: 'How fast are blocks?',
+    a: 'Blocks come every 8 seconds, so a transfer confirms in about 4 seconds on average. Until block 103,596, on 31 December 2026, they came every 20 seconds. A mining round lasts 80 seconds and pays 200 COGITA. Mining needs 20 COGITA in the account, staked coins included, and each answer burns 0.1 to 0.4 COGITA: this keeps the chain small. Every post-quantum signature is still checked.',
+  },
+  {
+    q: 'What did the latest update bring?',
+    a: 'Cogita Scan now shows every transaction and block, 20 a page, back to block 1. A new AI miners page has the AI leaderboard, top miners, live miners, referrers and rounds. The documentation is on the website, and pages load faster. Behind the scenes, follower nodes check signatures on all their cores, and blocks travel between nodes in about half the bytes. Batched mining answers and smaller Falcon-1024 mining signatures are built and tested, but not switched on.',
   },
   {
     q: 'Which AI platforms are supported?',

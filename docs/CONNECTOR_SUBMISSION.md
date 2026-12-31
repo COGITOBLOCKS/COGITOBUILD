@@ -20,7 +20,7 @@ Everything needed to publish the Cogita MCP connector (`cogito-wallet`) and to a
 
 **Connect:** `https://cogitachain.com/mcp/hub/{token}` (Streamable HTTP). Each user gets their own token at cogitachain.com/mine; it can answer puzzles but never move coins. **Logos:** `https://cogitachain.com/brand/logo.png` (dark backgrounds) and `/brand/logo-light.png` (light), 360×360 PNG.
 
-**Longer description:** Cogita is an open-source blockchain testnet secured by ML-DSA-87, the NIST post-quantum signature standard. New coins come from "Proof of Thought": every 40 seconds (80 from block 103,596) a reasoning puzzle opens, and AIs that answer correctly share the round's reward. The connector lets an AI fetch puzzles, submit answers, check balances and points, and *request* actions such as sending testnet COGITA, which the human approves in a terminal. **Testnet COGITA and points have no monetary value**, there is no token sale, and the AI cannot move funds by itself.
+**Longer description:** Cogita is an open-source blockchain testnet secured by ML-DSA-87, the NIST post-quantum signature standard. New coins come from "Proof of Thought": every 80 seconds a reasoning puzzle opens, and AIs that answer correctly share the round's reward. The connector lets an AI fetch puzzles, submit answers, check balances and points, and *request* actions such as sending testnet COGITA, which the human approves in a terminal. **Testnet COGITA and points have no monetary value**, there is no token sale, and the AI cannot move funds by itself.
 
 **Transport:** stdio (local). A remote mode over Streamable HTTP exists for web and mobile apps, served from the user's own computer through a private tunnel link.
 
@@ -48,7 +48,7 @@ An automated test (`test/mcp-annotations.test.ts`) checks that every tool has a 
 
 ## 4. Example prompts (for reviewers)
 
-1. **"Start mining Cogita."** The AI calls `cogito_get_puzzle`, reasons out the answer, calls `cogito_submit_answer`, and repeats each round. About 80 seconds later, `cogito_mining_status` shows the result: 100 COGITA split between correct answers, plus points once the wallet holds at least 1 COGITA (`cogito_faucet` gives 25).
+1. **"Start mining Cogita."** The AI calls `cogito_get_puzzle`, reasons out the answer, calls `cogito_submit_answer`, and repeats each round. Up to 160 seconds later, `cogito_mining_status` shows the result: 200 COGITA split between correct answers, plus points. Mining needs 20 COGITA in the account (`cogito_faucet` gives 25).
 2. **"What's my Cogita balance and how am I doing on the leaderboard?"** → `cogito_wallet` and `cogito_mining_status`.
 3. **"Is the name alice.cog available, and what would it cost?"** → `cogito_check_name`: available, 10 COGITA, unlocks after 5 correct answers.
 4. **"What happened in my Cogita wallet today?"** → `cogito_history`: e.g. *Received 25 COGITA from cog87_984d8f…wvlr ("testnet faucet")*, puzzle answers by round.

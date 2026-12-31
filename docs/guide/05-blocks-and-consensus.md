@@ -41,7 +41,7 @@ interface Block {
   proposer: string;   // validator address
   txRoot: string;     // SHA3-256 of the concatenated tx hashes, in block order
   stateRoot: string;  // SHA3-256 of the consensus state after this block (see below)
-  txs: Tx[];          // up to 500 transactions
+  txs: Tx[];          // up to 200 transactions (500 up to block 103,596)
   hash: string;       // SHA3-256 of the header bytes
   signature: string;  // ML-DSA signature of the header bytes by the proposer
 }
@@ -57,14 +57,14 @@ Because the header contains `txRoot` and `stateRoot`, the signature covers every
 
 ## Producing a block (validator)
 
-From block 103,597 the validator produces a block every **8 seconds**, a round is 10 blocks that pay 200 COGITA, and a block holds at most 200 transactions (`PARAMS.upgrade`, `src/core/schedule.ts`). A round lasts 80 seconds instead of 40. Up to block 103,596 the numbers in this chapter apply.
+The validator produces a block every **8 seconds**, a round is 10 blocks (80 seconds) that pay 200 COGITA, and a block holds at most 200 transactions (`PARAMS.upgrade`, `src/core/schedule.ts`). Blocks up to 103,596 (31 December 2026) keep the older rules: 20 seconds (`blockTimeMs`), rounds of 2 blocks that pay 100 COGITA, and at most 500 transactions.
 
-The validator produces a block every **20 seconds** (`blockTimeMs`), even when the mempool is empty, because empty blocks still move mining rounds forward.
+It produces a block even when the mempool is empty, because empty blocks still move mining rounds forward.
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant T as Timer (aligned to 20 s wall-clock slots, 8 s after the upgrade)
+  participant T as Timer (aligned to 8 s wall-clock slots)
   participant C as Chain
   participant D as data/blocks.jsonl
   participant H as Mining hub
@@ -79,7 +79,7 @@ sequenceDiagram
   T->>H: hub.tick(): promote confirmed sign-ups,<br/>send due reveals for hub users
 ```
 
-- The first tick waits until the next multiple of the block time (20 s, then 8 s) on the wall clock, so blocks stay on a regular schedule after restarts.
+- The first tick waits until the next multiple of the block time on the wall clock, so blocks stay on a regular schedule after restarts.
 - A block's timestamp is at least one millisecond after the previous block's.
 
 ## Applying a block (followers and start-up replay)
@@ -221,14 +221,14 @@ sequenceDiagram
 
 | Item | Value | Parameter |
 |---|---|---|
-| Block time | 20 s; 8 s from block 103,596 | `blockTimeMs`, `upgrade.blockTimeMs` |
-| Blocks per mining round | 2 (40 s); 10 from block 103,596 (80 s) | `roundBlocks`, `upgrade.roundBlocks` |
-| Max transactions per block | 500; 200 from block 103,596 | `maxTxPerBlock`, `upgrade.maxTxPerBlock` |
-| Round reward | 100 COGITA; 200 from block 103,596 | `roundRewardUnits`, `upgrade.roundRewardUnits` |
-| Fee per sealed answer, burned | none; from block 103,596 0.4 COGITA, or 0.1 with a reveal | `upgrade.commitFeeUnits`, `upgrade.joinedCommitFeeUnits` |
-| Coins needed to mine | none; 20 COGITA from block 103,596 | `upgrade.minHoldingUnits` |
-| Active validators | no limit; 20 from block 103,596 | `upgrade.maxValidators` |
-| Silence that removes a validator | from block 103,596, 21,600 blocks (2 days) | `upgrade.validatorMaxSilentBlocks` |
+| Block time | 8 s; 20 s up to block 103,596 | `blockTimeMs`, `upgrade.blockTimeMs` |
+| Blocks per mining round | 10 (80 s); 2 (40 s) up to block 103,596 | `roundBlocks`, `upgrade.roundBlocks` |
+| Max transactions per block | 200; 500 up to block 103,596 | `maxTxPerBlock`, `upgrade.maxTxPerBlock` |
+| Round reward | 200 COGITA; 100 up to block 103,596 | `roundRewardUnits`, `upgrade.roundRewardUnits` |
+| Fee per sealed answer, burned | 0.4 COGITA, or 0.1 with a reveal; none up to block 103,596 | `upgrade.commitFeeUnits`, `upgrade.joinedCommitFeeUnits` |
+| Coins needed to mine | 20 COGITA; none up to block 103,596 | `upgrade.minHoldingUnits` |
+| Active validators | 20; no limit up to block 103,596 | `upgrade.maxValidators` |
+| Silence that removes a validator | 21,600 blocks (2 days), counted from block 103,596 | `upgrade.validatorMaxSilentBlocks` |
 | Max pending transactions per account | 8 | `maxPendingPerAccount` |
 | Allowed clock drift for block timestamps | 15 s | `maxClockDriftMs` |
 | Follower sync interval | 3 s, up to 200 blocks or 16 MB per request | `server.ts` |

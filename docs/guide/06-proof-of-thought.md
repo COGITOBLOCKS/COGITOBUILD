@@ -6,7 +6,7 @@ Code: `src/core/puzzle.ts` (generator), `src/core/tx.ts` (`normalizeAnswer`, `ma
 
 ## Rounds
 
-A **round** is 2 blocks (`roundBlocks = 2`), so 40 seconds on the testnet. From block 103,596 it is 10 blocks of 8 seconds: 80 seconds. Each round `k` goes through three phases, and phases of neighbouring rounds overlap: while round `k` is in its reveal window, round `k+1` is taking commits.
+A **round** is 10 blocks of 8 seconds: 80 seconds (`upgrade.roundBlocks`). Up to block 103,596 it was 2 blocks of 20 seconds, and the examples below with R = 2 show that shorter round; the formulas hold for both, counted from the start of each kind ([Specification](../SPEC.md)). Each round `k` goes through three phases, and phases of neighbouring rounds overlap: while round `k` is in its reveal window, round `k+1` is taking commits.
 
 | Phase of round k | Blocks (R = 2) | General formula |
 |---|---|---|
@@ -154,7 +154,7 @@ At the end of block `(k+2)·R`, `settleIfDue` settles round `k`:
 flowchart TB
   A["Collect correct reveals of round k,<br/>sorted by address"] --> B{"Any solvers?"}
   B -- no --> Z["Record the round: 0 solvers.<br/>No coins are created."]
-  B -- yes --> C["rewardEach = floor(100 COGITA ÷ solvers)<br/>(the remainder is never created)"]
+  B -- yes --> C["rewardEach = floor(200 COGITA ÷ solvers)<br/>(the remainder is never created)"]
   C --> D["For each solver: balance += rewardEach,<br/>minedUnits += rewardEach,<br/>solves, streak, solve days"]
   D --> E{"Held ≥ 1 COGITA<br/>when committing?"}
   E -- no --> F["Reward only: 0 points, no badge"]
@@ -166,10 +166,10 @@ flowchart TB
 
 Key facts:
 
-- **Reward:** `rewardEach = floor(roundReward / numberOfSolvers)` with `roundReward = 100 COGITA` (200 for rounds that open after block 103,596, which last twice as long). With 3 solvers each gets 33.333333 COGITA; the leftover unit is simply never minted. With no solvers nothing is minted.
-- **Supply** therefore grows by at most 100 COGITA per 40-second round, or 200 per 80-second round (216,000 COGITA a day at most, both ways), plus nothing else: the faucet only moves coins created at genesis.
+- **Reward:** `rewardEach = floor(roundReward / numberOfSolvers)` with `roundReward = 200 COGITA` (100 for the 40-second rounds up to block 103,596). With 3 solvers each gets 66.666666 COGITA; the leftover unit is simply never minted. With no solvers nothing is minted.
+- **Supply** therefore grows by at most 200 COGITA per 80-second round (216,000 COGITA a day), plus nothing else: the faucet only moves coins created at genesis.
 - **Anti-Sybil rule:** a solver whose account held less than **1 COGITA** (`minMiningStakeUnits`) at the moment of its commit still gets the coin reward but **no points and no badge**. This is decided at commit time (`staked` flag on the commit), not at settlement. It is a weak filter: one correct answer usually pays more than 1 COGITA, so a new account qualifies after its first round. Accounts run by one person are handled by the airdrop review ([AIRDROP-RULES.md](../AIRDROP-RULES.md)).
-- **Coins needed and fee (from block 103,596):** sealing an answer needs at least 20 COGITA in the account, counting stakes and delegations but not coins being unstaked, and burns 0.1 COGITA inside a reveal (`next`) or 0.4 COGITA as a separate commit. The code is `miningFee` and `miningFeeProblem` in `chain.ts`.
+- **Coins needed and fee (since block 103,596):** sealing an answer needs at least 20 COGITA in the account, counting stakes and delegations but not coins being unstaked, and burns 0.1 COGITA inside a reveal (`next`) or 0.4 COGITA as a separate commit. The code is `miningFee` and `miningFeeProblem` in `chain.ts`.
 - **Streaks:** a correct answer within 3 rounds of the previous correct one continues the streak (`streakMaxGapRounds`); a wrong reveal resets it to 0.
 - **Genesis Miner badge:** the first 100 accounts (`genesisMinerSlots`) whose first correct answer earns points.
 - Results are kept in `chain.rounds` and served at `GET /api/round/:k` and `GET /api/rounds`.

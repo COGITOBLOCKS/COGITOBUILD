@@ -112,7 +112,7 @@ If the addresses differ, stop here: `sudo systemctl stop cogito-node`, and ask f
 sudo cogito tunnel <token>
 ```
 
-Within a minute, the tunnel's page in Cloudflare shows the new connector as **Healthy**. Check that only the VM is listed as a connector; if the Windows server still appears, stop its service there (`sc stop cloudflared` in an Administrator Command Prompt). Then open https://cogitachain.com/scan and watch the height go up every 20 seconds. **The site is back up.**
+Within a minute, the tunnel's page in Cloudflare shows the new connector as **Healthy**. Check that only the VM is listed as a connector; if the Windows server still appears, stop its service there (`sc stop cloudflared` in an Administrator Command Prompt). Then open https://cogitachain.com/scan and watch the height go up every 8 seconds. **The site is back up.**
 
 ## Step 9. Switch the bots on and tidy up
 
