@@ -16,6 +16,8 @@ export const falconAllowed = (height: number): boolean => height > PARAMS.falcon
 export const answersBatched = (height: number): boolean => after(height) && height > PARAMS.batching.fromHeight;
 /** May a block made at `timestamp` come without the signatures of its answers? */
 export const answerSignaturesExpired = (height: number, timestamp: number, now: number): boolean => answersBatched(height) && timestamp < now - PARAMS.batching.keepSignaturesMs;
+/** May block `height` carry a Dovetail proof in place of its ML-DSA-87 signatures? See PARAMS.dovetail. */
+export const signaturesAggregated = (height: number): boolean => height > PARAMS.dovetail.fromHeight;
 export const blockTimeMs = (height: number): number => (after(height) ? PARAMS.upgrade.blockTimeMs : PARAMS.blockTimeMs);
 export const roundBlocks = (height: number): number => (after(height) ? PARAMS.upgrade.roundBlocks : PARAMS.roundBlocks);
 export const maxTxPerBlock = (height: number): number => (after(height) ? PARAMS.upgrade.maxTxPerBlock : PARAMS.maxTxPerBlock);

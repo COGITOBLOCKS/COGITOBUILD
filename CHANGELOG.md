@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Dovetail signature proofs, built and switched off
+
+- A block can carry one Dovetail proof in place of its ML-DSA-87 signatures (about 110 KB for 256 to 65,536 of them).
+  Switched off (`PARAMS.dovetail`): nothing changes until a start height is set. See [docs/DOVETAIL.md](docs/DOVETAIL.md).
+- `scripts/dovetail-bench.ts` measures block size and the time to make and check blocks with it off and on.
+
 ### 8-second blocks are live
 
 - **Block 103,596 came on 31 December 2026 at 20:12 UTC.** The roadmap, home page, node pages, documentation and whitepaper now

@@ -14,9 +14,10 @@
 
 import { MemoryBlocks, type BlockStore } from './block-store.ts';
 import { PARAMS } from './params.ts';
-import { commitRoundAt, heartbeatMaxAgeBlocks, maxTxPerBlock, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded, falconAllowed, answersBatched, answerSignaturesExpired } from './schedule.ts';
-import { addressFromPublicKey, canonicalJson, hexToBytes, isAddress, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type MlDsaAlg, type SigAlg, PUBLIC_KEY_BYTES, SIG_BYTES } from './crypto.ts';
-import { checkTxStateless, verifyTxSignature, makeCommitment, namePriceUnits, normalizeAnswer, nextCommitProblem, signerAddress, signingBytes, txFormProblem, txHash, answerId, isAnswer, SIGNATURE_GONE, type AgentInfo, type Tx } from './tx.ts';
+import { commitRoundAt, heartbeatMaxAgeBlocks, maxTxPerBlock, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded, falconAllowed, answersBatched, answerSignaturesExpired, signaturesAggregated } from './schedule.ts';
+import { addressFromPublicKey, bytesToHex, canonicalJson, hexToBytes, isAddress, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type MlDsaAlg, type SigAlg, PUBLIC_KEY_BYTES, SIG_BYTES } from './crypto.ts';
+import { checkTxStateless, verifyTxSignature, makeCommitment, namePriceUnits, normalizeAnswer, nextCommitProblem, signerAddress, signingBytes, txFormProblem, txHash, answerId, isAnswer, SIGNATURE_GONE, SIGNATURE_AGGREGATED, txBodyId, type AgentInfo, type Tx } from './tx.ts';
+import { getAggregator, MAX_RECORDS, MAX_TOTAL_MESSAGE_BYTES, padded, paddedMessageBytes, type AggregateRecord } from './aggregate.ts';
 import { generatePuzzle, generatePuzzleWithAnswer, type Puzzle } from './puzzle.ts';
 
 export interface GenesisValidator {
@@ -43,7 +44,13 @@ export interface Block {
   txs: Tx[];
   hash: string;
   signature: string;
+  /** Hex Dovetail proof for the transactions whose signature is "@" and their hash (PARAMS.dovetail). Not in the header:
+   *  txRoot already covers what each of them says, and the proof only shows that they were signed. */
+  sigProof?: string;
 }
+
+/** Does this transaction's signature live in its block's Dovetail proof? */
+export const isAggregated = (tx: Tx): boolean => typeof tx?.signature === 'string' && SIGNATURE_AGGREGATED.test(tx.signature);
 
 export interface KeyRecord {
   address: string;
@@ -297,6 +304,9 @@ export interface SignatureJob {
 
 /** Covers every transaction in order. With batched answers, an answer counts twice: without its signature and with it. */
 export function computeTxRoot(txs: Tx[], height = 0): string {
+  // From the Dovetail height every transaction counts twice: without its signature, and its hash. So the root is the same
+  // whether a signature is in the block, in its proof, or deleted, and a transaction without one can still not be altered.
+  if (signaturesAggregated(height)) return sha3Hex(`COGITO_TXROOT_V3|${txs.map((t) => txBodyId(t) + hashOf(t)).join('|')}`);
   if (!answersBatched(height)) return sha3Hex(txs.map(hashOf).join(''));
   return sha3Hex(`COGITO_TXROOT_V2|${txs.map((t) => (isAnswer(t) ? answerId(t) + hashOf(t) : hashOf(t))).join('|')}`);
 }
@@ -525,6 +535,14 @@ export class Chain {
   /** This signature is valid for this public key. It counts only if that turns out to be the right key. */
   noteChecked(job: SignatureJob): void {
     this.checkedWith.set(job.tx, job.publicKeyHex);
+  }
+
+  /** The public key that must have signed `tx`, as the chain stands now (undefined: no such key). */
+  private signingKey(tx: Tx): string | undefined {
+    if (tx.publicKey !== undefined) return tx.publicKey;
+    const signer = tx.signer ?? tx.from;
+    const acct = this.accounts.get(tx.from);
+    return (signer === tx.from ? acct?.rootKey : acct?.keys.get(signer))?.publicKey;
   }
 
   /** Signature check for txs that leave out their public key: verify against the key stored on-chain. */
@@ -1557,6 +1575,9 @@ export class Chain {
     let answerPlaces = batched ? PARAMS.batching.maxAnswersPerBlock : 0;
     /** Senders with a transaction that did not fit: the ones after it must wait too, for the next block. */
     const waiting = new Set<string>();
+    /** ML-DSA-87 signatures that may go into a Dovetail proof, with the key each must be checked with. */
+    const foldable: { tx: Tx; key: string }[] = [];
+    const folding = signaturesAggregated(height) && getAggregator() !== null;
     for (const tx of this.mempool) {
       if (places + answerPlaces === 0) break;
       if (skippedSenders.has(tx.from) || waiting.has(tx.from)) continue;
@@ -1565,8 +1586,11 @@ export class Chain {
         waiting.add(tx.from);
         continue;
       }
+      // The key as it stands before the transaction: it may remove its own key.
+      const key = folding && tx.alg === 'ML-DSA-87' && !answer ? this.signingKey(tx) : undefined;
       if (this.deviceLimitProblem(tx, timestamp) === null && this.processTx(tx, height, timestamp, true, this.verified.has(tx)) === null) {
         included.push(tx);
+        if (key) foldable.push({ tx, key });
         if (answer) answerPlaces--;
         else places--;
       }
@@ -1575,10 +1599,58 @@ export class Chain {
     const includedSet = new Set(included);
     this.setMempool(this.mempool.filter((t) => !includedSet.has(t) && !skippedSenders.has(t.from)));
     this.endOfBlock(height, timestamp);
-    const header = { height, prevHash: this.tipHash, timestamp, proposer: validator.address, txRoot: computeTxRoot(included, height), stateRoot: this.stateRoot(height) };
+    const folded = this.foldSignatures(foldable);
+    const txs = folded ? included.map((t) => (folded.covered.has(t) ? { ...t, signature: `@${hashOf(t)}` } : t)) : included;
+    const header = { height, prevHash: this.tipHash, timestamp, proposer: validator.address, txRoot: computeTxRoot(txs, height), stateRoot: this.stateRoot(height) };
     const bytes = headerBytes(header);
-    const block: Block = { ...header, txs: included, hash: sha3Hex(bytes), signature: sign(validator.alg, validator.secretKey, bytes) };
+    const block: Block = { ...header, txs, hash: sha3Hex(bytes), signature: sign(validator.alg, validator.secretKey, bytes) };
+    if (folded) block.sigProof = folded.proof;
     return this.commitUnsaved(block);
+  }
+
+  /**
+   * One Dovetail proof for as many of these signatures as it can take, in block order. Null when there are too few to be
+   * worth it, or the proof cannot be made (for instance a signature Dovetail cannot prove): the block then keeps them all.
+   */
+  private foldSignatures(foldable: { tx: Tx; key: string }[]): { covered: Set<Tx>; proof: string } | null {
+    const aggregator = getAggregator();
+    if (!aggregator || foldable.length < PARAMS.dovetail.minSignatures) return null;
+    const records: AggregateRecord[] = [];
+    const signatures: Uint8Array[] = [];
+    const lengths: number[] = [];
+    const covered = new Set<Tx>();
+    for (const { tx, key } of foldable) {
+      if (records.length === MAX_RECORDS) break;
+      if (key.length !== 2 * PUBLIC_KEY_BYTES['ML-DSA-87'] || tx.signature.length !== 2 * SIG_BYTES['ML-DSA-87']) continue;
+      const message = signingBytes(tx);
+      if (paddedMessageBytes([...lengths, message.length]) > MAX_TOTAL_MESSAGE_BYTES) continue;
+      lengths.push(message.length);
+      records.push({ publicKey: hexToBytes(key), message });
+      signatures.push(hexToBytes(tx.signature));
+      covered.add(tx);
+    }
+    if (records.length < PARAMS.dovetail.minSignatures) return null;
+    try {
+      const proof = aggregator.prove(padded(records), padded(signatures));
+      return proof ? { covered, proof: bytesToHex(proof) } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** The transactions of `block` whose signatures are in its Dovetail proof, after the rules on which may be. */
+  private aggregatedIn(block: Block, height: number): Tx[] {
+    const txs = block.txs.filter(isAggregated);
+    if (block.sigProof === undefined && !txs.length) return [];
+    if (!signaturesAggregated(height)) throw new Error(`signature proofs are allowed only after block ${PARAMS.dovetail.fromHeight}`);
+    if (typeof block.sigProof !== 'string' || block.sigProof.length > 2 * 512 * 1024 || !/^(?:[0-9a-f]{2})+$/.test(block.sigProof)) throw new Error('bad signature proof');
+    if (!txs.length || txs.length > MAX_RECORDS) throw new Error(`a signature proof covers 1 to ${MAX_RECORDS} transactions`);
+    for (const t of txs) {
+      if (t.alg !== 'ML-DSA-87') throw new Error('only ML-DSA-87 signatures can be in a signature proof');
+      if (answersBatched(height) && isAnswer(t)) throw new Error('batched mining answers keep their own signatures');
+    }
+    if (!getAggregator()) throw new Error('this node cannot check signature proofs: it needs the Dovetail program (docs/DOVETAIL.md)');
+    return txs;
   }
 
   private commitUnsaved(block: Block): Block {
@@ -1614,6 +1686,7 @@ export class Chain {
     if (!opts.trusted && !opts.signaturesChecked && !verify(v.alg, v.publicKey, bytes, block.signature)) throw new Error('bad block signature');
     const crowded = tooMany(block.txs, height);
     if (crowded) throw new Error(crowded);
+    const aggregated = new Set(opts.signaturesChecked ? [] : this.aggregatedIn(block, height));
     // Old answers may come without their signatures, all of a block or none. txRoot still covers each answer, and the
     // hash that stands in for its signature, so nothing can be altered. That the miner signed it is then the word of
     // the validator that signed the block, and of every node that checked it in time.
@@ -1627,15 +1700,27 @@ export class Chain {
     if (computeTxRoot(block.txs, height) !== block.txRoot) throw new Error('bad txRoot');
     const snap = opts.atomic === false ? null : this.snapshot();
     try {
+      // Each signature in the proof counts as checked with the key the chain holds for it right then; the proof is checked
+      // once all are known, and if it fails the whole block is undone.
+      const records: AggregateRecord[] = [];
       for (const tx of block.txs) {
+        if (aggregated.has(tx)) {
+          const key = this.signingKey(tx);
+          if (key?.length === 2 * PUBLIC_KEY_BYTES['ML-DSA-87']) {
+            this.checkedWith.set(tx, key);
+            records.push({ publicKey: hexToBytes(key), message: signingBytes(tx) });
+          }
+        }
         const err = this.processTx(tx, height, block.timestamp, true, opts.signaturesChecked || withoutSignature.has(tx));
         if (err) throw new Error(`invalid tx in block ${height}: ${err}`);
       }
+      if (aggregated.size && (records.length !== aggregated.size || !getAggregator()!.verify(padded(records), hexToBytes(block.sigProof!)))) throw new Error(`bad signature proof in block ${height}`);
       this.endOfBlock(height, block.timestamp);
       if (!opts.trusted && this.stateRoot(height) !== block.stateRoot) throw new Error(`stateRoot mismatch at ${height}`);
       if (!opts.stored) this.store.append(block);
     } catch (e) {
       if (snap) this.restore(snap);
+      for (const tx of aggregated) this.checkedWith.delete(tx);
       throw e;
     }
     const included = new Set(block.txs.map(hashOf));

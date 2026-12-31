@@ -69,7 +69,15 @@ export function signingBytes(tx: UnsignedTx): Uint8Array {
 }
 
 export function txHash(tx: Tx): string {
+  // A signature folded into its block's Dovetail proof leaves the transaction's own hash behind.
+  if (typeof tx.signature === 'string' && SIGNATURE_AGGREGATED.test(tx.signature)) return tx.signature.slice(1);
   return sha3Hex(canonicalJson(tx));
+}
+
+/** Everything in a transaction but its signature. From PARAMS.dovetail.fromHeight, txRoot covers each one with this. */
+export function txBodyId(tx: Tx): string {
+  const { signature: _, ...rest } = tx;
+  return sha3Hex(`COGITO_TXBODY_V1|${canonicalJson(rest)}`);
 }
 
 /** A mining answer, sealed or opened. */
@@ -83,6 +91,10 @@ export function answerId(tx: Tx): string {
 
 /** What takes the place of a deleted or archived signature: "#" and the hash of the transaction it belonged to. */
 export const SIGNATURE_GONE = /^#[0-9a-f]{64}$/;
+
+/** What takes the place of a signature folded into its block's Dovetail proof (PARAMS.dovetail): "@" and the transaction's hash.
+ *  Never valid in the mempool (txFormProblem wants a real signature), only in a block that carries the proof. */
+export const SIGNATURE_AGGREGATED = /^@[0-9a-f]{64}$/;
 
 export function buildTx(key: KeyPair, nonce: number, payload: TxPayload, genesis: string, opts: { keyKnown?: boolean } = {}): Tx {
   const unsigned: UnsignedTx = {

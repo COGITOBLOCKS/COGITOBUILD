@@ -158,6 +158,17 @@ export const PARAMS = {
     maxAnswersPerBlock: 1_000,
     keepSignaturesMs: 7 * 24 * 60 * 60_000,
   },
+  /**
+   * Dovetail signature aggregation, for every block ABOVE fromHeight. Off: NOT_SCHEDULED. The validator may fold the
+   * ML-DSA-87 signatures of a block into one proof (src/core/aggregate.ts, docs/DOVETAIL.md); each transaction then keeps
+   * only "@" and its hash in place of its signature. Every node needs the Dovetail program to check such blocks, and must
+   * run the new numbers before the height. Never change fromHeight once reached. Unaudited research code: testnet only.
+   */
+  dovetail: {
+    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_DOVETAIL_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
+    /** A block folds its signatures only when it has at least this many: below it, one proof is bigger than they are. */
+    minSignatures: 32,
+  },
 } as const;
 
 export const UNIT = 10 ** PARAMS.decimals;

@@ -33,8 +33,12 @@ import { SignatureArchive } from './signature-archive.ts';
 import { PACKED_TYPE, packBlocks, unpackBlocks } from './packed-blocks.ts';
 import { SignatureWorkers } from './signature-workers.ts';
 import { fullTxChars, isArchived, SlimBlockFile } from './slim-file.ts';
+import { useDovetail } from './dovetail.ts';
 
 const DATA = process.env.COGITO_DATA ?? join(process.cwd(), 'data');
+// Dovetail signature proofs (PARAMS.dovetail): the program is needed only once they are switched on, and then it must be there.
+const DOVETAIL = PARAMS.dovetail.fromHeight < NOT_SCHEDULED ? useDovetail() : null;
+if (PARAMS.dovetail.fromHeight < NOT_SCHEDULED && !DOVETAIL) throw new Error(`signature proofs start after block ${PARAMS.dovetail.fromHeight}, and this node has no Dovetail program: see docs/DOVETAIL.md`);
 const PORT = Number(process.env.COGITO_PORT ?? 7777);
 const HOST = process.env.COGITO_HOST ?? '0.0.0.0';
 const PEER = process.env.COGITO_PEER?.replace(/\/$/, '');
@@ -287,6 +291,7 @@ if (!PEER && validator) {
   schedule();
   log(`validator ${validator.address}`);
   log(nativeStatus.enabled ? `signing with ${nativeStatus.backend}` : `signing with noble (pure JavaScript): ${nativeStatus.reason}`);
+  if (DOVETAIL) log(`signature proofs after block ${PARAMS.dovetail.fromHeight} with ${DOVETAIL}`);
 } else if (PEER) {
   const workers = new SignatureWorkers();
   let packed = true; // a peer that does not know this sends JSON

@@ -220,4 +220,4 @@ export function randomHex(bytes = 32): string {
   return bytesToHex(randomBytes(bytes));
 }
 
-export { hexToBytes, utf8ToBytes };
+export { bytesToHex, hexToBytes, utf8ToBytes };

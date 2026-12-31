@@ -18,3 +18,4 @@ apps/desktop/www/
 apps/desktop/src-tauri/target/
 apps/desktop/src-tauri/gen/
 apps/desktop/node_modules/
+native/dovetail/target/
