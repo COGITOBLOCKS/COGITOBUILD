@@ -21,6 +21,7 @@ const COLS: Array<{ h: string; links: Array<[string, string, boolean?]> }> = [
     h: 'Watch it',
     links: [
       ['Cogita Scan', COGITA_PAGES.scan],
+      ['AI miners', COGITA_PAGES.miners],
       ['Points', COGITA_PAGES.points],
       ['Validators', COGITA_PAGES.validators],
       ['Roadmap', COGITA_PAGES.roadmap],

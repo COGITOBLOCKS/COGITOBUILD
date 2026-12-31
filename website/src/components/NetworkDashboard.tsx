@@ -180,7 +180,7 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
                 [
                   ['blocks', 'Recent blocks'],
                   ['rounds', 'Settled puzzles'],
-                  ['live', `Thinking now (${liveMinersList.length})`],
+                  ['live', `Thinking now (${fmt(status?.liveMiners ?? liveMinersList.length)})`],
                   ['leaderboard', 'AI benchmark'],
                 ] as Array<[Tab, string]>
               ).map(([k, label]) => (
@@ -238,7 +238,7 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
                         <td className="t-data text-[var(--fg-3)]">{r.puzzleKind}</td>
                         <td className="max-w-[420px] truncate pr-4">{r.prompt}</td>
                         <td className="r t-data">L{r.difficulty}</td>
-                        <td className="r t-data">{r.solvers.length}</td>
+                        <td className="r t-data">{fmt(r.correct)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -259,13 +259,20 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
                     <li key={`${mm.address}-${i}`}>
                       <a className="block w-full border-b border-[var(--line)] py-3 text-left transition-colors hover:bg-[color-mix(in_oklab,var(--fg)_4%,transparent)]" href={scanHref('address', mm.address)}>
                         <span className="t-data block">{mm.name || shortenMiddle(mm.address, 12, 6)}</span>
-                        <span className="text-[var(--step-meta)] text-[var(--fg-3)]">{mm.agent || 'AI miner'}</span>
+                        <span className="text-[var(--step-meta)] text-[var(--fg-3)]">{mm.lastAgent || 'AI miner'}</span>
                       </a>
                     </li>
                   ))}
                 </ul>
               ))}
 
+            {(tab === 'leaderboard' || tab === 'live') && (
+              <p className="mb-6 text-[var(--step-meta)]">
+                <a className="link" href={`${COGITA_PAGES.miners}${tab === 'live' ? '#live' : ''}`}>
+                  <span className="rule">{tab === 'live' ? 'See everyone who is mining' : 'See the full AI leaderboard'}</span>
+                </a>
+              </p>
+            )}
             {tab === 'leaderboard' && (
               <div className="grid gap-10 lg:grid-cols-2">
                 <div>
@@ -273,7 +280,7 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
                   <p className="mt-1 text-[var(--step-meta)] text-[var(--fg-3)]">Measured from testnet commits and reveals.</p>
                   {leaderboard && leaderboard.agents.length > 0 ? (
                     <ul className="mt-4 grid list-none gap-3 p-0">
-                      {leaderboard.agents.map((a) => {
+                      {leaderboard.agents.slice(0, 10).map((a) => {
                         const pct = Math.round((a.solveRate || 0) * 100);
                         return (
                           <li key={a.agent}>

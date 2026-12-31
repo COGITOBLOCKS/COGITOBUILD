@@ -17,6 +17,7 @@ window.COGITO = {
     mine: '/mine',
     wallet: '/wallet',
     scan: '/scan',
+    miners: '/miners',
     points: '/points',
     privacy: '/privacy',
     roadmap: '/roadmap',

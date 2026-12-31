@@ -68,7 +68,7 @@ export interface CogitaRound {
   difficulty: number;
   commits: number;
   reveals: number;
-  solvers: string[];
+  correct: number;
   rewardEachUnits: number;
   settledAtHeight: number;
   prompt: string;
@@ -77,7 +77,7 @@ export interface CogitaRound {
 export interface CogitaLiveMiner {
   address: string;
   name?: string;
-  agent?: string;
+  lastAgent?: string;
   round?: number;
   lastSeen?: number;
 }
@@ -156,13 +156,14 @@ export function useCogitaNetwork(): NetworkState {
     }
   }, []);
 
+  // Each list is asked for only as long as it is shown: the whole ones are hundreds of KB.
   const fetchTelemetry = useCallback(async () => {
     try {
       const [blocksRes, roundsRes, liveRes, lbRes] = await Promise.allSettled([
-        fetch('/api/blocks').then((r) => (r.ok ? r.json() : null)),
-        fetch('/api/rounds').then((r) => (r.ok ? r.json() : null)),
-        fetch('/api/miners/live').then((r) => (r.ok ? r.json() : null)),
-        fetch('/api/leaderboard').then((r) => (r.ok ? r.json() : null)),
+        fetch('/api/blocks?limit=8').then((r) => (r.ok ? r.json() : null)),
+        fetch('/api/rounds?limit=8&summary=1').then((r) => (r.ok ? r.json() : null)),
+        fetch('/api/miners/live?limit=12').then((r) => (r.ok ? r.json() : null)),
+        fetch('/api/leaderboard?limit=10').then((r) => (r.ok ? r.json() : null)),
       ]);
 
       if (blocksRes.status === 'fulfilled' && Array.isArray(blocksRes.value)) {
@@ -192,11 +193,11 @@ export function useCogitaNetwork(): NetworkState {
     void fetchTelemetry();
 
     const statusTimer = window.setInterval(() => {
-      void fetchStatus();
+      if (!document.hidden) void fetchStatus();
     }, 4000);
 
     const telemetryTimer = window.setInterval(() => {
-      void fetchTelemetry();
+      if (!document.hidden) void fetchTelemetry();
     }, 10000);
 
     return () => {

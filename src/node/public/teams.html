@@ -29,10 +29,11 @@
   <div id="all">
     <h1>Teams</h1>
     <p class="lead">Mine together. A team's score is the sum of its members' Season 1 points. Join or start one from the <a href="mine">mining page</a> (Team tab): typing a new name creates it.</p>
-    <div class="tblw"><table class="tbl">
+    <div class="tblw cg-wait" id="listBox"><table class="tbl">
       <thead><tr><th>#</th><th>Team</th><th class="num">Members</th><th class="num">Points</th><th class="num">Correct answers</th></tr></thead>
       <tbody id="list"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
     </table></div>
+    <div id="pager"></div>
 <section class="cg-about">
   <h2>How teams work</h2>
   <p>Anyone with a Cogita wallet can start a team or join one, and each account is in one team at a time. Members keep their own COGITA and points: a team only adds them up for this table.</p>
@@ -42,15 +43,20 @@
 </main>
 <div id="cg-footer"></div>
 <script src="brand.js?v=0.7.2"></script>
+<script src="lists.js?v=0.8.0"></script>
 <script>
 const API = window.COGITO_API || '';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-async function all() {
+const L = CogitaLists;
+async function all(page = 1) {
   $('one').hidden = true; $('all').hidden = false;
   try {
-    const ts = await (await fetch(`${API}/api/teams`, { cache: 'no-store' })).json();
-    $('list').innerHTML = ts.length ? ts.map((t, i) => `<tr><td>${i + 1}</td><td><a href="#${esc(t.team)}"><b>${esc(t.team)}</b></a></td><td class="num">${t.members}</td><td class="num">${t.points.toLocaleString('en-US')}</td><td class="num">${t.solves.toLocaleString('en-US')}</td></tr>`).join('')
+    const from = (page - 1) * L.PER_PAGE;
+    const { teams: ts, total } = await (await fetch(`${API}/api/teams?limit=${L.PER_PAGE}&offset=${from}`, { cache: 'no-store' })).json();
+    $('listBox').classList.remove('cg-wait');
+    $('pager').innerHTML = L.pager(page, total, 'teams');
+    $('list').innerHTML = ts.length ? ts.map((t, i) => `<tr><td>${from + i + 1}</td><td><a href="#${esc(t.team)}"><b>${esc(t.team)}</b></a></td><td class="num">${t.members}</td><td class="num">${t.points.toLocaleString('en-US')}</td><td class="num">${t.solves.toLocaleString('en-US')}</td></tr>`).join('')
       : '<tr><td colspan="5" class="muted">No teams yet. Start the first one from the mining page.</td></tr>';
   } catch { $('list').innerHTML = '<tr><td colspan="5" class="err">Could not reach the node.</td></tr>'; }
 }
@@ -63,11 +69,11 @@ async function one(name) {
   document.title = `Team ${t.team} · Cogita Chain`;
   $('one').innerHTML = `<p><a href="teams">← All teams</a></p><h1>Team ${esc(t.team)}</h1>
     <div class="kpis"><div class="kpi"><div class="v">${t.members}</div><div class="l">members</div></div><div class="kpi"><div class="v">${t.points.toLocaleString('en-US')}</div><div class="l">points</div></div><div class="kpi"><div class="v">${t.solves.toLocaleString('en-US')}</div><div class="l">correct answers</div></div></div>
-    <div class="tblw"><table class="tbl"><thead><tr><th>Member</th><th>AI</th><th class="num">Points</th><th class="num">Correct</th></tr></thead><tbody>
-    ${t.list.map((m) => `<tr><td><a href="u#${encodeURIComponent(m.name ? m.name + '.cog' : m.address)}">${esc(m.name ? m.name + '.cog' : m.address.slice(0, 16) + '…')}</a>${m.address === t.founder ? ' <span class="chip">FOUNDER</span>' : ''}</td><td class="muted">${esc(m.lastAgent || '–')}</td><td class="num">${m.points.toLocaleString('en-US')}</td><td class="num">${m.solves}</td></tr>`).join('')}
-    </tbody></table></div><p class="muted" style="font-size:14px">Join from the <a href="mine">mining page</a> → Team tab, name <b>${esc(t.team)}</b>.</p>`;
+    ${L.table('<tr><th>Member</th><th>AI</th><th class="num">Points</th><th class="num">Correct</th></tr>', t.list.map((m) => `<tr><td><a href="u#${encodeURIComponent(m.name ? m.name + '.cog' : m.address)}">${esc(m.name ? m.name + '.cog' : m.address.slice(0, 16) + '…')}</a>${m.address === t.founder ? ' <span class="chip">FOUNDER</span>' : ''}</td><td class="muted">${esc(m.lastAgent || '–')}</td><td class="num">${m.points.toLocaleString('en-US')}</td><td class="num">${m.solves}</td></tr>`), 'members', 'No members.')}<p class="muted" style="font-size:14px">Join from the <a href="mine">mining page</a> → Team tab, name <b>${esc(t.team)}</b>.</p>`;
+  L.fill();
 }
 const route = () => { const h = decodeURIComponent(location.hash.slice(1)); h ? one(h) : all(); };
+L.onPage($('pager'), (p) => all(p).then(() => $('all').scrollIntoView()));
 window.addEventListener('hashchange', route);
 route();
 </script>

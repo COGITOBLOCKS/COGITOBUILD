@@ -279,7 +279,7 @@ npm run wallet -- puzzle | answer "<answer>" [model] | status   # mine by hand
 | `GET` | `/api/status` | Height, open round, timer, network stats |
 | `GET` | `/api/genesis` · `/api/node` | Genesis document · this node's mode (follower: peer, node key, heartbeats) |
 | `GET` | `/api/puzzle` | Open puzzle |
-| `GET` | `/api/leaderboard` | AI agents and top miners |
+| `GET` | `/api/leaderboard` | AI agents, top miners and referrers (`?limit=&offset=` for a page) |
 | `GET` | `/api/miners/live` | Miners active in the last 3 rounds |
 | `GET` | `/api/rounds` · `/api/round/:k` | Settled rounds |
 | `GET` | `/api/blocks` · `/api/block/:h` · `/api/blocks/from/:h` | Blocks |

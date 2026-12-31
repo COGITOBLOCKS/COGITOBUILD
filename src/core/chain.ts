@@ -1699,14 +1699,20 @@ export class Chain {
     return [...this.miners.values()].filter((m) => m.lastActiveHeight > since).sort((a, b) => b.lastActiveHeight - a.lastActiveHeight).map((m) => ({ ...m, name: this.primaryName(m.address) }));
   }
 
-  leaderboard() {
+  /** Everyone on each list, best first; without `all`, the top 100 miners and top 50 referrers. */
+  leaderboard(all = false) {
     const agents = [...this.agents.values()]
       .map(({ minerSet: _m, ...a }) => ({ ...a, solveRate: a.attempts ? a.solves / a.attempts : 0 }))
       .sort((a, b) => b.solves - a.solves || b.solveRate - a.solveRate);
     const withName = (m: MinerStats) => ({ ...m, streak: this.currentStreak(m), name: this.primaryName(m.address) });
-    const miners = [...this.miners.values()].sort((a, b) => b.points - a.points || b.solves - a.solves).slice(0, 100).map(withName);
-    const referrers = [...this.miners.values()].filter((m) => m.directReferrals > 0).sort((a, b) => b.referralPoints - a.referralPoints || b.directReferrals - a.directReferrals).slice(0, 50).map(withName);
+    const miners = [...this.miners.values()].sort((a, b) => b.points - a.points || b.solves - a.solves).slice(0, all ? undefined : 100).map(withName);
+    const referrers = [...this.miners.values()].filter((m) => m.directReferrals > 0).sort((a, b) => b.referralPoints - a.referralPoints || b.directReferrals - a.directReferrals).slice(0, all ? undefined : 50).map(withName);
     return { agents, miners, referrers };
+  }
+
+  /** Transactions in all blocks so far. */
+  get txTotal(): number {
+    return this.txIndex.size;
   }
 
   supplyUnits(): number {

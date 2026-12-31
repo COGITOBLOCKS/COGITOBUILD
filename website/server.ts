@@ -138,11 +138,12 @@ async function startServer() {
     });
   };
 
+  // The same short lists that useCogitaNetwork.ts asks for.
   proxyGet('/api/status', '/api/status', 2000);
-  proxyGet('/api/blocks', '/api/blocks', 3000);
-  proxyGet('/api/rounds', '/api/rounds', 3000);
-  proxyGet('/api/leaderboard', '/api/leaderboard', 5000);
-  proxyGet('/api/miners/live', '/api/miners/live', 3000);
+  proxyGet('/api/blocks', '/api/blocks?limit=8', 3000);
+  proxyGet('/api/rounds', '/api/rounds?limit=8&summary=1', 3000);
+  proxyGet('/api/leaderboard', '/api/leaderboard?limit=10', 5000);
+  proxyGet('/api/miners/live', '/api/miners/live?limit=12', 3000);
 
   const proxyParam = (
     route: string,
@@ -199,7 +200,7 @@ async function startServer() {
 
   // Pages that live on the node itself (mining, explorer, points...). When this site runs on its own,
   // send visitors to the node's copy.
-  const NODE_PAGES = ['/mine', '/wallet', '/scan', '/points', '/validators', '/roadmap', '/privacy', '/teams', '/pay', '/u', '/classic', '/docs', '/docs/*'];
+  const NODE_PAGES = ['/mine', '/wallet', '/scan', '/miners', '/points', '/validators', '/roadmap', '/privacy', '/teams', '/pay', '/u', '/classic', '/docs', '/docs/*'];
   app.get(NODE_PAGES, (req: Request, res: Response) => {
     res.redirect(302, `${UPSTREAM_BASE}${req.originalUrl}`);
   });
