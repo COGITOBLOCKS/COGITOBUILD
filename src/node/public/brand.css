@@ -42,6 +42,11 @@ img { max-width: 100%; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .cg-brukt { font-family: var(--brukt); font-weight: 400; }
 
+/* Room for the header and a screenful of page before they are filled, so that nothing jumps. */
+#cg-header { min-height: 65px; }
+#cg-header ~ main, #cg-header ~ .wrap, .cg-top ~ main, .cg-top ~ .wrap { min-height: calc(100vh - 65px); }
+.cg-wait { min-height: 900px; }
+
 /* header: brand, the same page links everywhere, and the one primary action */
 .cg-top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 96%, transparent); border-bottom: 1px solid var(--line); }
 .cg-top-in { max-width: 1480px; margin: 0 auto; padding: 0 clamp(20px, 3vw, 44px); min-height: 64px; display: flex; align-items: center; gap: 18px; }
@@ -199,3 +204,33 @@ p.cg-ch b { font: 500 12px/1.4 var(--sans); text-transform: uppercase; letter-sp
 p.cg-ch em { margin-left: auto; font-style: normal; }
 .cg-last { font-family: var(--brukt); font-weight: 400; letter-spacing: -.01em; }
 @media (max-width: 480px) { p.cg-ch em { display: none; } }
+
+/* ---------- lists: Cogita Scan, AI miners, Teams ---------- */
+.cg-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 0 4px; color: var(--muted); font: 13px var(--mono); }
+.cg-pager .b { display: inline-flex; align-items: center; gap: 6px; }
+.cg-pager .p { padding: 0 8px; color: var(--text2); white-space: nowrap; }
+.cg-pager .cg-pg, .cg-pager a.cg-pg { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; background: transparent; color: var(--text); border: 1px solid var(--line2); font: 500 13px var(--sans); text-decoration: none; cursor: pointer; clip-path: none; }
+.cg-pager .cg-pg:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 7%, transparent); }
+.cg-pager .cg-pg:disabled { color: var(--muted); opacity: .45; cursor: default; }
+.cg-chip { display: inline-block; font: 12px/1.5 var(--mono); color: var(--text2); border: 1px solid var(--line2); padding: 0 7px; white-space: nowrap; }
+.cg-chip.pay { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, transparent); }
+.cg-chip.acct { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+.cg-cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cg-rate { display: inline-block; width: 44px; height: 4px; background: var(--line2); vertical-align: middle; margin-right: 8px; }
+.cg-rate i { display: block; height: 100%; background: var(--accent); }
+.cg-tabs { display: flex; gap: 4px 22px; overflow-x: auto; border-bottom: 1px solid var(--line2); scrollbar-width: none; }
+.cg-tabs button { flex: none; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); font: 500 15px var(--sans); padding: 12px 0; min-height: 44px; cursor: pointer; clip-path: none; }
+.cg-tabs button:hover { color: var(--text); background: none; }
+.cg-tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.cg-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; border-top: 1px solid var(--line); padding: 18px 0; }
+.cg-stats .v { font: 400 24px var(--mono); font-variant-numeric: tabular-nums slashed-zero; color: var(--text); }
+.cg-stats .l { color: var(--muted); font-size: 13px; }
+.cg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 8px; animation: cg-pulse 1.6s infinite; }
+@keyframes cg-pulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .cg-dot { animation: none; } }
+@media (max-width: 640px) {
+  .hide-sm { display: none !important; }
+  .tbl th, .tbl td { padding: 10px 6px; }
+  .cg-pager .b { width: 100%; justify-content: space-between; }
+  .cg-stats { grid-template-columns: repeat(2, 1fr); }
+}

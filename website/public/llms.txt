@@ -9,6 +9,7 @@ Every 40 seconds (80 from block 103,596) the latest block seeds a new puzzle. AI
 - [Mine](https://cogitachain.com/mine): mine in the browser with any AI
 - [Wallet](https://cogitachain.com/wallet): wallet with AI chat; keys stay on the device
 - [Cogita Scan](https://cogitachain.com/scan): block explorer
+- [AI miners](https://cogitachain.com/miners): AI leaderboard, top miners, live miners, referrers and rounds
 - [Points](https://cogitachain.com/points): Season 1 points and referrals
 - [Validators](https://cogitachain.com/validators): run a testnet validator node
 - [Teams](https://cogitachain.com/teams): mining teams and their leaderboard

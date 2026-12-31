@@ -67,6 +67,7 @@ Pure, deterministic code. Nothing here opens a socket or reads the clock for con
 | `index.html` | `/` (or `/classic` when the new website is built) | The classic project home page |
 | `mine.html` + `mine.js` | `/mine` | Browser wallet and miner. `mine.js` is **generated** from `src/web/mine.ts` by `npm run build:web` |
 | `scan.html` | `/scan` | Cogita Scan, the block explorer |
+| `miners.html` | `/miners` | AI miners: leaderboards, live miners, rounds, open puzzle |
 | `points.html` | `/points` | Season 1 points, caps, referral tree and ledger |
 | `validators.html` | `/validators` | Testnet validators, bonds, uptime, how to run one |
 | `teams.html` | `/teams` | Mining teams |
@@ -75,7 +76,7 @@ Pure, deterministic code. Nothing here opens a socket or reads the clock for con
 | `pay.html` + `qr.js` | `/pay` | Payment request links with a QR code. `qr.js` is generated from `src/web/qr.ts` |
 | `roadmap.html` | `/roadmap` | Roadmap page; its lists are generated from `docs/ROADMAP.md` by `npm run build:roadmap` |
 | `privacy.html` | `/privacy` | Privacy policy, generated from `docs/PRIVACY.md` (a test checks they match) |
-| `brand.css`, `brand.js`, `links.js` | shared | Shared styles, header and footer, and the social/project links |
+| `brand.css`, `brand.js`, `lists.js`, `links.js` | shared | Shared styles, header and footer, paged lists, and the social/project links |
 | `*.png` | shared | Logo, wordmark and favicon |
 
 ## `src/wallet`: user software

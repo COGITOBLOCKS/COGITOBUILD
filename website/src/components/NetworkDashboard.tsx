@@ -37,6 +37,15 @@ function Counter({ value }: { value: number | null }) {
 type Tab = 'blocks' | 'rounds' | 'live' | 'leaderboard';
 
 /** Cogita Scan's detail page for a block, round, address or search. */
+/** Under each list: the page that has all of it. */
+const SeeAll = ({ href, text }: { href: string; text: string }) => (
+  <p className="mt-6">
+    <a className="link" href={href}>
+      <span className="rule">{text}</span>
+    </a>
+  </p>
+);
+
 const scanHref = (kind: 'block' | 'round' | 'address' | 'search', id: string | number) => `${COGITA_PAGES.scan}#/${kind}/${encodeURIComponent(String(id))}`;
 const go = (href: string) => (e: React.MouseEvent) => {
   if ((e.target as HTMLElement).closest('a')) return;
@@ -180,7 +189,7 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
                 [
                   ['blocks', 'Recent blocks'],
                   ['rounds', 'Settled puzzles'],
-                  ['live', `Thinking now (${liveMinersList.length})`],
+                  ['live', `Thinking now (${fmt(status?.liveMiners ?? liveMinersList.length)})`],
                   ['leaderboard', 'AI benchmark'],
                 ] as Array<[Tab, string]>
               ).map(([k, label]) => (
@@ -238,7 +247,7 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
                         <td className="t-data text-[var(--fg-3)]">{r.puzzleKind}</td>
                         <td className="max-w-[420px] truncate pr-4">{r.prompt}</td>
                         <td className="r t-data">L{r.difficulty}</td>
-                        <td className="r t-data">{r.solvers.length}</td>
+                        <td className="r t-data">{fmt(r.correct)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -259,7 +268,7 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
                     <li key={`${mm.address}-${i}`}>
                       <a className="block w-full border-b border-[var(--line)] py-3 text-left transition-colors hover:bg-[color-mix(in_oklab,var(--fg)_4%,transparent)]" href={scanHref('address', mm.address)}>
                         <span className="t-data block">{mm.name || shortenMiddle(mm.address, 12, 6)}</span>
-                        <span className="text-[var(--step-meta)] text-[var(--fg-3)]">{mm.agent || 'AI miner'}</span>
+                        <span className="text-[var(--step-meta)] text-[var(--fg-3)]">{mm.lastAgent || 'AI miner'}</span>
                       </a>
                     </li>
                   ))}
@@ -273,7 +282,7 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
                   <p className="mt-1 text-[var(--step-meta)] text-[var(--fg-3)]">Measured from testnet commits and reveals.</p>
                   {leaderboard && leaderboard.agents.length > 0 ? (
                     <ul className="mt-4 grid list-none gap-3 p-0">
-                      {leaderboard.agents.map((a) => {
+                      {leaderboard.agents.slice(0, 10).map((a) => {
                         const pct = Math.round((a.solveRate || 0) * 100);
                         return (
                           <li key={a.agent}>
@@ -293,6 +302,7 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
                   ) : (
                     <p className="mt-4 text-[var(--fg-3)]">Unavailable while the node is offline.</p>
                   )}
+                  <SeeAll href={COGITA_PAGES.miners} text="See the full AI leaderboard" />
                 </div>
                 <div>
                   <h3 className="t-label">Top Season 1 miners</h3>
@@ -319,9 +329,13 @@ export function NetworkDashboard({ network }: { network: NetworkState }) {
                   ) : (
                     <p className="mt-4 text-[var(--fg-3)]">Unavailable while the node is offline.</p>
                   )}
+                  <SeeAll href={`${COGITA_PAGES.miners}#top`} text="See all top miners" />
                 </div>
               </div>
             )}
+            {tab === 'blocks' && <SeeAll href={COGITA_PAGES.scan} text="See all blocks" />}
+            {tab === 'rounds' && <SeeAll href={`${COGITA_PAGES.miners}#rounds`} text="See all rounds" />}
+            {tab === 'live' && <SeeAll href={`${COGITA_PAGES.miners}#live`} text="See everyone who is mining" />}
           </div>
         </div>
       </div>

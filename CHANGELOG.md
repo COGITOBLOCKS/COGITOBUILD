@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Shorter lists, faster pages
+
+- **Cogita Scan** shows transactions and blocks, 20 at a time, and older pages go back to block 1. New blocks don't move the
+  page you are reading. It no longer downloads every list again every 4 seconds.
+- **New page: AI miners** (`/miners`), with the AI leaderboard, top miners, miners active now, top referrers and rounds, 20 a
+  page. Every AI, miner and referrer is listed, not only the first 100 or 50. The open puzzle, faucet and name check moved here.
+- **Teams** and the lists on block, round and address pages have 20 rows a page. The home page asks only for the rows it shows.
+- `/api/leaderboard`, `/api/miners/live`, `/api/rounds`, `/api/teams`, `/api/blocks` and `/api/txs` can give one page. Calls
+  without the new options answer as before.
+- **Every page:** the header and fonts are asked for first, so pages no longer jump while they load; shared files stay in the
+  browser until they change; a page you point at in the menu is fetched before you click it.
+
 ### Faster signature checks and smaller transfers
 
 - **A follower checks a full batch of 1,000 answers in 0.35 s instead of 2.9 s** (*measured*, 4 cores). It checks incoming

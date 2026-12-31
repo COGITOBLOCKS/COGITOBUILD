@@ -368,6 +368,7 @@ All responses are JSON. Policy below is per node, **not consensus**.
 | GET | `/api/genesis` | genesis object |
 | GET | `/api/node` | follower: peer, height, node key, linked validator account, last heartbeat; validator: a short note. Never a secret |
 | GET | `/api/puzzle` | open round, puzzle (seed, version, kind, difficulty, prompt, answerFormat) |
+| GET | `/api/txs` | newest transactions; `?before=<height>.<index>` for older ones |
 | GET | `/api/blocks` · `/api/blocks/from/:h` · `/api/block/:height-or-hash` | blocks |
 | GET | `/api/tx/:hash` | tx with height |
 | GET | `/api/account/:addr` | balance, nonce, pendingNonce, keys, names, mining stats |
@@ -378,7 +379,7 @@ All responses are JSON. Policy below is per node, **not consensus**.
 | GET | `/api/teams` · `/api/team/:name` | teams, best first; one team with members |
 | GET | `/api/round/:k` · `/api/rounds` | puzzle and settled result |
 | GET | `/api/name/:name` · `/api/resolve/:q` · `/api/names` | names |
-| GET | `/api/leaderboard` · `/api/miners/live` | stats |
+| GET | `/api/leaderboard` · `/api/miners/live` | stats; `?limit=&offset=` for a page |
 | POST | `/api/tx` | submit a signed tx |
 | POST | `/api/faucet` | `{address}` → 25 COGITA, once per hour per address and per client; at most 200 drips per hour in total |
 | POST | `/api/hub/join` | `{account}` → `{token, mining:{address, publicKey, alg}}`: a hosted mining-only key, valid once the account's root key adds it with `key_add` (role `mining`). 2/min per IP, burst 6 |

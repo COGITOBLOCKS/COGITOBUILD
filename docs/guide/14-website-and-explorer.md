@@ -32,7 +32,8 @@ at `/classic`.
 | Path | File | What it shows | Data it reads |
 | --- | --- | --- | --- |
 | `/classic` | `index.html` | The original one-page project site | `/api/status` and others |
-| `/scan` | `scan.html` | **Cogita Scan**, the explorer (details below) | `/api/status`, `/api/blocks`, `/api/block/:h`, `/api/tx/:hash`, `/api/account/:a`, `/api/name/:n`, `/api/resolve/:x`, `/api/rounds`, `/api/round/:r`, `/api/leaderboard`, `/api/miners/live`, `POST /api/faucet` |
+| `/scan` | `scan.html` | **Cogita Scan**, the explorer (details below) | `/api/status`, `/api/blocks`, `/api/block/:h`, `/api/tx/:hash`, `/api/account/:a`, `/api/name/:n`, `/api/resolve/:x`, `/api/round/:r`, `/api/txs` |
+| `/miners` | `miners.html` | **AI miners**: open puzzle, AI leaderboard, top miners, miners active now, top referrers and rounds in tabs, 20 a page (`/miners#top/3` is page 3 of the top miners); faucet and name check | `/api/status`, `/api/leaderboard`, `/api/miners/live`, `/api/rounds`, `/api/name/:n`, `POST /api/faucet` |
 | `/points` | `points.html` | Season 1 points: totals, today's caps, what the next answer is worth, referral tree, ledger | `/api/points/:who` |
 | `/mine` | `mine.html` + `mine.js` | Browser mining, wallet, staking, names, teams, validator tab | many, see [Wallets and clients](10-wallets-and-clients.md#browser-wallet-the-mine-page) |
 | `/wallet` | `wallet.html` + `wallet.js` + `wallet.css` | The wallet app with AI chat (also the Windows and Mac app, the browser extension and the Android and iOS apps). On the website it shows *Get the app* links to the Windows, Mac and extension downloads | many, see [Wallet app](20-wallet-app.md) |
@@ -49,11 +50,12 @@ Shared files:
 | File | Purpose |
 | --- | --- |
 | `brand.css` | Colours, fonts and layout shared by every page. |
-| `brand.js` | Shared header, navigation and footer. |
+| `brand.js` | Shared header, navigation and footer. Fetches a menu or documentation page as soon as someone points at its link. |
+| `lists.js` | Lists of 20 with buttons to turn the page, for `/scan`, `/miners` and `/teams`. |
 | `links.js` | Social, GitHub, whitepaper and docs links, plus `api` (base URL of the node) and `pages` (clean paths or `.html` names). Edit this one file to change links everywhere. |
 | `mine.js` | Bundle built from `src/web/mine.ts` (`npm run build:web`). Contains the key derivation and signing code that runs in the browser. |
 | `qr.js` | Bundle built from `src/web/qr.ts`; draws QR codes for payment links. |
-| `logo.png`, `logo-160.png`, `favicon.png`, `wordmark.png` | Brand images. |
+| `logo.png`, `logo-160.png`, `logo-96.webp`, `favicon.png`, `wordmark.png` | Brand images. |
 
 Asset URLs get a version suffix (package version plus start-up time), so browsers pick up new files after
 a node restart.
@@ -64,7 +66,9 @@ The explorer is a single page that routes with the part of the URL after `#`:
 
 | URL | Shows |
 | --- | --- |
-| `/scan` or `/scan#/` | Network status, newest blocks, recent rounds, live miners, leaderboards, faucet form |
+| `/scan` or `/scan#/` | Network status, the newest 20 transactions and 20 blocks, how to mine with AI |
+| `/scan#/txs/before-<height>.<index>` (or `after-`) | An older page of transactions. It stays the same while new blocks come |
+| `/scan#/blocks/<height>` | The 20 blocks below this height |
 | `/scan#/block/<height>` | One block: header fields, proposer, state root, every transaction |
 | `/scan#/tx/<hash>` | One transaction: type, sender, payload, block, result |
 | `/scan#/address/<cog87_... or name.cog>` | Balance, nonce, names, keys and their roles, recent activity |
@@ -142,7 +146,7 @@ SeasonOne, StartMining, BeyondMining, Roadmap, FAQ and Footer. Each section fade
 | Call | How often | Feeds |
 | --- | --- | --- |
 | `GET /api/status` | every 4 s | height, current round, live miner count, countdown to the next phase (updated every 0.5 s locally) |
-| `GET /api/blocks`, `/api/rounds`, `/api/miners/live`, `/api/leaderboard` | every 10 s | the dashboard's recent blocks, rounds, miners and leaders |
+| `GET /api/blocks`, `/api/rounds`, `/api/miners/live`, `/api/leaderboard`, each only the few rows shown | every 10 s, while the page is in view | the dashboard's recent blocks, rounds, miners and leaders |
 
 `useAdaptivePerformance` switches to a static fallback (no canvas animation) when the visitor prefers
 reduced motion, has data saver on, or the device looks slow.
@@ -158,7 +162,7 @@ flowchart TB
   subgraph B[Option B: standalone]
     C1[npm run build, then npm start] --> C2[Express on PORT 3000]
     C2 -->|/api/* proxied with a short cache| C3[COGITA_NODE_URL<br/>default https://cogitachain.com]
-    C2 -->|/mine, /wallet, /scan, /points, /validators,<br/>/roadmap, /privacy, /teams, /pay, /u, /classic| C4[302 redirect to the node]
+    C2 -->|/mine, /wallet, /scan, /miners, /points, /validators,<br/>/roadmap, /privacy, /teams, /pay, /u, /classic| C4[302 redirect to the node]
   end
 ```
 

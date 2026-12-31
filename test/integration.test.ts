@@ -145,6 +145,54 @@ test('explorer: /api/txs lists the latest confirmed transactions, newest first',
   assert.ok(junk.body.length <= 20);
 });
 
+test('explorer: transactions and blocks can be paged back to the first and forward again', async () => {
+  const id = (t: any) => `${t.height}.${t.index}`;
+  const first = await api('/api/txs?limit=2');
+  const total = Number(first.headers.get('x-total-count'));
+  assert.equal(first.headers.get('access-control-expose-headers'), 'x-total-count');
+  const pages = [first.body];
+  while (pages.at(-1).length) pages.push((await api(`/api/txs?limit=2&before=${id(pages.at(-1).at(-1))}`)).body);
+  const seen = pages.flat();
+  assert.ok(total >= 2 && seen.length === total && new Set(seen.map((t: any) => t.hash)).size === total, 'each transaction once');
+  for (let i = 1; i < seen.length; i++) assert.ok(seen[i - 1].height > seen[i].height || (seen[i - 1].height === seen[i].height && seen[i - 1].index > seen[i].index), 'newest first');
+  // Newer than the oldest one: the ones just above it, still newest first.
+  const up = (await api(`/api/txs?limit=2&after=${id(seen.at(-1))}`)).body;
+  assert.deepEqual(up.map(id), seen.slice(-3, -1).map(id));
+  assert.deepEqual((await api('/api/txs?limit=2&before=99999999999.0')).body.length, 2);
+  assert.deepEqual((await api('/api/txs?limit=2&after=99999999999.0')).body, []);
+  assert.equal((await api('/api/txs?limit=2&before=x.y')).status, 200);
+
+  const blocks = (await api('/api/blocks?limit=3&before=4')).body;
+  assert.deepEqual(blocks.map((b: any) => b.height), [3, 2, 1]);
+  assert.deepEqual((await api('/api/blocks?before=1')).body, []);
+});
+
+test('lists: leaderboard, live miners, rounds and teams give one page at a time', async () => {
+  const whole = (await api('/api/leaderboard')).body;
+  assert.equal(whole.totals, undefined, 'the call without a page is unchanged');
+  const page = (await api('/api/leaderboard?list=miners&limit=1&offset=0')).body;
+  assert.deepEqual(Object.keys(page), ['miners', 'totals']);
+  assert.ok(page.miners.length <= 1 && page.totals.miners >= page.miners.length);
+  assert.equal((await api('/api/leaderboard?list=nope&limit=1')).status, 400);
+  assert.deepEqual((await api('/api/miners/live?limit=5&offset=1000000')).body, []);
+  assert.deepEqual((await api('/api/teams?limit=20')).body, { teams: [], total: 0 });
+  const rounds = await api('/api/rounds?limit=2&offset=1&summary=1');
+  assert.ok(Number(rounds.headers.get('x-total-count')) >= 0);
+  for (const r of rounds.body) assert.ok(r.solvers === undefined && Number.isInteger(r.correct));
+});
+
+test('pages: shared files keep one version until they change, and an unchanged page is not sent twice', async () => {
+  const r = await fetch(`${NODE}/scan`);
+  const html = await r.text();
+  assert.match(html, /<link rel="preload" href="\/brand\.js\?v=[0-9a-f]{12}"/);
+  const src = html.match(/lists\.js\?v=[0-9a-f]{12}/)![0];
+  assert.match((await fetch(`${NODE}/${src}`)).headers.get('cache-control')!, /immutable/);
+  assert.equal((await fetch(`${NODE}/lists.js?v=old`)).headers.get('cache-control'), 'no-cache');
+  const again = await fetch(`${NODE}/scan`, { headers: { 'if-none-match': r.headers.get('etag')! } });
+  assert.equal(again.status, 304);
+  assert.equal(await again.text(), '');
+});
+
 test('explorer: block by height and by hash, and /scan serves the explorer', async () => {
   const byHeight = (await api('/api/block/1')).body;
   const byHash = await api(`/api/block/${byHeight.hash}`);
@@ -215,7 +263,7 @@ test('mining: a full Proof of Thought round through the MCP wallet', { timeout: 
 });
 
 test('website, scan and points pages are served, and the points API checks out', async () => {
-  for (const [path, marker] of [['/classic', 'by thinking'], ['/scan', 'Cogita Scan'], ['/points', 'Season 1 points']]) {
+  for (const [path, marker] of [['/classic', 'by thinking'], ['/scan', 'Cogita Scan'], ['/miners', 'AI leaderboard'], ['/points', 'Season 1 points']]) {
     const r = await fetch(`${NODE}${path}`);
     assert.equal(r.status, 200, path);
     assert.match(r.headers.get('content-type') ?? '', /text\/html/);
@@ -258,7 +306,7 @@ test('home page: the new website when website/dist is built, else the classic pa
 
 test('every page has the shared top navigation; /privacy matches docs/PRIVACY.md', async () => {
   const { readFileSync } = await import('node:fs');
-  for (const path of ['/classic', '/mine', '/scan', '/points', '/privacy', '/roadmap', '/validators', '/u', '/pay', '/teams']) {
+  for (const path of ['/classic', '/mine', '/scan', '/points', '/privacy', '/roadmap', '/validators', '/u', '/pay', '/teams', '/miners']) {
     const html = await (await fetch(`${NODE}${path}`)).text();
     assert.ok(html.includes('id="cg-header"') && html.includes('brand.js') && html.includes('links.js'), `${path} has the shared header`);
     assert.ok(html.includes('id="cg-footer"'), `${path} has the shared footer`);
@@ -266,7 +314,7 @@ test('every page has the shared top navigation; /privacy matches docs/PRIVACY.md
   // The header comes from brand.js: four groups (Mine, Wallet, Explore, Learn) that between them hold every route.
   const brand = await (await fetch(`${NODE}/brand.js`)).text();
   for (const group of ["['Mine'", "['Wallet'", "['Explore'", "['Learn'"]) assert.ok(brand.includes(group), `nav has the group ${group}`);
-  for (const route of ["['mine'", "['stake'", "['teams'", "['points'", "['wallet'", "['pay'", "['scan'", "['validators'", "['roadmap'", "['guide'", "['github'"]) assert.ok(brand.includes(route), `nav has the route ${route}`);
+  for (const route of ["['mine'", "['stake'", "['miners'", "['teams'", "['points'", "['wallet'", "['pay'", "['scan'", "['validators'", "['roadmap'", "['guide'", "['github'"]) assert.ok(brand.includes(route), `nav has the route ${route}`);
   // Every section heading of the policy appears on the page, so the two can't drift apart unnoticed.
   const md = readFileSync(new URL('../docs/PRIVACY.md', import.meta.url), 'utf8');
   const page = await (await fetch(`${NODE}/privacy`)).text();
@@ -277,7 +325,7 @@ test('every page has the shared top navigation; /privacy matches docs/PRIVACY.md
   // Search engines: one address per page, and each page names it.
   const moved = await fetch(`${NODE}/mine.html?ref=x`, { redirect: 'manual' });
   assert.deepEqual([moved.status, moved.headers.get('location')], [301, '/mine?ref=x']);
-  for (const p of ['mine', 'wallet', 'scan', 'points', 'validators', 'roadmap', 'teams', 'pay', 'privacy']) {
+  for (const p of ['mine', 'wallet', 'scan', 'miners', 'points', 'validators', 'roadmap', 'teams', 'pay', 'privacy']) {
     const text = await (await fetch(`${NODE}/${p}`)).text();
     assert.ok(text.includes(`<link rel="canonical" href="https://cogitachain.com/${p}" />`), `/${p} names its main address`);
     for (const tag of ['og:title', 'og:description', 'og:image"', 'twitter:card']) assert.ok(text.includes(tag), `/${p} has ${tag}`);

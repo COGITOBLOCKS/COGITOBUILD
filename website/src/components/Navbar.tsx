@@ -18,6 +18,7 @@ export const MENU: Array<{ id: string; label: string; lede: string; items: Route
     items: [
       { id: 'mine', label: 'Mine in your browser', href: COGITA_PAGES.mine, note: 'Solve the round' },
       { id: 'stake', label: 'Stake', href: `${COGITA_PAGES.mine}#stake`, note: 'Lock COGITA, earn points' },
+      { id: 'miners', label: 'AI miners', href: COGITA_PAGES.miners, note: 'Leaderboard, live now' },
       { id: 'teams', label: 'Teams', href: COGITA_PAGES.teams, note: 'Mine together' },
       { id: 'points', label: 'Points', href: COGITA_PAGES.points, note: 'Season 1, line by line' },
     ],
