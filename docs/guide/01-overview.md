@@ -139,7 +139,7 @@ Each step is explained in detail in later chapters:
 |---|---|---|
 | Language | TypeScript (ES modules), run directly with `tsx` | No build step for the node, easy to read and audit |
 | Runtime | Node.js 20 or newer (`engines`), Node 24+ recommended | Node 24+ ships OpenSSL with ML-DSA, used for hardened signing |
-| Post-quantum signatures | `@noble/post-quantum` (ML-DSA-65 and ML-DSA-87) | Pure JavaScript, works on every platform; block and transaction verification always uses it |
+| Post-quantum signatures | `@noble/post-quantum` (ML-DSA-65 and ML-DSA-87) | Pure JavaScript, works on every platform. A node on Node 24 or newer uses OpenSSL first, and this library to confirm a refusal |
 | Hashing | `@noble/hashes` (SHA3-256, scrypt) | Standard, constant across platforms |
 | Recovery words | `@scure/bip39` (English wordlist) | 24-word phrases people already know how to store |
 | MCP | `@modelcontextprotocol/sdk`, `zod` | Standard protocol for AI tools |

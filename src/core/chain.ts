@@ -15,8 +15,8 @@
 import { MemoryBlocks, type BlockStore } from './block-store.ts';
 import { PARAMS } from './params.ts';
 import { commitRoundAt, heartbeatMaxAgeBlocks, maxTxPerBlock, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded, falconAllowed, answersBatched, answerSignaturesExpired } from './schedule.ts';
-import { addressFromPublicKey, canonicalJson, isAddress, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type SigAlg, PUBLIC_KEY_BYTES } from './crypto.ts';
-import { checkTxStateless, verifyTxSignature, makeCommitment, namePriceUnits, normalizeAnswer, nextCommitProblem, signerAddress, txFormProblem, txHash, answerId, isAnswer, SIGNATURE_GONE, type AgentInfo, type Tx } from './tx.ts';
+import { addressFromPublicKey, canonicalJson, hexToBytes, isAddress, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type MlDsaAlg, type SigAlg, PUBLIC_KEY_BYTES, SIG_BYTES } from './crypto.ts';
+import { checkTxStateless, verifyTxSignature, makeCommitment, namePriceUnits, normalizeAnswer, nextCommitProblem, signerAddress, signingBytes, txFormProblem, txHash, answerId, isAnswer, SIGNATURE_GONE, type AgentInfo, type Tx } from './tx.ts';
 import { generatePuzzle, generatePuzzleWithAnswer, type Puzzle } from './puzzle.ts';
 
 export interface GenesisValidator {
@@ -285,6 +285,16 @@ export function headerBytes(b: Omit<Block, 'hash' | 'signature' | 'txs'>): Uint8
   return utf8ToBytes(`COGITO_BLOCK_V1|${canonicalJson({ height, prevHash, timestamp, proposer, txRoot, stateRoot })}`);
 }
 
+/** One signature to check, and everything needed to do it on another thread. */
+export interface SignatureJob {
+  tx: Tx;
+  alg: MlDsaAlg;
+  publicKey: Uint8Array;
+  publicKeyHex: string;
+  msg: Uint8Array;
+  sig: Uint8Array;
+}
+
 /** Covers every transaction in order. With batched answers, an answer counts twice: without its signature and with it. */
 export function computeTxRoot(txs: Tx[], height = 0): string {
   if (!answersBatched(height)) return sha3Hex(txs.map(hashOf).join(''));
@@ -357,6 +367,8 @@ export class Chain {
   private pendingBySender = new Map<string, Tx[]>();
   /** Transactions whose signature was verified at mempool admission (no need to verify again when building a block). */
   private verified = new WeakSet<Tx>();
+  /** Signatures found valid ahead of time, on other threads, and the public key each was checked with. */
+  private readonly checkedWith = new WeakMap<Tx, string>();
 
   constructor(genesis: Genesis, store: BlockStore = new MemoryBlocks()) {
     if (genesis.chainId !== PARAMS.chainId) throw new Error(`genesis chainId ${genesis.chainId} != ${PARAMS.chainId}`);
@@ -484,6 +496,37 @@ export class Chain {
     return { role: key.role, key };
   }
 
+  /**
+   * The signatures in blocks that are about to be applied, so that other threads can check them first (see
+   * src/node/signature-workers.ts). Only a head start: a signature that is left out, or that is not reported
+   * back with noteChecked, is checked by applyBlock as always.
+   */
+  signaturesIn(blocks: Block[]): SignatureJob[] {
+    const jobs: SignatureJob[] = [];
+    const added = new Map<string, string>(); // keys that these same blocks register
+    for (const tx of blocks.flatMap((b) => b.txs)) {
+      try {
+        const p = tx.payload;
+        if (p.type === 'key_add') added.set(addressFromPublicKey(p.publicKey, p.alg), p.publicKey);
+        if (tx.publicKey !== undefined) added.set(tx.from, tx.publicKey);
+        if (tx.alg === 'FALCON-1024' || SIGNATURE_GONE.test(tx.signature)) continue;
+        const signer = tx.signer ?? tx.from;
+        const acct = this.accounts.get(tx.from);
+        const publicKey = tx.publicKey ?? (signer === tx.from ? acct?.rootKey : acct?.keys.get(signer))?.publicKey ?? added.get(signer);
+        // The other threads may use OpenSSL, which ignores bytes after a key: applyBlock refuses those.
+        if (publicKey?.length === 2 * PUBLIC_KEY_BYTES[tx.alg] && tx.signature.length === 2 * SIG_BYTES[tx.alg]) jobs.push({ tx, alg: tx.alg, publicKey: hexToBytes(publicKey), msg: signingBytes(tx), sig: hexToBytes(tx.signature), publicKeyHex: publicKey });
+      } catch {
+        // Malformed: applyBlock says why.
+      }
+    }
+    return jobs;
+  }
+
+  /** This signature is valid for this public key. It counts only if that turns out to be the right key. */
+  noteChecked(job: SignatureJob): void {
+    this.checkedWith.set(job.tx, job.publicKeyHex);
+  }
+
   /** Signature check for txs that leave out their public key: verify against the key stored on-chain. */
   private checkSignature(tx: Tx): string | null {
     if (tx.publicKey !== undefined) return null; // already verified by checkTxStateless
@@ -492,7 +535,7 @@ export class Chain {
     const stored = signer === tx.from ? acct?.rootKey : acct?.keys.get(signer);
     if (!stored) return signer === tx.from ? 'the chain does not know this account\'s public key yet: include publicKey in its first transaction' : 'signing key is not authorised for this account';
     if (stored.alg !== tx.alg) return 'signature algorithm does not match the stored key';
-    return verifyTxSignature(tx, stored.publicKey) ? null : 'invalid signature';
+    return this.checkedWith.get(tx) === stored.publicKey || verifyTxSignature(tx, stored.publicKey) ? null : 'invalid signature';
   }
 
   /**
@@ -572,7 +615,7 @@ export class Chain {
 
   /** Full validation of `tx` for block `height` at `timestamp`. Mutates state only if valid and `apply` is set. */
   private processTx(tx: Tx, height: number, timestamp: number, apply: boolean, signatureChecked = false): string | null {
-    const err = checkTxStateless(tx, { verifySignature: !signatureChecked });
+    const err = checkTxStateless(tx, { verifySignature: !signatureChecked && (tx?.publicKey === undefined || this.checkedWith.get(tx) !== tx.publicKey) });
     if (err) return err;
     if (tx.genesis !== this.genesisHash) return GENESIS_MISMATCH;
     const falconErr = falconProblem(tx, height);

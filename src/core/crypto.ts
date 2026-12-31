@@ -55,13 +55,18 @@ export function isSigAlg(x: unknown): x is SigAlg {
 // but JavaScript can't promise constant-time execution). A Node-only module
 // (src/node/native-mldsa.ts) can plug in OpenSSL's ML-DSA, which is written to resist timing side
 // channels. It is the same FIPS 204 algorithm: identical public keys from the same seed, and
-// signatures every node accepts. Only operations on SECRETS (key generation, signing) move to the
-// backend. Verification always stays on noble, so every node applies exactly the same validity rules.
+// signatures every node accepts.
+//
+// Checking signatures uses it too, because it is faster. Every node must accept exactly the same
+// signatures, or the chain splits. So a refusal is always confirmed by noble, and the two are compared on
+// malformed signatures in test/fast-checks.test.ts.
 
 export interface MLDSABackend {
   name: string;
   publicKeyFromSeed(alg: MlDsaAlg, seed: Uint8Array): Uint8Array;
   signWithSeed(alg: MlDsaAlg, seed: Uint8Array, msg: Uint8Array): Uint8Array;
+  /** true: valid. false: noble decides. */
+  verify?(alg: MlDsaAlg, publicKey: Uint8Array, msg: Uint8Array, sig: Uint8Array): boolean;
 }
 let backend: MLDSABackend | null = null;
 /** Keys made while a backend is active carry `seed:<hex>` instead of the expanded secret key. */
@@ -171,7 +176,10 @@ export function sign(alg: SigAlg, secretKeyHex: string, msg: Uint8Array): string
 
 export function verify(alg: SigAlg, publicKeyHex: string, msg: Uint8Array, sigHex: string): boolean {
   try {
-    return SCHEMES[alg].verify(hexToBytes(sigHex), msg, hexToBytes(publicKeyHex));
+    const sig = hexToBytes(sigHex);
+    const publicKey = hexToBytes(publicKeyHex);
+    if (backend && alg !== 'FALCON-1024' && backend.verify?.(alg, publicKey, msg, sig)) return true;
+    return SCHEMES[alg].verify(sig, msg, publicKey);
   } catch {
     return false;
   }
@@ -212,4 +220,4 @@ export function randomHex(bytes = 32): string {
   return bytesToHex(randomBytes(bytes));
 }
 
-export { utf8ToBytes };
+export { hexToBytes, utf8ToBytes };

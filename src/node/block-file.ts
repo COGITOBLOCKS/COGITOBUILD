@@ -234,19 +234,23 @@ export class BlockFile implements BlockStore {
    *  and no more than `maxBytes` unless the first block alone is bigger. Undefined if the first one's
    *  signatures are archived. */
   json(from: number, limit: number, maxBytes: number): Buffer | undefined {
-    const parts: Buffer[] = [Buffer.from('[')];
+    const texts = this.texts(from, limit, maxBytes);
+    return texts && Buffer.concat([Buffer.from('['), ...texts.flatMap((t, i) => (i ? [Buffer.from(','), t] : [t])), Buffer.from(']')]);
+  }
+
+  /** The blocks of json(), one by one. */
+  texts(from: number, limit: number, maxBytes: number): Buffer[] | undefined {
+    const parts: Buffer[] = [];
     let size = 0;
     for (let h = Math.max(1, from); h <= this.entries.length && h < from + limit; h++) {
       const text = this.text(h);
-      if (!text && parts.length === 1) return undefined;
+      if (!text && !parts.length) return undefined;
       if (!text) break;
       size += text.length;
-      if (parts.length > 1 && size > maxBytes) break;
-      if (parts.length > 1) parts.push(Buffer.from(','));
+      if (parts.length && size > maxBytes) break;
       parts.push(text);
     }
-    parts.push(Buffer.from(']'));
-    return Buffer.concat(parts);
+    return parts;
   }
 
   flush(): void {

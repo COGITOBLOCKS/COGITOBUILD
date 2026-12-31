@@ -30,6 +30,8 @@ import { diagramFile, docsPage } from './docs-pages.ts';
 import { hubMcpHandler } from './hub-mcp.ts';
 import { openBlockFile } from './open-chain.ts';
 import { SignatureArchive } from './signature-archive.ts';
+import { PACKED_TYPE, packBlocks, unpackBlocks } from './packed-blocks.ts';
+import { SignatureWorkers } from './signature-workers.ts';
 import { fullTxChars, isArchived, SlimBlockFile } from './slim-file.ts';
 
 const DATA = process.env.COGITO_DATA ?? join(process.cwd(), 'data');
@@ -277,13 +279,24 @@ if (!PEER && validator) {
   log(`validator ${validator.address}`);
   log(nativeStatus.enabled ? `signing with ${nativeStatus.backend}` : `signing with noble (pure JavaScript): ${nativeStatus.reason}`);
 } else if (PEER) {
+  const workers = new SignatureWorkers();
+  let packed = true; // a peer that does not know this sends JSON
   const sync = async () => {
     try {
       for (;;) {
-        const res = await fetch(`${PEER}/api/blocks/from/${chain.height + 1}?limit=200`);
+        const res = await fetch(`${PEER}/api/blocks/from/${chain.height + 1}?limit=200${packed ? '&format=packed' : ''}`);
         if (!res.ok) throw new Error(`the peer answered ${res.status}${res.status === 410 ? `: ${((await res.json()) as { error: string }).error}` : ''}`); // such as 429: wait and carry on
-        const blocks = (await res.json()) as Block[];
+        let blocks: Block[];
+        if (res.headers.get('content-type') === PACKED_TYPE) {
+          try {
+            blocks = unpackBlocks(Buffer.from(await res.arrayBuffer()));
+          } catch (e) {
+            packed = false;
+            throw e;
+          }
+        } else blocks = (await res.json()) as Block[];
         if (!blocks.length) break;
+        await workers.check(chain, blocks); // on every core; applyBlock checks whatever is left
         for (const b of blocks) chain.applyBlock(b); // saves each block too, or leaves the chain unchanged
       }
     } catch (e) {
@@ -651,11 +664,16 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && (m = path.match(/^\/api\/blocks\/from\/(\d+)$/))) {
       const from = Number(m[1]);
       const limit = queryInt(url, 'limit', 100, 1, 500);
-      let body = blockFile.json(from, limit, BLOCKS_MAX_BYTES);
+      const packed = url.searchParams.get('format') === 'packed';
+      const read = () => {
+        const texts = packed ? blockFile.texts(from, limit, BLOCKS_MAX_BYTES) : undefined;
+        return packed ? texts && packBlocks(texts) : blockFile.json(from, limit, BLOCKS_MAX_BYTES);
+      };
+      let body = read();
       if (!body) {
         // Full blocks or nothing: whoever asks must be able to check every signature.
         try {
-          if (await archive.bring(from)) body = blockFile.json(from, limit, BLOCKS_MAX_BYTES);
+          if (await archive.bring(from)) body = read();
         } catch (e) {
           log(`signature archive: ${(e as Error).message}`);
           res.setHeader('retry-after', '10');
@@ -664,7 +682,7 @@ const server = createServer(async (req, res) => {
       }
       if (!body) return send(res, 410, { error: `this node no longer has the signatures of block ${from}: sync from another node or a copy of the chain` });
       archive.touch(from);
-      res.writeHead(200, JSON_HEADERS);
+      res.writeHead(200, packed ? { ...JSON_HEADERS, 'content-type': PACKED_TYPE } : JSON_HEADERS);
       return res.end(body);
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/block\/(\d+|[0-9a-f]{64})$/))) {

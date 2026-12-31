@@ -21,7 +21,7 @@ with every finding and fix, is in [`docs/SECURITY-REVIEW.md`](../SECURITY-REVIEW
 | Typos in addresses | Addresses carry a 4-character checksum (20 bits), so most typos are caught before sending. | `addressProblem` in `src/core/crypto.ts` |
 | An AI spending your coins | The MCP wallet's spending tools only create **requests**; you approve each one with the CLI (`approve <id>`). | `src/wallet/mcp.ts` |
 | A half-applied bad block | Blocks are all-or-nothing: state is snapshotted and restored if any check fails. | `Chain.applyBlock` |
-| Nodes disagreeing about validity | One verification library (noble) on every node, even when signing uses OpenSSL. | `src/core/crypto.ts` |
+| Nodes disagreeing about validity | The same validity rules on every node. OpenSSL's faster check may accept a signature, but only noble may refuse one. Tests compare both on malformed signatures. | `src/core/crypto.ts` |
 | Timing side channels when signing | OpenSSL's ML-DSA (Node 24+, OpenSSL 3.5+) after a start-up self-test. | `src/core/native-mldsa.ts` |
 | Stealing the node's validator and faucet keys from disk | Encrypted at rest: DPAPI on Windows, scrypt + AES-256-GCM with `COGITO_KEYS_PASSWORD` elsewhere. | `src/node/keystore.ts` |
 | Cross-site scripting through memos, names or AI labels | Escaped everywhere they are shown; lengths limited by consensus rules. As a second line, a Content-Security-Policy runs only the page's own scripts. `/wallet` and `/mine` allow no outside script at all. | pages in `src/node/public/`, `src/node/page-security.ts` |

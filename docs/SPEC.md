@@ -391,7 +391,9 @@ All responses are JSON. Policy below is per node, **not consensus**.
 
 **Archived signatures.** `/api/blocks/from/:h` answers `503` with `Retry-After` while the signatures of block `h` are being fetched from the node's archive, and `410` if the node no longer has them. `/api/block/:h` then gives `signature: null` and `signaturesArchived: true`.
 
-**Followers** (`COGITO_PEER` set) sync with `GET /api/blocks/from/{height+1}?limit=200` every 3 s, re-check every block (§7.4), forward `POST /api/tx` and `POST /api/faucet` to the peer, and, when the node key is linked to an active validator account, send a signed `heartbeat` every 30 minutes. Followers do not produce blocks.
+**Packed blocks.** With `?format=packed`, `/api/blocks/from/:h` sends the same blocks in about half the bytes, as `application/x-cogita-blocks`: `COGPACK1`, then for each block a 4-byte little-endian length and the block's JSON text packed as in `src/node/intern.ts` (hex as raw bytes, each address and genesis hash once per answer, the rest deflated). A node that doesn't know the format sends JSON. This is transport only: hashes, signatures and block validity don't depend on it.
+
+**Followers** (`COGITO_PEER` set) sync with `GET /api/blocks/from/{height+1}?limit=200&format=packed` every 3 s, re-check every block (§7.4), forward `POST /api/tx` and `POST /api/faucet` to the peer, and, when the node key is linked to an active validator account, send a signed `heartbeat` every 30 minutes. Followers do not produce blocks.
 
 **Mining hub** (validator node only, policy not consensus). The hub signs with ordinary mining keys, so the chain treats its transactions like any other: a mining key may only `commit`, `reveal` or remove itself. New sign-ups wait in memory (30 min, at most 5,000, oldest dropped first) and are written to `hub.json` only once their key is authorised on-chain. The hub reveals after each produced block.
 

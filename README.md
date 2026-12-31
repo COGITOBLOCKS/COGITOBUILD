@@ -306,7 +306,7 @@ The **[Developer Guide](docs/guide/README.md)** explains every part of the code 
 src/
 ├── core/                consensus code: every node runs exactly this
 │   ├── crypto.ts        ML-DSA-87/65 keys, algorithm-tagged addresses, SHA3-256, canonical JSON
-│   ├── native-mldsa.ts  OpenSSL ML-DSA signing on Node 24+ (verification stays in @noble)
+│   ├── native-mldsa.ts  OpenSSL ML-DSA on Node 24+ (@noble confirms every refusal)
 │   ├── keys.ts          24 words, key derivation, encrypted keystore and backups
 │   ├── tx.ts            transactions, signing, commit-reveal, answer normalisation
 │   ├── puzzle.ts        deterministic, versioned puzzle generator (v1 frozen, v2 from round 25,000)

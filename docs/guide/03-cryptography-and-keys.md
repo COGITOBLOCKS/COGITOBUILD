@@ -27,7 +27,7 @@ flowchart LR
   V["verify(alg, publicKey, msg, sig)"] --> N
 ```
 
-- **Verification** always uses `@noble/post-quantum`, so every node checks signatures the same way.
+- **Verification** uses OpenSSL too where Node has it (about 4,000 ML-DSA-87 signatures a second on one core, against 2,500 with `@noble/post-quantum`). Every node must accept the same signatures, so a refusal always comes from `@noble/post-quantum`, and tests compare the two on malformed signatures. A follower checks incoming blocks on all its cores (`src/node/signature-workers.ts`).
 - **Signing** uses OpenSSL when it is available and safe. On import, `native-mldsa.ts` checks whether the Node.js runtime offers ML-DSA, builds a seed-only PKCS#8 key, signs a test message, verifies it with the pure-JS code, and only then installs itself with `setMLDSABackend`. On older Node versions, or with `COGITO_CRYPTO=noble`, signing stays in pure JavaScript.
 - Both backends produce keys and addresses that are byte-for-byte identical, so switching never changes an account.
 - The node reports which one it uses in `GET /api/status` → `signing`.
