@@ -70,7 +70,7 @@ sequenceDiagram
   participant H as Mining hub
 
   T->>C: produceBlock(validatorKey)
-  C->>C: take mempool txs in arrival order (≤ 500),<br/>re-validate each against the running state
+  C->>C: take mempool txs in arrival order (≤ 200),<br/>re-validate each against the running state
   C->>C: drop a failing tx and all later txs from its sender
   C->>C: endOfBlock(): unbonding releases, round settlement,<br/>daily staking credits
   C->>C: header with txRoot and stateRoot, then hash and sign
