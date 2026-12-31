@@ -100,7 +100,7 @@ On a follower: `{ mode: "follower", peer, height, nodeKeyAddress, nodePublicKey,
 | Endpoint | Returns |
 |---|---|
 | `GET /api/blocks?limit=N` | The newest N block summaries, newest first (default 20, at most 100): `{height, hash, prevHash, timestamp, txCount, proposer, stateRoot, bytes}` |
-| `GET /api/blocks/from/:height?limit=N` | **Full** blocks from `height` upwards (default 100, at most 500 blocks or 16 MB). Used by followers to sync. `503` while old signatures are fetched from the archive (try again shortly); `410` if this node no longer has them |
+| `GET /api/blocks/from/:height?limit=N` | **Full** blocks from `height` upwards (default 100, at most 500 blocks or 16 MB). `&format=packed` sends them in about half the bytes. Used by followers to sync. `503` while old signatures are fetched from the archive (try again shortly); `410` if this node no longer has them |
 | `GET /api/block/:heightOrHash` | One block summary plus `signature`, `signaturesArchived` and `txs` (each a tx summary). `signature` is `null` while archived |
 | `GET /api/tx/:hash` | A tx summary plus `status: "confirmed"` with `height` and `time`, or `status: "pending"`; 404 if unknown |
 

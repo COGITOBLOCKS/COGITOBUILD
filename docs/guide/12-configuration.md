@@ -61,7 +61,7 @@ Read in `src/node/server.ts`, `src/node/clientip.ts`, `src/node/keystore.ts` and
 | `COGITO_TRUSTED_PROXIES` | empty | Comma-separated IPs (besides loopback) whose forwarding headers are believed, for example follower nodes that forward transactions. |
 | `COGITO_KEYS_PASSWORD` | not set | Password that encrypts the node's own validator and faucet keys (`keys.protected.json`, scrypt + AES-256-GCM) on macOS and Linux. On Windows DPAPI is used instead and no password is needed. |
 | `COGITO_KEYS_PROTECT` | on | `0` stores node keys as plain `keys.json` (not recommended). |
-| `COGITO_CRYPTO` | not set | `noble` turns off OpenSSL signing and keeps the pure-JavaScript signer. Verification always uses the pure-JavaScript library. |
+| `COGITO_CRYPTO` | not set | `noble` turns off OpenSSL and uses the pure-JavaScript library for signing and checking signatures. |
 
 ### How the client IP is decided
 

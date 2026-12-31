@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Faster signature checks and smaller transfers
+
+- **A follower checks a full batch of 1,000 answers in 0.35 s instead of 2.9 s** (*measured*, 4 cores). It checks incoming
+  signatures on all its cores, and with OpenSSL on Node 24 or newer. A refusal always comes from `@noble/post-quantum`, so
+  every node still accepts exactly the same signatures; tests compare the two on malformed ones, also in CI on Node 24.
+- **Blocks travel between nodes in about half the bytes** (`/api/blocks/from/:h?format=packed`). A node that doesn't know the
+  format still sends JSON. Transactions, hashes and wallets do not change.
+- `@noble/post-quantum` 0.8.2: about 6 times faster checks where OpenSSL has no ML-DSA, and in browsers.
+
 ### Batched mining answers (not scheduled)
 
 - **Answers get their own places in a block:** 1,000, beside the 200 for payments and everything else. Neither holds up the other.
