@@ -146,6 +146,18 @@ export const PARAMS = {
     fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_FALCON_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
     untilHeight: DEV_FAST ? Number(process.env.COGITO_DEV_FALCON_UNTIL || NOT_SCHEDULED) : NOT_SCHEDULED,
   },
+  /**
+   * Batched mining answers, for every block ABOVE fromHeight (and never before upgrade.fromHeight). Answers
+   * (commits and reveals) get their own places in a block, apart from the other transactions, and txRoot covers
+   * each one without its signature too, so that signature can be deleted once it is keepSignaturesMs old.
+   * Until then every node must have it and check it. Every node must run the new numbers before the height;
+   * never change fromHeight once reached.
+   */
+  batching: {
+    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_BATCH_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
+    maxAnswersPerBlock: 1_000,
+    keepSignaturesMs: 7 * 24 * 60 * 60_000,
+  },
 } as const;
 
 export const UNIT = 10 ** PARAMS.decimals;

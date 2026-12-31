@@ -180,6 +180,20 @@ flowchart LR
 - **From outside.** A block that arrives without real signatures is refused, like any other invalid block.
 - **On a restart** old transaction signatures are not checked a second time. The hash links, transaction roots and state roots are, and the newest block is checked in full.
 
+## Batched mining answers
+
+*Built and tested, but not scheduled on the testnet: `PARAMS.batching.fromHeight` has no height yet.*
+
+Nearly all transactions are mining answers. From a set height they get their own places in each block (1,000, beside the 200 for everything else), and the block's `txRoot` also covers each answer without its signature. Miners, wallets and the hosted hub send the same signed answers as before.
+
+- **Every node still checks every signature** when a block arrives. Nobody who gathers answers has to be trusted.
+- **After 7 days a node may delete the signatures of answers.** Set `COGITO_PRUNE_ANSWERS=1` to do so; without it a node keeps them all. *Measured* with 1,000 joined answers in a block: 145 bytes per answer stay for good, and 4,631 bytes can go.
+- **Everything else is kept:** the answers themselves, balances, points, transaction hashes, and the signatures of payments, keys, stakes, names and blocks.
+- **The cost:** someone who joins later can't check the signatures of old answers. They rely on the validator that signed those blocks and on the nodes that checked them in time.
+- **What it doesn't change:** a new block still travels with all its signatures.
+
+Setting the height is a consensus change: every node must update first.
+
 ## Followers: staying in sync
 
 ```mermaid

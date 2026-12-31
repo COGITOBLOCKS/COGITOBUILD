@@ -5,14 +5,16 @@
 //
 //   blocks.slim      every block, with each signature replaced by "#" and the hash of its transaction
 //   signatures/      the signatures themselves, 1,000 blocks to a file; older files can be moved to an archive
+//   signatures/answers/   those of batched mining answers (PARAMS.batching), which may be deleted after 7 days
 //
 // A block is saved in both before it counts. While its signatures file is here, a block reads back byte for
 // byte as it was made. Without it everything but the signatures is still here: balances, history, hashes.
 import { createHash } from 'node:crypto';
-import { closeSync, existsSync, fstatSync, fsyncSync, ftruncateSync, mkdirSync, openSync, readSync, writeSync } from 'node:fs';
+import { closeSync, existsSync, fstatSync, fsyncSync, ftruncateSync, mkdirSync, openSync, readdirSync, readSync, rmSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
 import { rememberTxHash, type Block } from '../core/chain.ts';
-import { txHash, type Tx } from '../core/tx.ts';
+import { answerSignaturesExpired, answersBatched } from '../core/schedule.ts';
+import { isAnswer, txHash, type Tx } from '../core/tx.ts';
 import { SIG_BYTES, algOfAddress } from '../core/crypto.ts';
 import { InternCodec } from './intern.ts';
 import { PackedBlockFile, syncFolder, type DiskIo } from './block-file.ts';
@@ -45,8 +47,6 @@ class SignatureFiles {
   constructor(dir: string, io: DiskIo) {
     this.dir = dir;
     this.io = io;
-    mkdirSync(dir, { recursive: true });
-    syncFolder(join(dir, '..'));
   }
 
   append(height: number, signatures: string[]): void {
@@ -124,6 +124,10 @@ class SignatureFiles {
     this.close();
     const path = join(this.dir, name);
     const isNew = !existsSync(path);
+    if (!existsSync(this.dir)) {
+      mkdirSync(this.dir, { recursive: true });
+      syncFolder(join(this.dir, '..'));
+    }
     this.fd = openSync(path, isNew ? 'w+' : 'r+');
     this.name = name;
     if (isNew) syncFolder(this.dir);
@@ -184,10 +188,14 @@ export function openSlimmed(path: string, version = slimVersion(path), io?: Disk
 
 export class SlimBlockFile extends PackedBlockFile {
   private readonly signatures: SignatureFiles;
+  private readonly answers: SignatureFiles;
+  private readonly answersDir: string;
 
   constructor(path: string, signaturesDir: string, io?: DiskIo, version = slimVersion(path)) {
     super(path, io, MAGIC[version], version === 2 ? new InternCodec() : undefined);
     this.signatures = new SignatureFiles(signaturesDir, this.io);
+    this.answersDir = join(signaturesDir, 'answers');
+    this.answers = new SignatureFiles(this.answersDir, this.io);
   }
 
   override *load(onTorn?: (bytes: number) => void): Generator<Block> {
@@ -200,20 +208,43 @@ export class SlimBlockFile extends PackedBlockFile {
   override append(block: Block): void {
     if (block.height !== this.length + 1) throw new Error(`cannot save block ${block.height} after block ${this.length}`);
     try {
-      this.signatures.append(block.height, [block.signature, ...block.txs.map((t) => t.signature)]);
+      const { answers, others } = split(block);
+      // Another node may have deleted them already: then there is nothing to keep here either.
+      if (answers.length && !answers.some((t) => isArchived(t.signature))) this.answers.append(block.height, answers.map((t) => t.signature));
+      this.signatures.append(block.height, [block.signature, ...others.map((t) => t.signature)]);
     } catch (e) {
       throw new Error(`cannot save block ${block.height}: ${(e as Error).message}`, { cause: e });
     }
-    super.append({ ...block, signature: MARK, txs: block.txs.map((t) => ({ ...t, signature: MARK + txHash(t) })) });
+    super.append({ ...block, signature: MARK, txs: block.txs.map((t) => ({ ...t, signature: isArchived(t.signature) ? t.signature : MARK + txHash(t) })) });
   }
 
   protected override fullChars(text: string, block: Block): number {
     return text.length + 2 * SIG_BYTES[algOfAddress(block.proposer)] - MARK.length + block.txs.reduce((n, t) => n + fullTxChars(t) - JSON.stringify(t).length, 0);
   }
 
-  /** The whole block, byte for byte as it was made; undefined once its signatures are archived. */
+  /**
+   * Delete the signatures of batched answers that every node may now do without: whole files, once their last
+   * block is old enough. Returns how many files went.
+   */
+  pruneAnswers(now = Date.now()): number {
+    if (!existsSync(this.answersDir)) return 0;
+    let gone = 0;
+    for (const f of readdirSync(this.answersDir)) {
+      const last = Number(/^\d+-(\d+)\.sig$/.exec(f)?.[1]);
+      if (!last || last >= this.length || !answerSignaturesExpired(last, this.timestamp(last)!, now)) continue;
+      rmSync(join(this.answersDir, f));
+      gone++;
+    }
+    return gone;
+  }
+
+  /**
+   * The whole block, byte for byte as it was made; undefined once its signatures are archived. Only the signatures
+   * of old answers may be missing ("#…"), as another node accepts them that way.
+   */
   override text(height: number): Buffer | undefined {
     const block = this.whole(height);
+    if (block?.txs.some((t) => isArchived(t.signature)) && !answerSignaturesExpired(height, block.timestamp, Date.now())) return undefined;
     return block && Buffer.from(JSON.stringify(block));
   }
 
@@ -233,11 +264,25 @@ export class SlimBlockFile extends PackedBlockFile {
   private whole(height: number): Block | undefined {
     const block = this.slim(height);
     const s = block && this.signatures.read(height);
-    if (!s || s.length !== block.txs.length + 1) return undefined;
+    if (!s) return undefined;
+    const { answers, others } = split(block);
+    if (s.length !== others.length + 1) return undefined;
+    const a = answers.length ? this.answers.read(height) : [];
+    if (a && a.length !== answers.length) return undefined;
+    const inBatch = new Set(answers);
+    let nextAnswer = 0;
+    let nextOther = 1;
     // The keys keep their order, so the text comes out as it went in.
-    const txs = block.txs.map((t, i) => ({ ...t, signature: s[i + 1] }));
+    const txs = block.txs.map((t) => {
+      const signature = inBatch.has(t) ? a?.[nextAnswer++] ?? t.signature : s[nextOther++];
+      return { ...t, signature };
+    });
     // Proof that these are the very signatures the block was made with.
-    if (txs.some((t, i) => txHash(t) !== block.txs[i].signature.slice(1))) return undefined;
+    for (const [i, t] of txs.entries()) {
+      const saved = block.txs[i].signature;
+      if (t.signature === saved) remember(t);
+      else if (txHash(t) !== saved.slice(1)) return undefined;
+    }
     return { ...block, txs, signature: s[0] };
   }
 
@@ -249,13 +294,21 @@ export class SlimBlockFile extends PackedBlockFile {
 
   override close(): void {
     this.signatures.close();
+    this.answers.close();
     super.close();
   }
 
   override flush(): void {
     this.signatures.flush();
+    this.answers.flush();
     super.flush();
   }
+}
+
+/** The transactions whose signatures go to signatures/answers, and the rest. */
+function split(block: Block): { answers: Tx[]; others: Tx[] } {
+  const batched = answersBatched(block.height);
+  return { answers: block.txs.filter((t) => batched && isAnswer(t)), others: block.txs.filter((t) => !(batched && isAnswer(t))) };
 }
 
 /** The hash cannot be worked out without the signature, so use the one that was saved. */

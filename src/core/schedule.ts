@@ -12,6 +12,10 @@ const firstNewRound = () => PARAMS.upgrade.fromHeight / PARAMS.roundBlocks;
 export const upgraded = after;
 /** May block `height` hold a Falcon-1024 mining key or a signature made with one? */
 export const falconAllowed = (height: number): boolean => height > PARAMS.falcon.fromHeight && height <= PARAMS.falcon.untilHeight;
+/** Does block `height` hold mining answers as a batch? See PARAMS.batching. */
+export const answersBatched = (height: number): boolean => after(height) && height > PARAMS.batching.fromHeight;
+/** May a block made at `timestamp` come without the signatures of its answers? */
+export const answerSignaturesExpired = (height: number, timestamp: number, now: number): boolean => answersBatched(height) && timestamp < now - PARAMS.batching.keepSignaturesMs;
 export const blockTimeMs = (height: number): number => (after(height) ? PARAMS.upgrade.blockTimeMs : PARAMS.blockTimeMs);
 export const roundBlocks = (height: number): number => (after(height) ? PARAMS.upgrade.roundBlocks : PARAMS.roundBlocks);
 export const maxTxPerBlock = (height: number): number => (after(height) ? PARAMS.upgrade.maxTxPerBlock : PARAMS.maxTxPerBlock);

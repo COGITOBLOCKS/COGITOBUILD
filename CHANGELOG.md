@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Batched mining answers (not scheduled)
+
+- **Answers get their own places in a block:** 1,000, beside the 200 for payments and everything else. Neither holds up the other.
+- **Their signatures can be deleted after 7 days,** with `COGITO_PRUNE_ANSWERS=1`. The block covers each answer without its
+  signature too. Per answer, 145 bytes stay instead of about 4,770. Every node still checks every signature of a new block.
+- Nothing changes for miners and wallets. It starts at `PARAMS.batching.fromHeight`, which is not set: a consensus change.
+- Fixed: `/api/txs` gave wrong hashes on a node that keeps signatures apart, so the explorer's latest transactions did not open.
+
 ### Documentation on the website
 
 - **25 new pages at `/docs`:** the user guide, whitepaper, specification, FAQ, glossary and every guide chapter, each with its own

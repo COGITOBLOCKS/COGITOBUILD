@@ -52,6 +52,7 @@ Read in `src/node/server.ts`, `src/node/clientip.ts`, `src/node/keystore.ts` and
 | `COGITO_READ_RATE_BURST` | `300` | API reads one IP may make at once before the per-minute rate applies. |
 | `COGITO_SYNC_RATE_PER_MIN` | `60` | Full-block downloads (`/api/blocks/from/…`, up to 200 blocks for a follower) per minute from one client IP. |
 | `COGITO_SYNC_RATE_BURST` | `60` | Full-block downloads one IP may start at once. |
+| `COGITO_PRUNE_ANSWERS` | off | `1`: once an hour, delete the signature files of batched mining answers older than 7 days. Only for `blocks.slim`, and only blocks after the batching height. They cannot be brought back. |
 | `COGITO_MEMPOOL_MAX` | `5000` | Mempool size at which new transactions are refused with "the node is busy". |
 | `COGITO_FAUCET_PER_HOUR` | `200` | Global faucet budget: drips per hour across all addresses and IPs. |
 | `COGITO_HUB_JOIN_PER_MIN` | `2` | Hub sign-ups per minute per IP (browser and hosted-connector miners). |
