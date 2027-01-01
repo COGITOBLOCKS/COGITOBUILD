@@ -1,17 +1,15 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import Lenis from 'lenis';
 
-gsap.registerPlugin(ScrollTrigger);
-
-/** One ease family for the whole site (exponential out / in-out), one duration ladder. */
+/**
+ * Motion without a library: native scrolling, CSS transitions and the Web Animations API, started by one shared
+ * IntersectionObserver. Nothing runs on scroll events, so scrolling never waits for a script.
+ */
 export const EASE = {
-  out: 'expo.out',
-  inOut: 'expo.inOut',
-  ui: 'power3.out',
+  out: 'cubic-bezier(.16, 1, .3, 1)',
+  inOut: 'cubic-bezier(.87, 0, .13, 1)',
+  ui: 'cubic-bezier(.33, 1, .68, 1)',
 } as const;
-export const DUR = { press: 0.12, hover: 0.2, exit: 0.35, ui: 0.6, reveal: 1.0, hero: 1.4 } as const;
+export const DUR = { press: 120, hover: 200, exit: 350, ui: 600, reveal: 1000, hero: 1400 } as const;
 
 export interface MotionState {
   /** The visitor asked their system for reduced motion. */
@@ -19,16 +17,11 @@ export interface MotionState {
   /** The visitor paused ambient motion with the site's own switch. */
   paused: boolean;
   setPaused: (v: boolean) => void;
-  lenis: Lenis | null;
 }
 
-const MotionContext = createContext<MotionState>({ reduced: false, paused: false, setPaused: () => {}, lenis: null });
+const MotionContext = createContext<MotionState>({ reduced: false, paused: false, setPaused: () => {} });
 
 export const useMotion = () => useContext(MotionContext);
-
-function readReduced() {
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
 
 function readPaused() {
   try {
@@ -38,69 +31,75 @@ function readPaused() {
   }
 }
 
+/** Calls `onEnter` once, the first time `el` comes within `rootMargin` of the viewport. One observer per margin. */
+const observers = new Map<string, { io: IntersectionObserver; cbs: Map<Element, () => void> }>();
+export function onceVisible(el: Element, onEnter: () => void, rootMargin = '0px 0px -10% 0px'): () => void {
+  if (typeof IntersectionObserver === 'undefined') {
+    onEnter();
+    return () => {};
+  }
+  let entry = observers.get(rootMargin);
+  if (!entry) {
+    const cbs = new Map<Element, () => void>();
+    const io = new IntersectionObserver(
+      (list) => {
+        for (const e of list) {
+          if (!e.isIntersecting) continue;
+          const cb = cbs.get(e.target);
+          cbs.delete(e.target);
+          io.unobserve(e.target);
+          cb?.();
+        }
+      },
+      { rootMargin },
+    );
+    entry = { io, cbs };
+    observers.set(rootMargin, entry);
+  }
+  const { io, cbs } = entry;
+  cbs.set(el, onEnter);
+  io.observe(el);
+  return () => {
+    cbs.delete(el);
+    io.unobserve(el);
+  };
+}
+
+/** Is any part of `el` on screen now? */
+export const onScreen = (el: Element) => {
+  const b = el.getBoundingClientRect();
+  return b.bottom > 0 && b.top < window.innerHeight;
+};
+
 export function MotionProvider({ children }: { children: ReactNode }) {
   // Start from the server's view (motion on) and read the visitor's settings after hydration.
   // The inline script in index.html has already set .motion-off for CSS before first paint.
   const [reduced, setReduced] = useState(false);
   const [paused, setPausedState] = useState(false);
   useEffect(() => {
-    setReduced(readReduced());
-    setPausedState(readPaused());
-  }, []);
-  const [lenis, setLenis] = useState<Lenis | null>(null);
-
-  useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReduced(mq.matches);
+    setPausedState(readPaused());
     const on = () => setReduced(mq.matches);
     mq.addEventListener('change', on);
     return () => mq.removeEventListener('change', on);
   }, []);
 
-  // Smooth scrolling, only when motion is welcome. Lenis runs on GSAP's ticker so scroll
-  // position and every scroll-linked animation share one clock.
-  useEffect(() => {
-    if (reduced || paused) return;
-    const l = new Lenis({ lerp: 0.11, smoothWheel: true, anchors: { offset: -84 } });
-    l.on('scroll', ScrollTrigger.update);
-    const tick = (time: number) => l.raf(time * 1000);
-    gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
-    setLenis(l);
-    document.documentElement.classList.add('has-smooth-scroll');
-    return () => {
-      gsap.ticker.remove(tick);
-      l.destroy();
-      setLenis(null);
-      document.documentElement.classList.remove('has-smooth-scroll');
-    };
-  }, [reduced, paused]);
-
-  // A deep link (/#roadmap) is resolved by the browser before pinned chapters add their scroll
-  // length, which would land it a few screens short. Settle it again once ScrollTrigger and the
-  // fonts have laid the page out, unless the visitor has already started moving.
+  // A deep link (/#roadmap) may land short while fonts lay the page out: settle it once, unless the visitor moved.
   useEffect(() => {
     const id = decodeURIComponent(location.hash.slice(1));
     if (!id || id === 'lattice-poster') return;
     let moved = false;
     const stop = () => (moved = true);
-    const go = () => {
-      const el = document.getElementById(id);
-      if (!moved && el) el.scrollIntoView({ block: 'start' });
-    };
-    const onRefresh = () => requestAnimationFrame(go);
-    ScrollTrigger.addEventListener('refresh', onRefresh);
-    document.fonts?.ready.then(onRefresh);
     const opts = { passive: true, once: true } as const;
     window.addEventListener('wheel', stop, opts);
     window.addEventListener('touchstart', stop, opts);
     window.addEventListener('keydown', stop, { once: true });
-    const done = window.setTimeout(stop, 4000);
+    document.fonts?.ready.then(() => requestAnimationFrame(() => !moved && document.getElementById(id)?.scrollIntoView({ block: 'start' })));
     return () => {
-      ScrollTrigger.removeEventListener('refresh', onRefresh);
       window.removeEventListener('wheel', stop);
       window.removeEventListener('touchstart', stop);
       window.removeEventListener('keydown', stop);
-      window.clearTimeout(done);
     };
   }, []);
 
@@ -112,7 +111,6 @@ export function MotionProvider({ children }: { children: ReactNode }) {
     () => ({
       reduced,
       paused,
-      lenis,
       setPaused: (v: boolean) => {
         setPausedState(v);
         try {
@@ -122,10 +120,8 @@ export function MotionProvider({ children }: { children: ReactNode }) {
         }
       },
     }),
-    [reduced, paused, lenis],
+    [reduced, paused],
   );
 
   return <MotionContext.Provider value={value}>{children}</MotionContext.Provider>;
 }
-
-export { gsap, ScrollTrigger };

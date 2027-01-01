@@ -3,7 +3,7 @@ import { COGITA_PAGES } from '../data/cogitaData';
 import type { NetworkState } from '../hooks/useCogitaNetwork';
 import { copyText, fmt } from '../lib/format';
 import { Kinetic } from '../motion/Kinetic';
-import { DUR, EASE, gsap, useMotion } from '../motion/motion';
+import { DUR, EASE, useMotion } from '../motion/motion';
 import { BlockTimeCountdown } from './BlockTime';
 import { SignatureNotice } from './SignatureNotice';
 import { ActArrow, Icon } from './Icon';
@@ -18,10 +18,10 @@ export function HeroSection({ network }: { network: NetworkState }) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || reduced) return;
-    const ctx = gsap.context(() => {
-      gsap.from('[data-hero-late]', { y: 18, opacity: 0.2, duration: DUR.ui, ease: EASE.ui, stagger: 0.06, delay: 0.75 });
-    }, el);
-    return () => ctx.revert();
+    const anims = Array.from(el.querySelectorAll<HTMLElement>('[data-hero-late]')).map((node, i) =>
+      node.animate([{ transform: 'translateY(18px)', opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: DUR.ui, easing: EASE.ui, delay: 750 + i * 60, fill: 'backwards' }),
+    );
+    return () => anims.forEach((a) => a.cancel());
   }, [reduced]);
 
   const puzzle = status?.mining?.puzzle;

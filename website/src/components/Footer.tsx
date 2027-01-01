@@ -93,6 +93,7 @@ export function Footer({ network }: { network: NetworkState }) {
           </div>
         </div>
 
+        <div className="cover">
         <nav aria-label="Footer" className="mt-[var(--space-xl)] grid grid-cols-2 gap-x-[var(--gutter)] gap-y-10 border-t border-[var(--line-2)] pt-8 md:grid-cols-3 lg:grid-cols-6">
           {COLS.map((c) => (
             <div key={c.h}>
@@ -143,8 +144,9 @@ export function Footer({ network }: { network: NetworkState }) {
           <span>Testnet only. COGITA has no monetary value. Points earned through testnet activity count toward the mainnet airdrop.</span>
           <span className="t-data">© {new Date().getFullYear()} Cogita Chain contributors · MIT</span>
         </div>
+        </div>
       </div>
-      <p className="wordmark relative z-[1] px-[var(--margin)] text-[var(--fg)]" aria-hidden="true">
+      <p className="wordmark cover z-[1] px-[var(--margin)] text-[var(--fg)]" aria-hidden="true">
         Cogito, ergo <span className="brukt">sum.</span>
       </p>
     </footer>

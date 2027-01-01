@@ -1,5 +1,5 @@
 import { Fragment, useLayoutEffect, useRef } from 'react';
-import { gsap, useMotion } from '../motion/motion';
+import { onceVisible, onScreen, useMotion } from '../motion/motion';
 import { ChapterHead } from './ChapterHead';
 
 /** The argument, in one paragraph. Superscripts point to the notes in the margin. */
@@ -28,18 +28,18 @@ export function ManifestoSection() {
   const ref = useRef<HTMLParagraphElement>(null);
   const { reduced } = useMotion();
 
-  // A reading pass: words brighten from a legible dim (≥3:1 at this size) as the paragraph scrolls.
+  // A reading pass: words brighten, once, from a legible dim (≥3:1 at this size) as the paragraph arrives.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || reduced) return;
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        el.querySelectorAll('.mw'),
-        { opacity: 0.42 },
-        { opacity: 1, ease: 'none', stagger: 0.08, scrollTrigger: { trigger: el, start: 'top 78%', end: 'bottom 50%', scrub: 0.6 } },
-      );
-    }, el);
-    return () => ctx.revert();
+    if (onScreen(el)) return;
+    el.querySelectorAll<HTMLElement>('.mw').forEach((w, i) => w.style.setProperty('--i', String(i)));
+    el.classList.add('mw-armed');
+    const stop = onceVisible(el, () => requestAnimationFrame(() => el.classList.add('mw-in')), '0px 0px -22% 0px');
+    return () => {
+      stop();
+      el.classList.remove('mw-armed', 'mw-in');
+    };
   }, [reduced]);
 
   return (

@@ -205,7 +205,7 @@ export class LatticeRenderer {
   resize() {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.width = w;
     this.height = h;
     this.canvas.width = Math.round(w * this.dpr);
