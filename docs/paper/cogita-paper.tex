@@ -29,10 +29,10 @@ This paper is an experience and measurement report on a ledger that made the pos
 \begin{enumerate}
 \item \emph{Measurements of a live ML-DSA-87 ledger} (Sect.~\ref{sec:eval-live}): byte composition, the load pattern induced by commit--reveal windows, and where the transaction cap binds.
 \item \emph{An analysis of commit--reveal puzzle issuance} (Sects.~\ref{sec:security}, \ref{sec:eval-who}): the properties it provides, a free-entry bound under a burned per-answer fee together with the assumptions under which it fails, a guessing strategy the fee does not deter, a quantification of seed grinding by the producer, and evidence that open generators are answered mostly by programs. We regard these as negative results that other ``useful'' or AI-oriented issuance designs should account for.
-\item \emph{An analysis of block-level ML-DSA aggregation with Dovetail} (Sect.~\ref{sec:agg}): size break-even, what is saved (storage and catch-up synchronisation, not live gossip unless the critical path absorbs the prover), and the change in assurance. We add preliminary, unreproduced numbers from a local prototype (Sect.~\ref{sec:eval-agg}).
+\item \emph{An analysis of block-level ML-DSA aggregation with Dovetail} (Sect.~\ref{sec:agg}): size break-even, what is saved (storage and catch-up synchronisation, not live gossip unless the critical path absorbs the prover), and the change in assurance. We add the project's own measurements of its open-source integration, which we have not re-run (Sect.~\ref{sec:eval-agg}).
 \end{enumerate}
 
-\paragraph{Evidence classes.} Every quantitative statement carries its source: \ev{M}~measured by us on the live testnet for this paper; \ev{P}~reported by the project's public repository (tests, changelog, reviews) and not re-run by us; \ev{L}~reported by the project's unpublished local prototype and not reproduced; \ev{X}~published by other authors; \ev{E}~our calculation or estimate.
+\paragraph{Evidence classes.} Every quantitative statement carries its source: \ev{M}~measured by us on the live testnet for this paper; \ev{P}~reported by the project's public repository (tests, changelog, reviews) and not re-run by us; \ev{L}~reported by the project for its Dovetail integration, whose code and benchmark are public~\cite{cogitadovetail}, and not re-run by us; \ev{X}~published by other authors; \ev{E}~our calculation or estimate.
 
 \paragraph{Scope.} Cogita is a testnet whose coin has no monetary value; one producer orders all blocks; its reviews so far are internal, and its own latest review states that there has been no professional audit~\cite{cogitaaudit}. The measurements describe this network in one time window and should not be read as properties of post-quantum ledgers in general.
 
@@ -140,11 +140,11 @@ The finding matches the survey literature on dynamic benchmarks, which notes tha
 \subsection{Signature cost}
 The project reports ML-DSA-87 signing in 9.5\,ms and verification in 2.7\,ms in pure JavaScript on one core of a 2-core cloud machine, and verification of 1,000 mining answers in 0.35\,s on four cores using OpenSSL under Node.js~24, against 2.9\,s before\ev{P}~\cite{cogitarepo}. Verification is therefore not the bottleneck at current load: 200 signatures take tens of milliseconds.
 
-\subsection{Preliminary prototype results for aggregation}\label{sec:eval-agg}
-The project has built Dovetail into a local branch of its node as a Rust module behind an off switch. The branch is not public and we did not reproduce its numbers; we report them so that the gap to the published figures is on record, and we draw no conclusion that depends on them.
+\subsection{The project's aggregation results}\label{sec:eval-agg}
+The project has built Dovetail into its node as a Rust program behind an off switch. The code, a benchmark script and the integration's documentation are public in the project's repository since 1~January~2027 (\texttt{native/dovetail}, \texttt{scripts/dovetail-bench.ts}, \texttt{docs/DOVETAIL.md}), and the build pins Dovetail at revision \texttt{fe0def4}~\cite{cogitadovetail}. We have not re-run the benchmark. We report the project's numbers so that the gap to the published figures is on record, and we draw no conclusion that depends on them.
 
 \begin{table}[t]\centering
-\caption{Left: Dovetail authors' ML-DSA-87 figures, Apple M5 Max, 18 proving threads, one verifying thread\ev{X}~\cite{dovetail}. Right: project prototype, 4-core cloud VM, whole block including proving\ev{L}.}\label{tab:agg}
+\caption{Left: Dovetail authors' ML-DSA-87 figures, Apple M5 Max, 18 proving threads, one verifying thread\ev{X}~\cite{dovetail}. Right: the project's integration, 4-core cloud VM, whole block including proving\ev{L}.}\label{tab:agg}
 \begin{tabular}{rrrr|lrr}\toprule
 $n$ & Proof & Prove & Verify & Block & Make & Check\\\midrule
 2,048 & 111,177\,B & 0.356\,s & 0.074\,s & 2,500 tx & 6.4--7.4\,s & 0.7--1.1\,s\\
@@ -153,13 +153,13 @@ $n$ & Proof & Prove & Verify & Block & Make & Check\\\midrule
 65,536 & 117,021\,B & 5.758\,s & 1.374\,s & & & \\\bottomrule
 \end{tabular}\end{table}
 
-For 10,000 transactions the prototype reports a 94\,MB block without aggregation and 4.7\,MB with it, about 470 bytes per transaction, which is consistent with the 525 bytes of non-signature JSON we measured plus one proof\ev{E}. Its proving time for 4,096 signatures is about 6\,s, some 13 times the authors' 0.486\,s, while the ratio of proving threads is 4.5. The rest of the gap is unexplained; candidates are per-core speed, memory bandwidth, build options and overhead in the node around the prover. Until the prototype is published and re-measured on named hardware, it does not show that a given block size fits a given interval.
+For 10,000 transactions the project reports a 94\,MB block without aggregation and 4.7\,MB with it, about 470 bytes per transaction, which is consistent with the 525 bytes of non-signature JSON we measured plus one proof\ev{E}. Its proving time for 4,096 signatures is about 6\,s, some 13 times the authors' 0.486\,s, while the ratio of proving threads is 4.5. The rest of the gap is unexplained; candidates are per-core speed, memory bandwidth, build options and overhead in the node around the prover. Until the benchmark is re-run on named hardware (the script prints the CPU model it ran on), these numbers do not show that a given block size fits a given interval.
 
 \subsection{Projections}
 At the project's target of 2,500 transactions per 8-second block, signatures would be 11.6\,MB per block, about 125\,GB a day; one proof per block would be about 1.2\,GB a day, and the remaining transaction data, at 525~bytes of JSON each, about 14\,GB a day\ev{E}. After aggregation, the non-signature part of transactions, not signatures, would dominate storage.
 
 \section{Limitations}\label{sec:limits}
-The network has one block producer, which is trusted for ordering, liveness and unbiased seeds. Issuance can be farmed by programs and by many accounts. The state root omits derived data such as solves and points, and transaction roots are flat hashes without inclusion proofs (open items H2 and related~\cite{cogitaaudit}). No professional audit of consensus or cryptography exists. Our sample covers 19 minutes of one day; longer and repeated samples, and mempool timing, are needed to generalise the load pattern. The aggregation prototype is unpublished and unreproduced. The measurements are of one network; an operator with different traffic would see different numbers.
+The network has one block producer, which is trusted for ordering, liveness and unbiased seeds. Issuance can be farmed by programs and by many accounts. The state root omits derived data such as solves and points, and transaction roots are flat hashes without inclusion proofs (open items H2 and related~\cite{cogitaaudit}). No professional audit of consensus or cryptography exists. Our sample covers 19 minutes of one day; longer and repeated samples, and mempool timing, are needed to generalise the load pattern. We did not re-run the project's aggregation benchmark. The measurements are of one network; an operator with different traffic would see different numbers.
 
 \section{Related Work}\label{sec:related}
 \paragraph{Post-quantum ledgers.} QRL has used XMSS, a stateful hash-based scheme, since genesis~\cite{qrl}; Cogita differs in using a stateless lattice scheme and in its key roles for AI agents. Algorand's state proofs let outside parties check its blocks through Falcon-signed participant attestations~\cite{algorand}, a compact-certificate approach for light clients rather than per-transaction authentication. CometBFT added an ML-DSA-65 key type in version~0.40~\cite{cometbft}, which makes an existing BFT engine a candidate for a post-quantum validator set. In our search we found no published measurements of live traffic on an ML-DSA ledger.
@@ -173,14 +173,14 @@ The network has one block producer, which is trusted for ordering, liveness and 
 \paragraph{Randomness and benchmarks.} Manipulation of block-derived randomness has been studied for RANDAO~\cite{randao}. Dynamic benchmarks for language models face the contamination and diversity trade-offs surveyed by Chen et al.~\cite{chen}.
 
 \section{Future Work}
-\paragraph{History held by miners.} A design under construction commits a daily Merkle root over erasure-coded history, assigns each storage miner about 1\% of pieces by address, and challenges random byte ranges of a piece, in the style of SPoRA~\cite{spora}. A local build reports one accepted end-to-end proof\ev{L}. As Fisch shows~\cite{fisch}, such proofs show that some copy is accessible, not that distinct copies exist: one operator can answer for many addresses from one copy, and timing cannot fully prevent fetching on demand. Miners who answer through a chat interface have no disk, so storage would be an optional role with its own reward.
+\paragraph{History held by miners.} A design, built in the same repository and switched off~\cite{cogitadovetail}, commits a daily Merkle root over erasure-coded history, assigns each storage miner about 1\% of pieces by address, and challenges random byte ranges of a piece, in the style of SPoRA~\cite{spora}. The project reports one accepted end-to-end proof on a test node\ev{L}. As Fisch shows~\cite{fisch}, such proofs show that some copy is accessible, not that distinct copies exist: one operator can answer for many addresses from one copy, and timing cannot fully prevent fetching on demand. Miners who answer through a chat interface have no disk, so storage would be an optional role with its own reward.
 
 \paragraph{Other directions.} A Merkle transaction root and a complete state root, a seed that the producer cannot grind, and multi-producer BFT in the style of HotStuff~\cite{hotstuff} or Tendermint~\cite{tendermint}, with aggregated certificates, are prerequisites for any claim beyond a testnet. An optional privacy feature is being designed and is outside the scope of this paper.
 
 \section{Conclusion}
 Running a ledger on ML-DSA-87 from genesis is operable, and its cost is bytes: at least nine-tenths of each transaction's bytes are its signature. Commit--reveal issuance over a public generator distributes coins to whoever computes correct answers, which in practice means programs, and a per-answer fee neither bounds participation at current scale nor stops guessing. Lattice aggregation could remove most signature bytes, but it moves proving onto the critical path and replaces a standardised check with an unaudited argument that has only a classical-ROM proof. We hope these measurements help others decide where aggregation pays.
 
-\subsubsection*{Availability.} The Cogita node is open source at commit \texttt{a419787}~\cite{cogitarepo}. The block sample, leaderboard aggregate and analysis script are supplementary material. [The aggregation prototype will be released before submission.]
+\subsubsection*{Availability.} The Cogita node is open source at commit \texttt{a419787}~\cite{cogitarepo}. The block sample, leaderboard aggregate and analysis script are supplementary material. The Dovetail integration is in the same repository~\cite{cogitadovetail}: once its Dovetail program is built (\texttt{docs/DOVETAIL.md}), \texttt{npx tsx scripts/dovetail-bench.ts 2500 4096 10000} repeats the measurements in Table~\ref{tab:agg}.
 
 \subsubsection*{Acknowledgements.} [Funding, and any disclosure of AI assistance that the venue requires.]
 
@@ -210,6 +210,7 @@ Running a ledger on ML-DSA-87 from genesis is operable, and its cost is bytes: a
 \bibitem{chen} Chen, S., et al.: Benchmarking large language models under data contamination: A survey from static to dynamic evaluation. arXiv:2502.17521
 \bibitem{randao} Nagy, \'A., Tapolcai, J., Seres, I.A., Lad\'oczki, B.: Forking the RANDAO: Manipulating Ethereum's distributed randomness beacon. Cryptology ePrint Archive, Paper 2025/037
 \bibitem{cogitarepo} Cogita Chain: Repository COGITOBLOCKS/COGITOBUILD at commit a419787 (1 Jan 2027): whitepaper v0.8, CHANGELOG, DEPLOY. \url{https://github.com/COGITOBLOCKS/COGITOBUILD}
+\bibitem{cogitadovetail} Cogita Chain: Dovetail signature proofs, history store and related changes, all switched off; pull request 52, merged 1 January 2027 (docs/DOVETAIL.md, docs/HISTORY-STORE.md, native/dovetail, scripts/dovetail-bench.ts), repository at commit df76924
 \bibitem{cogitaspec} Cogita Chain: Protocol specification, docs/SPEC.md at commit a419787
 \bibitem{cogitaaudit} Cogita Chain: Code and chain audit, 28 December 2026, docs/AUDIT-2026-12-28.md at commit a419787
 \end{thebibliography}
