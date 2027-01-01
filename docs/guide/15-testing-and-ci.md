@@ -100,7 +100,9 @@ testnet is never touched, because the devnet has its own chain id.
 | `history-codec.test.ts`, `history.test.ts` | 3, 9 | The history store: erasure coding rebuilds an epoch from any half of its pieces; the header root, who keeps which piece, storage proofs on random slices, the reward, and wrong proofs refused. |
 | `private.test.ts` | 7 | Private transfers: off by default; deposits lock the pool amount; a withdrawal after the delay pays out once, to the recipient it is bound to; the fee comes out of the pool amount; viewing keys; and a real Plonky3 proof checked by a follower when the program is built. |
 
-The table lists the main suites. `npm test` runs 238 tests in 42 files. `cargo test --release --manifest-path native/private/Cargo.toml` runs the 4 tests of the private-pool circuit.
+| `useful-work-router.test.ts` | 12 | The useful-work router: off by default; even rotation; lanes and prices; independent operators and providers; new workers' start; overflow set by the caller; economy and fast workers; leases; deadlines with queueing and margin; how strong the verifier's turn is; and the chain's schedule as it expects. |
+
+The table lists the main suites. `npm test` runs 250 tests in 43 files. `cargo test --release --manifest-path native/private/Cargo.toml` runs the 4 tests of the private-pool circuit.
 
 ## Continuous integration
 

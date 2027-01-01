@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Useful-work router, switched off
+
+- `src/useful-work/router.ts` picks a solver and a different verifier for a future paid AI task market, by measured
+  speed, fairness and deadline, with leases and a shadow ledger. Off (`COGITO_USEFUL_WORK`), shadow accounting only, and
+  nothing calls it: no change to blocks, fees, rewards or Proof of Thought. See
+  [docs/USEFUL-WORK-ROUTER.md](docs/USEFUL-WORK-ROUTER.md).
+
 ### Documentation for the features built but not switched on
 
 - The guides, the protocol specification (§14), the whitepaper (v0.9, §14.2), the roadmap, the home pages and Cogita Scan
