@@ -8,6 +8,9 @@
   Switched off (`PARAMS.dovetail`): nothing changes until a start height is set. See [docs/DOVETAIL.md](docs/DOVETAIL.md).
 - Bigger blocks and shorter rounds, switched off (`PARAMS.throughput`): 2,500 transactions a block, 8-second blocks and
   24-second rounds of 3 blocks, paying 60 COGITA a round so the coins made per day stay the same.
+- A fee per byte and a byte cap per block, switched off (`PARAMS.fees`): 5 thoughts a byte, burned, for everything in a
+  transaction but its signature, so the first one from an account pays for its public key. Receiving is free, there is no
+  deposit, blocks hold at most 2 MB of transactions, and memos at most 64 bytes.
 - `scripts/dovetail-bench.ts` measures block size and the time to make and check blocks with it off and on.
 
 ### 8-second blocks are live

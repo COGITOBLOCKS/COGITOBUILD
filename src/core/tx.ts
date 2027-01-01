@@ -74,6 +74,20 @@ export function txHash(tx: Tx): string {
   return sha3Hex(canonicalJson(tx));
 }
 
+const feeBytesCache = new WeakMap<Tx, number>();
+/** The bytes a transaction is charged for (PARAMS.fees): all of it but its signature, which has a fixed size or is in a proof. */
+export function txFeeBytes(tx: Tx): number {
+  let n = feeBytesCache.get(tx);
+  if (n === undefined) {
+    const { signature: _, ...rest } = tx;
+    feeBytesCache.set(tx, (n = utf8ToBytes(canonicalJson(rest)).length));
+  }
+  return n;
+}
+
+/** The fee for `tx` in units, once PARAMS.fees applies. Wallets add it to what they send. */
+export const txFeeUnits = (tx: Tx): number => txFeeBytes(tx) * PARAMS.fees.unitsPerByte;
+
 /** Everything in a transaction but its signature. From PARAMS.dovetail.fromHeight, txRoot covers each one with this. */
 export function txBodyId(tx: Tx): string {
   const { signature: _, ...rest } = tx;

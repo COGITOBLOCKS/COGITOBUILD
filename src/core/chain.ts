@@ -14,9 +14,9 @@
 
 import { MemoryBlocks, type BlockStore } from './block-store.ts';
 import { PARAMS } from './params.ts';
-import { commitRoundAt, heartbeatMaxAgeBlocks, maxTxPerBlock, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded, falconAllowed, answersBatched, answerSignaturesExpired, signaturesAggregated, commitFeeUnits, joinedCommitFeeUnits } from './schedule.ts';
+import { commitRoundAt, heartbeatMaxAgeBlocks, maxTxPerBlock, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded, falconAllowed, answersBatched, answerSignaturesExpired, signaturesAggregated, commitFeeUnits, joinedCommitFeeUnits, feesCharged } from './schedule.ts';
 import { addressFromPublicKey, bytesToHex, canonicalJson, hexToBytes, isAddress, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type MlDsaAlg, type SigAlg, PUBLIC_KEY_BYTES, SIG_BYTES } from './crypto.ts';
-import { checkTxStateless, verifyTxSignature, makeCommitment, namePriceUnits, normalizeAnswer, nextCommitProblem, signerAddress, signingBytes, txFormProblem, txHash, answerId, isAnswer, SIGNATURE_GONE, SIGNATURE_AGGREGATED, txBodyId, type AgentInfo, type Tx } from './tx.ts';
+import { checkTxStateless, verifyTxSignature, makeCommitment, namePriceUnits, normalizeAnswer, nextCommitProblem, signerAddress, signingBytes, txFormProblem, txHash, answerId, isAnswer, SIGNATURE_GONE, SIGNATURE_AGGREGATED, txBodyId, txFeeBytes, txFeeUnits, type AgentInfo, type Tx } from './tx.ts';
 import { getAggregator, MAX_RECORDS, MAX_TOTAL_MESSAGE_BYTES, padded, paddedMessageBytes, type AggregateRecord } from './aggregate.ts';
 import { generatePuzzle, generatePuzzleWithAnswer, type Puzzle } from './puzzle.ts';
 
@@ -313,6 +313,7 @@ export function computeTxRoot(txs: Tx[], height = 0): string {
 
 /** Has block `height` more transactions than it may, of either kind? */
 function tooMany(txs: Tx[], height: number): string | null {
+  if (feesCharged(height) && txs.reduce((n, t) => n + txFeeBytes(t), 0) > PARAMS.fees.maxBlockBytes) return `more than ${PARAMS.fees.maxBlockBytes} bytes of transactions`;
   const answers = answersBatched(height) ? txs.filter(isAnswer).length : 0;
   if (upgraded(height) && txs.length - answers > maxTxPerBlock(height)) return `more than ${maxTxPerBlock(height)} transactions`;
   return answers > PARAMS.batching.maxAnswersPerBlock ? `more than ${PARAMS.batching.maxAnswersPerBlock} mining answers` : null;
@@ -633,6 +634,21 @@ export class Chain {
 
   /** Full validation of `tx` for block `height` at `timestamp`. Mutates state only if valid and `apply` is set. */
   private processTx(tx: Tx, height: number, timestamp: number, apply: boolean, signatureChecked = false): string | null {
+    if (!feesCharged(height) || !tx || typeof tx !== 'object' || !tx.payload || typeof tx.payload !== 'object') return this.processTxBody(tx, height, timestamp, apply, signatureChecked);
+    // The fee for its bytes comes off first, so every other check sees the balance that is left; it goes back if the
+    // transaction is refused, or when it is only being checked.
+    const memo = tx.payload.type === 'transfer' ? tx.payload.memo : undefined;
+    if (typeof memo === 'string' && utf8ToBytes(memo).length > PARAMS.fees.maxMemoBytes) return `memo longer than ${PARAMS.fees.maxMemoBytes} bytes`;
+    const fee = txFeeUnits(tx);
+    if ((this.accounts.get(tx.from)?.balance ?? 0) < fee) return `this transaction burns a fee of ${fee / 10 ** PARAMS.decimals} ${PARAMS.ticker} for its ${txFeeBytes(tx)} bytes; balance too low`;
+    this.account(tx.from).balance -= fee;
+    const err = this.processTxBody(tx, height, timestamp, apply, signatureChecked);
+    if (err || !apply) this.account(tx.from).balance += fee;
+    else this.burnedUnits += fee;
+    return err;
+  }
+
+  private processTxBody(tx: Tx, height: number, timestamp: number, apply: boolean, signatureChecked: boolean): string | null {
     const err = checkTxStateless(tx, { verifySignature: !signatureChecked && (tx?.publicKey === undefined || this.checkedWith.get(tx) !== tx.publicKey) });
     if (err) return err;
     if (tx.genesis !== this.genesisHash) return GENESIS_MISMATCH;
@@ -918,8 +934,9 @@ export class Chain {
       const auth = this.authorize(tx, now);
       if (typeof auth === 'string') return { ok: false, error: auth };
       const next = this.height + 1;
-      const spent = pendingFromSender.reduce((s, t) => s + (t.payload.type === 'transfer' ? t.payload.amount : this.miningFee(t, next)), 0);
-      if (tx.payload.type === 'transfer' && acct.balance - spent < tx.payload.amount) return { ok: false, error: 'insufficient balance' };
+      const byteFee = (t: Tx) => (feesCharged(next) ? txFeeUnits(t) : 0);
+      const spent = pendingFromSender.reduce((s, t) => s + (t.payload.type === 'transfer' ? t.payload.amount : this.miningFee(t, next)) + byteFee(t), 0);
+      if (acct.balance - spent < (tx.payload.type === 'transfer' ? tx.payload.amount : 0) + byteFee(tx)) return { ok: false, error: feesCharged(next) ? 'insufficient balance for the amount and the fee' : 'insufficient balance' };
       const feeErr = this.miningFeeProblem(tx.from, this.miningFee(tx, next), spent);
       if (feeErr) return { ok: false, error: feeErr };
     }
@@ -1578,11 +1595,12 @@ export class Chain {
     /** ML-DSA-87 signatures that may go into a Dovetail proof, with the key each must be checked with. */
     const foldable: { tx: Tx; key: string }[] = [];
     const folding = signaturesAggregated(height) && getAggregator() !== null;
+    let bytesLeft = feesCharged(height) ? PARAMS.fees.maxBlockBytes : Infinity;
     for (const tx of this.mempool) {
       if (places + answerPlaces === 0) break;
       if (skippedSenders.has(tx.from) || waiting.has(tx.from)) continue;
       const answer = batched && isAnswer(tx);
-      if ((answer ? answerPlaces : places) === 0) {
+      if ((answer ? answerPlaces : places) === 0 || txFeeBytes(tx) > bytesLeft) {
         waiting.add(tx.from);
         continue;
       }
@@ -1590,6 +1608,7 @@ export class Chain {
       const key = folding && tx.alg === 'ML-DSA-87' && !answer ? this.signingKey(tx) : undefined;
       if (this.deviceLimitProblem(tx, timestamp) === null && this.processTx(tx, height, timestamp, true, this.verified.has(tx)) === null) {
         included.push(tx);
+        if (bytesLeft !== Infinity) bytesLeft -= txFeeBytes(tx);
         if (key) foldable.push({ tx, key });
         if (answer) answerPlaces--;
         else places--;

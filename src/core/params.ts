@@ -146,6 +146,18 @@ export const PARAMS = {
     commitFeeUnits: 120_000, // 0.12 COGITA
     joinedCommitFeeUnits: 30_000, // 0.03 COGITA
   },
+  /**
+   * A fee per byte and a byte cap per block, for every block ABOVE fromHeight. Off: NOT_SCHEDULED. A transaction's bytes are
+   * everything in it but its signature (txFeeBytes in tx.ts), so the first one an account sends pays for its 2.6 KB public
+   * key, and later ones, which only name the key, pay for little. The fee is burned. Receiving costs nothing, and an account
+   * needs no deposit. Memos are counted in bytes from then on. Every node must run the new numbers first.
+   */
+  fees: {
+    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_FEES_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
+    unitsPerByte: 5, // a plain transfer of ~500 bytes: 0.0025 COGITA; the first, with its public key: ~0.03
+    maxBlockBytes: 2_000_000,
+    maxMemoBytes: 64,
+  },
   maxPendingPerAccount: 8,
   /**
    * Crypto agility: every key, address and signature carries an algorithm tag.

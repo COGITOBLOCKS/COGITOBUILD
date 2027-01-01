@@ -66,6 +66,8 @@ export const answersBatched = (height: number): boolean => after(height) && heig
 export const answerSignaturesExpired = (height: number, timestamp: number, now: number): boolean => answersBatched(height) && timestamp < now - PARAMS.batching.keepSignaturesMs;
 /** May block `height` carry a Dovetail proof in place of its ML-DSA-87 signatures? See PARAMS.dovetail. */
 export const signaturesAggregated = (height: number): boolean => height > PARAMS.dovetail.fromHeight;
+/** Does block `height` charge a fee per byte and cap its bytes? See PARAMS.fees. */
+export const feesCharged = (height: number): boolean => height > PARAMS.fees.fromHeight;
 export const blockTimeMs = (height: number): number => eraAt(height).blockTimeMs;
 export const roundBlocks = (height: number): number => eraAt(height).roundBlocks;
 export const maxTxPerBlock = (height: number): number => eraAt(height).maxTxPerBlock;
