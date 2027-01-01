@@ -73,6 +73,8 @@ export function proofVersion(height: number): number | null {
   for (const e of PARAMS.dovetail.versions) if (height > e.fromHeight) v = e.version;
   return v;
 }
+/** May block `height` hold private deposits and withdrawals? See PARAMS.privacy. */
+export const privacyOn = (height: number): boolean => height > PARAMS.privacy.fromHeight;
 /** Does block `height` charge a fee per byte and cap its bytes? See PARAMS.fees. */
 export const feesCharged = (height: number): boolean => height > PARAMS.fees.fromHeight;
 export const blockTimeMs = (height: number): number => eraAt(height).blockTimeMs;

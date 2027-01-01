@@ -1,5 +1,5 @@
 # Private transfers for the Cogita node (PARAMS.privacy): fixed-amount pools, Plonky3 STARK proofs (post-quantum,
-# hash-based). A small program the node runs: one request on stdin, the answer on stdout. See docs/PRIVACY.md.
+# hash-based). A small program the node runs: one request on stdin, the answer on stdout. See docs/PRIVATE-TRANSFERS.md.
 [package]
 name = "cogita-private"
 version = "0.1.0"

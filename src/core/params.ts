@@ -178,6 +178,24 @@ export const PARAMS = {
     rewardUnits: 1_000_000, // 1 COGITA a proof
     rewardFromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_STORAGE_REWARD_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
   },
+  /**
+   * Private transfers (src/core/private.ts, docs/PRIVATE-TRANSFERS.md), for every block ABOVE fromHeight. Off: NOT_SCHEDULED. Fixed-amount
+   * pools; a withdrawal proves with a Plonky3 STARK that it owns some deposit, without saying which, and must use a tree root
+   * at least minDelayBlocks old. They cost more only through the fee per byte (PARAMS.fees): a proof is about 220 KB.
+   * Every node needs the private-pool program (native/private) built from `revision`. Unaudited: testnet only.
+   */
+  privacy: {
+    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_PRIVACY_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
+    poolUnits: [10_000_000, 100_000_000, 1_000_000_000] as number[], // 10, 100 and 1,000 COGITA
+    minDelayBlocks: DEV_FAST ? 3 : 450, // an hour of 8 s blocks
+    /** How many of a pool's newest roots a withdrawal may name (once they are old enough). */
+    rootsKept: 1_000,
+    /** A deposit may carry its note sealed for a viewing key, up to this many bytes. */
+    maxNoteBytes: 1_300,
+    maxProofBytes: 400_000,
+    /** The Plonky3 commit the private-pool program is built from. */
+    revision: '0d803737b681774186cd283b1fd2d8e493655c82',
+  },
   maxPendingPerAccount: 8,
   /**
    * Crypto agility: every key, address and signature carries an algorithm tag.

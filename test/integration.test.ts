@@ -304,7 +304,7 @@ test('home page: the new website when website/dist is built, else the classic pa
   }
 });
 
-test('every page has the shared top navigation; /privacy matches docs/PRIVACY.md', async () => {
+test('every page has the shared top navigation; /privacy matches docs/PRIVATE-TRANSFERS.md', async () => {
   const { readFileSync } = await import('node:fs');
   for (const path of ['/classic', '/mine', '/scan', '/points', '/privacy', '/roadmap', '/validators', '/u', '/pay', '/teams', '/miners']) {
     const html = await (await fetch(`${NODE}${path}`)).text();
@@ -316,7 +316,7 @@ test('every page has the shared top navigation; /privacy matches docs/PRIVACY.md
   for (const group of ["['Mine'", "['Wallet'", "['Explore'", "['Learn'"]) assert.ok(brand.includes(group), `nav has the group ${group}`);
   for (const route of ["['mine'", "['stake'", "['miners'", "['teams'", "['points'", "['wallet'", "['pay'", "['scan'", "['validators'", "['roadmap'", "['guide'", "['github'"]) assert.ok(brand.includes(route), `nav has the route ${route}`);
   // Every section heading of the policy appears on the page, so the two can't drift apart unnoticed.
-  const md = readFileSync(new URL('../docs/PRIVACY.md', import.meta.url), 'utf8');
+  const md = readFileSync(new URL('../docs/PRIVATE-TRANSFERS.md', import.meta.url), 'utf8');
   const page = await (await fetch(`${NODE}/privacy`)).text();
   for (const h of md.split('\n').filter((l) => /^##? /.test(l)).map((l) => l.replace(/^#+ /, '').replace(/[*`]/g, ''))) {
     assert.ok(page.replace(/<[^>]+>/g, '').includes(h.replace(/&/g, '&amp;')) || page.replace(/<[^>]+>/g, '').includes(h), `privacy page is missing "${h}"`);

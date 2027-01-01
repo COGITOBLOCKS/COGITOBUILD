@@ -19,6 +19,10 @@
 - Miner history store, switched off (`PARAMS.storage`, [docs/HISTORY-STORE.md](docs/HISTORY-STORE.md)): each day's blocks
   become 32 erasure-coded pieces (any half rebuilds them) with their root in a header, miners keep about 1% and prove it
   on random slices for their own reward, and `src/tools/storage-miner.ts` does it for them.
+- Private transfers, switched off (`PARAMS.privacy`, [docs/PRIVATE-TRANSFERS.md](docs/PRIVATE-TRANSFERS.md)): pools of 10, 100
+  and 1,000 COGITA, withdrawals proved with a Plonky3 STARK (about 220 KB, checked in under 0.1 s) at least an hour after the
+  root they use, fees only per byte and paid out of the pool amount, optional viewing keys (ML-KEM-768), and a wallet tool,
+  `src/tools/private.ts`.
 - `scripts/dovetail-bench.ts` measures block size and the time to make and check blocks with it off and on.
 
 ### 8-second blocks are live

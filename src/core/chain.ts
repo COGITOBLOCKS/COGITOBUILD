@@ -14,10 +14,11 @@
 
 import { MemoryBlocks, type BlockStore } from './block-store.ts';
 import { PARAMS } from './params.ts';
-import { commitRoundAt, heartbeatMaxAgeBlocks, maxTxPerBlock, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded, falconAllowed, answersBatched, answerSignaturesExpired, signaturesAggregated, commitFeeUnits, joinedCommitFeeUnits, feesCharged, proofVersion } from './schedule.ts';
+import { commitRoundAt, heartbeatMaxAgeBlocks, maxTxPerBlock, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded, falconAllowed, answersBatched, answerSignaturesExpired, signaturesAggregated, commitFeeUnits, joinedCommitFeeUnits, feesCharged, proofVersion, privacyOn } from './schedule.ts';
 import { addressFromPublicKey, bytesToHex, canonicalJson, hexToBytes, isAddress, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type MlDsaAlg, type SigAlg, PUBLIC_KEY_BYTES, SIG_BYTES } from './crypto.ts';
 import { checkTxStateless, verifyTxSignature, makeCommitment, namePriceUnits, normalizeAnswer, nextCommitProblem, signerAddress, signingBytes, txFormProblem, txHash, answerId, isAnswer, SIGNATURE_GONE, SIGNATURE_AGGREGATED, txBodyId, txFeeBytes, txFeeUnits, type AgentInfo, type Tx } from './tx.ts';
 import { blockHistoryBytes, buildEpoch, epochCarriedBy, epochOf, storageOn, storageProofProblem, type EpochHistory } from './history.ts';
+import { getPrivacyBackend, withdrawalBinding } from './private.ts';
 import { getAggregator, MAX_RECORDS, MAX_TOTAL_MESSAGE_BYTES, padded, paddedMessageBytes, type AggregateRecord } from './aggregate.ts';
 import { generatePuzzle, generatePuzzleWithAnswer, type Puzzle } from './puzzle.ts';
 
@@ -397,6 +398,13 @@ export class Chain {
   private readonly epochBlocks = new Map<number, Uint8Array[]>();
   /** Storage proofs per account: the last one's height, how many, and what they were paid. */
   private storageProofs = new Map<string, { lastHeight: number; count: number; paidUnits: number }>();
+  /** Private pools (PARAMS.privacy), by pool number: their deposits in order, the roots of their tree after each block that
+   *  added some (with how many leaves each covers), and how many withdrawals they paid. */
+  private privatePools = new Map<number, { leaves: string[]; roots: { root: string; height: number; leaves: number }[]; withdrawn: number }>();
+  /** Spent nullifiers, with the height that spent each. */
+  private nullifiers = new Map<string, number>();
+  /** Withdrawals whose proof this node already found valid, and the binding it was checked with. */
+  private readonly proofChecked = new WeakMap<Tx, string>();
 
   constructor(genesis: Genesis, store: BlockStore = new MemoryBlocks()) {
     if (genesis.chainId !== PARAMS.chainId) throw new Error(`genesis chainId ${genesis.chainId} != ${PARAMS.chainId}`);
@@ -657,6 +665,8 @@ export class Chain {
     const memo = tx.payload.type === 'transfer' ? tx.payload.memo : undefined;
     if (typeof memo === 'string' && utf8ToBytes(memo).length > PARAMS.fees.maxMemoBytes) return `memo longer than ${PARAMS.fees.maxMemoBytes} bytes`;
     const fee = txFeeUnits(tx);
+    // A withdrawal pays its fee out of what it takes from the pool, so it can come from a new account with nothing in it.
+    if (tx.payload.type === 'private_withdraw') return this.processTxBody(tx, height, timestamp, apply, signatureChecked, fee);
     if ((this.accounts.get(tx.from)?.balance ?? 0) < fee) return `this transaction burns a fee of ${fee / 10 ** PARAMS.decimals} ${PARAMS.ticker} for its ${txFeeBytes(tx)} bytes; balance too low`;
     this.account(tx.from).balance -= fee;
     const err = this.processTxBody(tx, height, timestamp, apply, signatureChecked);
@@ -665,7 +675,7 @@ export class Chain {
     return err;
   }
 
-  private processTxBody(tx: Tx, height: number, timestamp: number, apply: boolean, signatureChecked: boolean): string | null {
+  private processTxBody(tx: Tx, height: number, timestamp: number, apply: boolean, signatureChecked: boolean, payoutFee = 0): string | null {
     const err = checkTxStateless(tx, { verifySignature: !signatureChecked && (tx?.publicKey === undefined || this.checkedWith.get(tx) !== tx.publicKey) });
     if (err) return err;
     if (tx.genesis !== this.genesisHash) return GENESIS_MISMATCH;
@@ -682,8 +692,8 @@ export class Chain {
     const p = tx.payload;
     const hash = hashOf(tx);
     const allowed: Record<string, string[]> = {
-      root: ['transfer', 'commit', 'reveal', 'key_add', 'key_remove', 'set_referrer', 'name_claim', 'name_transfer', 'name_release', 'stake', 'unstake', 'validator_register', 'validator_exit', 'heartbeat', 'team_join', 'team_leave', 'storage_proof'],
-      device: ['transfer', 'commit', 'reveal', 'key_remove', 'set_referrer', 'name_claim', 'name_transfer', 'name_release', 'stake', 'unstake', 'heartbeat', 'team_join', 'team_leave', 'storage_proof'],
+      root: ['transfer', 'commit', 'reveal', 'key_add', 'key_remove', 'set_referrer', 'name_claim', 'name_transfer', 'name_release', 'stake', 'unstake', 'validator_register', 'validator_exit', 'heartbeat', 'team_join', 'team_leave', 'storage_proof', 'private_deposit', 'private_withdraw'],
+      device: ['transfer', 'commit', 'reveal', 'key_remove', 'set_referrer', 'name_claim', 'name_transfer', 'name_release', 'stake', 'unstake', 'heartbeat', 'team_join', 'team_leave', 'storage_proof', 'private_withdraw'],
       mining: ['commit', 'reveal', 'key_remove', 'heartbeat', 'storage_proof'],
     };
     if (!allowed[auth.role].includes(p.type)) return `a ${auth.role} key cannot sign ${p.type} transactions`;
@@ -892,6 +902,41 @@ export class Chain {
       const rec = this.storageProofs.get(tx.from) ?? { lastHeight: 0, count: 0, paidUnits: 0 };
       this.storageProofs.set(tx.from, { lastHeight: height, count: rec.count + 1, paidUnits: rec.paidUnits + paid });
       if (paid) this.account(tx.from).balance += paid;
+    } else if (p.type === 'private_deposit') {
+      if (!privacyOn(height)) return 'private transfers are not switched on yet';
+      const amount = PARAMS.privacy.poolUnits[p.pool];
+      if (acct.balance < amount) return 'insufficient balance';
+      const pool = this.privatePools.get(p.pool);
+      if (pool && pool.leaves.length >= 1 << 20) return 'this pool is full';
+      if (pool?.leaves.includes(p.commitment)) return 'this commitment is already in the pool: make a new note';
+      if (!apply) return null;
+      this.account(tx.from).balance -= amount;
+      if (pool) pool.leaves.push(p.commitment);
+      else this.privatePools.set(p.pool, { leaves: [p.commitment], roots: [], withdrawn: 0 });
+    } else if (p.type === 'private_withdraw') {
+      const P = PARAMS.privacy;
+      if (!privacyOn(height)) return 'private transfers are not switched on yet';
+      const amount = P.poolUnits[p.pool];
+      if (payoutFee >= amount) return `this withdrawal burns a fee of ${payoutFee / 10 ** PARAMS.decimals} ${PARAMS.ticker} for its ${txFeeBytes(tx)} bytes, more than the pool pays`;
+      if (this.nullifiers.has(p.nullifier)) return 'this deposit was already withdrawn';
+      const pool = this.privatePools.get(p.pool);
+      if (!pool || pool.leaves.length <= pool.withdrawn) return 'nothing to withdraw in this pool';
+      const at = pool.roots.findIndex((r) => r.root === p.root);
+      if (at < 0 || at < pool.roots.length - P.rootsKept) return 'not one of the pool\'s recent roots';
+      if (height - pool.roots[at].height < P.minDelayBlocks) return `this root is too new: wait until block ${pool.roots[at].height + P.minDelayBlocks}`;
+      const bind = withdrawalBinding(PARAMS.chainId, p.pool, p.to, tx.from);
+      if (this.proofChecked.get(tx) !== bind) {
+        const backend = getPrivacyBackend();
+        if (!backend) return 'this node cannot check private withdrawals: it needs the private-pool program (docs/PRIVATE-TRANSFERS.md)';
+        if (!backend.verify(p.root, p.nullifier, bind, hexToBytes(p.proof))) return 'bad withdrawal proof';
+        this.proofChecked.set(tx, bind);
+      }
+      if (!apply) return null;
+      this.nullifiers.set(p.nullifier, height);
+      pool.withdrawn++;
+      this.account(p.to).balance += amount - payoutFee;
+      this.burnedUnits += payoutFee;
+      this.indexAccountTx(p.to, hash);
     } else if (p.type === 'team_leave') {
       const name = this.memberTeam.get(tx.from);
       if (!name) return 'not in a team';
@@ -961,12 +1006,15 @@ export class Chain {
       const e = this.processTx(tx, this.height + 1, now, false, true);
       if (e) return { ok: false, error: e };
     } else {
+      // A withdrawal's proof is checked only against the chain as it is, so it must be its account's only pending transaction.
+      if (tx.payload.type === 'private_withdraw') return { ok: false, error: 'a private withdrawal must be the only pending transaction of its account' };
       const auth = this.authorize(tx, now);
       if (typeof auth === 'string') return { ok: false, error: auth };
       const next = this.height + 1;
-      const byteFee = (t: Tx) => (feesCharged(next) ? txFeeUnits(t) : 0);
-      const spent = pendingFromSender.reduce((s, t) => s + (t.payload.type === 'transfer' ? t.payload.amount : this.miningFee(t, next)) + byteFee(t), 0);
-      if (acct.balance - spent < (tx.payload.type === 'transfer' ? tx.payload.amount : 0) + byteFee(tx)) return { ok: false, error: feesCharged(next) ? 'insufficient balance for the amount and the fee' : 'insufficient balance' };
+      const byteFee = (t: Tx) => (feesCharged(next) && t.payload.type !== 'private_withdraw' ? txFeeUnits(t) : 0);
+      const amount = (t: Tx) => (t.payload.type === 'transfer' ? t.payload.amount : t.payload.type === 'private_deposit' ? PARAMS.privacy.poolUnits[t.payload.pool] ?? 0 : 0);
+      const spent = pendingFromSender.reduce((s, t) => s + (amount(t) || this.miningFee(t, next)) + byteFee(t), 0);
+      if (acct.balance - spent < amount(tx) + byteFee(tx)) return { ok: false, error: feesCharged(next) ? 'insufficient balance for the amount and the fee' : 'insufficient balance' };
       const feeErr = this.miningFeeProblem(tx.from, this.miningFee(tx, next), spent);
       if (feeErr) return { ok: false, error: feeErr };
     }
@@ -1326,6 +1374,7 @@ export class Chain {
     for (const d of this.delegations.values()) for (const r of d.values()) s += r.units;
     for (const v of this.validators.values()) s += v.bondUnits;
     for (const u of this.unbonding) s += u.units;
+    for (const [n, pool] of this.privatePools) s += (pool.leaves.length - pool.withdrawn) * PARAMS.privacy.poolUnits[n];
     return s;
   }
 
@@ -1377,6 +1426,36 @@ export class Chain {
     this.removeSilentValidators(height, timestamp);
     this.settleIfDue(height, timestamp);
     this.dailyStakingCredits(height, timestamp);
+    this.updatePrivateRoots(height);
+  }
+
+  /** A pool that took deposits in this block gets a new root, which withdrawals may name once it is old enough. */
+  private updatePrivateRoots(height: number) {
+    for (const pool of this.privatePools.values()) {
+      if (pool.leaves.length === (pool.roots.at(-1)?.leaves ?? 0)) continue;
+      const backend = getPrivacyBackend();
+      if (!backend) throw new Error('this node cannot follow private pools: it needs the private-pool program (docs/PRIVATE-TRANSFERS.md)');
+      pool.roots.push({ root: backend.root(pool.leaves), height, leaves: pool.leaves.length });
+      if (pool.roots.length > PARAMS.privacy.rootsKept) pool.roots.splice(0, pool.roots.length - PARAMS.privacy.rootsKept);
+    }
+  }
+
+  /** A private pool as the chain holds it: its amount, deposits, withdrawals and recent roots (newest last). */
+  privatePool(pool: number): { units: number; deposits: number; withdrawals: number; roots: { root: string; height: number; leaves: number }[] } | null {
+    const units = PARAMS.privacy.poolUnits[pool];
+    if (units === undefined) return null;
+    const p = this.privatePools.get(pool);
+    return { units, deposits: p?.leaves.length ?? 0, withdrawals: p?.withdrawn ?? 0, roots: p?.roots.slice(-20) ?? [] };
+  }
+
+  /** A pool's deposits in order, which a wallet needs to prove a withdrawal. */
+  privateLeaves(pool: number): string[] {
+    return this.privatePools.get(pool)?.leaves.slice() ?? [];
+  }
+
+  /** The height that spent this nullifier, or null. */
+  nullifierSpent(nullifier: string): number | null {
+    return this.nullifiers.get(nullifier) ?? null;
   }
 
   /** A quest's event happened: remember it, and award it if the account has enough correct answers. */
@@ -1600,7 +1679,11 @@ export class Chain {
       unbonding: this.unbonding,
       teams: sorted(this.teams),
     };
-    return sha3Hex(`COGITO_STATE_V07|${lines.join('\n')}|${canonicalJson(rest)}`);
+    const root = sha3Hex(`COGITO_STATE_V07|${lines.join('\n')}|${canonicalJson(rest)}`);
+    if (!this.privatePools.size) return root;
+    // Private pools, once there are any: each pool's size, last root and withdrawals, and every spent nullifier.
+    const pools = [...this.privatePools.entries()].sort(([a], [b]) => a - b).map(([n, p]) => [n, p.leaves.length, p.roots.at(-1)?.root ?? null, p.withdrawn]);
+    return sha3Hex(`${root}|COGITO_PRIVATE_V1|${canonicalJson(pools)}|${sha3Hex([...this.nullifiers.keys()].sort().join(''))}`);
   }
 
   // ---------- blocks ----------
@@ -1829,6 +1912,7 @@ export class Chain {
       selfStakes: this.selfStakes, delegations: this.delegations, validators: this.validators, unbonding: this.unbonding,
       teams: this.teams, memberTeam: this.memberTeam, heartbeats: this.heartbeats, minedUnits: this.minedUnits, stakeDay: this.stakeDay,
       storageProofs: this.storageProofs,
+      privatePools: this.privatePools, nullifiers: this.nullifiers,
       otherSpending: this.otherSpending,
     }));
   }
@@ -1845,6 +1929,7 @@ export class Chain {
     put(this.selfStakes, s.selfStakes); put(this.delegations, s.delegations); put(this.validators, s.validators);
     put(this.teams, s.teams); put(this.memberTeam, s.memberTeam); put(this.heartbeats, s.heartbeats); put(this.minedUnits, s.minedUnits);
     put(this.storageProofs, s.storageProofs);
+    put(this.privatePools, s.privatePools); put(this.nullifiers, s.nullifiers);
     put(this.otherSpending, s.otherSpending);
     this.unbonding = s.unbonding;
     this.stakeDay = s.stakeDay;

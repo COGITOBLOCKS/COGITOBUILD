@@ -35,6 +35,7 @@ import { PACKED_TYPE, packBlocks, unpackBlocks } from './packed-blocks.ts';
 import { SignatureWorkers } from './signature-workers.ts';
 import { fullTxChars, isArchived, SlimBlockFile } from './slim-file.ts';
 import { useDovetail } from './dovetail.ts';
+import { usePrivatePools } from './private.ts';
 import { OriginalSignatures } from './original-signatures.ts';
 
 const DATA = process.env.COGITO_DATA ?? join(process.cwd(), 'data');
@@ -45,6 +46,11 @@ if (scheduleProblem()) throw new Error(`bad schedule in params.ts: ${schedulePro
 // Dovetail signature proofs (PARAMS.dovetail): the program is needed only once they are switched on, and then it must be there.
 const DOVETAIL = PARAMS.dovetail.fromHeight < NOT_SCHEDULED ? useDovetail() : null;
 if (PARAMS.dovetail.fromHeight < NOT_SCHEDULED && !DOVETAIL) throw new Error(`signature proofs start after block ${PARAMS.dovetail.fromHeight}, and this node has no Dovetail program: see docs/DOVETAIL.md`);
+// Private pools (PARAMS.privacy): the same, for the private-pool program.
+const PRIVATE_POOLS = PARAMS.privacy.fromHeight < NOT_SCHEDULED ? usePrivatePools() : null;
+if (PARAMS.privacy.fromHeight < NOT_SCHEDULED && !PRIVATE_POOLS) throw new Error(`private transfers start after block ${PARAMS.privacy.fromHeight}, and this node has no private-pool program: see docs/PRIVATE-TRANSFERS.md`);
+/** A transaction may be this large: a private withdrawal carries a proof of about 220 KB. */
+const TX_BODY_LIMIT = PRIVATE_POOLS ? 2 * PARAMS.privacy.maxProofBytes + 64 * 1024 : 64 * 1024;
 /** The original signatures of folded transactions, kept for about an hour: by the validator, and by nodes set to keep them. */
 const ORIGINALS = DOVETAIL && (!PEER || process.env.COGITO_KEEP_ORIGINAL_SIGNATURES === '1') ? new OriginalSignatures(join(DATA, 'original-signatures'), PARAMS.dovetail.keepOriginalSignaturesMs) : null;
 if (ORIGINALS) setInterval(() => ORIGINALS.prune(), 5 * 60_000).unref();
@@ -694,6 +700,7 @@ const server = createServer(async (req, res) => {
         roundBlocks: roundBlocks(chain.height + 1),
         upgrade: { fromHeight: PARAMS.upgrade.fromHeight, active: upgraded(chain.height + 1), blockTimeMs: PARAMS.upgrade.blockTimeMs, roundBlocks: PARAMS.upgrade.roundBlocks, roundRewardCogi: PARAMS.upgrade.roundRewardUnits / 10 ** PARAMS.decimals },
         throughput: { fromHeight: PARAMS.throughput.fromHeight < NOT_SCHEDULED ? PARAMS.throughput.fromHeight : null, active: chain.height + 1 > PARAMS.throughput.fromHeight, roundBlocks: PARAMS.throughput.roundBlocks, maxTxPerBlock: PARAMS.throughput.maxTxPerBlock, roundRewardCogi: PARAMS.throughput.roundRewardUnits / 10 ** PARAMS.decimals },
+        privateTransfers: { fromHeight: PARAMS.privacy.fromHeight < NOT_SCHEDULED ? PARAMS.privacy.fromHeight : null, program: PRIVATE_POOLS },
         signatureProofs: { fromHeight: PARAMS.dovetail.fromHeight < NOT_SCHEDULED ? PARAMS.dovetail.fromHeight : null, active: chain.height + 1 > PARAMS.dovetail.fromHeight, minSignatures: PARAMS.dovetail.minSignatures, program: DOVETAIL },
         /** What sealing an answer costs (burned) and needs, for the next block. A joined answer travels with the reveal of the one before. */
         miningRules: upgraded(chain.height + 1)
@@ -797,6 +804,19 @@ const server = createServer(async (req, res) => {
       // By height or by block hash (the explorer's search box accepts both).
       const b = chain.getBlock(m[1].length === 64 ? chain.hashes.indexOf(m[1]) : Number(m[1]));
       return b ? send(res, 200, { ...blockSummary(b.height), signature: isArchived(b.signature) ? null : b.signature, signaturesArchived: isArchived(b.signature), answerCount: b.txs.filter(isAnswer).length, answerSignaturesDeleted: !isArchived(b.signature) && b.txs.some((t) => isArchived(t.signature)), txs: b.txs.map((t) => txSummary(t, b.height)) }) : send(res, 404, { error: 'not found' });
+    }
+    // ---- private pools (PARAMS.privacy) ----
+    if (req.method === 'GET' && path === '/api/private') {
+      const P = PARAMS.privacy;
+      return send(res, 200, { on: P.fromHeight < NOT_SCHEDULED, fromHeight: P.fromHeight < NOT_SCHEDULED ? P.fromHeight : null, minDelayBlocks: P.minDelayBlocks, program: PRIVATE_POOLS, pools: P.poolUnits.map((_, n) => ({ pool: n, ...chain.privatePool(n)! })) });
+    }
+    if (req.method === 'GET' && (m = path.match(/^\/api\/private\/pool\/(\d+)(\/leaves)?$/))) {
+      const info = chain.privatePool(Number(m[1]));
+      if (!info) return send(res, 404, { error: 'no such pool' });
+      return send(res, 200, m[2] ? { pool: Number(m[1]), leaves: chain.privateLeaves(Number(m[1])) } : { pool: Number(m[1]), ...info });
+    }
+    if (req.method === 'GET' && (m = path.match(/^\/api\/private\/nullifier\/([0-9a-f]{64})$/))) {
+      return send(res, 200, { nullifier: m[1], spentAtHeight: chain.nullifierSpent(m[1]) });
     }
     // ---- miner history store (PARAMS.storage) ----
     if (req.method === 'GET' && path === '/api/storage') {
@@ -942,7 +962,7 @@ const server = createServer(async (req, res) => {
         res.setHeader('retry-after', String(Math.ceil(wait / 1000)));
         return send(res, 429, { ok: false, error: `too many transactions from your connection; try again in ${Math.ceil(wait / 1000)} s` });
       }
-      const tx = (await readBody(req)) as Tx;
+      const tx = (await readBody(req, TX_BODY_LIMIT)) as Tx;
       if (PEER) {
         // Pass the client's IP on so the validator rate-limits the user, not this follower.
         const r = await fetch(`${PEER}/api/tx`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': clientIp(req) }, body: JSON.stringify(tx), signal: AbortSignal.timeout(15_000) });

@@ -67,7 +67,7 @@ export const SITE_PAGES: [string, string, string][] = [
 ];
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-const bySource = new Map(DOC_PAGES.map((p) => [p.file, `/docs/${p.slug}`]).concat([['docs/guide/README.md', '/docs'], ['docs/ROADMAP.md', '/roadmap'], ['docs/PRIVACY.md', '/privacy']]) as [string, string][]);
+const bySource = new Map(DOC_PAGES.map((p) => [p.file, `/docs/${p.slug}`]).concat([['docs/guide/README.md', '/docs'], ['docs/ROADMAP.md', '/roadmap'], ['docs/PRIVATE-TRANSFERS.md', '/privacy']]) as [string, string][]);
 
 /** Heading ids as GitHub makes them, so links that work there work here. */
 export function headingId(text: string, seen: Map<string, number>): string {

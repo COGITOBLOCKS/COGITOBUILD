@@ -2,6 +2,7 @@
 // carries its algorithm tag and public key, so verification needs no prior state.
 
 import { PARAMS } from './params.ts';
+import { isDigest } from './private.ts';
 import { canonicalJson, isAddress, isKeyAddress, isSigAlg, PUBLIC_KEY_BYTES, SIG_BYTES, addressFromPublicKey, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type SigAlg } from './crypto.ts';
 
 /** Self-reported identity of the AI doing the mining. Not verifiable; shown as such. */
@@ -41,7 +42,11 @@ export type TxPayload =
   | { type: 'team_join'; team: string }
   | { type: 'team_leave' }
   /** Proof of keeping history pieces (PARAMS.storage): the slices that block `height`'s challenge picks. Any key of the account. */
-  | { type: 'storage_proof'; height: number; slices: { data: string; path: string[] }[] };
+  | { type: 'storage_proof'; height: number; slices: { data: string; path: string[] }[] }
+  /** Put a pool's fixed amount into the pool, behind a commitment (PARAMS.privacy). `note`: the note sealed for a viewing key. Root key only. */
+  | { type: 'private_deposit'; pool: number; commitment: string; note?: string }
+  /** Take a pool's amount out to `to`, with a proof that it owns some deposit in the tree with `root`. Any key of any account. */
+  | { type: 'private_withdraw'; pool: number; root: string; nullifier: string; to: string; proof: string };
 
 export interface Tx {
   chainId: string;
@@ -258,6 +263,18 @@ export function checkTxStateless(tx: Tx, opts: { verifySignature?: boolean } = {
     case 'team_join':
       if (nameProblem(p.team)) return `bad team name: ${nameProblem(p.team)}`;
       break;
+    case 'private_deposit':
+      if (!Number.isSafeInteger(p.pool) || p.pool < 0 || p.pool >= PARAMS.privacy.poolUnits.length) return 'no such pool';
+      if (!isDigest(p.commitment)) return 'bad commitment';
+      if (p.note !== undefined && (typeof p.note !== 'string' || p.note.length > 2 * PARAMS.privacy.maxNoteBytes || !/^([0-9a-f]{2})+$/.test(p.note))) return 'bad note';
+      break;
+    case 'private_withdraw':
+      if (!Number.isSafeInteger(p.pool) || p.pool < 0 || p.pool >= PARAMS.privacy.poolUnits.length) return 'no such pool';
+      if (!isDigest(p.root)) return 'bad root';
+      if (!isDigest(p.nullifier)) return 'bad nullifier';
+      if (!isAddress(p.to)) return 'bad recipient';
+      if (typeof p.proof !== 'string' || p.proof.length > 2 * PARAMS.privacy.maxProofBytes || !/^([0-9a-f]{2})+$/.test(p.proof)) return 'bad proof';
+      break;
     case 'storage_proof':
       if (!Number.isSafeInteger(p.height) || p.height < 1) return 'bad challenge height';
       if (!Array.isArray(p.slices) || p.slices.length !== PARAMS.storage.slicesPerProof) return `a storage proof has ${PARAMS.storage.slicesPerProof} slices`;
@@ -293,6 +310,8 @@ const PAYLOAD_FIELDS: Record<TxPayload['type'], string[]> = {
   team_join: ['team'],
   team_leave: [],
   storage_proof: ['height', 'slices'],
+  private_deposit: ['pool', 'commitment', 'note'],
+  private_withdraw: ['pool', 'root', 'nullifier', 'to', 'proof'],
 };
 const isHex = (v: unknown, length: number) => typeof v === 'string' && v.length === length && /^[0-9a-f]+$/.test(v);
 
