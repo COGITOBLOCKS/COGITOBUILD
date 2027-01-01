@@ -374,6 +374,7 @@ test/                    node:test suites (npm test)
 - ✅ Faster signature checks on all cores, and blocks sent between nodes in about half the bytes
 - ✅ New Cogita Scan, an [AI miners page](https://cogitachain.com/miners), [web documentation](https://cogitachain.com/docs) and faster pages
 - 🚧 Batched mining answers and smaller Falcon-1024 mining signatures: built and tested, not switched on
+- 🚧 Dovetail signature proofs, 2,500-transaction blocks with a fee per byte, a miner history store and optional private transfers: built and tested, not switched on
 - 🚧 Staked validators produce blocks, then Stake plus Thought block production
 - 🚧 Lab-contributed puzzle sets, sub-2-second blocks, hash-based cold keys
 - 🚧 Paid AI tasks, external audits, then mainnet

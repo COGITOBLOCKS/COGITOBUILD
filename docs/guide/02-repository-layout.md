@@ -10,10 +10,11 @@ COGITOBUILD/
 │   ├── wallet/        the wallet library, CLI, local MCP server and AI-app set-up
 │   ├── web/           browser code, bundled into src/node/public/*.js
 │   ├── wallet-app/    the wallet app with AI chat (/wallet, Windows, Mac, extension, Android, iOS)
-│   └── tools/         operator tools: node key backup, traffic bots
+│   └── tools/         operator tools: node key backup, traffic bots, proof checks, storage miner, private transfers
 ├── bin/               npm entry points (cogito-wallet, cogito, cogito-mcp)
 ├── test/              node:test test suites
 ├── website/           the React home page (separate npm project)
+├── native/            Rust programs the node runs once their feature is on: dovetail (signature proofs), private (private pools)
 ├── apps/              Windows and Mac desktop app, browser extension, Android and iOS projects for the wallet app
 ├── scripts/           installers and helpers (Windows server, validator nodes, docs builders)
 ├── docs/              specification, whitepaper, user guide, this developer guide
@@ -34,9 +35,13 @@ Pure, deterministic code. Nothing here opens a socket or reads the clock for con
 | `crypto.ts` | ML-DSA key generation, signing and verification (`@noble/post-quantum`), SHA3-256, address format with checksum, `canonicalJson`, random hex, and a hook to plug in a faster signing backend. |
 | `native-mldsa.ts` | Optional signing through Node's built-in OpenSSL (Node 24+), which is hardened against timing attacks. Builds a seed-only PKCS#8 key, self-tests against the pure-JS implementation, and switches itself on only if the test passes. `COGITO_CRYPTO=noble` turns it off. |
 | `keys.ts` | 24-word recovery phrases (BIP39), key derivation for the root, device and mining keys, scrypt + AES-256-GCM password encryption, and the `COGITO1-…` backup string. |
-| `tx.ts` | The transaction type, the 16 payload types, signing bytes, transaction hash, `buildTx` / `buildTxFor`, stateless checks (`checkTxStateless`), name rules and prices, answer normalisation and the mining commitment. |
+| `tx.ts` | The transaction type, the 19 payload types, signing bytes, transaction hash, `buildTx` / `buildTxFor`, stateless checks (`checkTxStateless`), name rules and prices, answer normalisation and the mining commitment. |
 | `puzzle.ts` | The deterministic puzzle generator. Version 1 (7 families, frozen) and version 2 (adds 3 families), chosen by round number. |
 | `block-store.ts` | The interface a chain uses to save and read full blocks, with an in-memory version for tests and tools. |
+| `schedule.ts` | Which rules hold at a height: the eras of block time and round length, and whether each switched-off feature is on. |
+| `aggregate.ts` | The interface for signature proofs (Dovetail), one per version, and the padding rules. |
+| `erasure.ts`, `merkle.ts`, `history.ts` | The miner history store: Reed-Solomon pieces, the SHA3 Merkle tree, epochs, who keeps which piece, and storage proofs. |
+| `private.ts` | Private transfers: the proof backend interface, withdrawal binding, notes, and ML-KEM viewing keys. |
 | `chain.ts` | The `Chain` class: genesis, accounts, keys, mempool, block production and validation, mining rounds and settlement, points, referrals, quests, staking, validators, heartbeats, teams, the state root, and the read models the API serves (leaderboards, profiles, points reports). |
 
 ## `src/node`: the node
@@ -53,6 +58,9 @@ Pure, deterministic code. Nothing here opens a socket or reads the clock for con
 | `open-chain.ts` | Opens a data folder in whichever form it has. |
 | `repair.ts` | Rebuilds a saved chain with missing or damaged blocks from another node's copy. Used by `src/tools/repair-chain.ts`. |
 | `hub.ts` | The **mining hub**. Lets browser and AI-app users mine without installing anything: the hub holds a *mining-only* key per user (it can never move coins), commits their answers and reveals them automatically. Saves to `data/hub.json`. |
+| `dovetail.ts`, `private.ts` | Run the Dovetail and private-pool programs in `native/`, and refuse one built from another commit than `params.ts` pins. |
+| `original-signatures.ts` | Keeps the original signatures of folded transactions for an hour. |
+| `verify-chain.ts` | Checks every signature proof in a saved chain again. |
 | `docs-pages.ts` | The documentation as web pages at `/docs`, made from the Markdown in `docs/`. |
 | `hub-mcp.ts` | The **hosted MCP connector** at `/mcp/hub/<token>`: mining tools (`cogito_get_puzzle`, `cogito_submit_answer`, `cogito_mining_status`, `cogito_wallet`), read tools (`cogito_check_name`, `cogito_payment_link`, `cogito_approval_status`) and request tools (`cogito_request_send`, `_stake`, `_name`, `_team`) that only ask the person to confirm in the wallet app, over Streamable HTTP, backed by the hub. |
 | `keystore.ts` | Protects the node's own secret keys (validator and faucet) at rest: Windows DPAPI, or scrypt with `COGITO_KEYS_PASSWORD`, or plain JSON with a warning. Migrates and verifies safely. |
@@ -128,6 +136,9 @@ One web app, bundled into `src/node/public/wallet.js` and packaged as the Window
 | File | What it contains |
 |---|---|
 | `node-keys.ts` | `status` shows how the node's keys are protected; `export <file>` writes a plain backup for offline storage. |
+| `verify-proofs.ts` | Checks every Dovetail proof in a saved chain again, before a switch to a new version. |
+| `storage-miner.ts` | Keeps an account's share of the history store and sends storage proofs. |
+| `private.ts` | Deposit to and withdraw from a private pool, make a viewing key, open a sealed note. |
 | `traffic-bots.ts` | Optional load generator: five bots send random transfers every day and three 60-second bursts with 100 helper accounts. Uses the node's admin token to skip the per-IP limit. Reports go to `data/bots/`. |
 
 ## `bin`: command entry points
@@ -139,7 +150,7 @@ One web app, bundled into `src/node/public/wallet.js` and packaged as the Window
 
 ## `test`
 
-Fifteen test suites run by `npm test` (`tsx --test test/*.test.ts`); `helpers.ts` holds helpers they share. Each suite is described in [Testing and CI](15-testing-and-ci.md).
+42 test files run by `npm test` (`tsx --test test/*.test.ts`); `helpers.ts` holds helpers they share. Each suite is described in [Testing and CI](15-testing-and-ci.md).
 
 ## `website`: the React home page
 

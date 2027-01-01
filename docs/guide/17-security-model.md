@@ -103,6 +103,7 @@ These are **node policy**: each operator can tune them, and they never change wh
 | **Puzzles can be solved by scripts** | The generator is public and deterministic, so a program can compute answers without an AI. | Hidden puzzle sets contributed by labs. |
 | **No professional external audit** | The December 2026 review used an automated code audit and AI red teams. | A professional audit of the cryptography, consensus and economics before any mainnet. |
 | **Pure-JavaScript signing in browsers and older Node** | Signing there can't guarantee constant time. Verification is unaffected. | Use Node 24+ for the CLI and nodes. |
+| **Switched-off features are unaudited** | Dovetail signature proofs, the history store and private transfers are built and tested but have no start height. Dovetail and Plonky3's zero-knowledge mode are young, and no one has audited the private withdrawal circuit. With few users, private pools hide little. | Testnet only, each behind its own switch, and an audit before any mainnet use. |
 | **Browser wallet is only as strong as its password** | The sealed words can be guessed offline from a copied browser profile if the password is weak, and an open page holds them in memory. | Choose a long password, and use the CLI wallet for anything you care about. |
 
 ## Reporting a vulnerability

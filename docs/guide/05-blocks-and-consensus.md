@@ -44,6 +44,10 @@ interface Block {
   txs: Tx[];          // up to 200 transactions (500 up to block 103,596)
   hash: string;       // SHA3-256 of the header bytes
   signature: string;  // ML-DSA signature of the header bytes by the proposer
+  // Switched off until their height (see below):
+  sigProof?: string;        // one Dovetail proof for the signatures of the folded transactions (hex)
+  sigProofVersion?: number; // which Dovetail version made it
+  history?: { epoch: number; root: string; pieceBytes: number[] }; // the history store root of the epoch just finished
 }
 ```
 
@@ -194,6 +198,26 @@ Nearly all transactions are mining answers. From a set height they get their own
 
 Setting the height is a consensus change: every node must update first.
 
+## Built, not switched on
+
+The rules below are in the code and tested, each behind its own switch in `src/core/params.ts`. Until a start height is set, blocks are made and checked exactly as before. Setting a height is a consensus change: every node must update first.
+
+### Dovetail signature proofs (`PARAMS.dovetail`)
+
+When a block has at least 25 ML-DSA-87 transactions, the validator can fold their signatures into one Dovetail proof (`sigProof`, about 110 KB for 256 to 65,536 signatures). Each folded transaction keeps the hash of its signature, written `@` and 64 hex, and `txRoot` covers each transaction's body and that hash. Every node checks the proof with the keys the chain holds; if it fails, the whole block is refused. Each version of the proof pins one Dovetail commit, a new version starts at an announced height, and `untilHeight` goes back to plain signatures. The original signatures are kept for an hour and served at `/api/block/<height>/original-signatures`. Details and measurements: [Dovetail signature proofs](../DOVETAIL.md).
+
+### Bigger blocks and fees per byte (`PARAMS.throughput`, `PARAMS.fees`)
+
+2,500 transactions a block, 8-second blocks and rounds of 3 blocks that pay 60 COGITA, so the coins made a day stay the same. Every transaction burns 5 thoughts a byte, and a block holds at most 2 MB of transactions ([Transactions](04-transactions.md#fee-per-byte-switched-off)).
+
+### Miner history store (`PARAMS.storage`)
+
+Every 10,800 blocks (a day) make an epoch. The first block after it carries `history`: the Merkle root over the epoch's blocks, cut into 16 data and 16 parity pieces (any 16 rebuild them). Each miner keeps about 1% of the pieces and proves it with `storage_proof` on random slices, for its own reward. Every node works the root out itself and refuses a wrong one. Details: [Miner history store](../HISTORY-STORE.md).
+
+### Private transfers (`PARAMS.privacy`)
+
+Pools of 10, 100 and 1,000 COGITA. After each block with deposits, every node works out the pool's new tree root; a withdrawal proves with a Plonky3 STARK that it owns some deposit under a root at least 450 blocks old. The pools, their last roots and the spent nullifiers are part of the state root once a pool exists. Details: [Private transfers](../PRIVATE-TRANSFERS.md).
+
 ## Followers: staying in sync
 
 ```mermaid
@@ -230,6 +254,10 @@ sequenceDiagram
 | Active validators | 20; no limit up to block 103,596 | `upgrade.maxValidators` |
 | Silence that removes a validator | 21,600 blocks (2 days), counted from block 103,596 | `upgrade.validatorMaxSilentBlocks` |
 | Max pending transactions per account | 8 | `maxPendingPerAccount` |
+| Switched off: block time, round, transactions | 8 s, 3 blocks (24 s), 2,500 | `throughput.*` |
+| Switched off: fee per byte, bytes per block | 5 thoughts, 2 MB | `fees.*` |
+| Switched off: history epoch | 10,800 blocks | `storage.epochBlocks` |
+| Switched off: private withdrawal delay | 450 blocks | `privacy.minDelayBlocks` |
 | Allowed clock drift for block timestamps | 15 s | `maxClockDriftMs` |
 | Follower sync interval | 3 s, up to 200 blocks or 16 MB per request | `server.ts` |
 | Devnet block time | 1 s | `COGITO_DEV_FAST=1` |

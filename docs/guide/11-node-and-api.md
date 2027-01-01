@@ -87,6 +87,8 @@ The one call a client needs to orient itself.
 
 `signing` reads `noble (pure JavaScript)` when the OpenSSL backend is not in use. `mode` is `validator` or `follower`.
 
+It also has `throughput`, `signatureProofs` (`fromHeight`, `active`, `minSignatures`, `program`) and `privateTransfers` (`fromHeight`, `program`) for the features that are built but switched off; `fromHeight` is `null` while a feature has no start height.
+
 #### `GET /api/genesis`
 
 The genesis document (see [Genesis](05-blocks-and-consensus.md#genesis)).
@@ -104,6 +106,8 @@ On a follower: `{ mode: "follower", peer, height, nodeKeyAddress, nodePublicKey,
 | `GET /api/blocks/from/:height?limit=N` | **Full** blocks from `height` upwards (default 100, at most 500 blocks or 16 MB). `&format=packed` sends them in about half the bytes. Used by followers to sync. `503` while old signatures are fetched from the archive (try again shortly); `410` if this node no longer has them |
 | `GET /api/block/:heightOrHash` | One block summary plus `signature`, `signaturesArchived` and `txs` (each a tx summary). `signature` is `null` while archived |
 | `GET /api/tx/:hash` | A tx summary plus `status: "confirmed"` with `height` and `time`, or `status: "pending"`; 404 if unknown |
+
+| `GET /api/block/:height/original-signatures` | Switched off until Dovetail proofs are on. The original signatures of the transactions folded into that block's proof, kept for about an hour: `{height, signatures: [{hash, signature}]}`; 404 once gone |
 
 A **tx summary** is `{hash, height, from, type, nonce, alg, timestamp, payload, bytes}`.
 
@@ -151,6 +155,23 @@ Accounts that have never been used return zero balances, not 404.
 | `GET /api/teams` | All teams, best first. `?limit=N&offset=M` gives `{teams, total}` |
 | `GET /api/team/:name` | One team with members; 404 if none |
 | `GET /api/validators` | `{rules, producesBlocks: false, validators}` |
+
+### History store and private pools (switched off)
+
+These answer on every node, and show empty lists until their feature has a start height.
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/storage` | The history store's rules (`on`, `fromHeight`, `epochBlocks`, `dataPieces`, `sliceBytes`, `holdPercent`, `proofEveryBlocks`, `rewardCogi`, …) and `epochs`: every epoch root carried so far |
+| `GET /api/storage/epoch/:epoch/roots` | The Merkle roots of that epoch's 32 pieces |
+| `GET /api/storage/epoch/:epoch/piece/:piece` | One piece, as bytes |
+| `GET /api/storage/account/:address` | The account's proofs so far (`lastHeight`, `count`, `paidUnits`) and which pieces it keeps |
+| `GET /api/private` | `on`, `fromHeight`, `minDelayBlocks`, `program`, and each pool with its amount, deposits, withdrawals and newest roots |
+| `GET /api/private/pool/:n` | One pool: `units`, `deposits`, `withdrawals`, `roots` (the last 20, each with its `height` and how many `leaves` it covers) |
+| `GET /api/private/pool/:n/leaves` | Every deposit's commitment in order, which a wallet needs to prove a withdrawal |
+| `GET /api/private/nullifier/:hex` | `{nullifier, spentAtHeight}`; `null` if not spent |
+
+Once private transfers are on, `POST /api/tx` takes bodies up to about 860 KB, because a withdrawal carries a proof of about 220 KB.
 
 ### Faucet
 

@@ -63,7 +63,7 @@ flowchart TB
 
 ## Transaction types
 
-There are 16 payload types. The first column is `payload.type`. "Roles" are the key roles allowed to sign it ([Key roles](03-cryptography-and-keys.md#key-roles)).
+There are 19 payload types. The last three are built and tested but switched off: they are refused until their switch in `src/core/params.ts` gets a start height. The first column is `payload.type`. "Roles" are the key roles allowed to sign it ([Key roles](03-cryptography-and-keys.md#key-roles)).
 
 | Type | Payload fields | Roles | Effect |
 |---|---|---|---|
@@ -83,6 +83,9 @@ There are 16 payload types. The first column is `payload.type`. "Roles" are the 
 | `heartbeat` | `height`, `hash` (a recent block) | root, device, mining | Proves a validator's node is online and synced |
 | `team_join` | `team` | root, device | Joins (or creates) a mining team |
 | `team_leave` | (none) | root, device | Leaves the team |
+| `storage_proof` | `height` (a recent block), `slices` (`{data, path}`, one per challenge) | root, device, mining | Proves the account keeps its share of the history store; may pay a reward ([Miner history store](../HISTORY-STORE.md)). Switched off |
+| `private_deposit` | `pool`, `commitment` (64 hex), `note?` (sealed for a viewing key, ≤ 1,300 bytes) | root | Puts the pool's fixed amount into a private pool ([Private transfers](../PRIVATE-TRANSFERS.md)). Switched off |
+| `private_withdraw` | `pool`, `root`, `nullifier`, `to`, `proof` | root, device, mining | Takes the pool's amount out to `to`, with a proof that it owns some deposit without saying which. Switched off |
 
 ### Validity rules per type
 
@@ -115,6 +118,13 @@ Then the type's own rules:
 | `heartbeat` | the account is not an active validator; the named block is not one of the last 75 before this block; its hash does not match; less than 25 minutes since the last heartbeat |
 | `team_join` | already in a team; invalid name; the team does not exist and the name is reserved |
 | `team_leave` | not in a team |
+| `storage_proof` | the history store is off; `height` is not one of the last 5 blocks; less than 75 blocks since the account's last proof; a slice does not match the epoch root in the headers |
+| `private_deposit` | private transfers are off; no such pool; balance below the pool amount; the commitment is already in the pool; the pool holds 2^20 deposits |
+| `private_withdraw` | private transfers are off; no such pool; the fee for its bytes is not less than the pool amount; the nullifier was already spent; `root` is not one of the pool's last 1,000 roots, or is less than 450 blocks old; the proof does not check against the root, the nullifier and who sends and receives it; this node has no private-pool program |
+
+### Fee per byte (switched off)
+
+When `PARAMS.fees` is switched on, every transaction burns 5 thoughts for each byte of its canonical JSON without the signature, so the first transaction of an account (which carries the public key) pays more than later ones. The fee comes off first: a transaction the sender cannot pay for is refused. Receiving is free. A block holds at most 2 MB of transactions, and a memo at most 64 bytes. A `private_withdraw` pays its fee out of the pool amount instead, so it can come from a new account with no coins.
 
 A successful transaction always increases the account's nonce by 1.
 

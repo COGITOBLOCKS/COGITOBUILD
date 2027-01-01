@@ -62,6 +62,11 @@ Read in `src/node/server.ts`, `src/node/clientip.ts`, `src/node/keystore.ts` and
 | `COGITO_KEYS_PASSWORD` | not set | Password that encrypts the node's own validator and faucet keys (`keys.protected.json`, scrypt + AES-256-GCM) on macOS and Linux. On Windows DPAPI is used instead and no password is needed. |
 | `COGITO_KEYS_PROTECT` | on | `0` stores node keys as plain `keys.json` (not recommended). |
 | `COGITO_CRYPTO` | not set | `noble` turns off OpenSSL and uses the pure-JavaScript library for signing and checking signatures. |
+| `COGITO_DOVETAIL_BIN` | `native/dovetail/target/release/cogita-dovetail` | The Dovetail program. Needed only once signature proofs are switched on; `COGITO_DOVETAIL_BIN_V<n>` for later versions. |
+| `COGITO_KEEP_ORIGINAL_SIGNATURES` | off on followers | `1`: a follower also keeps the original signatures of folded transactions for an hour. The validator always does. |
+| `COGITO_PRIVATE_BIN` | `native/private/target/release/cogita-private` | The private-pool program. Needed only once private transfers are switched on. |
+
+With `COGITO_DEV_FAST=1`, these give a feature that is switched off a start height on a local devnet: `COGITO_DEV_DOVETAIL_HEIGHT` (and `COGITO_DEV_DOVETAIL_UNTIL`), `COGITO_DEV_THROUGHPUT_HEIGHT`, `COGITO_DEV_FEES_HEIGHT`, `COGITO_DEV_STORAGE_HEIGHT`, `COGITO_DEV_STORAGE_REWARD_HEIGHT`, `COGITO_DEV_PRIVACY_HEIGHT`. `COGITO_DEV_STORAGE_HOLD` sets the percentage of the history each account keeps there.
 
 ### How the client IP is decided
 
@@ -198,6 +203,19 @@ them, not so you can change them.
 | `upgrade.blockTimeMs` | 8 000 (8 s) | 400 (0.4 s) |
 | `puzzleV2FromRound` | 25 000 | 0 |
 | `faucetCooldownMs` | 1 hour | 2 seconds |
+| `dovetail.fromHeight`, `untilHeight` | not set (off) | `COGITO_DEV_DOVETAIL_HEIGHT`, `COGITO_DEV_DOVETAIL_UNTIL` |
+| `dovetail.minSignatures` | 25 | 25 |
+| `throughput.fromHeight` | not set (off) | `COGITO_DEV_THROUGHPUT_HEIGHT` |
+| `throughput.blockTimeMs`, `maxTxPerBlock` | 8 000, 2 500 | 400, 2 500 |
+| `fees.fromHeight` | not set (off) | `COGITO_DEV_FEES_HEIGHT` |
+| `fees.unitsPerByte`, `maxBlockBytes`, `maxMemoBytes` | 5, 2 000 000, 64 | same |
+| `storage.fromHeight` | not set (off) | `COGITO_DEV_STORAGE_HEIGHT` |
+| `storage.epochBlocks` | 10 800 | 20 |
+| `privacy.fromHeight` | not set (off) | `COGITO_DEV_PRIVACY_HEIGHT` |
+| `privacy.poolUnits` | 10, 100, 1 000 COGITA | same |
+| `privacy.minDelayBlocks` | 450 | 3 |
+
+A switched-off feature gets its start height in a release: the height is a consensus change, and every node must update before it.
 
 All other numbers (round reward, points, referral shares, validator bond, name prices and so on) are
 explained, with their values, in the chapters that use them: [Proof of Thought](06-proof-of-thought.md),
