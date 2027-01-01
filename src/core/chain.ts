@@ -13,11 +13,11 @@
 // only, optional expiry). Rewards always go to the account, never to the key.
 
 import { MemoryBlocks, type BlockStore } from './block-store.ts';
-import { PARAMS } from './params.ts';
+import { NOT_SCHEDULED, PARAMS } from './params.ts';
 import { commitRoundAt, heartbeatMaxAgeBlocks, maxTxPerBlock, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded, falconAllowed, answersBatched, answerSignaturesExpired, signaturesAggregated, commitFeeUnits, joinedCommitFeeUnits, feesCharged, proofVersion, privacyOn } from './schedule.ts';
 import { addressFromPublicKey, bytesToHex, canonicalJson, hexToBytes, isAddress, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type MlDsaAlg, type SigAlg, PUBLIC_KEY_BYTES, SIG_BYTES } from './crypto.ts';
 import { checkTxStateless, verifyTxSignature, makeCommitment, namePriceUnits, normalizeAnswer, nextCommitProblem, signerAddress, signingBytes, txFormProblem, txHash, answerId, isAnswer, SIGNATURE_GONE, SIGNATURE_AGGREGATED, txBodyId, txFeeBytes, txFeeUnits, type AgentInfo, type Tx } from './tx.ts';
-import { blockHistoryBytes, buildEpoch, epochCarriedBy, epochOf, storageOn, storageProofProblem, type EpochHistory } from './history.ts';
+import { blockHistoryBytes, buildEpoch, epochCarriedBy, epochOf, keptFraction, pledgeProblem, storageOn, storageProofProblem, type EpochHistory } from './history.ts';
 import { getPrivacyBackend, withdrawalBinding } from './private.ts';
 import { getAggregator, MAX_RECORDS, MAX_TOTAL_MESSAGE_BYTES, padded, paddedMessageBytes, type AggregateRecord } from './aggregate.ts';
 import { generatePuzzle, generatePuzzleWithAnswer, type Puzzle } from './puzzle.ts';
@@ -397,7 +397,7 @@ export class Chain {
   /** The blocks of epochs whose root is not carried yet, as the history keeps them. */
   private readonly epochBlocks = new Map<number, Uint8Array[]>();
   /** Storage proofs per account: the last one's height, how many, and what they were paid. */
-  private storageProofs = new Map<string, { lastHeight: number; count: number; paidUnits: number }>();
+  private storageProofs = new Map<string, { lastHeight: number; count: number; paidUnits: number; pledge?: number }>();
   /** Private pools (PARAMS.privacy), by pool number: their deposits in order, the roots of their tree after each block that
    *  added some (with how many leaves each covers), and how many withdrawals they paid. */
   private privatePools = new Map<number, { leaves: string[]; roots: { root: string; height: number; leaves: number }[]; withdrawn: number }>();
@@ -664,6 +664,9 @@ export class Chain {
     // transaction is refused, or when it is only being checked.
     const memo = tx.payload.type === 'transfer' ? tx.payload.memo : undefined;
     if (typeof memo === 'string' && utf8ToBytes(memo).length > PARAMS.fees.maxMemoBytes) return `memo longer than ${PARAMS.fees.maxMemoBytes} bytes`;
+    // A validator's heartbeat pays no fee for its bytes: a bonded validator may have nothing unbonded, and missing
+    // heartbeats remove it. Only an active validator may send one, at most one every heartbeatMinIntervalMs.
+    if (tx.payload.type === 'heartbeat') return this.processTxBody(tx, height, timestamp, apply, signatureChecked);
     const fee = txFeeUnits(tx);
     // A withdrawal pays its fee out of what it takes from the pool, so it can come from a new account with nothing in it.
     if (tx.payload.type === 'private_withdraw') return this.processTxBody(tx, height, timestamp, apply, signatureChecked, fee);
@@ -720,6 +723,8 @@ export class Chain {
     } else if (p.type === 'commit') {
       if (p.round !== Chain.commitRound(height)) return `commit window for round ${p.round} is not open (open round: ${Chain.commitRound(height)})`;
       if (this.commits.get(p.round)?.has(tx.from)) return 'already committed this round';
+      const noStorage = this.storageRuleProblem(tx.from, height);
+      if (noStorage) return noStorage;
       const feeErr = this.miningFeeProblem(tx.from, this.miningFee(tx, height));
       if (feeErr) return feeErr;
       if (!apply) return null;
@@ -733,6 +738,11 @@ export class Chain {
       if (makeCommitment(p.round, p.answer, tx.from, p.salt) !== c.commitment) return 'reveal does not match commitment';
       // Before the upgrade `next` means nothing: a block that holds one is read as it was made.
       const next = upgraded(height) ? p.next : undefined;
+      // A reveal that carries the next answer mines again: the storage rule applies to it as to a commit.
+      if (next !== undefined) {
+        const noStorage = this.storageRuleProblem(tx.from, height);
+        if (noStorage) return noStorage;
+      }
       if (next !== undefined) {
         const problem = nextCommitProblem(next);
         if (problem) return problem;
@@ -895,12 +905,18 @@ export class Chain {
       if (p.height >= height || p.height < height - S.challengeMaxAgeBlocks) return `the challenge must be one of the last ${S.challengeMaxAgeBlocks} blocks`;
       const last = this.storageProofs.get(tx.from)?.lastHeight;
       if (last !== undefined && height - last < S.proofEveryBlocks) return `one storage proof every ${S.proofEveryBlocks} blocks`;
-      const problem = storageProofProblem(this.hashes[p.height], tx.from, this.epochs.filter((e) => e.carriedAt <= p.height), p.slices);
+      if (p.pledge !== undefined) {
+        const bad = pledgeProblem(p.pledge);
+        if (bad) return bad;
+      }
+      const epochs = this.epochs.filter((e) => e.carriedAt <= p.height);
+      // With a pledge, the pieces the account keeps follow it (70% of the pledge); without one, holdPercent.
+      const problem = storageProofProblem(this.hashes[p.height], tx.from, epochs, p.slices, p.pledge !== undefined ? keptFraction(p.pledge, epochs) : undefined);
       if (problem) return problem;
       if (!apply) return null;
       const paid = height > S.rewardFromHeight ? S.rewardUnits : 0;
       const rec = this.storageProofs.get(tx.from) ?? { lastHeight: 0, count: 0, paidUnits: 0 };
-      this.storageProofs.set(tx.from, { lastHeight: height, count: rec.count + 1, paidUnits: rec.paidUnits + paid });
+      this.storageProofs.set(tx.from, { lastHeight: height, count: rec.count + 1, paidUnits: rec.paidUnits + paid, ...(p.pledge !== undefined ? { pledge: p.pledge } : {}) });
       if (paid) this.account(tx.from).balance += paid;
     } else if (p.type === 'private_deposit') {
       if (!privacyOn(height)) return 'private transfers are not switched on yet';
@@ -951,6 +967,39 @@ export class Chain {
     from.nonce++;
     this.indexAccountTx(tx.from, hash);
     return null;
+  }
+
+  /**
+   * Why `account` may not mine in block `height` under the storage rule (PARAMS.storage.pledge), or null: above ruleFromHeight
+   * its last storage proof must carry a pledge and be at most proofValidBlocks old.
+   */
+  storageRuleProblem(account: string, height: number): string | null {
+    const R = PARAMS.storage.pledge;
+    if (height <= R.ruleFromHeight) return null;
+    const rec = this.storageProofs.get(account);
+    if (!rec?.pledge) return `from block ${R.ruleFromHeight + 1} mining needs shared storage: pledge ${R.minBytes / 1e6} MB to ${R.maxBytes / 1e9} GB and prove it with the storage helper (docs/STORAGE-RULE.md)`;
+    if (height - rec.lastHeight > R.proofValidBlocks) return `mining needs a storage proof from the last ${R.proofValidBlocks} blocks; the last one is from block ${rec.lastHeight}: keep the storage helper running (docs/STORAGE-RULE.md)`;
+    return null;
+  }
+
+  /** Where `account` stands with the storage rule, for pages and mining tools: null while no rule is scheduled. */
+  storageRuleStatus(account: string): { ruleFromHeight: number; pledge: number | null; lastProofHeight: number | null; ready: boolean; notice: string | null } | null {
+    const R = PARAMS.storage.pledge;
+    if (R.ruleFromHeight >= NOT_SCHEDULED) return null;
+    const rec = this.storageProofs.get(account);
+    const next = this.height + 1;
+    const live = next > R.ruleFromHeight;
+    // Ready means ready now: a pledge, and a proof recent enough that it would count in the next block.
+    const problem = !rec?.pledge
+      ? `every miner must share ${R.minBytes / 1e6} MB to ${R.maxBytes / 1e9} GB of storage and prove it with the storage helper (docs/STORAGE-RULE.md)`
+      : next - rec.lastHeight > R.proofValidBlocks ? `the last storage proof is from block ${rec.lastHeight}, more than ${R.proofValidBlocks} blocks ago: keep the storage helper running` : null;
+    return {
+      ruleFromHeight: R.ruleFromHeight,
+      pledge: rec?.pledge ?? null,
+      lastProofHeight: rec?.lastHeight || null,
+      ready: !problem,
+      notice: problem ? (live ? `Mining is halted for this account: ${problem}.` : `Upgrade to keep mining: from block ${R.ruleFromHeight + 1} (about 10 January 2027) ${problem}, or mining halts. Steps: https://cogitachain.com/docs/storage-rule`) : null,
+    };
   }
 
   /** The account that registered `keyAddress` as one of its keys (a validator node finds its owner this way). */
@@ -1011,7 +1060,7 @@ export class Chain {
       const auth = this.authorize(tx, now);
       if (typeof auth === 'string') return { ok: false, error: auth };
       const next = this.height + 1;
-      const byteFee = (t: Tx) => (feesCharged(next) && t.payload.type !== 'private_withdraw' ? txFeeUnits(t) : 0);
+      const byteFee = (t: Tx) => (feesCharged(next) && t.payload.type !== 'private_withdraw' && t.payload.type !== 'heartbeat' ? txFeeUnits(t) : 0);
       const amount = (t: Tx) => (t.payload.type === 'transfer' ? t.payload.amount : t.payload.type === 'private_deposit' ? PARAMS.privacy.poolUnits[t.payload.pool] ?? 0 : 0);
       const spent = pendingFromSender.reduce((s, t) => s + (amount(t) || this.miningFee(t, next)) + byteFee(t), 0);
       if (acct.balance - spent < amount(tx) + byteFee(tx)) return { ok: false, error: feesCharged(next) ? 'insufficient balance for the amount and the fee' : 'insufficient balance' };
@@ -1936,7 +1985,7 @@ export class Chain {
   }
 
   /** An account's storage proofs (PARAMS.storage): the last one's height, how many, and what they were paid. */
-  storageStats(address: string): { lastHeight: number; count: number; paidUnits: number } {
+  storageStats(address: string): { lastHeight: number; count: number; paidUnits: number; pledge?: number } {
     return this.storageProofs.get(address) ?? { lastHeight: 0, count: 0, paidUnits: 0 };
   }
 

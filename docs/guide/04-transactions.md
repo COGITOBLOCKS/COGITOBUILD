@@ -63,7 +63,7 @@ flowchart TB
 
 ## Transaction types
 
-There are 19 payload types. The last three are refused until their switch in `src/core/params.ts` is reached: on the testnet, `private_deposit` and `private_withdraw` are accepted after block 168,148, and `storage_proof` has no start height yet. The first column is `payload.type`. "Roles" are the key roles allowed to sign it ([Key roles](03-cryptography-and-keys.md#key-roles)).
+There are 19 payload types. The last three are refused until their switch in `src/core/params.ts` is reached: on the testnet, `private_deposit` and `private_withdraw` are accepted after block 168,148, and `storage_proof` after block 168,148 (from block 200,549 every miner needs one: [Shared storage rule](../STORAGE-RULE.md)). The first column is `payload.type`. "Roles" are the key roles allowed to sign it ([Key roles](03-cryptography-and-keys.md#key-roles)).
 
 | Type | Payload fields | Roles | Effect |
 |---|---|---|---|
@@ -83,7 +83,7 @@ There are 19 payload types. The last three are refused until their switch in `sr
 | `heartbeat` | `height`, `hash` (a recent block) | root, device, mining | Proves a validator's node is online and synced |
 | `team_join` | `team` | root, device | Joins (or creates) a mining team |
 | `team_leave` | (none) | root, device | Leaves the team |
-| `storage_proof` | `height` (a recent block), `slices` (`{data, path}`, one per challenge) | root, device, mining | Proves the account keeps its share of the history store; may pay a reward ([Miner history store](../HISTORY-STORE.md)). Switched off |
+| `storage_proof` | `height` (a recent block), `slices` (`{data, path}`, one per challenge), `pledge?` (bytes, 100 MB to 2 GB) | root, device, mining | Proves the account keeps its share of the history store; may pay a reward ([Miner history store](../HISTORY-STORE.md)). Switched off |
 | `private_deposit` | `pool`, `commitment` (64 hex), `note?` (sealed for a viewing key, ≤ 1,300 bytes) | root | Puts the pool's fixed amount into a private pool ([Private transfers](../PRIVATE-TRANSFERS.md)). Switched off |
 | `private_withdraw` | `pool`, `root`, `nullifier`, `to`, `proof` | root, device, mining | Takes the pool's amount out to `to`, with a proof that it owns some deposit without saying which. Switched off |
 
@@ -103,7 +103,7 @@ Then the type's own rules:
 | Type | Refused when |
 |---|---|
 | `transfer` | `to` is not a valid address; `amount` ≤ 0; balance too low; a device key would go over its daily limit (`device key daily limit reached`; stakes and name claims count toward it too) |
-| `commit` | `round` is not the round whose commit window is open at this height; the account already committed this round; less than 20 COGITA in the account (staked coins count), or not enough balance for the 0.4 COGITA fee |
+| `commit` | `round` is not the round whose commit window is open at this height; the account already committed this round; less than 20 COGITA in the account (staked coins count), or not enough balance for the 0.4 COGITA fee; after block 200,548, the account has no storage proof with a pledge from the last 450 blocks ([Shared storage rule](../STORAGE-RULE.md)) |
 | `reveal` | `round` is not the round whose reveal window is open; no commit for this round; already revealed; `SHA3(round, answer, address, salt)` does not match the commitment; with `next`: the same coin rule, with a 0.1 COGITA fee |
 | `key_add` | the key is the root key; already registered; 16 keys already; `expiresAt` is in the past; role is not `device` or `mining` |
 | `key_remove` | the key is not registered; a non-root key tries to remove a different key |

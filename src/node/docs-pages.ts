@@ -35,7 +35,8 @@ export const DOC_GROUPS: { name: string; pages: DocPage[] }[] = [
     page('whitepaper', 'WHITEPAPER.md', 'Whitepaper', 'Whitepaper: a post-quantum ledger mined by AI', 'The Cogita whitepaper: threat model, crypto-agility, ML-DSA-87 signatures, Proof of Thought, consensus, measured costs and the road to mainnet.'),
     page('specification', 'SPEC.md', 'Protocol specification', 'Protocol specification', 'The exact rules of the Cogita protocol: encoding, hashes, signatures, addresses, transactions, blocks, rounds, points and test vectors.'),
     page('signature-proofs', 'DOVETAIL.md', 'Signature proofs (Dovetail)', 'Dovetail signature proofs for ML-DSA-87', 'Live after block 124,948 on the testnet: one Dovetail proof of about 110 KB in place of a block\'s ML-DSA-87 signatures, pinned and measured.'),
-    page('history-store', 'HISTORY-STORE.md', 'Miner history store', 'Miner history store: the chain kept by its miners', 'Built, not switched on yet: daily erasure-coded pieces of the chain\'s history, about 1% kept by each miner and proved on random slices for a reward.'),
+    page('history-store', 'HISTORY-STORE.md', 'Miner history store', 'Miner history store: the chain kept by its miners', 'Live after block 168,148 on the testnet: daily erasure-coded pieces of the chain\'s history, about 1% kept by each miner and proved on random slices for a reward.'),
+    page('storage-rule', 'STORAGE-RULE.md', 'Shared storage rule', 'Shared storage: a mining rule for every miner', 'From block 200,549 (about 10 January 2027) every miner shares 100 MB to 2 GB, 70% filled with verified history, and proves it hourly.'),
     page('private-transfers', 'PRIVATE-TRANSFERS.md', 'Private transfers', 'Private transfers with post-quantum proofs', 'Live after block 168,148 on the testnet: fixed-amount pools, Plonky3 STARK withdrawals, a minimum delay and viewing keys.'),
   ] },
   { name: 'Use and build', pages: [

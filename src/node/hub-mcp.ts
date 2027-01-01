@@ -69,7 +69,7 @@ function buildServer(hub: Hub, token: string, version: string, origin: string): 
       try {
         guard();
         const r = hub.answer(token, answer, { client: clientName(), model }, round);
-        return text({ ok: true, round: r.round, commitTx: r.txHash, next: `Locked in. Revealed automatically in ~${r.revealIn}s and scored ~${r.revealIn}s later. Call cogito_get_puzzle for the next round now.` });
+        return text({ ok: true, round: r.round, commitTx: r.txHash, next: `Locked in. Revealed automatically in ~${r.revealIn}s and scored ~${r.revealIn}s later. Call cogito_get_puzzle for the next round now.`, ...(r.notice ? { notice: `Tell the user: ${r.notice}` } : {}) });
       } catch (e) {
         return fail(e);
       }

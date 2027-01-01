@@ -4,7 +4,7 @@
 import { NOT_SCHEDULED, PARAMS } from './params.ts';
 
 export interface PlannedUpgrade {
-  id: 'dovetail-batching' | 'privacy';
+  id: 'dovetail-batching' | 'privacy' | 'storage-rule';
   title: string;
   /** The last block under the old rules: the upgrade applies to every block ABOVE it. */
   fromHeight: number;
@@ -32,15 +32,27 @@ export function plannedUpgrades(): PlannedUpgrade[] {
       needs: ['the Dovetail program (native/dovetail), built from the pinned commit'],
     });
   }
-  if (PARAMS.privacy.fromHeight < NOT_SCHEDULED) {
+  const second = Math.min(PARAMS.privacy.fromHeight, PARAMS.storage.fromHeight);
+  if (second < NOT_SCHEDULED) {
     list.push({
       id: 'privacy',
-      title: 'Private transfers with Plonky3 proofs',
-      fromHeight: PARAMS.privacy.fromHeight,
+      title: 'Private transfers with Plonky3 proofs and the miner history store',
+      fromHeight: second,
       plannedFor: '2027-01-06T20:00:00Z',
       summary:
-        'Pools of 10, 100 and 1,000 COGITA: a withdrawal proves with a Plonky3 STARK that it owns one of the deposits, without saying which.',
+        'Pools of 10, 100 and 1,000 COGITA: a withdrawal proves with a Plonky3 STARK that it owns one of the deposits, without saying which. Each day of blocks becomes erasure-coded pieces with their root in a header, for miners to keep.',
       needs: ['the private-pool program (native/private), built from the pinned Plonky3 commit'],
+    });
+  }
+  if (PARAMS.storage.pledge.ruleFromHeight < NOT_SCHEDULED) {
+    list.push({
+      id: 'storage-rule',
+      title: 'Shared storage as a mining rule',
+      fromHeight: PARAMS.storage.pledge.ruleFromHeight,
+      plannedFor: '2027-01-09T20:00:00Z',
+      summary:
+        'Every miner shares 100 MB to 2 GB, 70% filled with verified pieces of the history, and proves it with the storage helper. Without a storage proof from the last hour, an account cannot mine.',
+      needs: [],
     });
   }
   return list.sort((a, b) => a.fromHeight - b.fromHeight);
@@ -73,7 +85,8 @@ export function olderVersion(a: string, b: string): boolean {
 
 function hours(ms: number): string {
   const h = ms / 3_600_000;
-  return h >= 48 ? `about ${Math.round(h / 24)} days` : h >= 1 ? `about ${Math.round(h)} hours` : `about ${Math.max(1, Math.round(ms / 60_000))} minutes`;
+  const n = h >= 48 ? Math.round(h / 24) : h >= 1 ? Math.round(h) : Math.max(1, Math.round(ms / 60_000));
+  return `about ${n} ${h >= 48 ? 'day' : h >= 1 ? 'hour' : 'minute'}${n === 1 ? '' : 's'}`;
 }
 
 /**
@@ -83,7 +96,7 @@ function hours(ms: number): string {
 export function upgradeLogLine(u: UpgradeState, blockMs: number, ready: boolean): string | null {
   if (u.live) return null;
   const when = hours(u.blocksLeft * blockMs);
-  return `upgrade: ${u.title} start after block ${u.fromHeight}, in ${u.blocksLeft} blocks (${when} at ${blockMs / 1000} s a block). ${
+  return `upgrade: ${u.title} ${u.id === 'storage-rule' ? 'starts' : 'start'} after block ${u.fromHeight}, in ${u.blocksLeft} blocks (${when} at ${blockMs / 1000} s a block). ${
     ready ? 'This node is ready.' : `This node is NOT ready: it needs ${u.needs.join(' and ')}.`
   }`;
 }

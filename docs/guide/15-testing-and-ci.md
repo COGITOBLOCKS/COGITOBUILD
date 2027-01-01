@@ -102,8 +102,10 @@ testnet is never touched, because the devnet has its own chain id.
 
 | `useful-work-router.test.ts` | 12 | The useful-work router: off by default; even rotation; lanes and prices; independent operators and providers; new workers' start; overflow set by the caller; economy and fast workers; leases; deadlines with queueing and margin; how strong the verifier's turn is; and the chain's schedule as it expects. |
 | `upgrades.test.ts` | 4 | The upgrade schedule: the release version matches the package, versions compare by number, each upgrade is live once the chain reaches its height and the log line and reminders follow it, and the public testnet's heights (124,948 and 168,148). |
+| `stakeholder-safety.test.ts` | 5 | Every switch on across both heights with the real Dovetail and private-pool programs: folded blocks, exact fees, a private transfer, forged and oversized proofs, a double spend, nothing made or lost, a follower that agrees; a node on the old rules stopping at the first new block; smuggled "@" signatures; replay; a proof moved between blocks. |
+| `storage-rule.test.ts` | 4 | The storage rule: its heights and numbers, 70% of the pledge and replication while the history is small, mining refused without a pledge or with a stale proof, and cheating (pledge out of range, changed slice, another address's proof). |
 
-The table lists the main suites. `npm test` runs 254 tests in 44 files. `cargo test --release --manifest-path native/private/Cargo.toml` runs the 4 tests of the private-pool circuit.
+The table lists the main suites. `npm test` runs 263 tests in 46 files. `cargo test --release --manifest-path native/private/Cargo.toml` runs the 4 tests of the private-pool circuit.
 
 ## Continuous integration
 

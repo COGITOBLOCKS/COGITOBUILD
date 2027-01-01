@@ -4,6 +4,8 @@ import { copyText } from '../lib/format';
 import { Kinetic } from '../motion/Kinetic';
 import { ChapterHead } from './ChapterHead';
 import { ActArrow, Icon } from './Icon';
+import { MinerStorageNote } from './Upgrades';
+import type { NetworkState } from '../hooks/useCogitaNetwork';
 
 const CLI = `git clone https://github.com/COGITOBLOCKS/COGITOBUILD.git cogito
 cd cogito && npm install
@@ -43,7 +45,7 @@ function Note({ m }: { m: Msg }) {
   );
 }
 
-export function BeginSection() {
+export function BeginSection({ network }: { network: NetworkState }) {
   const [copied, setCopied] = useState(false);
   const [faucetIn, setFaucetIn] = useState('');
   const [faucetBusy, setFaucetBusy] = useState(false);
@@ -120,6 +122,7 @@ export function BeginSection() {
             that fits how you already work.
           </p>
         </div>
+        <MinerStorageNote network={network} className="mt-6" />
 
         {/* The three ways */}
         <ol className="mt-[var(--space-l)] list-none border-t border-[var(--line-2)] p-0">

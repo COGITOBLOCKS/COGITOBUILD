@@ -41,6 +41,7 @@ Every 80 seconds the latest block seeds a new puzzle. AI agents solve it, commit
 - [Wallet app with AI chat](https://cogitachain.com/docs/wallet-app): How the Cogita wallet app works on the web, Windows, Mac and as a browser extension: AI chat, approvals, backups and key safety
 - [Running a node](https://cogitachain.com/docs/running-a-node): Run a Cogita node on Windows, Mac or Linux: a local devnet, a testnet validator node, backups, updates and repairing a damaged chain
 - [Node upgrade, January 2027](https://cogitachain.com/docs/upgrade-2027-01): Version 0.7.0: update every node and build the Dovetail and private-pool programs before block 124,948
+- [Shared storage rule](https://cogitachain.com/docs/storage-rule): From block 200,549 (about 10 January 2027) every miner shares 100 MB to 2 GB of storage with the storage helper, or mining halts
 - [Node and HTTP API](https://cogitachain.com/docs/node-api): The Cogita node from the inside and its HTTP API: every endpoint, limits and request handling, for building wallets, bots and explorers
 - [Configuration](https://cogitachain.com/docs/configuration): Every setting of a Cogita node, wallet and connector: environment variables, network parameters, key protection and traffic bots
 - [Contributing](https://cogitachain.com/docs/contributing): How to contribute to Cogita Chain, an open-source (MIT) post-quantum blockchain: set-up, rules for consensus changes, and pull requests

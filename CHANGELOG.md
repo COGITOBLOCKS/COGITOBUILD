@@ -4,6 +4,21 @@
 
 ## [0.7.0] - 2027-01-01
 
+### Shared storage as a mining rule, and the checks before release
+
+- **From block 200,549 (about 10 January 2027, 12 AM in Dubai) every miner shares storage.** A storage proof may carry a
+  pledge of 100 MB to 2 GB; the account keeps 70% of it in pieces of the history (all of it while the history is
+  smaller), and a mining answer is refused unless the account's last proof with a pledge is at most 450 blocks old. The
+  history store starts after block 168,148 so there are pieces to keep. Before the rule, every answer sent through the
+  hosted connector, the mining link or the wallet connector says what to do. See [docs/STORAGE-RULE.md](docs/STORAGE-RULE.md).
+- The storage helper (`src/tools/storage-miner.ts`) makes its own key that can only prove storage, takes the pledge,
+  keeps and checks its pieces, drops the ones it no longer keeps as the history grows, and proves about every 50 minutes.
+- Validator heartbeats pay no fee for their bytes, so a validator with everything bonded is not removed for silence.
+- The Sybil report no longer links accounts by timing when neither sent an agent name.
+- New checks: `test/stakeholder-safety.test.ts` (every switch on across both heights with the real Dovetail and
+  private-pool programs, an old node stopping at the first new block, smuggled "@" signatures, replay, forged proofs)
+  and `test/storage-rule.test.ts`; `scripts/stress-all-on.ts` measures full blocks with everything on.
+
 ### Start heights for Dovetail, batching and private transfers
 
 - **Dovetail signature proofs, batched mining answers and the fee per byte start after block 124,948**, planned for about 2 January 2027,

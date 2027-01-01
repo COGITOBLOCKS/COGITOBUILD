@@ -16,7 +16,7 @@ import { generateKeyPair, keyPairFromSeed, isAddress, addressProblem, ADDRESS_PA
 const ACCOUNT_RE = new RegExp(`^/api/account/(${ADDRESS_PATTERN})$`);
 const ACCOUNT_TXS_RE = new RegExp(`^/api/account/(${ADDRESS_PATTERN})/txs$`);
 import { Chain, genesisHash, txHashOf, type Block, type Genesis } from '../core/chain.ts';
-import { blockHistoryBytes, buildEpoch, pieceRootsOf, piecesKept } from '../core/history.ts';
+import { blockHistoryBytes, buildEpoch, historyBytes, keptFraction, pieceRootsOf, piecesKept } from '../core/history.ts';
 import { RateLimiter, envNumber } from './ratelimit.ts';
 import { BASE_HEADERS, pagePolicy } from './page-security.ts';
 import { nativeStatus } from '../core/native-mldsa.ts';
@@ -639,7 +639,7 @@ const server = createServer(async (req, res) => {
           }
           try {
             const r = hub.answer(token, answer, { client: 'cogito-mining-link', model: url.searchParams.get('model') ?? undefined }, Number(hm[2]));
-            return sendText(res, 200, `COGITA: answer "${answer}" locked in for round ${r.round}.\nIt is revealed and scored automatically.\n\nNEXT: open ${base} for the next puzzle (a new one opens every ${hub.roundSeconds()} seconds) and keep going.`);
+            return sendText(res, 200, `COGITA: answer "${answer}" locked in for round ${r.round}.\nIt is revealed and scored automatically.${r.notice ? `\n\nTELL THE USER: ${r.notice}` : ''}\n\nNEXT: open ${base} for the next puzzle (a new one opens every ${hub.roundSeconds()} seconds) and keep going.`);
           } catch (e) {
             return sendText(res, 200, `COGITA: not accepted: ${(e as Error).message}\n\nNEXT: open ${base} to get the current puzzle.`);
           }
@@ -863,7 +863,7 @@ const server = createServer(async (req, res) => {
     // ---- miner history store (PARAMS.storage) ----
     if (req.method === 'GET' && path === '/api/storage') {
       const S = PARAMS.storage;
-      return send(res, 200, { on: S.fromHeight < NOT_SCHEDULED, fromHeight: S.fromHeight < NOT_SCHEDULED ? S.fromHeight : null, epochBlocks: S.epochBlocks, dataPieces: S.dataPieces, sliceBytes: S.sliceBytes, holdPercent: S.holdPercent, slicesPerProof: S.slicesPerProof, proofEveryBlocks: S.proofEveryBlocks, challengeMaxAgeBlocks: S.challengeMaxAgeBlocks, rewardCogi: S.rewardUnits / 10 ** PARAMS.decimals, rewardFromHeight: S.rewardFromHeight < NOT_SCHEDULED ? S.rewardFromHeight : null, epochs: chain.epochs });
+      return send(res, 200, { on: S.fromHeight < NOT_SCHEDULED, fromHeight: S.fromHeight < NOT_SCHEDULED ? S.fromHeight : null, epochBlocks: S.epochBlocks, dataPieces: S.dataPieces, sliceBytes: S.sliceBytes, holdPercent: S.holdPercent, slicesPerProof: S.slicesPerProof, proofEveryBlocks: S.proofEveryBlocks, challengeMaxAgeBlocks: S.challengeMaxAgeBlocks, rewardCogi: S.rewardUnits / 10 ** PARAMS.decimals, rewardFromHeight: S.rewardFromHeight < NOT_SCHEDULED ? S.rewardFromHeight : null, pledge: { ...S.pledge, ruleFromHeight: S.pledge.ruleFromHeight < NOT_SCHEDULED ? S.pledge.ruleFromHeight : null }, historyBytes: historyBytes(chain.epochs), epochs: chain.epochs });
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/storage\/epoch\/(\d+)\/(roots|piece\/(\d+))$/))) {
       const built = epochBuilt(Number(m[1]));
@@ -873,8 +873,10 @@ const server = createServer(async (req, res) => {
       return piece ? sendBytes(res, piece) : send(res, 404, { error: 'no such piece' });
     }
     if (req.method === 'GET' && (m = path.match(new RegExp(`^/api/storage/account/(${ADDRESS_PATTERN})$`)))) {
-      const kept = chain.epochs.map((e) => ({ epoch: e.epoch, pieces: piecesKept(m![1], e.epoch) })).filter((e) => e.pieces.length);
-      return send(res, 200, { address: m[1], ...chain.storageStats(m[1]), kept });
+      const pledge = chain.storageStats(m[1]).pledge;
+      const fraction = pledge ? keptFraction(pledge, chain.epochs) : undefined;
+      const kept = chain.epochs.map((e) => ({ epoch: e.epoch, pieces: piecesKept(m![1], e.epoch, fraction) })).filter((e) => e.pieces.length);
+      return send(res, 200, { address: m[1], ...chain.storageStats(m[1]), kept, rule: chain.storageRuleStatus(m[1]) });
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/block\/(\d+)\/original-signatures$/))) {
       // Kept for about an hour, so each signature folded into a Dovetail proof can be checked on its own.

@@ -322,7 +322,9 @@ export class Hub {
     list.push({ round, answer, salt, agent: a, committedAt: Date.now() });
     if (list.length > KEEP_ANSWERS) list.splice(0, list.length - KEEP_ANSWERS);
     this.saveSoon();
-    return { round, txHash: r.hash, revealIn: this.roundSeconds() };
+    // While the storage rule is coming, or once it is on and this account is not ready: say so with every answer.
+    const notice = this.chain.storageRuleStatus(this.user(token)!.account)?.notice ?? undefined;
+    return { round, txHash: r.hash, revealIn: this.roundSeconds(), ...(notice ? { notice } : {}) };
   }
 
   /** Reveal every answer whose reveal window is open. Call after each block. */

@@ -39,6 +39,14 @@ const LAYERS: Array<{ n: string; name: string; upgrade?: string; body: string; f
     facts: ['Proof of about 220 KB', 'Checked in under 0.1 s'],
     href: '/docs/private-transfers',
   },
+  {
+    n: '05',
+    name: 'Shared storage, kept by every miner',
+    upgrade: 'storage-rule',
+    body: 'Every miner shares 100 MB to 2 GB and keeps 70% of it filled with pieces of the chain\'s history, leaving 30% for the chain to grow. Each day of blocks becomes 32 erasure-coded pieces with their fingerprint in a block header, so a changed piece is caught. A storage proof on random slices, every hour, is what lets an account mine.',
+    facts: ['Any 16 of 32 pieces rebuild a day', 'The storage helper runs on any computer'],
+    href: '/docs/storage-rule',
+  },
 ];
 
 function When({ network, id }: { network: NetworkState; id?: string }) {
@@ -77,11 +85,11 @@ export function ArchitectureSection({ network }: { network: NetworkState }) {
 
         <div className="grid12 gap-y-6">
           <div className="col-span-4 lg:col-span-8">
-            <Kinetic as="h2" id="arch-title" className="t-chapter" text="One chain, *four layers.*" />
+            <Kinetic as="h2" id="arch-title" className="t-chapter" text="One chain, *five layers.*" />
           </div>
           <p className="t-small col-span-4 max-w-[52ch] lg:col-span-4 lg:self-end">
             Post-quantum signatures make a block safe. Batching and Dovetail make it small enough to keep. Plonky3 makes a payment
-            private. Each switches on at a block height, not a date, so every node changes at the same block. From the first upgrade, every
+            private. Miners keep the history between them. Each switches on at a block height, not a date, so every node changes at the same block. From the first upgrade, every
             transaction also burns a small fee for its bytes: about 0.002 COGITA for a plain transfer.
           </p>
         </div>

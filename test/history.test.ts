@@ -37,8 +37,8 @@ function minerStore(chain: Chain) {
   return epochs;
 }
 
-test('off on the public testnet: no history in any header, and headers hash as before', () => {
-  assert.ok(real.fromHeight > 1e12);
+test('on the public testnet it starts after block 168,148: below it, no history in any header, and headers hash as before', () => {
+  assert.equal(real.fromHeight, 168_148);
   const net = new Net();
   const b = net.block();
   assert.equal(b.history, undefined);

@@ -34,7 +34,8 @@ Details: [Whitepaper §16](WHITEPAPER.md#16-final-goal-three-layers-of-mining).
 - 🚧 Dovetail signature proofs: one proof of about 110 KB in place of a block's signatures, from 25 of them (on the testnet after block 124,948, about 3 January 2027)
 - 🚧 A small fee per byte, burned: about 0.002 COGITA for a plain transfer (on the testnet after block 124,948, about 3 January 2027)
 - 🚧 Bigger blocks: 2,500 transactions every 8 seconds (built and tested, not switched on)
-- 🚧 Miner history store: miners keep about 1% of the chain's history each and prove it, for their own reward (built and tested, not switched on)
+- 🚧 Miner history store: each day of blocks in 32 erasure-coded pieces with their root in a header (on the testnet after block 168,148, about 7 January 2027)
+- 🚧 Shared storage as a mining rule: every miner keeps 70% of a 100 MB to 2 GB pledge and proves it hourly (after block 200,548, about 10 January 2027)
 - 🚧 Optional private transfers: pools of 10, 100 and 1,000 COGITA with Plonky3 proofs and viewing keys, testnet only (after block 168,148, about 7 January 2027)
 - 🚧 Lab-contributed puzzle sets with hidden answers, so scripts can't solve them
 - 🚧 Sub-2-second blocks, tested on a devnet first

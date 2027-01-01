@@ -422,7 +422,12 @@ export async function commitAnswer(answer: string, agent: AgentInfo) {
   pending.push({ round, answer, salt, address: s.account, committedAt: Date.now() });
   const newest = pending.reduce((m, x) => Math.max(m, x.round), 0);
   writeSecret(F.commits, pending.filter((x) => x.round > newest - 50));
-  return { round, txHash: res.hash, revealIn: roundSeconds(status) };
+  // The storage rule: while it is coming, or once it is on and this account is not ready, the node's words go back to the AI.
+  let notice: string | undefined;
+  try {
+    notice = ((await (await fetch(`${NODE_URL}/api/storage/account/${s.account}`, { signal: AbortSignal.timeout(5_000) })).json()) as { rule?: { notice: string | null } | null }).rule?.notice ?? undefined;
+  } catch { /* an older node, or none: nothing to add */ }
+  return { round, txHash: res.hash, revealIn: roundSeconds(status), ...(notice ? { notice } : {}) };
 }
 
 /** Reveal every committed answer whose reveal window is open. Safe to call often. `wait`: for programs that

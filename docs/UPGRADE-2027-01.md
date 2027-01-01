@@ -6,7 +6,8 @@ That covers the main node, every testnet validator node and every follower.
 | Upgrade | Applies to every block after | Planned for |
 | --- | --- | --- |
 | Dovetail signature proofs, batched mining answers and the fee per byte | **124,948** | about Jan 2, 2027, 20:00 UTC (Jan 3, 12:00 AM in Dubai) |
-| Private transfers with Plonky3 proofs | **168,148** | about Jan 6, 2027, 20:00 UTC (Jan 7, 12:00 AM in Dubai) |
+| Private transfers with Plonky3 proofs and the miner history store | **168,148** | about Jan 6, 2027, 20:00 UTC (Jan 7, 12:00 AM in Dubai) |
+| Shared storage as a mining rule: every miner | **200,548** | about Jan 9, 2027, 20:00 UTC (Jan 10, 12:00 AM in Dubai) |
 
 The heights were worked out on Jan 1, 2027 at 15:49 UTC from block 112,265 and the chain's measured pace of one
 block every 8.00 seconds. A height is exact; the time is an estimate. If the chain pauses, the switch comes later
@@ -75,7 +76,13 @@ upgrade: Dovetail signature proofs, batched mining answers and the fee per byte 
 - **Private transfers** ([details](PRIVATE-TRANSFERS.md)): pools of 10, 100 and 1,000 COGITA, withdrawals proved with a
   Plonky3 STARK (about 220 KB), at least 450 blocks (an hour) after the deposit's tree root.
 
-Not switched on by this release: bigger blocks (2,500 transactions) and the miner history store.
+- **Miner history store** ([details](HISTORY-STORE.md)): from block 168,148 each day of blocks becomes 32 erasure-coded
+  pieces with their root in a header. Nodes serve the pieces to miners.
+- **Shared storage rule** ([details](STORAGE-RULE.md)): after block 200,548 a mining answer is refused unless the account
+  proved, in the last 450 blocks, that it keeps 70% of a 100 MB to 2 GB pledge in pieces. **Miners, chat miners
+  included: run the storage helper before then.** Validator heartbeats pay no fee for their bytes.
+
+Not switched on by this release: bigger blocks (2,500 transactions) and the paid storage reward.
 Each keeps its own switch.
 
 Dovetail and the private-pool circuit are unaudited research code. They run on the testnet only.

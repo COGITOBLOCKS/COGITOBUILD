@@ -323,7 +323,7 @@ cargo build --release --manifest-path native/dovetail/Cargo.toml   # signature p
 cargo build --release --manifest-path native/private/Cargo.toml    # private transfers
 ```
 
-Before a switch to signature proofs, `npx tsx src/tools/verify-proofs.ts` checks every proof in the saved chain again. A miner who wants the history store's reward runs `src/tools/storage-miner.ts` ([Miner history store](../HISTORY-STORE.md)).
+Before a switch to signature proofs, `npx tsx src/tools/verify-proofs.ts` checks every proof in the saved chain again. Every miner runs the storage helper, `src/tools/storage-miner.ts`, before block 200,548 ([Shared storage rule](../STORAGE-RULE.md)).
 
 The newest version checks incoming signatures on all cores (with OpenSSL on Node.js 24 or newer) and downloads blocks in about
 half the bytes from a node that offers it. Neither changes a rule, so a node can update for them at any time.

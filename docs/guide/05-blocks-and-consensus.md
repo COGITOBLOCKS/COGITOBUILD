@@ -200,7 +200,7 @@ Setting the height is a consensus change: every node must update first.
 
 ## Scheduled and switched-off rules
 
-The rules below are in the code and tested, each behind its own switch in `src/core/params.ts`. Version 0.7.0 gives three of them a start height: Dovetail signature proofs and the fee per byte after block 124,948, and private transfers after block 168,148 ([the January 2027 upgrade](../UPGRADE-2027-01.md)). Bigger blocks and the history store still have none. Setting a height is a consensus change: every node must update first.
+The rules below are in the code and tested, each behind its own switch in `src/core/params.ts`. Version 0.7.0 gives four of them a start height: Dovetail signature proofs and the fee per byte after block 124,948, private transfers and the history store after block 168,148, and the storage rule for mining after block 200,548 ([the January 2027 upgrade](../UPGRADE-2027-01.md)). Bigger blocks and the paid storage reward still have none. Setting a height is a consensus change: every node must update first.
 
 ### Dovetail signature proofs (`PARAMS.dovetail`)
 
@@ -256,7 +256,8 @@ sequenceDiagram
 | Max pending transactions per account | 8 | `maxPendingPerAccount` |
 | Switched off: block time, round, transactions | 8 s, 3 blocks (24 s), 2,500 | `throughput.*` |
 | After block 124,948: fee per byte, bytes per block | 5 thoughts, 2 MB | `fees.*` |
-| Switched off: history epoch | 10,800 blocks | `storage.epochBlocks` |
+| After block 168,148: history epoch | 10,800 blocks | `storage.epochBlocks` |
+| After block 200,548: storage pledge, filled, proof valid | 100 MB–2 GB, 70%, 450 blocks | `storage.pledge.*` |
 | After block 168,148: private withdrawal delay | 450 blocks | `privacy.minDelayBlocks` |
 | Allowed clock drift for block timestamps | 15 s | `maxClockDriftMs` |
 | Follower sync interval | 3 s, up to 200 blocks or 16 MB per request | `server.ts` |

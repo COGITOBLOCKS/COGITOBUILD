@@ -33,7 +33,7 @@ where the term maps to one.
 | **Domain label** | A fixed prefix such as `COGITO_TX_V2|` hashed in front of data, so a signature or hash for one purpose can't be reused for another. |
 | **Dovetail** | A proof system from a16z that folds many ML-DSA-87 signatures into one proof of about 110 KB. On the testnet after block 124,948. See [Dovetail signature proofs](../DOVETAIL.md). |
 | **Entropy** | The 32 random bytes behind the 24 words. Every key is derived from it. |
-| **Epoch** | In the history store, a day of blocks (10,800) whose pieces and root are made together. Switched off. |
+| **Epoch** | In the history store, a day of blocks (10,800) whose pieces and root are made together. After block 168,148. |
 | **Erasure coding** | Turning data into more pieces than needed, so any half of them rebuilds it. The history store cuts each epoch into 16 data and 16 parity pieces (Reed-Solomon). |
 | **Faucet** | The genesis account holding 1,000,000 COGITA; `POST /api/faucet` sends 25 COGITA to an address, at most once an hour. |
 | **Fee per byte** | A fee of 5 thoughts for each byte of a transaction, burned. On the testnet after block 124,948. See [Transactions](04-transactions.md#fee-per-byte-testnet-after-block-124948). |
@@ -41,7 +41,7 @@ where the term maps to one.
 | **Genesis** | Block 0: chain id, start time, message, the validator and the faucet allocation. Its hash is part of every signature. |
 | **Genesis Miner** | The badge for the first 100 accounts to answer correctly while holding at least 1 COGITA. |
 | **Heartbeat** | A `heartbeat` transaction a validator node sends every 30 minutes naming a recent block, proving it is online and in sync. |
-| **History store** | Miners keep about 1% of the chain's history each and prove it on random slices, for their own reward. Switched off. See [Miner history store](../HISTORY-STORE.md). |
+| **History store** | Miners keep a share of the chain's history and prove it on random slices. On the testnet after block 168,148; a mining rule after block 200,548. See [Miner history store](../HISTORY-STORE.md). |
 | **Hub** | The mining hub (`src/node/hub.ts`) that holds mining keys for browser and hosted-connector miners, so they can mine without installing anything. |
 | **Hub token** | The 40-hex secret that identifies a hub user in `/m/<token>` and `/mcp/hub/<token>` links. |
 | **Key roles** | `root`, `device`, `mining`. Each role may sign only certain transaction types. See [Cryptography and keys](03-cryptography-and-keys.md#key-roles). |
@@ -75,7 +75,8 @@ where the term maps to one.
 | **Stake** | COGITA locked with `stake`; earns staking points. Unlocking takes 7 days. |
 | **STARK** | A proof built only from hashes, so it stays safe against quantum computers. |
 | **State root** | SHA3 of all account state (and v0.6 staking, validator and team state when present), stored in every block so every node can check it computed the same result. |
-| **Storage proof** | A `storage_proof` transaction showing random slices of the history pieces an account keeps. Switched off. |
+| **Storage proof** | A `storage_proof` transaction showing random slices of the history pieces an account keeps, with its pledge. Needed to mine after block 200,548. |
+| **Storage pledge** | 100 MB to 2 GB an account shares for the history, 70% filled. See [Shared storage rule](../STORAGE-RULE.md). |
 | **Streak** | Consecutive rounds answered correctly (gaps of up to 3 rounds allowed). Adds up to 25 bonus points per answer. |
 | **Team** | A named group of accounts. One team per account; teams appear on `/teams`. |
 | **Testnet** | The public Cogita Chain at `https://cogitachain.com`, chain id `cogito-testnet-1`. |

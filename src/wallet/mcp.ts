@@ -149,6 +149,7 @@ function buildServer(defaultClient?: string): McpServer {
           round: r.round,
           commitTx: r.txHash,
           next: `Answer locked in. It is revealed automatically in ~${r.revealIn}s and scored ~${r.revealIn}s later. Call cogito_get_puzzle for the next round, or cogito_mining_status for results.`,
+          ...(r.notice ? { notice: `Tell the user: ${r.notice}` } : {}),
         });
       } catch (e) {
         return fail(e);

@@ -162,6 +162,23 @@ jobs:
           npm run build:mac
           mkdir -p out
           cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg out/Cogita-Wallet-Mac.dmg
+      - name: Check the Mac signature
+        working-directory: apps/desktop
+        env:
+          SIGNED: ${{ secrets.APPLE_CERTIFICATE != '' }}
+        run: |
+          APP="src-tauri/target/universal-apple-darwin/release/bundle/macos/Cogita Wallet.app"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          if [ "$SIGNED" = "true" ]; then
+            # Signed with a Developer ID and notarized: Gatekeeper must accept it, and the ticket must be stapled.
+            codesign -dv --verbose=2 "$APP" 2>&1 | grep -E "Authority=Developer ID Application|TeamIdentifier"
+            spctl --assess --type execute --verbose=2 "$APP"
+            xcrun stapler validate "$APP"
+            echo "Mac app: signed with a Developer ID and notarized by Apple." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning title=Mac app not signed::The Apple secrets are not set, so macOS will say the app is from an unidentified developer. See apps/desktop/mac/README.md."
+            echo "Mac app: NOT signed with a Developer ID (the Apple secrets are not set). See apps/desktop/mac/README.md." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: mac

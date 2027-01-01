@@ -53,6 +53,7 @@ export const DOC_PAGES: Array<[string, string]> = [
   ['specification', 'Protocol specification'],
   ['signature-proofs', 'Signature proofs (Dovetail)'],
   ['history-store', 'Miner history store'],
+  ['storage-rule', 'Shared storage rule'],
   ['private-transfers', 'Private transfers'],
   ['wallets', 'Wallets and AI clients'],
   ['wallet-app', 'Wallet app with AI chat'],
@@ -223,7 +224,8 @@ export const AI_PLATFORMS: AiPlatformItem[] = [
 /** The scheduled upgrades, as the node reports them in /api/status. Used only until a node of version 0.7.0 answers. */
 export const UPGRADES_PLANNED = [
   { id: 'dovetail-batching', title: 'Dovetail signature proofs, batched mining answers and the fee per byte', fromHeight: 124_948, plannedFor: '2027-01-02T20:00:00Z' },
-  { id: 'privacy', title: 'Private transfers with Plonky3 proofs', fromHeight: 168_148, plannedFor: '2027-01-06T20:00:00Z' },
+  { id: 'privacy', title: 'Private transfers with Plonky3 proofs and the miner history store', fromHeight: 168_148, plannedFor: '2027-01-06T20:00:00Z' },
+  { id: 'storage-rule', title: 'Shared storage as a mining rule', fromHeight: 200_548, plannedFor: '2027-01-09T20:00:00Z' },
 ] as const;
 export const UPGRADE_RELEASE = '0.7.0';
 
@@ -258,8 +260,8 @@ export const FAQ_ITEMS: FaqEntry[] = [
     a: 'They are large: 4,627 bytes each. Every signature is still ML-DSA-87 and still checked before a block is accepted. Three things keep the chain small. A node can store signatures apart from the chain once they are checked. After block 124,948, mining answers sit apart in each block and their signatures may be deleted after 7 days, and the validator folds the signatures of a busy block into one Dovetail proof of about 110 KB: in a test, a block of 10,000 transactions went from 94 MB to 4.7 MB.',
   },
   {
-    q: 'What changes on January 3 and January 7, 2027?',
-    a: 'Dovetail signature proofs, batched mining answers and a small fee per byte start after block 124,948, planned for 12 AM on January 3 in Dubai (20:00 UTC on January 2). A plain transfer then burns about 0.002 COGITA, and an account\'s first one about 0.03 because it carries its public key. Private transfers with Plonky3 proofs start after block 168,148, planned for 12 AM on January 7 in Dubai. The heights are fixed; the times move later if the chain pauses. Every node must run version 0.7.0 before the first height. Dovetail and the private-pool circuit are unaudited, so they run on the testnet only.',
+    q: 'What changes on January 3, 7 and 10, 2027?',
+    a: 'Dovetail signature proofs, batched mining answers and a small fee per byte start after block 124,948, planned for 12 AM on January 3 in Dubai (20:00 UTC on January 2). A plain transfer then burns about 0.002 COGITA. Private transfers with Plonky3 proofs and the miner history store start after block 168,148, planned for 12 AM on January 7. From block 200,549, about 12 AM on January 10, every miner must share 100 MB to 2 GB of storage with the storage helper, or mining halts for that account. The heights are fixed; the times move later if the chain pauses. Dovetail and the private-pool circuit are unaudited, so they run on the testnet only.',
   },
   {
     q: 'When will mainnet launch?',

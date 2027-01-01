@@ -32,10 +32,13 @@ test('states follow the height: live once the chain reaches fromHeight', () => {
   }
 });
 
-test('outside a devnet, the heights picked for Jan 3 and Jan 7, 2027 (Dubai midnight) are scheduled', () => {
+test('outside a devnet, the heights picked for Jan 3, 7 and 10, 2027 (Dubai midnight) are scheduled', () => {
   if (process.env.COGITO_DEV_FAST === '1') return;
   assert.equal(PARAMS.dovetail.fromHeight, 124_948);
   assert.equal(PARAMS.batching.fromHeight, 124_948);
   assert.equal(PARAMS.privacy.fromHeight, 168_148);
-  assert.deepEqual(plannedUpgrades().map((u) => [u.id, u.fromHeight]), [['dovetail-batching', 124_948], ['privacy', 168_148]]);
+  assert.equal(PARAMS.fees.fromHeight, 124_948);
+  assert.equal(PARAMS.storage.fromHeight, 168_148);
+  assert.equal(PARAMS.storage.pledge.ruleFromHeight, 200_548);
+  assert.deepEqual(plannedUpgrades().map((u) => [u.id, u.fromHeight]), [['dovetail-batching', 124_948], ['privacy', 168_148], ['storage-rule', 200_548]]);
 });

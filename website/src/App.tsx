@@ -38,7 +38,7 @@ export default function App() {
         <NetworkDashboard network={network} />
         <AgentsSection />
         <ValidatorsSection network={network} />
-        <BeginSection />
+        <BeginSection network={network} />
         <FaqSection />
       </main>
       <Footer network={network} />

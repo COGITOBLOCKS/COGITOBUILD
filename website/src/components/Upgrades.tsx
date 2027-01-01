@@ -55,7 +55,7 @@ export function UpgradeCountdown({ network }: { network: NetworkState }) {
     if (!status || !list.length) return null;
     return (
       <p className="blocktime" data-state="active">
-        <span>Dovetail, batched answers, the fee per byte and private transfers are live</span>
+        <span>Dovetail, batched answers, fees, private transfers and the storage rule are live</span>
         <span className="t-data fg-3">since blocks {list.map((u) => fmt(u.fromHeight + 1)).join(' and ')}</span>
       </p>
     );
@@ -88,6 +88,21 @@ export function NodeUpgradeNote({ network, className = '' }: { network: NetworkS
       version stops following the chain at that block. Keep a little COGITA unstaked too: from then on, heartbeats pay a small fee.{' '}
       <a className="link" href="/docs/upgrade-2027-01">
         <span className="rule">Upgrade steps</span>
+      </a>
+    </p>
+  );
+}
+
+/** For miners, chat and hosted ones too: the storage helper to run before the storage rule. Nothing once it is live. */
+export function MinerStorageNote({ network, className = '' }: { network: NetworkState; className?: string }) {
+  const rule = upgradeList(network.status).find((u) => u.id === 'storage-rule');
+  if (!rule || rule.live) return null;
+  return (
+    <p className={`t-small max-w-[62ch] border-l-2 border-[var(--accent)] pl-4 ${className}`}>
+      <strong className="text-[var(--fg)]">Mining after block {fmt(rule.fromHeight)} needs shared storage.</strong> Every miner, chat miners included,
+      runs the storage helper on a computer that stays on and shares 100 MB to 2 GB. Without it, mining halts for that account.{' '}
+      <a className="link" href="/docs/storage-rule">
+        <span className="rule">Set up the storage helper</span>
       </a>
     </p>
   );

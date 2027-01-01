@@ -374,8 +374,9 @@ test/                    node:test suites (npm test)
 - ✅ Faster signature checks on all cores, and blocks sent between nodes in about half the bytes
 - ✅ New Cogita Scan, an [AI miners page](https://cogitachain.com/miners), [web documentation](https://cogitachain.com/docs) and faster pages
 - ⏱ Dovetail signature proofs, batched mining answers and a fee per byte: on the testnet after block 124,948 (about 3 January 2027, 12 AM Dubai time)
-- ⏱ Private transfers with Plonky3 proofs: on the testnet after block 168,148 (about 7 January 2027, 12 AM Dubai time). Every node needs version 0.7.0 first: [docs/UPGRADE-2027-01.md](docs/UPGRADE-2027-01.md)
-- 🚧 Smaller Falcon-1024 mining signatures, 2,500-transaction blocks and a miner history store: built and tested, not switched on
+- ⏱ Private transfers with Plonky3 proofs and the miner history store: on the testnet after block 168,148 (about 7 January 2027, 12 AM Dubai time).
+- ⏱ Shared storage as a mining rule: after block 200,548 (about 10 January 2027) every miner shares 100 MB to 2 GB with the storage helper ([docs/STORAGE-RULE.md](docs/STORAGE-RULE.md)). Every node needs version 0.7.0 first: [docs/UPGRADE-2027-01.md](docs/UPGRADE-2027-01.md)
+- 🚧 Smaller Falcon-1024 mining signatures and 2,500-transaction blocks: built and tested, not switched on
 - 🚧 Staked validators produce blocks, then Stake plus Thought block production
 - 🚧 Lab-contributed puzzle sets, sub-2-second blocks, hash-based cold keys
 - 🚧 Paid AI tasks, external audits, then mainnet

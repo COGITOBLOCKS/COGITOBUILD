@@ -129,7 +129,7 @@ Tx {
 | `heartbeat` | `height`, `hash`: 64 hex | any key of an active validator account; `hash` must equal the hash at `height`, one of the last 30 blocks (75 above the upgrade height, §7.5); at most one per 25 minutes |
 | `team_join` | `team` (name rules, §10) | one team at a time; created on first join; reserved names refused |
 | `team_leave` | – | an empty team is removed |
-| `storage_proof` | `height`, `slices`: `[{data: hex, path: [64 hex]}]` | switched off (§14.3) |
+| `storage_proof` | `height`, `slices`: `[{data: hex, path: [64 hex]}]`, `pledge?`: integer bytes | after block 168,148 (§14.3) |
 | `private_deposit` | `pool`: integer, `commitment`: 64 hex, `note?`: hex | after block 168,148 (§14.4); root key; note ≤ 1,300 bytes |
 | `private_withdraw` | `pool`, `root`: 64 hex, `nullifier`: 64 hex, `to`: address, `proof`: hex | after block 168,148 (§14.4); any key; proof ≤ 400,000 bytes |
 
@@ -437,7 +437,7 @@ These are deliberate testnet simplifications, listed so implementers aren't surp
 
 ## 14. Scheduled and switched-off rules
 
-Each rule below has its own switch in `src/core/params.ts`. On the testnet, version 0.7.0 schedules §14.1 and the fee per byte of §14.2 (`fees`) after block 124,948 (with batched answers, §7), and §14.4 after block 168,148. Bigger blocks (`throughput`, §14.2) and §14.3 have no start height (`NOT_SCHEDULED`) and change nothing. A height is a consensus change. "From height H" means every block above H.
+Each rule below has its own switch in `src/core/params.ts`. On the testnet, version 0.7.0 schedules §14.1 and the fee per byte of §14.2 (`fees`) after block 124,948 (with batched answers, §7), §14.3 and §14.4 after block 168,148, and the storage rule of §14.3 after block 200,548. Bigger blocks (`throughput`, §14.2) and the storage reward have no start height (`NOT_SCHEDULED`) and change nothing. A height is a consensus change. "From height H" means every block above H.
 
 ### 14.1 Dovetail signature proofs (`dovetail`): testnet, after block 124,948
 
@@ -452,10 +452,12 @@ Each rule below has its own switch in `src/core/params.ts`. On the testnet, vers
 - From `throughput.fromHeight`: 8-second blocks, rounds of 3 blocks, at most 2,500 transactions a block, 60 COGITA a round.
 - From `fees.fromHeight`: each transaction burns `5 × bytes(canonicalJson(tx without signature))` units, taken before its other rules run and given back if it fails. The transactions of a block add up to at most 2,000,000 such bytes; a memo is at most 64 bytes of UTF-8.
 
-### 14.3 Miner history store (`storage`)
+### 14.3 Miner history store (`storage`): testnet, after block 168,148; a mining rule after block 200,548
 
 - Epoch `e` is blocks `storage.fromHeight + e × 10,800 + 1` to `+ 10,800`. The first block after it carries `history = {epoch, root, pieceBytes}`: the epoch's blocks without signatures, cut into 16 data pieces and 16 Reed-Solomon parity pieces over GF(256), each a power of two of 256-byte slices, with `root` the SHA3 Merkle root over every slice. `history` is in the header bytes of that block. Every node works it out and refuses a different one.
-- An address keeps piece `p` of epoch `e` when the first 4 bytes of `SHA3("COGITA_STORE_V1|" + address + "|" + e + "|" + p)` as an integer are below `2^32 × 1%`.
+- An address keeps piece `p` of epoch `e` when the first 4 bytes of `SHA3("COGITA_STORE_V1|" + address + "|" + e + "|" + p)` as an integer are below `2^32 × f`. Without a pledge `f` is 1%. With one, `f = min(1, pledge × 70% ÷ H)`, where `H` is 32 × `pieceBytes` summed over the epochs whose roots are carried by the challenged block.
+- `pledge` (optional) is a whole number of bytes from 100,000,000 to 2,000,000,000; the chain keeps the latest one with each proof.
+- **The storage rule** (`storage.pledge.ruleFromHeight`, 200,548 on the testnet): above it, a `commit`, or a `reveal` with `next`, is refused unless the sender's latest storage proof carried a pledge and was included at most `proofValidBlocks` (450) blocks before.
 - A `storage_proof` names one of the last 5 blocks; its hash and the address pick 4 slices in sequence (`COGITA_CHALLENGE_V1`), each pick depending on the slice before. Each slice comes with its Merkle path. At most one proof every 75 blocks per account; from `storage.rewardFromHeight` it pays 1 COGITA.
 
 ### 14.4 Private transfers (`privacy`): testnet, after block 168,148

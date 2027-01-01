@@ -492,6 +492,9 @@ A node left on an older version stops following the chain at that block. See [th
 - **After block 124,948:** mining answers get their own place in each block, the validator folds the signatures of a
   busy block into one Dovetail proof, and every transaction burns a small fee for its bytes (about 0.002 COGITA for a
   plain transfer). Notes on payments are limited to 64 bytes. Nothing else changes in how you mine, send or stake.
+- **From block 200,549 (about 10 January 2027, 12 AM Dubai time): every miner shares storage.** Pledge 100 MB to 2 GB and
+  keep the storage helper running on any computer that stays on, or mining halts for your account. Chat miners too.
+  Setup takes a few minutes: [Shared storage rule](STORAGE-RULE.md).
 - **After block 168,148 (about 7 January 2027, 12 AM Dubai time):** private transfers. Put 10, 100 or 1,000 COGITA into a
   pool and take it out later to any address, with a Plonky3 proof that says it was one of the deposits but not which.
   Keep the note file: it is the only way to get the coins back. For now it is a command-line tool
