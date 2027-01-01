@@ -14,6 +14,8 @@
 - Dovetail versions: each proof names its version, each version pins one Dovetail commit, new versions start at an
   announced height, `untilHeight` goes back to plain signatures, and `src/tools/verify-proofs.ts` checks the whole saved
   chain again before a switch.
+- The original signatures of folded transactions are kept for an hour by the validator and by nodes set to keep them,
+  served at `/api/block/<height>/original-signatures`, and checked one by one against their block.
 - `scripts/dovetail-bench.ts` measures block size and the time to make and check blocks with it off and on.
 
 ### 8-second blocks are live

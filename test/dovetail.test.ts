@@ -11,6 +11,7 @@ import { PARAMS } from '../src/core/params.ts';
 import { buildTx, buildTxFor, txHash, type Tx } from '../src/core/tx.ts';
 import { defaultDovetailBin, dovetailAggregator, programRevision, useDovetail } from '../src/node/dovetail.ts';
 import { verifyChain } from '../src/node/verify-chain.ts';
+import { OriginalSignatures } from '../src/node/original-signatures.ts';
 
 const D = PARAMS.dovetail as { fromHeight: number; untilHeight: number; minSignatures: number; versions: { version: number; fromHeight: number; revision: string }[] };
 const real = { ...D, versions: D.versions.map((v) => ({ ...v })) };
@@ -305,4 +306,37 @@ test('checking history again: a saved chain with proofs checks in full, and a ch
   bad[1] = { ...bad[1], sigProof: '00' + bad[1].sigProof!.slice(2) };
   writeFileSync(join(dir, 'blocks.jsonl'), bad.map((b) => JSON.stringify(b) + '\n').join(''));
   assert.throws(() => verifyChain(dir), /block 2: bad signature proof/);
+});
+
+// ---- the original signatures, kept for about an hour ----
+
+test('the validator keeps each folded signature, and each one checks on its own against its block', () => {
+  D.fromHeight = 0;
+  setAggregator(fakeAggregator());
+  const net = new Net(30);
+  const sent = net.payAll();
+  const b = net.block();
+  const list = net.chain.foldedSignatures(b.height)!;
+  assert.equal(list.length, 30);
+  assert.deepEqual(new Set(list.map((e) => e.signature)), new Set(sent.map((t) => t.signature)));
+  // Another node checks them with the keys it holds, without Dovetail.
+  const f = net.follower();
+  assert.equal(f.originalSignaturesProblem(b, list), null);
+  const swapped = list.map((e, i) => (i === 0 ? { ...e, signature: list[1].signature } : e));
+  assert.match(f.originalSignaturesProblem(b, swapped)!, /does not give its hash/);
+  assert.match(f.originalSignaturesProblem(b, list.slice(1))!, /29 signatures for 30/);
+  assert.equal(net.chain.foldedSignatures(b.height + 1), undefined);
+});
+
+test('kept for about an hour, then deleted', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cogita-originals-'));
+  const store = new OriginalSignatures(dir, 60 * 60_000);
+  const now = Date.now();
+  store.save(5, now - 2 * 60 * 60_000, [{ hash: 'a'.repeat(64), signature: 'bb' }]);
+  store.save(6, now - 10 * 60_000, [{ hash: 'c'.repeat(64), signature: 'dd' }]);
+  assert.equal(store.get(5, now), null);
+  assert.deepEqual(store.get(6, now), [{ hash: 'c'.repeat(64), signature: 'dd' }]);
+  assert.equal(store.prune(now), 1);
+  assert.ok(!existsSync(join(dir, '5.json')) && existsSync(join(dir, '6.json')));
+  assert.equal(store.get(7, now), null);
 });

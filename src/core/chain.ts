@@ -382,6 +382,8 @@ export class Chain {
   private verified = new WeakSet<Tx>();
   /** Signatures found valid ahead of time, on other threads, and the public key each was checked with. */
   private readonly checkedWith = new WeakMap<Tx, string>();
+  /** The original signatures of the transactions this validator folded into its recent blocks' proofs, by height. */
+  private readonly folded = new Map<number, { hash: string; signature: string }[]>();
 
   constructor(genesis: Genesis, store: BlockStore = new MemoryBlocks()) {
     if (genesis.chainId !== PARAMS.chainId) throw new Error(`genesis chainId ${genesis.chainId} != ${PARAMS.chainId}`);
@@ -1629,6 +1631,8 @@ export class Chain {
     if (folded) {
       block.sigProof = folded.proof;
       block.sigProofVersion = version!;
+      this.folded.set(height, [...folded.covered].map((t) => ({ hash: hashOf(t), signature: t.signature })));
+      this.folded.delete(height - 1_000);
     }
     return this.commitUnsaved(block);
   }
@@ -1661,6 +1665,30 @@ export class Chain {
     } catch {
       return null;
     }
+  }
+
+  /** The original signatures this validator folded into block `height`'s proof, while it still has them (recent blocks only). */
+  foldedSignatures(height: number): { hash: string; signature: string }[] | undefined {
+    return this.folded.get(height);
+  }
+
+  /**
+   * Are these the original signatures of `block`'s folded transactions? Each must give the transaction the very hash the block
+   * names for it, and be valid for the key the chain holds for it now. The check that stands on its own, without Dovetail.
+   */
+  originalSignaturesProblem(block: Block, list: { hash: string; signature: string }[]): string | null {
+    const byHash = new Map(list.map((e) => [e.hash, e.signature]));
+    const folded = block.txs.filter(isAggregated);
+    if (list.length !== folded.length) return `${list.length} signatures for ${folded.length} folded transactions`;
+    for (const t of folded) {
+      const signature = byHash.get(t.signature.slice(1));
+      if (typeof signature !== 'string' || !/^[0-9a-f]+$/.test(signature)) return `no signature for ${t.signature.slice(1)}`;
+      const original: Tx = { ...t, signature };
+      if (txHash(original) !== t.signature.slice(1)) return `the signature for ${t.signature.slice(1)} does not give its hash`;
+      const key = this.signingKey(original);
+      if (!key || !verifyTxSignature(original, key)) return `the signature for ${t.signature.slice(1)} is not valid`;
+    }
+    return null;
   }
 
   /** The transactions of `block` whose signatures are in its Dovetail proof, after the rules on which may be. */

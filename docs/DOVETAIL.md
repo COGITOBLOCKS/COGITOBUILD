@@ -33,6 +33,14 @@ cargo build --release --manifest-path native/dovetail/Cargo.toml
 The node looks for `native/dovetail/target/release/cogita-dovetail`, or the path in `COGITO_DOVETAIL_BIN`. Once
 `fromHeight` is set, a node without the program does not start, because it could not check the blocks.
 
+## The original signatures
+
+While Dovetail is unaudited, the validator keeps the original signature of every folded transaction for an hour
+(`keepOriginalSignaturesMs`), in `data/original-signatures`, and serves them at
+`/api/block/<height>/original-signatures`. A node started with `COGITO_KEEP_ORIGINAL_SIGNATURES=1` fetches them for each
+new block, checks each signature on its own against the block (it must give the transaction the hash the block names,
+and be valid for the key the chain holds), keeps them for the same hour, and logs a warning if any does not check.
+
 ## Versions and going back
 
 - Each block with a proof names its Dovetail version in `sigProofVersion`, and it must be the version

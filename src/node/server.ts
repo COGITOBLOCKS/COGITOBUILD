@@ -34,15 +34,19 @@ import { PACKED_TYPE, packBlocks, unpackBlocks } from './packed-blocks.ts';
 import { SignatureWorkers } from './signature-workers.ts';
 import { fullTxChars, isArchived, SlimBlockFile } from './slim-file.ts';
 import { useDovetail } from './dovetail.ts';
+import { OriginalSignatures } from './original-signatures.ts';
 
 const DATA = process.env.COGITO_DATA ?? join(process.cwd(), 'data');
+const PORT = Number(process.env.COGITO_PORT ?? 7777);
+const HOST = process.env.COGITO_HOST ?? '0.0.0.0';
+const PEER = process.env.COGITO_PEER?.replace(/\/$/, '');
 if (scheduleProblem()) throw new Error(`bad schedule in params.ts: ${scheduleProblem()}`);
 // Dovetail signature proofs (PARAMS.dovetail): the program is needed only once they are switched on, and then it must be there.
 const DOVETAIL = PARAMS.dovetail.fromHeight < NOT_SCHEDULED ? useDovetail() : null;
 if (PARAMS.dovetail.fromHeight < NOT_SCHEDULED && !DOVETAIL) throw new Error(`signature proofs start after block ${PARAMS.dovetail.fromHeight}, and this node has no Dovetail program: see docs/DOVETAIL.md`);
-const PORT = Number(process.env.COGITO_PORT ?? 7777);
-const HOST = process.env.COGITO_HOST ?? '0.0.0.0';
-const PEER = process.env.COGITO_PEER?.replace(/\/$/, '');
+/** The original signatures of folded transactions, kept for about an hour: by the validator, and by nodes set to keep them. */
+const ORIGINALS = DOVETAIL && (!PEER || process.env.COGITO_KEEP_ORIGINAL_SIGNATURES === '1') ? new OriginalSignatures(join(DATA, 'original-signatures'), PARAMS.dovetail.keepOriginalSignaturesMs) : null;
+if (ORIGINALS) setInterval(() => ORIGINALS.prune(), 5 * 60_000).unref();
 // Node policy (not consensus): spam protection for POST /api/tx.
 const TX_RATE_PER_MIN = envNumber('COGITO_TX_RATE_PER_MIN', 30);
 const TX_RATE_BURST = envNumber('COGITO_TX_RATE_BURST', 20);
@@ -266,6 +270,13 @@ if (!PEER && validator) {
   const tick = () => {
     try {
       const b = chain.produceBlock(validator); // saved to disk before it counts
+      if (b.sigProof && ORIGINALS) {
+        try {
+          ORIGINALS.save(b.height, b.timestamp, chain.foldedSignatures(b.height) ?? []);
+        } catch (e) {
+          log(`could not keep the original signatures of block ${b.height}`, (e as Error).message);
+        }
+      }
       try {
         hub?.tick();
       } catch (e) {
@@ -312,12 +323,28 @@ if (!PEER && validator) {
         } else blocks = (await res.json()) as Block[];
         if (!blocks.length) break;
         await workers.check(chain, blocks); // on every core; applyBlock checks whatever is left
-        for (const b of blocks) chain.applyBlock(b); // saves each block too, or leaves the chain unchanged
+        for (const b of blocks) {
+          chain.applyBlock(b); // saves each block too, or leaves the chain unchanged
+          if (b.sigProof && ORIGINALS && b.timestamp >= Date.now() - ORIGINALS.keepMs) await keepOriginals(b);
+        }
       }
     } catch (e) {
       log('sync error', (e as Error).message);
     }
     setTimeout(sync, 3000);
+  };
+  /** Fetch a new block's original signatures from the peer, check each one on its own, and keep them. Never stops the sync. */
+  const keepOriginals = async (b: Block) => {
+    try {
+      const r = await fetch(`${PEER}/api/block/${b.height}/original-signatures`, { signal: AbortSignal.timeout(10_000) });
+      if (!r.ok) return log(`block ${b.height}: the peer has no original signatures (${r.status})`);
+      const list = ((await r.json()) as { signatures: { hash: string; signature: string }[] }).signatures;
+      const problem = chain.originalSignaturesProblem(b, list);
+      if (problem) return log(`block ${b.height}: WARNING, its original signatures do not check: ${problem}`);
+      ORIGINALS!.save(b.height, b.timestamp, list);
+    } catch (e) {
+      log(`block ${b.height}: could not fetch its original signatures`, (e as Error).message);
+    }
   };
   sync();
   log(`follower of ${PEER}`);
@@ -742,6 +769,11 @@ const server = createServer(async (req, res) => {
       // By height or by block hash (the explorer's search box accepts both).
       const b = chain.getBlock(m[1].length === 64 ? chain.hashes.indexOf(m[1]) : Number(m[1]));
       return b ? send(res, 200, { ...blockSummary(b.height), signature: isArchived(b.signature) ? null : b.signature, signaturesArchived: isArchived(b.signature), answerCount: b.txs.filter(isAnswer).length, answerSignaturesDeleted: !isArchived(b.signature) && b.txs.some((t) => isArchived(t.signature)), txs: b.txs.map((t) => txSummary(t, b.height)) }) : send(res, 404, { error: 'not found' });
+    }
+    if (req.method === 'GET' && (m = path.match(/^\/api\/block\/(\d+)\/original-signatures$/))) {
+      // Kept for about an hour, so each signature folded into a Dovetail proof can be checked on its own.
+      const list = ORIGINALS?.get(Number(m[1]));
+      return list ? send(res, 200, { height: Number(m[1]), signatures: list }) : send(res, 404, { error: `not kept here: original signatures are kept for ${PARAMS.dovetail.keepOriginalSignaturesMs / 60_000} minutes` });
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/tx\/([0-9a-f]{64})$/))) {
       const t = chain.getTx(m[1]);
