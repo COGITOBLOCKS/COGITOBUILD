@@ -17,6 +17,7 @@ import { PARAMS } from './params.ts';
 import { commitRoundAt, heartbeatMaxAgeBlocks, maxTxPerBlock, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded, falconAllowed, answersBatched, answerSignaturesExpired, signaturesAggregated, commitFeeUnits, joinedCommitFeeUnits, feesCharged, proofVersion } from './schedule.ts';
 import { addressFromPublicKey, bytesToHex, canonicalJson, hexToBytes, isAddress, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type MlDsaAlg, type SigAlg, PUBLIC_KEY_BYTES, SIG_BYTES } from './crypto.ts';
 import { checkTxStateless, verifyTxSignature, makeCommitment, namePriceUnits, normalizeAnswer, nextCommitProblem, signerAddress, signingBytes, txFormProblem, txHash, answerId, isAnswer, SIGNATURE_GONE, SIGNATURE_AGGREGATED, txBodyId, txFeeBytes, txFeeUnits, type AgentInfo, type Tx } from './tx.ts';
+import { blockHistoryBytes, buildEpoch, epochCarriedBy, epochOf, storageOn, storageProofProblem, type EpochHistory } from './history.ts';
 import { getAggregator, MAX_RECORDS, MAX_TOTAL_MESSAGE_BYTES, padded, paddedMessageBytes, type AggregateRecord } from './aggregate.ts';
 import { generatePuzzle, generatePuzzleWithAnswer, type Puzzle } from './puzzle.ts';
 
@@ -49,6 +50,8 @@ export interface Block {
   sigProof?: string;
   /** Which Dovetail made sigProof (PARAMS.dovetail.versions). It must be the version of the block's height. */
   sigProofVersion?: number;
+  /** The first block after an epoch of the history store (PARAMS.storage): that epoch's pieces root. In the header. */
+  history?: EpochHistory;
 }
 
 /** Does this transaction's signature live in its block's Dovetail proof? */
@@ -290,8 +293,9 @@ const falconProblem = (tx: Tx, height: number): string | null =>
     : null;
 
 export function headerBytes(b: Omit<Block, 'hash' | 'signature' | 'txs'>): Uint8Array {
-  const { height, prevHash, timestamp, proposer, txRoot, stateRoot } = b;
-  return utf8ToBytes(`COGITO_BLOCK_V1|${canonicalJson({ height, prevHash, timestamp, proposer, txRoot, stateRoot })}`);
+  const { height, prevHash, timestamp, proposer, txRoot, stateRoot, history } = b;
+  // `history` is there only on the history store's epoch blocks; without it the bytes are exactly as before.
+  return utf8ToBytes(`COGITO_BLOCK_V1|${canonicalJson({ height, prevHash, timestamp, proposer, txRoot, stateRoot, history })}`);
 }
 
 /** One signature to check, and everything needed to do it on another thread. */
@@ -384,6 +388,12 @@ export class Chain {
   private readonly checkedWith = new WeakMap<Tx, string>();
   /** The original signatures of the transactions this validator folded into its recent blocks' proofs, by height. */
   private readonly folded = new Map<number, { hash: string; signature: string }[]>();
+  /** History store (PARAMS.storage): every epoch whose root a header carries, oldest first, and the height that carried it. */
+  readonly epochs: (EpochHistory & { carriedAt: number })[] = [];
+  /** The blocks of epochs whose root is not carried yet, as the history keeps them. */
+  private readonly epochBlocks = new Map<number, Uint8Array[]>();
+  /** Storage proofs per account: the last one's height, how many, and what they were paid. */
+  private storageProofs = new Map<string, { lastHeight: number; count: number; paidUnits: number }>();
 
   constructor(genesis: Genesis, store: BlockStore = new MemoryBlocks()) {
     if (genesis.chainId !== PARAMS.chainId) throw new Error(`genesis chainId ${genesis.chainId} != ${PARAMS.chainId}`);
@@ -669,9 +679,9 @@ export class Chain {
     const p = tx.payload;
     const hash = hashOf(tx);
     const allowed: Record<string, string[]> = {
-      root: ['transfer', 'commit', 'reveal', 'key_add', 'key_remove', 'set_referrer', 'name_claim', 'name_transfer', 'name_release', 'stake', 'unstake', 'validator_register', 'validator_exit', 'heartbeat', 'team_join', 'team_leave'],
-      device: ['transfer', 'commit', 'reveal', 'key_remove', 'set_referrer', 'name_claim', 'name_transfer', 'name_release', 'stake', 'unstake', 'heartbeat', 'team_join', 'team_leave'],
-      mining: ['commit', 'reveal', 'key_remove', 'heartbeat'],
+      root: ['transfer', 'commit', 'reveal', 'key_add', 'key_remove', 'set_referrer', 'name_claim', 'name_transfer', 'name_release', 'stake', 'unstake', 'validator_register', 'validator_exit', 'heartbeat', 'team_join', 'team_leave', 'storage_proof'],
+      device: ['transfer', 'commit', 'reveal', 'key_remove', 'set_referrer', 'name_claim', 'name_transfer', 'name_release', 'stake', 'unstake', 'heartbeat', 'team_join', 'team_leave', 'storage_proof'],
+      mining: ['commit', 'reveal', 'key_remove', 'heartbeat', 'storage_proof'],
     };
     if (!allowed[auth.role].includes(p.type)) return `a ${auth.role} key cannot sign ${p.type} transactions`;
 
@@ -866,6 +876,19 @@ export class Chain {
       t.members.push(tx.from);
       this.memberTeam.set(tx.from, p.team);
       this.questEvent(tx.from, 'team', height, timestamp);
+    } else if (p.type === 'storage_proof') {
+      const S = PARAMS.storage;
+      if (!storageOn(height)) return 'the history store is not switched on yet';
+      if (p.height >= height || p.height < height - S.challengeMaxAgeBlocks) return `the challenge must be one of the last ${S.challengeMaxAgeBlocks} blocks`;
+      const last = this.storageProofs.get(tx.from)?.lastHeight;
+      if (last !== undefined && height - last < S.proofEveryBlocks) return `one storage proof every ${S.proofEveryBlocks} blocks`;
+      const problem = storageProofProblem(this.hashes[p.height], tx.from, this.epochs.filter((e) => e.carriedAt <= p.height), p.slices);
+      if (problem) return problem;
+      if (!apply) return null;
+      const paid = height > S.rewardFromHeight ? S.rewardUnits : 0;
+      const rec = this.storageProofs.get(tx.from) ?? { lastHeight: 0, count: 0, paidUnits: 0 };
+      this.storageProofs.set(tx.from, { lastHeight: height, count: rec.count + 1, paidUnits: rec.paidUnits + paid });
+      if (paid) this.account(tx.from).balance += paid;
     } else if (p.type === 'team_leave') {
       const name = this.memberTeam.get(tx.from);
       if (!name) return 'not in a team';
@@ -1625,7 +1648,8 @@ export class Chain {
     this.endOfBlock(height, timestamp);
     const folded = version === null ? null : this.foldSignatures(foldable, version);
     const txs = folded ? included.map((t) => (folded.covered.has(t) ? { ...t, signature: `@${hashOf(t)}` } : t)) : included;
-    const header = { height, prevHash: this.tipHash, timestamp, proposer: validator.address, txRoot: computeTxRoot(txs, height), stateRoot: this.stateRoot(height) };
+    const carried = epochCarriedBy(height);
+    const header = { height, prevHash: this.tipHash, timestamp, proposer: validator.address, txRoot: computeTxRoot(txs, height), stateRoot: this.stateRoot(height), ...(carried === null ? {} : { history: this.epochHistory(carried) }) };
     const bytes = headerBytes(header);
     const block: Block = { ...header, txs, hash: sha3Hex(bytes), signature: sign(validator.alg, validator.secretKey, bytes) };
     if (folded) {
@@ -1740,6 +1764,10 @@ export class Chain {
     if (!opts.trusted && !opts.signaturesChecked && !verify(v.alg, v.publicKey, bytes, block.signature)) throw new Error('bad block signature');
     const crowded = tooMany(block.txs, height);
     if (crowded) throw new Error(crowded);
+    const carried = epochCarriedBy(height);
+    if (carried === null ? block.history !== undefined : block.history === undefined) throw new Error(carried === null ? `block ${height} must not carry a history root` : `block ${height} must carry the history root of epoch ${carried}`);
+    // The root is worked out from the epoch's blocks; a node reloading blocks it checked itself takes the header's.
+    if (carried !== null && !opts.trusted && canonicalJson(block.history) !== canonicalJson(this.epochHistory(carried))) throw new Error(`block ${height}: wrong history root for epoch ${carried}`);
     const aggregated = new Set(opts.signaturesChecked ? [] : this.aggregatedIn(block, height));
     // Old answers may come without their signatures, all of a block or none. txRoot still covers each answer, and the
     // hash that stands in for its signature, so nothing can be altered. That the miner signed it is then the word of
@@ -1797,6 +1825,7 @@ export class Chain {
       referralFrom: this.referralFrom, referralCarry: this.referralCarry, burnedUnits: this.burnedUnits,
       selfStakes: this.selfStakes, delegations: this.delegations, validators: this.validators, unbonding: this.unbonding,
       teams: this.teams, memberTeam: this.memberTeam, heartbeats: this.heartbeats, minedUnits: this.minedUnits, stakeDay: this.stakeDay,
+      storageProofs: this.storageProofs,
       otherSpending: this.otherSpending,
     }));
   }
@@ -1812,12 +1841,28 @@ export class Chain {
     this.burnedUnits = s.burnedUnits;
     put(this.selfStakes, s.selfStakes); put(this.delegations, s.delegations); put(this.validators, s.validators);
     put(this.teams, s.teams); put(this.memberTeam, s.memberTeam); put(this.heartbeats, s.heartbeats); put(this.minedUnits, s.minedUnits);
+    put(this.storageProofs, s.storageProofs);
     put(this.otherSpending, s.otherSpending);
     this.unbonding = s.unbonding;
     this.stakeDay = s.stakeDay;
   }
 
+  /** What the header after epoch `epoch` carries, from its blocks. */
+  private epochHistory(epoch: number): EpochHistory {
+    return buildEpoch(epoch, this.epochBlocks.get(epoch) ?? []).history;
+  }
+
   private commitBlock(block: Block): void {
+    if (block.history) {
+      this.epochs.push({ ...block.history, carriedAt: block.height });
+      this.epochBlocks.delete(block.history.epoch);
+    }
+    const e = epochOf(block.height);
+    if (e >= 0) {
+      let list = this.epochBlocks.get(e);
+      if (!list) this.epochBlocks.set(e, (list = []));
+      list.push(blockHistoryBytes(block, hashOf));
+    }
     block.txs.forEach((tx, index) => this.txIndex.set(hashOf(tx), { height: block.height, index }));
     this.tip = block;
     this.hashes.push(block.hash);

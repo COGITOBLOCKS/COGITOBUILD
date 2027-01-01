@@ -39,7 +39,9 @@ export type TxPayload =
   | { type: 'heartbeat'; height: number; hash: string }
   /** Join a team (created on first join). One team at a time. Root or device key. */
   | { type: 'team_join'; team: string }
-  | { type: 'team_leave' };
+  | { type: 'team_leave' }
+  /** Proof of keeping history pieces (PARAMS.storage): the slices that block `height`'s challenge picks. Any key of the account. */
+  | { type: 'storage_proof'; height: number; slices: { data: string; path: string[] }[] };
 
 export interface Tx {
   chainId: string;
@@ -256,6 +258,14 @@ export function checkTxStateless(tx: Tx, opts: { verifySignature?: boolean } = {
     case 'team_join':
       if (nameProblem(p.team)) return `bad team name: ${nameProblem(p.team)}`;
       break;
+    case 'storage_proof':
+      if (!Number.isSafeInteger(p.height) || p.height < 1) return 'bad challenge height';
+      if (!Array.isArray(p.slices) || p.slices.length !== PARAMS.storage.slicesPerProof) return `a storage proof has ${PARAMS.storage.slicesPerProof} slices`;
+      for (const s of p.slices) {
+        if (!s || typeof s !== 'object' || typeof s.data !== 'string' || s.data.length !== 2 * PARAMS.storage.sliceBytes || !/^[0-9a-f]+$/.test(s.data)) return 'bad slice data';
+        if (!Array.isArray(s.path) || s.path.length > 64 || s.path.some((h) => typeof h !== 'string' || !/^[0-9a-f]{64}$/.test(h))) return 'bad slice path';
+      }
+      break;
     default:
       return 'unknown tx type';
   }
@@ -282,6 +292,7 @@ const PAYLOAD_FIELDS: Record<TxPayload['type'], string[]> = {
   heartbeat: ['height', 'hash'],
   team_join: ['team'],
   team_leave: [],
+  storage_proof: ['height', 'slices'],
 };
 const isHex = (v: unknown, length: number) => typeof v === 'string' && v.length === length && /^[0-9a-f]+$/.test(v);
 
@@ -302,6 +313,7 @@ export function txFormProblem(tx: Tx): string | null {
     if (problem) return problem;
     for (const k of Object.keys(p.next)) if (k !== 'commitment' && k !== 'agent') return `unknown field "payload.next.${k.slice(0, 40)}"`;
   }
+  if (p.type === 'storage_proof') for (const s of p.slices) for (const k of Object.keys(s)) if (k !== 'data' && k !== 'path') return `unknown field "payload.slices.${k.slice(0, 40)}"`;
   const agent = p.type === 'commit' ? p.agent : p.type === 'reveal' ? p.next?.agent : undefined;
   if (agent) for (const k of Object.keys(agent)) if (k !== 'client' && k !== 'model') return `unknown field "payload.agent.${k.slice(0, 40)}"`;
   if (!isHex(tx.signature, 2 * SIG_BYTES[tx.alg])) return 'the signature must be lowercase hex of the right length';

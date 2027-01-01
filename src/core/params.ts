@@ -158,6 +158,26 @@ export const PARAMS = {
     maxBlockBytes: 2_000_000,
     maxMemoBytes: 64,
   },
+  /**
+   * The miner history store (src/core/history.ts), for every block ABOVE fromHeight. Off: NOT_SCHEDULED. Each epoch's blocks
+   * become erasure-coded pieces (any half rebuilds them); the block after an epoch carries their Merkle root; an address keeps
+   * about holdPercent of the pieces and may prove it once every proofEveryBlocks, for rewardUnits. It is an optional role:
+   * mining answers never need it. Until rewardFromHeight, proofs are checked and counted but not paid (the trial weeks).
+   * Every node must run the new numbers first; never change fromHeight or the sizes once reached.
+   */
+  storage: {
+    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_STORAGE_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
+    epochBlocks: DEV_FAST ? 20 : 10_800, // a day of 8 s blocks
+    dataPieces: 16, // and 16 parity pieces: 32 an epoch
+    sliceBytes: 256,
+    holdPercent: 1,
+    slicesPerProof: 4,
+    proofEveryBlocks: DEV_FAST ? 5 : 75, // 10 minutes of 8 s blocks
+    /** A proof answers the challenge of one of the last this many blocks. */
+    challengeMaxAgeBlocks: 5,
+    rewardUnits: 1_000_000, // 1 COGITA a proof
+    rewardFromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_STORAGE_REWARD_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
+  },
   maxPendingPerAccount: 8,
   /**
    * Crypto agility: every key, address and signature carries an algorithm tag.
