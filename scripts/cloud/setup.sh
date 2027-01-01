@@ -6,7 +6,8 @@
 #
 # What it does:
 #   1. installs Node.js 24 (its OpenSSL signs with hardened ML-DSA), Git and cloudflared
-#   2. puts the code in /opt/cogito and builds the home page; the chain lives in /var/lib/cogito
+#   2. puts the code in /opt/cogito and builds the home page; the chain lives in /var/lib/cogito. An update is
+#      built and tried in /opt/cogito.next while the node keeps running, and takes its place only when it works
 #   3. writes /etc/cogito/cogito.env with a random password that encrypts the node keys at rest
 #   4. installs systemd services: cogito-node, cogito-bots (traffic bots), cogito-mining (remote mining)
 #      and the `cogito` command (status, import, tunnel, bots, mining, backup, update)
@@ -19,15 +20,24 @@ set -euo pipefail
 REPO="${COGITO_REPO:-https://github.com/COGITOBLOCKS/COGITOBUILD}"
 BRANCH="${COGITO_BRANCH:-main}"
 APP=/opt/cogito
+NEXT=$APP.next         # an update is built here, beside the running version
+PREVIOUS=$APP.previous # the version before the last update
 DATA=/var/lib/cogito
 WALLET=/var/lib/cogito-wallet
 ETC=/etc/cogito
 SVC_USER=cogito
+NODE_URL=http://127.0.0.1:7777
+TRIAL_PORT=7790
 
 say() { printf '\n\033[1;35m==> %s\033[0m\n' "$*"; }
 [ "$(id -u)" -eq 0 ] || { echo "Run with sudo: curl -fsSL <url> | sudo bash"; exit 1; }
 command -v apt-get >/dev/null || { echo "This script needs Ubuntu or Debian (apt-get)."; exit 1; }
 export DEBIAN_FRONTEND=noninteractive
+# Ubuntu's needrestart restarts services after a package was installed. Only an update may restart these: a
+# restart reloads the whole chain, and in the middle of an update it would start a version that is not ready.
+export NEEDRESTART_SUSPEND=1
+install -d -m 0755 /etc/needrestart/conf.d
+echo '$nrconf{override_rc}{qr(^cogito-)} = 0;' > /etc/needrestart/conf.d/cogito.conf
 
 say "1/5 System packages"
 apt-get update -qq
@@ -60,39 +70,77 @@ fi
 say "3/5 Code ($BRANCH) and the home page"
 as_svc() { runuser -u "$SVC_USER" -- env HOME=/home/$SVC_USER "$@"; }
 # The code belongs to the service account; git runs as that account too (git refuses repos owned by others).
-OLD_HEAD=""
+# The last versions of the two programs are copied along, so cargo builds only what changed.
+NODE_PARTS="src/core src/node native package.json package-lock.json website"
+DOVETAIL=native/dovetail/target/release/cogita-dovetail
+PRIVATE=native/private/target/release/cogita-private
+code_changed=1
+rm -rf "$NEXT"
 if [ -d "$APP/.git" ]; then
   chown -R "$SVC_USER:$SVC_USER" "$APP"
-  OLD_HEAD=$(as_svc git -C "$APP" rev-parse HEAD)
   as_svc git -C "$APP" fetch -q --depth 1 origin "$BRANCH"
   # A version that does not know blocks.slim would find no chain and start a new one.
-  if [ -f "${DATA:-/var/lib/cogito}/blocks.slim" ] && ! as_svc git -C "$APP" cat-file -e FETCH_HEAD:src/node/slim-file.ts 2>/dev/null; then
+  if [ -f "$DATA/blocks.slim" ] && ! as_svc git -C "$APP" cat-file -e FETCH_HEAD:src/node/slim-file.ts 2>/dev/null; then
     echo "That version cannot read blocks.slim. Nothing was changed. Convert back first: docs/CLOUD.md, \"Keep the disk small\"."; exit 1
   fi
-  if [ "$(head -c 7 "${DATA:-/var/lib/cogito}/blocks.slim" 2>/dev/null)" = COGSLM2 ] && ! as_svc git -C "$APP" cat-file -e FETCH_HEAD:src/node/intern.ts 2>/dev/null; then
+  if [ "$(head -c 7 "$DATA/blocks.slim" 2>/dev/null)" = COGSLM2 ] && ! as_svc git -C "$APP" cat-file -e FETCH_HEAD:src/node/intern.ts 2>/dev/null; then
     echo "That version cannot read this blocks.slim. Nothing was changed. Put blocks.slim.original back, or convert back first: docs/CLOUD.md, \"Keep the disk small\"."; exit 1
   fi
-  as_svc git -C "$APP" reset -q --hard FETCH_HEAD
+  # Restarting the node means reloading and re-checking the whole chain (many minutes on a big chain), so an
+  # update restarts it only when something it runs has changed. Tools (traffic bots, reports, key tools) are
+  # separate programs. COGITO_RESTART=1 forces a restart.
+  if as_svc git -C "$APP" diff --quiet HEAD FETCH_HEAD -- $NODE_PARTS && [ -f "$APP/website/dist/index.html" ] && [ -x "$APP/$DOVETAIL" ] && [ -x "$APP/$PRIVATE" ]; then
+    code_changed=0
+    as_svc git -C "$APP" reset -q --hard FETCH_HEAD
+  else
+    install -d -m 0755 -o "$SVC_USER" -g "$SVC_USER" "$NEXT"
+    as_svc cp -a "$APP/.git" "$NEXT/.git"
+    as_svc git -C "$NEXT" reset -q --hard FETCH_HEAD
+    for p in dovetail private; do
+      if [ -d "$APP/native/$p/target" ] && [ -d "$NEXT/native/$p" ]; then as_svc cp -a "$APP/native/$p/target" "$NEXT/native/$p/target"; fi
+    done
+  fi
 else
-  install -d -m 0755 -o "$SVC_USER" -g "$SVC_USER" "$APP"
-  as_svc git clone -q --depth 1 --branch "$BRANCH" "$REPO" "$APP"
+  install -d -m 0755 -o "$SVC_USER" -g "$SVC_USER" "$NEXT"
+  as_svc git clone -q --depth 1 --branch "$BRANCH" "$REPO" "$NEXT"
 fi
-( cd "$APP" && as_svc npm ci --no-audit --no-fund --loglevel=error )
-# The Dovetail and private-pool programs: from version 0.7.0 the node does not start without them.
-if ! as_svc bash -lc 'command -v cargo >/dev/null || [ -x "$HOME/.cargo/bin/cargo" ]'; then
-  command -v cc >/dev/null || apt-get install -y -qq build-essential >/dev/null 2>&1 || true
-  as_svc bash -lc "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal"
-fi
-( cd "$APP" && as_svc bash -lc 'export PATH="$HOME/.cargo/bin:$PATH"; cargo build -q --release --manifest-path native/dovetail/Cargo.toml && cargo build -q --release --manifest-path native/private/Cargo.toml' )
-( cd "$APP/website" && as_svc npm ci --no-audit --no-fund --loglevel=error && as_svc npm run build --silent )
-echo "code at $(as_svc git -C "$APP" log -1 --format='%h %s')"
 
-# Restarting the node means reloading and re-checking the whole chain (many minutes on a big chain), so an
-# update restarts it only when something it runs has changed: src/core, src/node, the packages or the home
-# page. Tools (traffic bots, reports, key tools) are separate programs. COGITO_RESTART=1 forces a restart.
-code_changed=1
-if [ -n "$OLD_HEAD" ] && as_svc git -C "$APP" diff --quiet "$OLD_HEAD" HEAD -- src/core src/node native package.json package-lock.json website; then code_changed=0; fi
-config_before=$(cat "$ETC/cogito.env" /etc/systemd/system/cogito-*.service 2>/dev/null | sha256sum)
+if [ "$code_changed" = 1 ]; then
+  ( cd "$NEXT" && as_svc npm ci --no-audit --no-fund --loglevel=error )
+  # The Dovetail and private-pool programs: from version 0.7.0 the node does not start without them.
+  command -v cc >/dev/null || apt-get install -y -qq build-essential >/dev/null
+  if ! as_svc bash -lc 'command -v cargo >/dev/null || [ -x "$HOME/.cargo/bin/cargo" ]'; then
+    as_svc bash -lc "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal"
+  fi
+  echo "building the Dovetail and private-pool programs (30 minutes or more the first time; the node keeps running)"
+  ( cd "$NEXT" && as_svc nice -n 15 bash -lc 'export PATH="$HOME/.cargo/bin:$PATH"; cargo build -q --release --manifest-path native/dovetail/Cargo.toml && cargo build -q --release --manifest-path native/private/Cargo.toml' )
+  ( cd "$NEXT/website" && as_svc npm ci --no-audit --no-fund --loglevel=error && as_svc npm run build --silent )
+
+  # Try the new version before it replaces the old one: a second node with an empty data folder of its own
+  # follows the running one. It must come up and answer. Skipped when no node is running here to follow.
+  if curl -fs -m 10 "$NODE_URL/api/status" >/dev/null; then
+    echo "trying the new version beside the running one"
+    trial=$(as_svc mktemp -d)
+    ( cd "$NEXT" && exec runuser -u "$SVC_USER" -- env HOME=/home/$SVC_USER COGITO_DATA="$trial" COGITO_PEER="$NODE_URL" COGITO_HOST=127.0.0.1 COGITO_PORT="$TRIAL_PORT" \
+        timeout -k 5 180 node node_modules/tsx/dist/cli.mjs src/node/server.ts ) > "$trial.log" 2>&1 &
+    trial_pid=$!
+    works=0
+    for _ in $(seq 1 60); do
+      if curl -fs -m 5 "http://127.0.0.1:$TRIAL_PORT/api/status" >/dev/null; then works=1; break; fi
+      kill -0 "$trial_pid" 2>/dev/null || break
+      sleep 2
+    done
+    kill "$trial_pid" 2>/dev/null || true
+    wait "$trial_pid" 2>/dev/null || true
+    if [ "$works" = 0 ]; then
+      echo "The new version does not start, so nothing was changed: the old one keeps running. Its last words:"; tail -n 15 "$trial.log"
+      rm -rf "$trial" "$trial.log"; exit 1
+    fi
+    rm -rf "$trial" "$trial.log"
+  fi
+fi
+
+config_before=$({ cat "$ETC/cogito.env" /etc/systemd/system/cogito-*.service 2>/dev/null || true; } | sha256sum)
 
 say "4/5 Settings ($ETC/cogito.env)"
 mem_mb=$(awk '/MemTotal/ { print int($2 / 1024) }' /proc/meminfo)
@@ -196,12 +244,19 @@ RestartSec=10
 WantedBy=cogito-mining.service
 UNIT
 
+# Everything is ready: the new version takes the place of the old one.
+if [ "$code_changed" = 1 ]; then
+  rm -rf "$PREVIOUS"
+  if [ -d "$APP" ]; then mv "$APP" "$PREVIOUS"; fi
+  mv "$NEXT" "$APP"
+fi
+echo "code at $(as_svc git -C "$APP" log -1 --format='%h %s')"
 ln -sf "$APP/scripts/cloud/cogito.sh" /usr/local/bin/cogito
 chmod +x "$APP/scripts/cloud/cogito.sh"
 systemctl daemon-reload
 systemctl enable -q cogito-node.service
 
-config_after=$(cat "$ETC/cogito.env" /etc/systemd/system/cogito-*.service 2>/dev/null | sha256sum)
+config_after=$({ cat "$ETC/cogito.env" /etc/systemd/system/cogito-*.service 2>/dev/null || true; } | sha256sum)
 if [ -f "$DATA/genesis.json" ]; then
   if [ "$code_changed" = 1 ] || [ "$config_before" != "$config_after" ] || [ "${COGITO_RESTART:-0}" = 1 ] || ! systemctl is-active --quiet cogito-node; then
     systemctl restart cogito-node.service

@@ -156,11 +156,14 @@ If your Windows mining wallet came across in the export, it is reused. Otherwise
 
 Bot and node settings (`BOT_DAILY_TX`, `BOT_BURSTS`, `BURST_SECONDS`, `BURST_HELPERS`, and the spam limits in [DEPLOY.md](DEPLOY.md#spam-protection-node-settings)) go in `/etc/cogito/cogito.env`, one `NAME=value` per line: `sudo nano /etc/cogito/cogito.env`, then `sudo systemctl restart cogito-node cogito-bots`.
 
+**What an update does.** It builds the new version in `/opt/cogito.next` while the node keeps running, starts it once beside the running node with an empty data folder, and only then puts it in place and restarts the node. If a build fails or the new version does not start, nothing is changed. The restart reloads the whole chain, so the site is down for about ten minutes; a change only to documents or tools needs no restart. The first build of the Dovetail and private-pool programs can take 30 minutes or more. Ubuntu is told not to restart the Cogita services by itself (`/etc/needrestart/conf.d/cogito.conf`).
+
 ## Where things are on the VM
 
 | Path | What |
 |---|---|
 | `/opt/cogito` | the code (replaced by `cogito update`) |
+| `/opt/cogito.next`, `/opt/cogito.previous` | a new version while it is built and tried, and the version before the last update (not needed by the node) |
 | `/var/lib/cogito` | the chain (`blocks.jsonl`, or `blocks.slim` and `signatures/`), `genesis.json`, the encrypted keys `keys.protected.json`, `hub.json` (browser miners' hosted keys), `admin-token`, `bots/` |
 | `/var/lib/cogito-wallet` | the remote mining wallet |
 | `/etc/cogito/cogito.env` | settings and the keys password (readable by root only) |
