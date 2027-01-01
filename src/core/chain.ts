@@ -98,6 +98,9 @@ function hashOf(tx: Tx): string {
   return h;
 }
 
+/** A transaction's hash, also for one whose signature a store replaced by "#" and its hash (see rememberTxHash). */
+export const txHashOf = (tx: Tx): string => hashOf(tx);
+
 /** For a store that keeps the hash of a transaction in place of its signature. Only for blocks that were
  *  checked in full before they were saved. For a block from outside, only if txRoot is compared afterwards. */
 export function rememberTxHash(tx: Tx, hash: string): void {
@@ -1845,6 +1848,11 @@ export class Chain {
     put(this.otherSpending, s.otherSpending);
     this.unbonding = s.unbonding;
     this.stakeDay = s.stakeDay;
+  }
+
+  /** An account's storage proofs (PARAMS.storage): the last one's height, how many, and what they were paid. */
+  storageStats(address: string): { lastHeight: number; count: number; paidUnits: number } {
+    return this.storageProofs.get(address) ?? { lastHeight: 0, count: 0, paidUnits: 0 };
   }
 
   /** What the header after epoch `epoch` carries, from its blocks. */

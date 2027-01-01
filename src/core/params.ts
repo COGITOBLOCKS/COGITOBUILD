@@ -170,7 +170,7 @@ export const PARAMS = {
     epochBlocks: DEV_FAST ? 20 : 10_800, // a day of 8 s blocks
     dataPieces: 16, // and 16 parity pieces: 32 an epoch
     sliceBytes: 256,
-    holdPercent: 1,
+    holdPercent: DEV_FAST ? Number(process.env.COGITO_DEV_STORAGE_HOLD || 1) : 1,
     slicesPerProof: 4,
     proofEveryBlocks: DEV_FAST ? 5 : 75, // 10 minutes of 8 s blocks
     /** A proof answers the challenge of one of the last this many blocks. */

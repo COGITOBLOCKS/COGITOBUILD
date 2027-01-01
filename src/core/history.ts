@@ -68,11 +68,18 @@ export function epochData(blocks: Uint8Array[]): Uint8Array {
   return out;
 }
 
-/** The epoch's pieces: dataPieces data pieces, then as many parity pieces. */
+const nextPow2 = (n: number) => 2 ** Math.ceil(Math.log2(Math.max(1, n)));
+
+/**
+ * The epoch's pieces: dataPieces data pieces, then as many parity pieces. A piece holds a power of two of slices, and there
+ * are a power of two of pieces, so each piece is a whole subtree of the epoch tree: a miner with one piece and the pieces'
+ * roots can make every path it needs (slicePath).
+ */
 export function epochPieces(data: Uint8Array): { pieces: Uint8Array[]; pieceBytes: number } {
   const k = S().dataPieces;
   const slice = S().sliceBytes;
-  const pieceBytes = Math.max(1, Math.ceil(data.length / (k * slice))) * slice;
+  if (nextPow2(2 * k) !== 2 * k) throw new Error('PARAMS.storage.dataPieces must be a power of two');
+  const pieceBytes = nextPow2(Math.ceil(data.length / (k * slice))) * slice;
   const padded = new Uint8Array(k * pieceBytes);
   padded.set(data);
   const dataPieces = Array.from({ length: k }, (_, i) => padded.subarray(i * pieceBytes, (i + 1) * pieceBytes));
@@ -87,6 +94,28 @@ export function epochTree(pieces: Uint8Array[], pieceBytes: number): Uint8Array[
   const leaves: Uint8Array[] = [];
   for (const p of pieces) for (let s = 0; s < slicesOf(pieceBytes); s++) leaves.push(leafHash(p.subarray(s * slice, (s + 1) * slice)));
   return merkleLevels(leaves);
+}
+
+/** The Merkle root of one piece's slices. */
+export function pieceRoot(piece: Uint8Array): Uint8Array {
+  return merkleRoot(pieceLevels(piece));
+}
+function pieceLevels(piece: Uint8Array): Uint8Array[][] {
+  const slice = S().sliceBytes;
+  return merkleLevels(Array.from({ length: piece.length / slice }, (_, s) => leafHash(piece.subarray(s * slice, (s + 1) * slice))));
+}
+
+/** The epoch root from the pieces' roots (the same root as epochTree's). */
+export const rootFromPieceRoots = (roots: Uint8Array[]): Uint8Array => merkleRoot(merkleLevels(roots));
+
+/** The path of slice `slice` of piece `index` up to the epoch root, from that piece alone and every piece's root. */
+export function slicePath(piece: Uint8Array, index: number, slice: number, roots: Uint8Array[]): Uint8Array[] {
+  return [...merklePath(pieceLevels(piece), slice), ...merklePath(merkleLevels(roots), index)];
+}
+
+/** Every piece's root, from the epoch tree. */
+export function pieceRootsOf(levels: Uint8Array[][], pieceBytes: number): Uint8Array[] {
+  return levels[Math.log2(slicesOf(pieceBytes))];
 }
 
 /** Everything about an epoch from its blocks: what the header carries, the pieces and the tree. */
@@ -156,16 +185,18 @@ export function pickSlices(seed: string, address: string, epochs: EpochHistory[]
   return picks;
 }
 
-/** The proof a miner sends, from the pieces it keeps: `piece(epoch, piece)` gives a kept piece, or null. */
-export function makeStorageProof(seed: string, address: string, epochs: EpochHistory[], piece: (epoch: number, piece: number) => Uint8Array | null, levelsOf: (epoch: number) => Uint8Array[][] | null): StorageSlice[] | null {
+/**
+ * The proof a miner sends, from the pieces it keeps: `piece(epoch, piece)` gives a kept piece, or null, and
+ * `rootsOf(epoch)` every piece's root of that epoch (the node serves them; check them with rootFromPieceRoots).
+ */
+export function makeStorageProof(seed: string, address: string, epochs: EpochHistory[], piece: (epoch: number, piece: number) => Uint8Array | null, rootsOf: (epoch: number) => Uint8Array[] | null): StorageSlice[] | null {
   const out: StorageSlice[] = [];
   const picks = pickSlices(seed, address, epochs, (pick) => {
     const p = piece(pick.epoch, pick.piece);
-    const levels = levelsOf(pick.epoch);
-    if (!p || !levels) return null;
+    const roots = rootsOf(pick.epoch);
+    if (!p || !roots) return null;
     const data = p.subarray(pick.slice * S().sliceBytes, (pick.slice + 1) * S().sliceBytes);
-    const index = pick.piece * slicesOf(epochs.find((e) => e.epoch === pick.epoch)!.pieceBytes) + pick.slice;
-    out.push({ data: bytesToHex(data), path: merklePath(levels, index).map(bytesToHex) });
+    out.push({ data: bytesToHex(data), path: slicePath(p, pick.piece, pick.slice, roots).map(bytesToHex) });
     return data;
   });
   return picks ? out : null;

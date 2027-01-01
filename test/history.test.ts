@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import test, { afterEach } from 'node:test';
 import { Chain, headerBytes, type Block } from '../src/core/chain.ts';
 import { canonicalJson, generateKeyPair, sha3Hex, sign, utf8ToBytes, type KeyPair } from '../src/core/crypto.ts';
-import { blockHistoryBytes, buildEpoch, keepsPiece, makeStorageProof, rebuildEpoch, totalPieces, type EpochHistory } from '../src/core/history.ts';
+import { blockHistoryBytes, buildEpoch, keepsPiece, makeStorageProof, pieceRoot, pieceRootsOf, rebuildEpoch, rootFromPieceRoots, totalPieces, type EpochHistory } from '../src/core/history.ts';
+import { bytesToHex } from '../src/core/crypto.ts';
 import { PARAMS } from '../src/core/params.ts';
 import { buildTx, txHash } from '../src/core/tx.ts';
 import { DAY, Net } from './helpers.ts';
@@ -82,6 +83,15 @@ test('any half of an epoch\'s pieces rebuilds its blocks', () => {
   assert.deepEqual(rebuildEpoch(parityOnly, history), blocks);
 });
 
+test('a miner with one piece and the pieces\' roots checks it against the header', () => {
+  const { net } = storedNet(6);
+  const { history, pieces, levels } = buildEpoch(0, bytesOf(net.chain.blocks.slice(0, 4)));
+  const roots = pieceRootsOf(levels, history.pieceBytes);
+  assert.equal(roots.length, totalPieces());
+  assert.equal(bytesToHex(rootFromPieceRoots(roots)), net.chain.epochs[0].root);
+  for (const [i, p] of pieces.entries()) assert.deepEqual(pieceRoot(p), roots[i]);
+});
+
 test('an address keeps about 1% of the pieces', () => {
   let kept = 0;
   const n = 200_000;
@@ -93,7 +103,8 @@ test('an address keeps about 1% of the pieces', () => {
 function proofTx(net: Net, key: KeyPair, store: Map<number, ReturnType<typeof buildEpoch>>, tamper = false) {
   const height = net.chain.height;
   const epochs: EpochHistory[] = net.chain.epochs.filter((e) => e.carriedAt <= height);
-  const slices = makeStorageProof(net.chain.hashes[height], key.address, epochs, (e, p) => (keepsPiece(key.address, e, p) ? store.get(e)!.pieces[p] : null), (e) => store.get(e)!.levels);
+  const rootsOf = (e: number) => pieceRootsOf(store.get(e)!.levels, store.get(e)!.history.pieceBytes);
+  const slices = makeStorageProof(net.chain.hashes[height], key.address, epochs, (e, p) => (keepsPiece(key.address, e, p) ? store.get(e)!.pieces[p] : null), rootsOf);
   assert.ok(slices, 'the miner keeps pieces it can be asked for');
   if (tamper) slices![1] = { ...slices![1], data: 'ff'.repeat(PARAMS.storage.sliceBytes) };
   return buildTx(key, net.chain.getAccount(key.address).pendingNonce, { type: 'storage_proof', height, slices: slices! }, net.chain.genesisHash);

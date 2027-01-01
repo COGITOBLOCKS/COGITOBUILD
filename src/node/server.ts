@@ -15,7 +15,8 @@ import { generateKeyPair, keyPairFromSeed, isAddress, addressProblem, ADDRESS_PA
 
 const ACCOUNT_RE = new RegExp(`^/api/account/(${ADDRESS_PATTERN})$`);
 const ACCOUNT_TXS_RE = new RegExp(`^/api/account/(${ADDRESS_PATTERN})/txs$`);
-import { Chain, genesisHash, type Block, type Genesis } from '../core/chain.ts';
+import { Chain, genesisHash, txHashOf, type Block, type Genesis } from '../core/chain.ts';
+import { blockHistoryBytes, buildEpoch, pieceRootsOf, piecesKept } from '../core/history.ts';
 import { RateLimiter, envNumber } from './ratelimit.ts';
 import { BASE_HEADERS, pagePolicy } from './page-security.ts';
 import { nativeStatus } from '../core/native-mldsa.ts';
@@ -264,6 +265,28 @@ if (process.env.COGITO_PRUNE_ANSWERS === '1' && blockFile instanceof SlimBlockFi
   setInterval(prune, 3_600_000).unref();
 }
 
+// ---------- miner history store: an epoch's pieces, built from the saved blocks ----------
+const builtEpochs = new Map<number, ReturnType<typeof buildEpoch>>();
+function epochBuilt(epoch: number): ReturnType<typeof buildEpoch> | null {
+  const known = chain.epochs.find((e) => e.epoch === epoch);
+  if (!known) return null;
+  let built = builtEpochs.get(epoch);
+  if (!built) {
+    const first = PARAMS.storage.fromHeight + epoch * PARAMS.storage.epochBlocks + 1;
+    const blocks: Uint8Array[] = [];
+    for (let h = first; h < first + PARAMS.storage.epochBlocks; h++) {
+      const b = chain.getBlock(h);
+      if (!b) return null;
+      blocks.push(blockHistoryBytes(b, txHashOf));
+    }
+    built = buildEpoch(epoch, blocks);
+    if (built.history.root !== known.root) return null; // never serve pieces that do not match the header
+    builtEpochs.set(epoch, built);
+    if (builtEpochs.size > 3) builtEpochs.delete(builtEpochs.keys().next().value!);
+  }
+  return built;
+}
+
 // ---------- block production / sync ----------
 
 if (!PEER && validator) {
@@ -429,6 +452,11 @@ function clientIp(req: IncomingMessage): string {
 function publicOrigin(req: IncomingMessage): string {
   const proto = (TRUST_PROXY && (req.headers['x-forwarded-proto'] as string)?.split(',')[0].trim()) || ((req.headers.host ?? '').startsWith('127.0.0.1') || (req.headers.host ?? '').startsWith('localhost') ? 'http' : 'https');
   return `${proto}://${req.headers.host ?? `127.0.0.1:${PORT}`}`;
+}
+
+function sendBytes(res: ServerResponse, body: Uint8Array) {
+  res.writeHead(200, { 'content-type': 'application/octet-stream', 'cache-control': 'public, max-age=86400', 'access-control-allow-origin': '*' });
+  res.end(Buffer.from(body));
 }
 
 function sendText(res: ServerResponse, status: number, body: string) {
@@ -769,6 +797,22 @@ const server = createServer(async (req, res) => {
       // By height or by block hash (the explorer's search box accepts both).
       const b = chain.getBlock(m[1].length === 64 ? chain.hashes.indexOf(m[1]) : Number(m[1]));
       return b ? send(res, 200, { ...blockSummary(b.height), signature: isArchived(b.signature) ? null : b.signature, signaturesArchived: isArchived(b.signature), answerCount: b.txs.filter(isAnswer).length, answerSignaturesDeleted: !isArchived(b.signature) && b.txs.some((t) => isArchived(t.signature)), txs: b.txs.map((t) => txSummary(t, b.height)) }) : send(res, 404, { error: 'not found' });
+    }
+    // ---- miner history store (PARAMS.storage) ----
+    if (req.method === 'GET' && path === '/api/storage') {
+      const S = PARAMS.storage;
+      return send(res, 200, { on: S.fromHeight < NOT_SCHEDULED, fromHeight: S.fromHeight < NOT_SCHEDULED ? S.fromHeight : null, epochBlocks: S.epochBlocks, dataPieces: S.dataPieces, sliceBytes: S.sliceBytes, holdPercent: S.holdPercent, slicesPerProof: S.slicesPerProof, proofEveryBlocks: S.proofEveryBlocks, challengeMaxAgeBlocks: S.challengeMaxAgeBlocks, rewardCogi: S.rewardUnits / 10 ** PARAMS.decimals, rewardFromHeight: S.rewardFromHeight < NOT_SCHEDULED ? S.rewardFromHeight : null, epochs: chain.epochs });
+    }
+    if (req.method === 'GET' && (m = path.match(/^\/api\/storage\/epoch\/(\d+)\/(roots|piece\/(\d+))$/))) {
+      const built = epochBuilt(Number(m[1]));
+      if (!built) return send(res, 404, { error: 'this node cannot build that epoch' });
+      if (m[2] === 'roots') return send(res, 200, { epoch: built.history.epoch, roots: pieceRootsOf(built.levels, built.history.pieceBytes).map((r) => Buffer.from(r).toString('hex')) });
+      const piece = built.pieces[Number(m[3])];
+      return piece ? sendBytes(res, piece) : send(res, 404, { error: 'no such piece' });
+    }
+    if (req.method === 'GET' && (m = path.match(new RegExp(`^/api/storage/account/(${ADDRESS_PATTERN})$`)))) {
+      const kept = chain.epochs.map((e) => ({ epoch: e.epoch, pieces: piecesKept(m![1], e.epoch) })).filter((e) => e.pieces.length);
+      return send(res, 200, { address: m[1], ...chain.storageStats(m[1]), kept });
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/block\/(\d+)\/original-signatures$/))) {
       // Kept for about an hour, so each signature folded into a Dovetail proof can be checked on its own.

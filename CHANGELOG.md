@@ -16,6 +16,9 @@
   chain again before a switch.
 - The original signatures of folded transactions are kept for an hour by the validator and by nodes set to keep them,
   served at `/api/block/<height>/original-signatures`, and checked one by one against their block.
+- Miner history store, switched off (`PARAMS.storage`, [docs/HISTORY-STORE.md](docs/HISTORY-STORE.md)): each day's blocks
+  become 32 erasure-coded pieces (any half rebuilds them) with their root in a header, miners keep about 1% and prove it
+  on random slices for their own reward, and `src/tools/storage-miner.ts` does it for them.
 - `scripts/dovetail-bench.ts` measures block size and the time to make and check blocks with it off and on.
 
 ### 8-second blocks are live
