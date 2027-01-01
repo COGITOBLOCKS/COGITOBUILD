@@ -194,8 +194,19 @@ export const PARAMS = {
    */
   dovetail: {
     fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_DOVETAIL_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
+    /** No block ABOVE this height may carry a proof: the way back to plain signatures. Set it at an announced height. */
+    untilHeight: DEV_FAST ? Number(process.env.COGITO_DEV_DOVETAIL_UNTIL || NOT_SCHEDULED) : NOT_SCHEDULED,
     /** A block folds its signatures only when it has at least this many: below it, one proof is bigger than they are. */
     minSignatures: 25,
+    /**
+     * Which Dovetail a block's proof is made with: each entry from the block above its fromHeight, and a block must name the
+     * version of its height in sigProofVersion. A new version is added here at an announced height, never in place of an
+     * old one, and every node keeps every version's program, so old blocks still check. revision pins the exact Dovetail code
+     * (its git commit); the node refuses a program built from anything else.
+     */
+    versions: [
+      { version: 1, fromHeight: 0, revision: 'fe0def4a40b4dd5c42de56b6b4d7df32be4491d1' },
+    ] as { version: number; fromHeight: number; revision: string }[],
   },
 } as const;
 

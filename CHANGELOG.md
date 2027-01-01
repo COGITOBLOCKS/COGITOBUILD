@@ -11,6 +11,9 @@
 - A fee per byte and a byte cap per block, switched off (`PARAMS.fees`): 5 thoughts a byte, burned, for everything in a
   transaction but its signature, so the first one from an account pays for its public key. Receiving is free, there is no
   deposit, blocks hold at most 2 MB of transactions, and memos at most 64 bytes.
+- Dovetail versions: each proof names its version, each version pins one Dovetail commit, new versions start at an
+  announced height, `untilHeight` goes back to plain signatures, and `src/tools/verify-proofs.ts` checks the whole saved
+  chain again before a switch.
 - `scripts/dovetail-bench.ts` measures block size and the time to make and check blocks with it off and on.
 
 ### 8-second blocks are live

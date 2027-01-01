@@ -65,7 +65,14 @@ export const answersBatched = (height: number): boolean => after(height) && heig
 /** May a block made at `timestamp` come without the signatures of its answers? */
 export const answerSignaturesExpired = (height: number, timestamp: number, now: number): boolean => answersBatched(height) && timestamp < now - PARAMS.batching.keepSignaturesMs;
 /** May block `height` carry a Dovetail proof in place of its ML-DSA-87 signatures? See PARAMS.dovetail. */
-export const signaturesAggregated = (height: number): boolean => height > PARAMS.dovetail.fromHeight;
+export const signaturesAggregated = (height: number): boolean => height > PARAMS.dovetail.fromHeight && height <= PARAMS.dovetail.untilHeight;
+/** The Dovetail version block `height` must use for its proof (PARAMS.dovetail.versions), or null if none may. */
+export function proofVersion(height: number): number | null {
+  if (!signaturesAggregated(height)) return null;
+  let v: number | null = null;
+  for (const e of PARAMS.dovetail.versions) if (height > e.fromHeight) v = e.version;
+  return v;
+}
 /** Does block `height` charge a fee per byte and cap its bytes? See PARAMS.fees. */
 export const feesCharged = (height: number): boolean => height > PARAMS.fees.fromHeight;
 export const blockTimeMs = (height: number): number => eraAt(height).blockTimeMs;

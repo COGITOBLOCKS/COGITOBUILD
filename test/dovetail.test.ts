@@ -1,19 +1,22 @@
 // Dovetail signature proofs (PARAMS.dovetail): off by default; when on, ML-DSA-87 signatures of a block travel as one proof.
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test, { afterEach } from 'node:test';
 import { padded, paddedCount, setAggregator, type AggregateRecord, type Aggregator } from '../src/core/aggregate.ts';
 import { Chain, computeTxRoot, headerBytes, isAggregated, type Block, type Genesis } from '../src/core/chain.ts';
 import { bytesToHex, generateKeyPair, sha3Hex, sign, verify, type KeyPair } from '../src/core/crypto.ts';
 import { PARAMS } from '../src/core/params.ts';
 import { buildTx, buildTxFor, txHash, type Tx } from '../src/core/tx.ts';
-import { defaultDovetailBin, dovetailAggregator } from '../src/node/dovetail.ts';
+import { defaultDovetailBin, dovetailAggregator, programRevision, useDovetail } from '../src/node/dovetail.ts';
+import { verifyChain } from '../src/node/verify-chain.ts';
 
-const D = PARAMS.dovetail as { fromHeight: number; minSignatures: number };
-const real = { ...D };
+const D = PARAMS.dovetail as { fromHeight: number; untilHeight: number; minSignatures: number; versions: { version: number; fromHeight: number; revision: string }[] };
+const real = { ...D, versions: D.versions.map((v) => ({ ...v })) };
 afterEach(() => {
-  Object.assign(D, real);
-  setAggregator(null);
+  Object.assign(D, real, { versions: real.versions.map((v) => ({ ...v })) });
+  for (let v = 1; v <= 3; v++) setAggregator(null, v);
 });
 
 const statementHash = (records: AggregateRecord[]) => sha3Hex(records.map((r) => bytesToHex(r.publicKey) + ':' + sha3Hex(r.message)).join('|'));
@@ -215,4 +218,91 @@ test('with Dovetail itself: a block of 300 proves, checks, and a changed one fai
     const changed = t.payload.type === 'transfer' ? { ...t, payload: { ...t.payload, amount: t.payload.amount + 1 } } : t;
     return net.resign({ ...blk, txs: [...blk.txs.slice(0, 7), changed, ...blk.txs.slice(8)] });
   }), /bad signature proof/);
+});
+
+// ---- versions, the way back to plain signatures, and checking history again ----
+
+test('a proof must name the Dovetail version of its height', () => {
+  D.fromHeight = 0;
+  setAggregator(fakeAggregator());
+  const net = new Net(30);
+  net.payAll();
+  const b = net.block();
+  assert.equal(b.sigProofVersion, 1);
+  assert.throws(() => applyChanged(net, (blk) => ({ ...blk, sigProofVersion: 2 })), /must use Dovetail version 1/);
+  assert.throws(() => applyChanged(net, (blk) => ({ ...blk, sigProofVersion: undefined })), /must use Dovetail version 1/);
+});
+
+test('a new version starts at its announced height, and a node keeps the old one for old blocks', () => {
+  D.fromHeight = 0;
+  D.versions = [{ version: 1, fromHeight: 0, revision: 'a'.repeat(40) }, { version: 2, fromHeight: 2, revision: 'b'.repeat(40) }];
+  const v1 = { proved: [] as number[], verified: [] as number[] };
+  const v2 = { proved: [] as number[], verified: [] as number[] };
+  setAggregator(fakeAggregator(v1), 1);
+  setAggregator(fakeAggregator(v2), 2);
+  const net = new Net(30);
+  for (let i = 0; i < 4; i++) {
+    net.payAll();
+    net.block();
+  }
+  assert.deepEqual(net.chain.blocks.map((b) => b.sigProofVersion), [1, 1, 2, 2]);
+  net.follower();
+  assert.deepEqual([v1.verified.length, v2.verified.length], [2, 2]);
+  setAggregator(null, 1);
+  assert.throws(() => net.follower(), /needs the Dovetail program for version 1/);
+});
+
+test('untilHeight: the validator goes back to plain signatures, and a proof after it is refused', () => {
+  D.fromHeight = 0;
+  D.untilHeight = 1;
+  setAggregator(fakeAggregator());
+  const net = new Net(30);
+  net.payAll();
+  assert.ok(net.block().sigProof);
+  net.payAll();
+  const plain = net.block();
+  assert.equal(plain.sigProof, undefined);
+  assert.ok(!plain.txs.some(isAggregated));
+  net.follower();
+  D.untilHeight = real.untilHeight;
+  net.payAll();
+  net.block();
+  D.untilHeight = 2;
+  assert.throws(() => net.follower(), /switched off after block 2/);
+});
+
+test('the Dovetail code is pinned to one commit everywhere', () => {
+  const rev = real.versions[0].revision;
+  assert.match(rev, /^[0-9a-f]{40}$/);
+  const root = new URL('..', import.meta.url).pathname;
+  assert.ok(readFileSync(join(root, 'native/dovetail/Cargo.toml'), 'utf8').includes(`rev = "${rev}"`), 'Cargo.toml');
+  assert.ok(readFileSync(join(root, 'native/dovetail/Cargo.lock'), 'utf8').includes(`git+https://github.com/a16z/dovetail?rev=${rev}#${rev}`), 'Cargo.lock');
+  assert.ok(readFileSync(join(root, 'native/dovetail/src/main.rs'), 'utf8').includes(`const DOVETAIL_REVISION: &str = "${rev}";`), 'main.rs');
+});
+
+test('with Dovetail itself: the node refuses a program built from other code', { skip: !existsSync(BIN) && 'Dovetail program not built' }, () => {
+  assert.equal(programRevision(BIN), real.versions[0].revision);
+  assert.match(useDovetail()!, /v1 fe0def4a/);
+  D.versions = [{ version: 1, fromHeight: 0, revision: '0'.repeat(40) }];
+  assert.throws(() => useDovetail(), /rebuild it/);
+});
+
+test('checking history again: a saved chain with proofs checks in full, and a changed one fails at its block', () => {
+  D.fromHeight = 0;
+  setAggregator(fakeAggregator());
+  const net = new Net(30);
+  for (let i = 0; i < 3; i++) {
+    net.payAll();
+    net.block();
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'cogita-verify-'));
+  writeFileSync(join(dir, 'genesis.json'), JSON.stringify(net.genesis));
+  writeFileSync(join(dir, 'blocks.jsonl'), net.chain.blocks.map((b) => JSON.stringify(b) + '\n').join(''));
+  const r = verifyChain(dir);
+  assert.equal(r.height, 3);
+  assert.deepEqual([...r.proofs], [[1, 3]]);
+  const bad = structuredClone(net.chain.blocks) as Block[];
+  bad[1] = { ...bad[1], sigProof: '00' + bad[1].sigProof!.slice(2) };
+  writeFileSync(join(dir, 'blocks.jsonl'), bad.map((b) => JSON.stringify(b) + '\n').join(''));
+  assert.throws(() => verifyChain(dir), /block 2: bad signature proof/);
 });

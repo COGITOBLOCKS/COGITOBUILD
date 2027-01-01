@@ -9,12 +9,22 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MLDSA87_PUBLIC_KEY_BYTES, MLDSA87_SIGNATURE_BYTES, setAggregator, type AggregateRecord, type Aggregator } from '../core/aggregate.ts';
+import { PARAMS } from '../core/params.ts';
 
 const OP_PROVE = 1;
 const OP_VERIFY = 2;
 
-export const defaultDovetailBin = (): string =>
-  process.env.COGITO_DOVETAIL_BIN || join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'native', 'dovetail', 'target', 'release', 'cogita-dovetail');
+/** Where the program for a Dovetail version is: COGITO_DOVETAIL_BIN_V<n> (or COGITO_DOVETAIL_BIN for version 1), else built
+ *  in place, native/dovetail for version 1 and native/dovetail-v<n> after it. */
+export const defaultDovetailBin = (version = 1): string =>
+  process.env[`COGITO_DOVETAIL_BIN_V${version}`] || (version === 1 ? process.env.COGITO_DOVETAIL_BIN : undefined) ||
+  join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'native', version === 1 ? 'dovetail' : `dovetail-v${version}`, 'target', 'release', 'cogita-dovetail');
+
+/** The Dovetail git commit the program says it is built from. */
+export function programRevision(bin: string): string | null {
+  const r = spawnSync(bin, ['--revision'], { encoding: 'utf8' });
+  return r.status === 0 ? r.stdout.trim() : null;
+}
 
 const u32 = (n: number) => {
   const b = Buffer.alloc(4);
@@ -37,11 +47,12 @@ export function encodeRequest(op: number, records: AggregateRecord[], signatures
   return Buffer.concat(parts);
 }
 
-export function dovetailAggregator(bin = defaultDovetailBin()): Aggregator {
+export function dovetailAggregator(bin = defaultDovetailBin(), revision?: string): Aggregator {
   const run = (input: Buffer) =>
     spawnSync(bin, [], { input, maxBuffer: 16 << 20, env: { ...process.env, RUST_MIN_STACK: process.env.RUST_MIN_STACK || '8388608' } });
   return {
     name: `Dovetail (${bin})`,
+    revision,
     prove(records, signatures) {
       const r = run(encodeRequest(OP_PROVE, records, signatures));
       if (r.status !== 0) {
@@ -60,10 +71,19 @@ export function dovetailAggregator(bin = defaultDovetailBin()): Aggregator {
   };
 }
 
-/** Use Dovetail if its program is there. Returns its name, or null. */
-export function useDovetail(bin = defaultDovetailBin()): string | null {
-  if (!existsSync(bin)) return null;
-  const a = dovetailAggregator(bin);
-  setAggregator(a);
-  return a.name;
+/**
+ * Plug in the program of every Dovetail version in PARAMS.dovetail.versions. Returns what it found, or null if a program is
+ * missing. Throws if one is built from other Dovetail code than its version pins: its proofs would not match other nodes'.
+ */
+export function useDovetail(): string | null {
+  const found: string[] = [];
+  for (const { version, revision } of PARAMS.dovetail.versions) {
+    const bin = defaultDovetailBin(version);
+    if (!existsSync(bin)) return null;
+    const built = programRevision(bin);
+    if (built !== revision) throw new Error(`the Dovetail program for version ${version} (${bin}) is built from ${built ?? 'an unknown revision'}, not ${revision}: rebuild it`);
+    setAggregator(dovetailAggregator(bin, revision), version);
+    found.push(`v${version} ${revision.slice(0, 8)}`);
+  }
+  return `Dovetail ${found.join(', ')}`;
 }

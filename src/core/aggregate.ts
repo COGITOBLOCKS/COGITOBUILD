@@ -22,19 +22,23 @@ export interface AggregateRecord {
 
 export interface Aggregator {
   name: string;
+  /** The Dovetail git commit it was built from, if it can tell. */
+  revision?: string;
   /** One proof for these signatures (record i signed by signatures[i]), or null if it cannot be made. */
   prove(records: AggregateRecord[], signatures: Uint8Array[]): Uint8Array | null;
   /** Is `proof` valid for exactly these records? */
   verify(records: AggregateRecord[], proof: Uint8Array): boolean;
 }
 
-let aggregator: Aggregator | null = null;
+/** One per Dovetail version (PARAMS.dovetail.versions): a node keeps every one, so old blocks still check. */
+const aggregators = new Map<number, Aggregator>();
 
-export function setAggregator(a: Aggregator | null): void {
-  aggregator = a;
+export function setAggregator(a: Aggregator | null, version = 1): void {
+  if (a) aggregators.set(version, a);
+  else aggregators.delete(version);
 }
-export function getAggregator(): Aggregator | null {
-  return aggregator;
+export function getAggregator(version: number | null = 1): Aggregator | null {
+  return version === null ? null : aggregators.get(version) ?? null;
 }
 
 /** The count Dovetail proves for `n` records. */

@@ -33,6 +33,21 @@ cargo build --release --manifest-path native/dovetail/Cargo.toml
 The node looks for `native/dovetail/target/release/cogita-dovetail`, or the path in `COGITO_DOVETAIL_BIN`. Once
 `fromHeight` is set, a node without the program does not start, because it could not check the blocks.
 
+## Versions and going back
+
+- Each block with a proof names its Dovetail version in `sigProofVersion`, and it must be the version
+  `PARAMS.dovetail.versions` gives its height. A new version is added there at an announced height, never in place
+  of an old one.
+- Every version pins one Dovetail git commit (`revision`). The program prints the commit it is built from
+  (`cogita-dovetail --revision`), and the node refuses to start if it differs. A test checks that `Cargo.toml`,
+  `Cargo.lock`, the program and `params.ts` all name the same commit.
+- A node keeps every version's program (`native/dovetail` for version 1, `native/dovetail-v2` and so on after it), so
+  old blocks always check.
+- `PARAMS.dovetail.untilHeight` switches proofs off again from an announced height: blocks go back to plain
+  signatures, and old blocks with proofs stay valid.
+- Before any switch, check the whole saved chain with the new build: `npx tsx src/tools/verify-proofs.ts`.
+- New Dovetail releases at github.com/a16z/dovetail need watching; take one only as a new version, after the check above.
+
 ## Before switching it on
 
 - Dovetail is an unaudited research release. Use it on the testnet only.

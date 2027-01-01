@@ -6,6 +6,9 @@
 //!   For verify, the records are followed by u32 proof length and the proof.
 //! The count must be one Dovetail supports (a power of two from 256 to 65,536): the node pads.
 //!
+//! `cogita-dovetail --revision` prints the Dovetail git commit it is built from, which the node compares with
+//! PARAMS.dovetail.versions before it uses the program.
+//!
 //! Exit codes: 0 = done (prove writes the proof to stdout; verify: the proof is valid),
 //! 3 = verify: the proof is not valid for these records, 2 = bad request or prover failure (stderr says why).
 
@@ -13,6 +16,9 @@ use std::io::{Read, Write};
 use std::process::ExitCode;
 
 use dovetail::mldsa87::{prove, verify_with_setup, PublicRecord, Statement, VerifierSetup};
+
+/// Must match the `rev` of dovetail in Cargo.toml (test/dovetail.test.ts checks both, and Cargo.lock).
+const DOVETAIL_REVISION: &str = "fe0def4a40b4dd5c42de56b6b4d7df32be4491d1";
 
 const PUBLIC_KEY_BYTES: usize = 2592;
 const SIGNATURE_BYTES: usize = 4627;
@@ -88,6 +94,10 @@ fn run(request: &[u8]) -> Result<Outcome, String> {
 }
 
 fn main() -> ExitCode {
+    if std::env::args().nth(1).as_deref() == Some("--revision") {
+        println!("{DOVETAIL_REVISION}");
+        return ExitCode::SUCCESS;
+    }
     let mut request = Vec::new();
     if let Err(e) = std::io::stdin().read_to_end(&mut request) {
         eprintln!("cannot read the request: {e}");
