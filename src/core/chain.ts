@@ -14,9 +14,12 @@
 
 import { MemoryBlocks, type BlockStore } from './block-store.ts';
 import { PARAMS } from './params.ts';
-import { commitRoundAt, heartbeatMaxAgeBlocks, maxTxPerBlock, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded, falconAllowed, answersBatched, answerSignaturesExpired } from './schedule.ts';
-import { addressFromPublicKey, canonicalJson, hexToBytes, isAddress, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type MlDsaAlg, type SigAlg, PUBLIC_KEY_BYTES, SIG_BYTES } from './crypto.ts';
-import { checkTxStateless, verifyTxSignature, makeCommitment, namePriceUnits, normalizeAnswer, nextCommitProblem, signerAddress, signingBytes, txFormProblem, txHash, answerId, isAnswer, SIGNATURE_GONE, type AgentInfo, type Tx } from './tx.ts';
+import { commitRoundAt, heartbeatMaxAgeBlocks, maxTxPerBlock, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded, falconAllowed, answersBatched, answerSignaturesExpired, signaturesAggregated, commitFeeUnits, joinedCommitFeeUnits, feesCharged, proofVersion, privacyOn } from './schedule.ts';
+import { addressFromPublicKey, bytesToHex, canonicalJson, hexToBytes, isAddress, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type MlDsaAlg, type SigAlg, PUBLIC_KEY_BYTES, SIG_BYTES } from './crypto.ts';
+import { checkTxStateless, verifyTxSignature, makeCommitment, namePriceUnits, normalizeAnswer, nextCommitProblem, signerAddress, signingBytes, txFormProblem, txHash, answerId, isAnswer, SIGNATURE_GONE, SIGNATURE_AGGREGATED, txBodyId, txFeeBytes, txFeeUnits, type AgentInfo, type Tx } from './tx.ts';
+import { blockHistoryBytes, buildEpoch, epochCarriedBy, epochOf, storageOn, storageProofProblem, type EpochHistory } from './history.ts';
+import { getPrivacyBackend, withdrawalBinding } from './private.ts';
+import { getAggregator, MAX_RECORDS, MAX_TOTAL_MESSAGE_BYTES, padded, paddedMessageBytes, type AggregateRecord } from './aggregate.ts';
 import { generatePuzzle, generatePuzzleWithAnswer, type Puzzle } from './puzzle.ts';
 
 export interface GenesisValidator {
@@ -43,7 +46,17 @@ export interface Block {
   txs: Tx[];
   hash: string;
   signature: string;
+  /** Hex Dovetail proof for the transactions whose signature is "@" and their hash (PARAMS.dovetail). Not in the header:
+   *  txRoot already covers what each of them says, and the proof only shows that they were signed. */
+  sigProof?: string;
+  /** Which Dovetail made sigProof (PARAMS.dovetail.versions). It must be the version of the block's height. */
+  sigProofVersion?: number;
+  /** The first block after an epoch of the history store (PARAMS.storage): that epoch's pieces root. In the header. */
+  history?: EpochHistory;
 }
+
+/** Does this transaction's signature live in its block's Dovetail proof? */
+export const isAggregated = (tx: Tx): boolean => typeof tx?.signature === 'string' && SIGNATURE_AGGREGATED.test(tx.signature);
 
 export interface KeyRecord {
   address: string;
@@ -85,6 +98,9 @@ function hashOf(tx: Tx): string {
   if (!h) hashCache.set(tx, (h = txHash(tx)));
   return h;
 }
+
+/** A transaction's hash, also for one whose signature a store replaced by "#" and its hash (see rememberTxHash). */
+export const txHashOf = (tx: Tx): string => hashOf(tx);
 
 /** For a store that keeps the hash of a transaction in place of its signature. Only for blocks that were
  *  checked in full before they were saved. For a block from outside, only if txRoot is compared afterwards. */
@@ -281,8 +297,9 @@ const falconProblem = (tx: Tx, height: number): string | null =>
     : null;
 
 export function headerBytes(b: Omit<Block, 'hash' | 'signature' | 'txs'>): Uint8Array {
-  const { height, prevHash, timestamp, proposer, txRoot, stateRoot } = b;
-  return utf8ToBytes(`COGITO_BLOCK_V1|${canonicalJson({ height, prevHash, timestamp, proposer, txRoot, stateRoot })}`);
+  const { height, prevHash, timestamp, proposer, txRoot, stateRoot, history } = b;
+  // `history` is there only on the history store's epoch blocks; without it the bytes are exactly as before.
+  return utf8ToBytes(`COGITO_BLOCK_V1|${canonicalJson({ height, prevHash, timestamp, proposer, txRoot, stateRoot, history })}`);
 }
 
 /** One signature to check, and everything needed to do it on another thread. */
@@ -297,12 +314,16 @@ export interface SignatureJob {
 
 /** Covers every transaction in order. With batched answers, an answer counts twice: without its signature and with it. */
 export function computeTxRoot(txs: Tx[], height = 0): string {
+  // From the Dovetail height every transaction counts twice: without its signature, and its hash. So the root is the same
+  // whether a signature is in the block, in its proof, or deleted, and a transaction without one can still not be altered.
+  if (height > PARAMS.dovetail.fromHeight) return sha3Hex(`COGITO_TXROOT_V3|${txs.map((t) => txBodyId(t) + hashOf(t)).join('|')}`);
   if (!answersBatched(height)) return sha3Hex(txs.map(hashOf).join(''));
   return sha3Hex(`COGITO_TXROOT_V2|${txs.map((t) => (isAnswer(t) ? answerId(t) + hashOf(t) : hashOf(t))).join('|')}`);
 }
 
 /** Has block `height` more transactions than it may, of either kind? */
 function tooMany(txs: Tx[], height: number): string | null {
+  if (feesCharged(height) && txs.reduce((n, t) => n + txFeeBytes(t), 0) > PARAMS.fees.maxBlockBytes) return `more than ${PARAMS.fees.maxBlockBytes} bytes of transactions`;
   const answers = answersBatched(height) ? txs.filter(isAnswer).length : 0;
   if (upgraded(height) && txs.length - answers > maxTxPerBlock(height)) return `more than ${maxTxPerBlock(height)} transactions`;
   return answers > PARAMS.batching.maxAnswersPerBlock ? `more than ${PARAMS.batching.maxAnswersPerBlock} mining answers` : null;
@@ -369,6 +390,21 @@ export class Chain {
   private verified = new WeakSet<Tx>();
   /** Signatures found valid ahead of time, on other threads, and the public key each was checked with. */
   private readonly checkedWith = new WeakMap<Tx, string>();
+  /** The original signatures of the transactions this validator folded into its recent blocks' proofs, by height. */
+  private readonly folded = new Map<number, { hash: string; signature: string }[]>();
+  /** History store (PARAMS.storage): every epoch whose root a header carries, oldest first, and the height that carried it. */
+  readonly epochs: (EpochHistory & { carriedAt: number })[] = [];
+  /** The blocks of epochs whose root is not carried yet, as the history keeps them. */
+  private readonly epochBlocks = new Map<number, Uint8Array[]>();
+  /** Storage proofs per account: the last one's height, how many, and what they were paid. */
+  private storageProofs = new Map<string, { lastHeight: number; count: number; paidUnits: number }>();
+  /** Private pools (PARAMS.privacy), by pool number: their deposits in order, the roots of their tree after each block that
+   *  added some (with how many leaves each covers), and how many withdrawals they paid. */
+  private privatePools = new Map<number, { leaves: string[]; roots: { root: string; height: number; leaves: number }[]; withdrawn: number }>();
+  /** Spent nullifiers, with the height that spent each. */
+  private nullifiers = new Map<string, number>();
+  /** Withdrawals whose proof this node already found valid, and the binding it was checked with. */
+  private readonly proofChecked = new WeakMap<Tx, string>();
 
   constructor(genesis: Genesis, store: BlockStore = new MemoryBlocks()) {
     if (genesis.chainId !== PARAMS.chainId) throw new Error(`genesis chainId ${genesis.chainId} != ${PARAMS.chainId}`);
@@ -527,6 +563,14 @@ export class Chain {
     this.checkedWith.set(job.tx, job.publicKeyHex);
   }
 
+  /** The public key that must have signed `tx`, as the chain stands now (undefined: no such key). */
+  private signingKey(tx: Tx): string | undefined {
+    if (tx.publicKey !== undefined) return tx.publicKey;
+    const signer = tx.signer ?? tx.from;
+    const acct = this.accounts.get(tx.from);
+    return (signer === tx.from ? acct?.rootKey : acct?.keys.get(signer))?.publicKey;
+  }
+
   /** Signature check for txs that leave out their public key: verify against the key stored on-chain. */
   private checkSignature(tx: Tx): string | null {
     if (tx.publicKey !== undefined) return null; // already verified by checkTxStateless
@@ -580,8 +624,8 @@ export class Chain {
   /** COGITA burned by sealing the answer in `tx`, if it seals one, in block `height`. */
   private miningFee(tx: Tx, height: number): number {
     if (!upgraded(height)) return 0;
-    if (tx.payload.type === 'commit') return PARAMS.upgrade.commitFeeUnits;
-    return tx.payload.type === 'reveal' && tx.payload.next !== undefined ? PARAMS.upgrade.joinedCommitFeeUnits : 0;
+    if (tx.payload.type === 'commit') return commitFeeUnits(height);
+    return tx.payload.type === 'reveal' && tx.payload.next !== undefined ? joinedCommitFeeUnits(height) : 0;
   }
 
   /** Coins in the wallet and staked, on its own or with validators. Coins on their way out of a stake do not count. */
@@ -602,7 +646,7 @@ export class Chain {
 
   /** Why this account cannot seal an answer in the next block for lack of coins, or null. */
   miningProblem(address: string): string | null {
-    return this.miningFeeProblem(address, upgraded(this.height + 1) ? PARAMS.upgrade.joinedCommitFeeUnits : 0);
+    return this.miningFeeProblem(address, upgraded(this.height + 1) ? joinedCommitFeeUnits(this.height + 1) : 0);
   }
 
   private burnMiningFee(tx: Tx, height: number, key: KeyRecord | undefined, timestamp: number): void {
@@ -615,6 +659,23 @@ export class Chain {
 
   /** Full validation of `tx` for block `height` at `timestamp`. Mutates state only if valid and `apply` is set. */
   private processTx(tx: Tx, height: number, timestamp: number, apply: boolean, signatureChecked = false): string | null {
+    if (!feesCharged(height) || !tx || typeof tx !== 'object' || !tx.payload || typeof tx.payload !== 'object') return this.processTxBody(tx, height, timestamp, apply, signatureChecked);
+    // The fee for its bytes comes off first, so every other check sees the balance that is left; it goes back if the
+    // transaction is refused, or when it is only being checked.
+    const memo = tx.payload.type === 'transfer' ? tx.payload.memo : undefined;
+    if (typeof memo === 'string' && utf8ToBytes(memo).length > PARAMS.fees.maxMemoBytes) return `memo longer than ${PARAMS.fees.maxMemoBytes} bytes`;
+    const fee = txFeeUnits(tx);
+    // A withdrawal pays its fee out of what it takes from the pool, so it can come from a new account with nothing in it.
+    if (tx.payload.type === 'private_withdraw') return this.processTxBody(tx, height, timestamp, apply, signatureChecked, fee);
+    if ((this.accounts.get(tx.from)?.balance ?? 0) < fee) return `this transaction burns a fee of ${fee / 10 ** PARAMS.decimals} ${PARAMS.ticker} for its ${txFeeBytes(tx)} bytes; balance too low`;
+    this.account(tx.from).balance -= fee;
+    const err = this.processTxBody(tx, height, timestamp, apply, signatureChecked);
+    if (err || !apply) this.account(tx.from).balance += fee;
+    else this.burnedUnits += fee;
+    return err;
+  }
+
+  private processTxBody(tx: Tx, height: number, timestamp: number, apply: boolean, signatureChecked: boolean, payoutFee = 0): string | null {
     const err = checkTxStateless(tx, { verifySignature: !signatureChecked && (tx?.publicKey === undefined || this.checkedWith.get(tx) !== tx.publicKey) });
     if (err) return err;
     if (tx.genesis !== this.genesisHash) return GENESIS_MISMATCH;
@@ -631,9 +692,9 @@ export class Chain {
     const p = tx.payload;
     const hash = hashOf(tx);
     const allowed: Record<string, string[]> = {
-      root: ['transfer', 'commit', 'reveal', 'key_add', 'key_remove', 'set_referrer', 'name_claim', 'name_transfer', 'name_release', 'stake', 'unstake', 'validator_register', 'validator_exit', 'heartbeat', 'team_join', 'team_leave'],
-      device: ['transfer', 'commit', 'reveal', 'key_remove', 'set_referrer', 'name_claim', 'name_transfer', 'name_release', 'stake', 'unstake', 'heartbeat', 'team_join', 'team_leave'],
-      mining: ['commit', 'reveal', 'key_remove', 'heartbeat'],
+      root: ['transfer', 'commit', 'reveal', 'key_add', 'key_remove', 'set_referrer', 'name_claim', 'name_transfer', 'name_release', 'stake', 'unstake', 'validator_register', 'validator_exit', 'heartbeat', 'team_join', 'team_leave', 'storage_proof', 'private_deposit', 'private_withdraw'],
+      device: ['transfer', 'commit', 'reveal', 'key_remove', 'set_referrer', 'name_claim', 'name_transfer', 'name_release', 'stake', 'unstake', 'heartbeat', 'team_join', 'team_leave', 'storage_proof', 'private_withdraw'],
+      mining: ['commit', 'reveal', 'key_remove', 'heartbeat', 'storage_proof'],
     };
     if (!allowed[auth.role].includes(p.type)) return `a ${auth.role} key cannot sign ${p.type} transactions`;
 
@@ -828,6 +889,54 @@ export class Chain {
       t.members.push(tx.from);
       this.memberTeam.set(tx.from, p.team);
       this.questEvent(tx.from, 'team', height, timestamp);
+    } else if (p.type === 'storage_proof') {
+      const S = PARAMS.storage;
+      if (!storageOn(height)) return 'the history store is not switched on yet';
+      if (p.height >= height || p.height < height - S.challengeMaxAgeBlocks) return `the challenge must be one of the last ${S.challengeMaxAgeBlocks} blocks`;
+      const last = this.storageProofs.get(tx.from)?.lastHeight;
+      if (last !== undefined && height - last < S.proofEveryBlocks) return `one storage proof every ${S.proofEveryBlocks} blocks`;
+      const problem = storageProofProblem(this.hashes[p.height], tx.from, this.epochs.filter((e) => e.carriedAt <= p.height), p.slices);
+      if (problem) return problem;
+      if (!apply) return null;
+      const paid = height > S.rewardFromHeight ? S.rewardUnits : 0;
+      const rec = this.storageProofs.get(tx.from) ?? { lastHeight: 0, count: 0, paidUnits: 0 };
+      this.storageProofs.set(tx.from, { lastHeight: height, count: rec.count + 1, paidUnits: rec.paidUnits + paid });
+      if (paid) this.account(tx.from).balance += paid;
+    } else if (p.type === 'private_deposit') {
+      if (!privacyOn(height)) return 'private transfers are not switched on yet';
+      const amount = PARAMS.privacy.poolUnits[p.pool];
+      if (acct.balance < amount) return 'insufficient balance';
+      const pool = this.privatePools.get(p.pool);
+      if (pool && pool.leaves.length >= 1 << 20) return 'this pool is full';
+      if (pool?.leaves.includes(p.commitment)) return 'this commitment is already in the pool: make a new note';
+      if (!apply) return null;
+      this.account(tx.from).balance -= amount;
+      if (pool) pool.leaves.push(p.commitment);
+      else this.privatePools.set(p.pool, { leaves: [p.commitment], roots: [], withdrawn: 0 });
+    } else if (p.type === 'private_withdraw') {
+      const P = PARAMS.privacy;
+      if (!privacyOn(height)) return 'private transfers are not switched on yet';
+      const amount = P.poolUnits[p.pool];
+      if (payoutFee >= amount) return `this withdrawal burns a fee of ${payoutFee / 10 ** PARAMS.decimals} ${PARAMS.ticker} for its ${txFeeBytes(tx)} bytes, more than the pool pays`;
+      if (this.nullifiers.has(p.nullifier)) return 'this deposit was already withdrawn';
+      const pool = this.privatePools.get(p.pool);
+      if (!pool || pool.leaves.length <= pool.withdrawn) return 'nothing to withdraw in this pool';
+      const at = pool.roots.findIndex((r) => r.root === p.root);
+      if (at < 0 || at < pool.roots.length - P.rootsKept) return 'not one of the pool\'s recent roots';
+      if (height - pool.roots[at].height < P.minDelayBlocks) return `this root is too new: wait until block ${pool.roots[at].height + P.minDelayBlocks}`;
+      const bind = withdrawalBinding(PARAMS.chainId, p.pool, p.to, tx.from);
+      if (this.proofChecked.get(tx) !== bind) {
+        const backend = getPrivacyBackend();
+        if (!backend) return 'this node cannot check private withdrawals: it needs the private-pool program (docs/PRIVATE-TRANSFERS.md)';
+        if (!backend.verify(p.root, p.nullifier, bind, hexToBytes(p.proof))) return 'bad withdrawal proof';
+        this.proofChecked.set(tx, bind);
+      }
+      if (!apply) return null;
+      this.nullifiers.set(p.nullifier, height);
+      pool.withdrawn++;
+      this.account(p.to).balance += amount - payoutFee;
+      this.burnedUnits += payoutFee;
+      this.indexAccountTx(p.to, hash);
     } else if (p.type === 'team_leave') {
       const name = this.memberTeam.get(tx.from);
       if (!name) return 'not in a team';
@@ -897,11 +1006,15 @@ export class Chain {
       const e = this.processTx(tx, this.height + 1, now, false, true);
       if (e) return { ok: false, error: e };
     } else {
+      // A withdrawal's proof is checked only against the chain as it is, so it must be its account's only pending transaction.
+      if (tx.payload.type === 'private_withdraw') return { ok: false, error: 'a private withdrawal must be the only pending transaction of its account' };
       const auth = this.authorize(tx, now);
       if (typeof auth === 'string') return { ok: false, error: auth };
       const next = this.height + 1;
-      const spent = pendingFromSender.reduce((s, t) => s + (t.payload.type === 'transfer' ? t.payload.amount : this.miningFee(t, next)), 0);
-      if (tx.payload.type === 'transfer' && acct.balance - spent < tx.payload.amount) return { ok: false, error: 'insufficient balance' };
+      const byteFee = (t: Tx) => (feesCharged(next) && t.payload.type !== 'private_withdraw' ? txFeeUnits(t) : 0);
+      const amount = (t: Tx) => (t.payload.type === 'transfer' ? t.payload.amount : t.payload.type === 'private_deposit' ? PARAMS.privacy.poolUnits[t.payload.pool] ?? 0 : 0);
+      const spent = pendingFromSender.reduce((s, t) => s + (amount(t) || this.miningFee(t, next)) + byteFee(t), 0);
+      if (acct.balance - spent < amount(tx) + byteFee(tx)) return { ok: false, error: feesCharged(next) ? 'insufficient balance for the amount and the fee' : 'insufficient balance' };
       const feeErr = this.miningFeeProblem(tx.from, this.miningFee(tx, next), spent);
       if (feeErr) return { ok: false, error: feeErr };
     }
@@ -1261,6 +1374,7 @@ export class Chain {
     for (const d of this.delegations.values()) for (const r of d.values()) s += r.units;
     for (const v of this.validators.values()) s += v.bondUnits;
     for (const u of this.unbonding) s += u.units;
+    for (const [n, pool] of this.privatePools) s += (pool.leaves.length - pool.withdrawn) * PARAMS.privacy.poolUnits[n];
     return s;
   }
 
@@ -1312,6 +1426,36 @@ export class Chain {
     this.removeSilentValidators(height, timestamp);
     this.settleIfDue(height, timestamp);
     this.dailyStakingCredits(height, timestamp);
+    this.updatePrivateRoots(height);
+  }
+
+  /** A pool that took deposits in this block gets a new root, which withdrawals may name once it is old enough. */
+  private updatePrivateRoots(height: number) {
+    for (const pool of this.privatePools.values()) {
+      if (pool.leaves.length === (pool.roots.at(-1)?.leaves ?? 0)) continue;
+      const backend = getPrivacyBackend();
+      if (!backend) throw new Error('this node cannot follow private pools: it needs the private-pool program (docs/PRIVATE-TRANSFERS.md)');
+      pool.roots.push({ root: backend.root(pool.leaves), height, leaves: pool.leaves.length });
+      if (pool.roots.length > PARAMS.privacy.rootsKept) pool.roots.splice(0, pool.roots.length - PARAMS.privacy.rootsKept);
+    }
+  }
+
+  /** A private pool as the chain holds it: its amount, deposits, withdrawals and recent roots (newest last). */
+  privatePool(pool: number): { units: number; deposits: number; withdrawals: number; roots: { root: string; height: number; leaves: number }[] } | null {
+    const units = PARAMS.privacy.poolUnits[pool];
+    if (units === undefined) return null;
+    const p = this.privatePools.get(pool);
+    return { units, deposits: p?.leaves.length ?? 0, withdrawals: p?.withdrawn ?? 0, roots: p?.roots.slice(-20) ?? [] };
+  }
+
+  /** A pool's deposits in order, which a wallet needs to prove a withdrawal. */
+  privateLeaves(pool: number): string[] {
+    return this.privatePools.get(pool)?.leaves.slice() ?? [];
+  }
+
+  /** The height that spent this nullifier, or null. */
+  nullifierSpent(nullifier: string): number | null {
+    return this.nullifiers.get(nullifier) ?? null;
   }
 
   /** A quest's event happened: remember it, and award it if the account has enough correct answers. */
@@ -1535,7 +1679,11 @@ export class Chain {
       unbonding: this.unbonding,
       teams: sorted(this.teams),
     };
-    return sha3Hex(`COGITO_STATE_V07|${lines.join('\n')}|${canonicalJson(rest)}`);
+    const root = sha3Hex(`COGITO_STATE_V07|${lines.join('\n')}|${canonicalJson(rest)}`);
+    if (!this.privatePools.size) return root;
+    // Private pools, once there are any: each pool's size, last root and withdrawals, and every spent nullifier.
+    const pools = [...this.privatePools.entries()].sort(([a], [b]) => a - b).map(([n, p]) => [n, p.leaves.length, p.roots.at(-1)?.root ?? null, p.withdrawn]);
+    return sha3Hex(`${root}|COGITO_PRIVATE_V1|${canonicalJson(pools)}|${sha3Hex([...this.nullifiers.keys()].sort().join(''))}`);
   }
 
   // ---------- blocks ----------
@@ -1557,16 +1705,25 @@ export class Chain {
     let answerPlaces = batched ? PARAMS.batching.maxAnswersPerBlock : 0;
     /** Senders with a transaction that did not fit: the ones after it must wait too, for the next block. */
     const waiting = new Set<string>();
+    /** ML-DSA-87 signatures that may go into a Dovetail proof, with the key each must be checked with. */
+    const foldable: { tx: Tx; key: string }[] = [];
+    const version = proofVersion(height);
+    const folding = getAggregator(version) !== null;
+    let bytesLeft = feesCharged(height) ? PARAMS.fees.maxBlockBytes : Infinity;
     for (const tx of this.mempool) {
       if (places + answerPlaces === 0) break;
       if (skippedSenders.has(tx.from) || waiting.has(tx.from)) continue;
       const answer = batched && isAnswer(tx);
-      if ((answer ? answerPlaces : places) === 0) {
+      if ((answer ? answerPlaces : places) === 0 || txFeeBytes(tx) > bytesLeft) {
         waiting.add(tx.from);
         continue;
       }
+      // The key as it stands before the transaction: it may remove its own key.
+      const key = folding && tx.alg === 'ML-DSA-87' && !answer ? this.signingKey(tx) : undefined;
       if (this.deviceLimitProblem(tx, timestamp) === null && this.processTx(tx, height, timestamp, true, this.verified.has(tx)) === null) {
         included.push(tx);
+        if (bytesLeft !== Infinity) bytesLeft -= txFeeBytes(tx);
+        if (key) foldable.push({ tx, key });
         if (answer) answerPlaces--;
         else places--;
       }
@@ -1575,10 +1732,89 @@ export class Chain {
     const includedSet = new Set(included);
     this.setMempool(this.mempool.filter((t) => !includedSet.has(t) && !skippedSenders.has(t.from)));
     this.endOfBlock(height, timestamp);
-    const header = { height, prevHash: this.tipHash, timestamp, proposer: validator.address, txRoot: computeTxRoot(included, height), stateRoot: this.stateRoot(height) };
+    const folded = version === null ? null : this.foldSignatures(foldable, version);
+    const txs = folded ? included.map((t) => (folded.covered.has(t) ? { ...t, signature: `@${hashOf(t)}` } : t)) : included;
+    const carried = epochCarriedBy(height);
+    const header = { height, prevHash: this.tipHash, timestamp, proposer: validator.address, txRoot: computeTxRoot(txs, height), stateRoot: this.stateRoot(height), ...(carried === null ? {} : { history: this.epochHistory(carried) }) };
     const bytes = headerBytes(header);
-    const block: Block = { ...header, txs: included, hash: sha3Hex(bytes), signature: sign(validator.alg, validator.secretKey, bytes) };
+    const block: Block = { ...header, txs, hash: sha3Hex(bytes), signature: sign(validator.alg, validator.secretKey, bytes) };
+    if (folded) {
+      block.sigProof = folded.proof;
+      block.sigProofVersion = version!;
+      this.folded.set(height, [...folded.covered].map((t) => ({ hash: hashOf(t), signature: t.signature })));
+      this.folded.delete(height - 1_000);
+    }
     return this.commitUnsaved(block);
+  }
+
+  /**
+   * One Dovetail proof for as many of these signatures as it can take, in block order. Null when there are too few to be
+   * worth it, or the proof cannot be made (for instance a signature Dovetail cannot prove): the block then keeps them all.
+   */
+  private foldSignatures(foldable: { tx: Tx; key: string }[], version: number): { covered: Set<Tx>; proof: string } | null {
+    const aggregator = getAggregator(version);
+    if (!aggregator || foldable.length < PARAMS.dovetail.minSignatures) return null;
+    const records: AggregateRecord[] = [];
+    const signatures: Uint8Array[] = [];
+    const lengths: number[] = [];
+    const covered = new Set<Tx>();
+    for (const { tx, key } of foldable) {
+      if (records.length === MAX_RECORDS) break;
+      if (key.length !== 2 * PUBLIC_KEY_BYTES['ML-DSA-87'] || tx.signature.length !== 2 * SIG_BYTES['ML-DSA-87']) continue;
+      const message = signingBytes(tx);
+      if (paddedMessageBytes([...lengths, message.length]) > MAX_TOTAL_MESSAGE_BYTES) continue;
+      lengths.push(message.length);
+      records.push({ publicKey: hexToBytes(key), message });
+      signatures.push(hexToBytes(tx.signature));
+      covered.add(tx);
+    }
+    if (records.length < PARAMS.dovetail.minSignatures) return null;
+    try {
+      const proof = aggregator.prove(padded(records), padded(signatures));
+      return proof ? { covered, proof: bytesToHex(proof) } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** The original signatures this validator folded into block `height`'s proof, while it still has them (recent blocks only). */
+  foldedSignatures(height: number): { hash: string; signature: string }[] | undefined {
+    return this.folded.get(height);
+  }
+
+  /**
+   * Are these the original signatures of `block`'s folded transactions? Each must give the transaction the very hash the block
+   * names for it, and be valid for the key the chain holds for it now. The check that stands on its own, without Dovetail.
+   */
+  originalSignaturesProblem(block: Block, list: { hash: string; signature: string }[]): string | null {
+    const byHash = new Map(list.map((e) => [e.hash, e.signature]));
+    const folded = block.txs.filter(isAggregated);
+    if (list.length !== folded.length) return `${list.length} signatures for ${folded.length} folded transactions`;
+    for (const t of folded) {
+      const signature = byHash.get(t.signature.slice(1));
+      if (typeof signature !== 'string' || !/^[0-9a-f]+$/.test(signature)) return `no signature for ${t.signature.slice(1)}`;
+      const original: Tx = { ...t, signature };
+      if (txHash(original) !== t.signature.slice(1)) return `the signature for ${t.signature.slice(1)} does not give its hash`;
+      const key = this.signingKey(original);
+      if (!key || !verifyTxSignature(original, key)) return `the signature for ${t.signature.slice(1)} is not valid`;
+    }
+    return null;
+  }
+
+  /** The transactions of `block` whose signatures are in its Dovetail proof, after the rules on which may be. */
+  private aggregatedIn(block: Block, height: number): Tx[] {
+    const txs = block.txs.filter(isAggregated);
+    if (block.sigProof === undefined && block.sigProofVersion === undefined && !txs.length) return [];
+    if (!signaturesAggregated(height)) throw new Error(height > PARAMS.dovetail.untilHeight ? `signature proofs are switched off after block ${PARAMS.dovetail.untilHeight}` : `signature proofs are allowed only after block ${PARAMS.dovetail.fromHeight}`);
+    if (block.sigProofVersion !== proofVersion(height)) throw new Error(`block ${height} must use Dovetail version ${proofVersion(height)} for its signature proof`);
+    if (typeof block.sigProof !== 'string' || block.sigProof.length > 2 * 512 * 1024 || !/^(?:[0-9a-f]{2})+$/.test(block.sigProof)) throw new Error('bad signature proof');
+    if (!txs.length || txs.length > MAX_RECORDS) throw new Error(`a signature proof covers 1 to ${MAX_RECORDS} transactions`);
+    for (const t of txs) {
+      if (t.alg !== 'ML-DSA-87') throw new Error('only ML-DSA-87 signatures can be in a signature proof');
+      if (answersBatched(height) && isAnswer(t)) throw new Error('batched mining answers keep their own signatures');
+    }
+    if (!getAggregator(block.sigProofVersion)) throw new Error(`this node cannot check signature proofs: it needs the Dovetail program for version ${block.sigProofVersion} (docs/DOVETAIL.md)`);
+    return txs;
   }
 
   private commitUnsaved(block: Block): Block {
@@ -1614,6 +1850,11 @@ export class Chain {
     if (!opts.trusted && !opts.signaturesChecked && !verify(v.alg, v.publicKey, bytes, block.signature)) throw new Error('bad block signature');
     const crowded = tooMany(block.txs, height);
     if (crowded) throw new Error(crowded);
+    const carried = epochCarriedBy(height);
+    if (carried === null ? block.history !== undefined : block.history === undefined) throw new Error(carried === null ? `block ${height} must not carry a history root` : `block ${height} must carry the history root of epoch ${carried}`);
+    // The root is worked out from the epoch's blocks; a node reloading blocks it checked itself takes the header's.
+    if (carried !== null && !opts.trusted && canonicalJson(block.history) !== canonicalJson(this.epochHistory(carried))) throw new Error(`block ${height}: wrong history root for epoch ${carried}`);
+    const aggregated = new Set(opts.signaturesChecked ? [] : this.aggregatedIn(block, height));
     // Old answers may come without their signatures, all of a block or none. txRoot still covers each answer, and the
     // hash that stands in for its signature, so nothing can be altered. That the miner signed it is then the word of
     // the validator that signed the block, and of every node that checked it in time.
@@ -1627,15 +1868,27 @@ export class Chain {
     if (computeTxRoot(block.txs, height) !== block.txRoot) throw new Error('bad txRoot');
     const snap = opts.atomic === false ? null : this.snapshot();
     try {
+      // Each signature in the proof counts as checked with the key the chain holds for it right then; the proof is checked
+      // once all are known, and if it fails the whole block is undone.
+      const records: AggregateRecord[] = [];
       for (const tx of block.txs) {
+        if (aggregated.has(tx)) {
+          const key = this.signingKey(tx);
+          if (key?.length === 2 * PUBLIC_KEY_BYTES['ML-DSA-87']) {
+            this.checkedWith.set(tx, key);
+            records.push({ publicKey: hexToBytes(key), message: signingBytes(tx) });
+          }
+        }
         const err = this.processTx(tx, height, block.timestamp, true, opts.signaturesChecked || withoutSignature.has(tx));
         if (err) throw new Error(`invalid tx in block ${height}: ${err}`);
       }
+      if (aggregated.size && (records.length !== aggregated.size || !getAggregator(block.sigProofVersion)!.verify(padded(records), hexToBytes(block.sigProof!)))) throw new Error(`bad signature proof in block ${height}`);
       this.endOfBlock(height, block.timestamp);
       if (!opts.trusted && this.stateRoot(height) !== block.stateRoot) throw new Error(`stateRoot mismatch at ${height}`);
       if (!opts.stored) this.store.append(block);
     } catch (e) {
       if (snap) this.restore(snap);
+      for (const tx of aggregated) this.checkedWith.delete(tx);
       throw e;
     }
     const included = new Set(block.txs.map(hashOf));
@@ -1658,6 +1911,8 @@ export class Chain {
       referralFrom: this.referralFrom, referralCarry: this.referralCarry, burnedUnits: this.burnedUnits,
       selfStakes: this.selfStakes, delegations: this.delegations, validators: this.validators, unbonding: this.unbonding,
       teams: this.teams, memberTeam: this.memberTeam, heartbeats: this.heartbeats, minedUnits: this.minedUnits, stakeDay: this.stakeDay,
+      storageProofs: this.storageProofs,
+      privatePools: this.privatePools, nullifiers: this.nullifiers,
       otherSpending: this.otherSpending,
     }));
   }
@@ -1673,12 +1928,34 @@ export class Chain {
     this.burnedUnits = s.burnedUnits;
     put(this.selfStakes, s.selfStakes); put(this.delegations, s.delegations); put(this.validators, s.validators);
     put(this.teams, s.teams); put(this.memberTeam, s.memberTeam); put(this.heartbeats, s.heartbeats); put(this.minedUnits, s.minedUnits);
+    put(this.storageProofs, s.storageProofs);
+    put(this.privatePools, s.privatePools); put(this.nullifiers, s.nullifiers);
     put(this.otherSpending, s.otherSpending);
     this.unbonding = s.unbonding;
     this.stakeDay = s.stakeDay;
   }
 
+  /** An account's storage proofs (PARAMS.storage): the last one's height, how many, and what they were paid. */
+  storageStats(address: string): { lastHeight: number; count: number; paidUnits: number } {
+    return this.storageProofs.get(address) ?? { lastHeight: 0, count: 0, paidUnits: 0 };
+  }
+
+  /** What the header after epoch `epoch` carries, from its blocks. */
+  private epochHistory(epoch: number): EpochHistory {
+    return buildEpoch(epoch, this.epochBlocks.get(epoch) ?? []).history;
+  }
+
   private commitBlock(block: Block): void {
+    if (block.history) {
+      this.epochs.push({ ...block.history, carriedAt: block.height });
+      this.epochBlocks.delete(block.history.epoch);
+    }
+    const e = epochOf(block.height);
+    if (e >= 0) {
+      let list = this.epochBlocks.get(e);
+      if (!list) this.epochBlocks.set(e, (list = []));
+      list.push(blockHistoryBytes(block, hashOf));
+    }
     block.txs.forEach((tx, index) => this.txIndex.set(hashOf(tx), { height: block.height, index }));
     this.tip = block;
     this.hashes.push(block.hash);

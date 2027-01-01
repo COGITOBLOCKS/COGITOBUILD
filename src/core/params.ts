@@ -130,6 +130,72 @@ export const PARAMS = {
      *  not hours, so a pause of the chain itself never removes anyone. */
     validatorMaxSilentBlocks: 21_600,
   },
+  /**
+   * More transactions and shorter rounds, for every block ABOVE fromHeight (see schedule.ts). Off: NOT_SCHEDULED. Blocks stay
+   * 8 s; a round is 3 blocks (24 s: the nearest whole number of 8 s blocks to 20 s) and pays in proportion, so the coins made
+   * per day stay the same, and so does the mining fee per day. fromHeight must be at the end of a round of the upgrade above:
+   * upgrade.fromHeight plus a multiple of upgrade.roundBlocks. Every node must run the new numbers first; never change it once reached.
+   */
+  throughput: {
+    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_THROUGHPUT_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
+    blockTimeMs: DEV_FAST ? 400 : 8_000,
+    roundBlocks: 3,
+    maxTxPerBlock: 2_500,
+    heartbeatMaxAgeBlocks: 75,
+    roundRewardUnits: 60_000_000, // 60 COGITA: 200 × 24 s / 80 s
+    commitFeeUnits: 120_000, // 0.12 COGITA
+    joinedCommitFeeUnits: 30_000, // 0.03 COGITA
+  },
+  /**
+   * A fee per byte and a byte cap per block, for every block ABOVE fromHeight. Off: NOT_SCHEDULED. A transaction's bytes are
+   * everything in it but its signature (txFeeBytes in tx.ts), so the first one an account sends pays for its 2.6 KB public
+   * key, and later ones, which only name the key, pay for little. The fee is burned. Receiving costs nothing, and an account
+   * needs no deposit. Memos are counted in bytes from then on. Every node must run the new numbers first.
+   */
+  fees: {
+    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_FEES_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
+    unitsPerByte: 5, // a plain transfer of ~500 bytes: 0.0025 COGITA; the first, with its public key: ~0.03
+    maxBlockBytes: 2_000_000,
+    maxMemoBytes: 64,
+  },
+  /**
+   * The miner history store (src/core/history.ts), for every block ABOVE fromHeight. Off: NOT_SCHEDULED. Each epoch's blocks
+   * become erasure-coded pieces (any half rebuilds them); the block after an epoch carries their Merkle root; an address keeps
+   * about holdPercent of the pieces and may prove it once every proofEveryBlocks, for rewardUnits. It is an optional role:
+   * mining answers never need it. Until rewardFromHeight, proofs are checked and counted but not paid (the trial weeks).
+   * Every node must run the new numbers first; never change fromHeight or the sizes once reached.
+   */
+  storage: {
+    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_STORAGE_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
+    epochBlocks: DEV_FAST ? 20 : 10_800, // a day of 8 s blocks
+    dataPieces: 16, // and 16 parity pieces: 32 an epoch
+    sliceBytes: 256,
+    holdPercent: DEV_FAST ? Number(process.env.COGITO_DEV_STORAGE_HOLD || 1) : 1,
+    slicesPerProof: 4,
+    proofEveryBlocks: DEV_FAST ? 5 : 75, // 10 minutes of 8 s blocks
+    /** A proof answers the challenge of one of the last this many blocks. */
+    challengeMaxAgeBlocks: 5,
+    rewardUnits: 1_000_000, // 1 COGITA a proof
+    rewardFromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_STORAGE_REWARD_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
+  },
+  /**
+   * Private transfers (src/core/private.ts, docs/PRIVATE-TRANSFERS.md), for every block ABOVE fromHeight. Off: NOT_SCHEDULED. Fixed-amount
+   * pools; a withdrawal proves with a Plonky3 STARK that it owns some deposit, without saying which, and must use a tree root
+   * at least minDelayBlocks old. They cost more only through the fee per byte (PARAMS.fees): a proof is about 220 KB.
+   * Every node needs the private-pool program (native/private) built from `revision`. Unaudited: testnet only.
+   */
+  privacy: {
+    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_PRIVACY_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
+    poolUnits: [10_000_000, 100_000_000, 1_000_000_000] as number[], // 10, 100 and 1,000 COGITA
+    minDelayBlocks: DEV_FAST ? 3 : 450, // an hour of 8 s blocks
+    /** How many of a pool's newest roots a withdrawal may name (once they are old enough). */
+    rootsKept: 1_000,
+    /** A deposit may carry its note sealed for a viewing key, up to this many bytes. */
+    maxNoteBytes: 1_300,
+    maxProofBytes: 400_000,
+    /** The Plonky3 commit the private-pool program is built from. */
+    revision: '0d803737b681774186cd283b1fd2d8e493655c82',
+  },
   maxPendingPerAccount: 8,
   /**
    * Crypto agility: every key, address and signature carries an algorithm tag.
@@ -157,6 +223,31 @@ export const PARAMS = {
     fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_BATCH_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
     maxAnswersPerBlock: 1_000,
     keepSignaturesMs: 7 * 24 * 60 * 60_000,
+  },
+  /**
+   * Dovetail signature aggregation, for every block ABOVE fromHeight. Off: NOT_SCHEDULED. The validator may fold the
+   * ML-DSA-87 signatures of a block into one proof (src/core/aggregate.ts, docs/DOVETAIL.md); each transaction then keeps
+   * only "@" and its hash in place of its signature. Every node needs the Dovetail program to check such blocks, and must
+   * run the new numbers before the height. Never change fromHeight once reached. Unaudited research code: testnet only.
+   */
+  dovetail: {
+    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_DOVETAIL_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
+    /** No block ABOVE this height may carry a proof: the way back to plain signatures. Set it at an announced height. */
+    untilHeight: DEV_FAST ? Number(process.env.COGITO_DEV_DOVETAIL_UNTIL || NOT_SCHEDULED) : NOT_SCHEDULED,
+    /** How long the validator, and nodes set to keep them (COGITO_KEEP_ORIGINAL_SIGNATURES=1), keep the original signatures of
+     *  folded transactions, so each one can still be checked on its own while Dovetail is unaudited. Node policy, not a block rule. */
+    keepOriginalSignaturesMs: 60 * 60_000,
+    /** A block folds its signatures only when it has at least this many: below it, one proof is bigger than they are. */
+    minSignatures: 25,
+    /**
+     * Which Dovetail a block's proof is made with: each entry from the block above its fromHeight, and a block must name the
+     * version of its height in sigProofVersion. A new version is added here at an announced height, never in place of an
+     * old one, and every node keeps every version's program, so old blocks still check. revision pins the exact Dovetail code
+     * (its git commit); the node refuses a program built from anything else.
+     */
+    versions: [
+      { version: 1, fromHeight: 0, revision: 'fe0def4a40b4dd5c42de56b6b4d7df32be4491d1' },
+    ] as { version: number; fromHeight: number; revision: string }[],
   },
 } as const;
 

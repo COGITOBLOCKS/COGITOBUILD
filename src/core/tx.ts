@@ -2,6 +2,7 @@
 // carries its algorithm tag and public key, so verification needs no prior state.
 
 import { PARAMS } from './params.ts';
+import { isDigest } from './private.ts';
 import { canonicalJson, isAddress, isKeyAddress, isSigAlg, PUBLIC_KEY_BYTES, SIG_BYTES, addressFromPublicKey, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type SigAlg } from './crypto.ts';
 
 /** Self-reported identity of the AI doing the mining. Not verifiable; shown as such. */
@@ -39,7 +40,13 @@ export type TxPayload =
   | { type: 'heartbeat'; height: number; hash: string }
   /** Join a team (created on first join). One team at a time. Root or device key. */
   | { type: 'team_join'; team: string }
-  | { type: 'team_leave' };
+  | { type: 'team_leave' }
+  /** Proof of keeping history pieces (PARAMS.storage): the slices that block `height`'s challenge picks. Any key of the account. */
+  | { type: 'storage_proof'; height: number; slices: { data: string; path: string[] }[] }
+  /** Put a pool's fixed amount into the pool, behind a commitment (PARAMS.privacy). `note`: the note sealed for a viewing key. Root key only. */
+  | { type: 'private_deposit'; pool: number; commitment: string; note?: string }
+  /** Take a pool's amount out to `to`, with a proof that it owns some deposit in the tree with `root`. Any key of any account. */
+  | { type: 'private_withdraw'; pool: number; root: string; nullifier: string; to: string; proof: string };
 
 export interface Tx {
   chainId: string;
@@ -69,7 +76,29 @@ export function signingBytes(tx: UnsignedTx): Uint8Array {
 }
 
 export function txHash(tx: Tx): string {
+  // A signature folded into its block's Dovetail proof leaves the transaction's own hash behind.
+  if (typeof tx.signature === 'string' && SIGNATURE_AGGREGATED.test(tx.signature)) return tx.signature.slice(1);
   return sha3Hex(canonicalJson(tx));
+}
+
+const feeBytesCache = new WeakMap<Tx, number>();
+/** The bytes a transaction is charged for (PARAMS.fees): all of it but its signature, which has a fixed size or is in a proof. */
+export function txFeeBytes(tx: Tx): number {
+  let n = feeBytesCache.get(tx);
+  if (n === undefined) {
+    const { signature: _, ...rest } = tx;
+    feeBytesCache.set(tx, (n = utf8ToBytes(canonicalJson(rest)).length));
+  }
+  return n;
+}
+
+/** The fee for `tx` in units, once PARAMS.fees applies. Wallets add it to what they send. */
+export const txFeeUnits = (tx: Tx): number => txFeeBytes(tx) * PARAMS.fees.unitsPerByte;
+
+/** Everything in a transaction but its signature. From PARAMS.dovetail.fromHeight, txRoot covers each one with this. */
+export function txBodyId(tx: Tx): string {
+  const { signature: _, ...rest } = tx;
+  return sha3Hex(`COGITO_TXBODY_V1|${canonicalJson(rest)}`);
 }
 
 /** A mining answer, sealed or opened. */
@@ -83,6 +112,10 @@ export function answerId(tx: Tx): string {
 
 /** What takes the place of a deleted or archived signature: "#" and the hash of the transaction it belonged to. */
 export const SIGNATURE_GONE = /^#[0-9a-f]{64}$/;
+
+/** What takes the place of a signature folded into its block's Dovetail proof (PARAMS.dovetail): "@" and the transaction's hash.
+ *  Never valid in the mempool (txFormProblem wants a real signature), only in a block that carries the proof. */
+export const SIGNATURE_AGGREGATED = /^@[0-9a-f]{64}$/;
 
 export function buildTx(key: KeyPair, nonce: number, payload: TxPayload, genesis: string, opts: { keyKnown?: boolean } = {}): Tx {
   const unsigned: UnsignedTx = {
@@ -230,6 +263,26 @@ export function checkTxStateless(tx: Tx, opts: { verifySignature?: boolean } = {
     case 'team_join':
       if (nameProblem(p.team)) return `bad team name: ${nameProblem(p.team)}`;
       break;
+    case 'private_deposit':
+      if (!Number.isSafeInteger(p.pool) || p.pool < 0 || p.pool >= PARAMS.privacy.poolUnits.length) return 'no such pool';
+      if (!isDigest(p.commitment)) return 'bad commitment';
+      if (p.note !== undefined && (typeof p.note !== 'string' || p.note.length > 2 * PARAMS.privacy.maxNoteBytes || !/^([0-9a-f]{2})+$/.test(p.note))) return 'bad note';
+      break;
+    case 'private_withdraw':
+      if (!Number.isSafeInteger(p.pool) || p.pool < 0 || p.pool >= PARAMS.privacy.poolUnits.length) return 'no such pool';
+      if (!isDigest(p.root)) return 'bad root';
+      if (!isDigest(p.nullifier)) return 'bad nullifier';
+      if (!isAddress(p.to)) return 'bad recipient';
+      if (typeof p.proof !== 'string' || p.proof.length > 2 * PARAMS.privacy.maxProofBytes || !/^([0-9a-f]{2})+$/.test(p.proof)) return 'bad proof';
+      break;
+    case 'storage_proof':
+      if (!Number.isSafeInteger(p.height) || p.height < 1) return 'bad challenge height';
+      if (!Array.isArray(p.slices) || p.slices.length !== PARAMS.storage.slicesPerProof) return `a storage proof has ${PARAMS.storage.slicesPerProof} slices`;
+      for (const s of p.slices) {
+        if (!s || typeof s !== 'object' || typeof s.data !== 'string' || s.data.length !== 2 * PARAMS.storage.sliceBytes || !/^[0-9a-f]+$/.test(s.data)) return 'bad slice data';
+        if (!Array.isArray(s.path) || s.path.length > 64 || s.path.some((h) => typeof h !== 'string' || !/^[0-9a-f]{64}$/.test(h))) return 'bad slice path';
+      }
+      break;
     default:
       return 'unknown tx type';
   }
@@ -256,6 +309,9 @@ const PAYLOAD_FIELDS: Record<TxPayload['type'], string[]> = {
   heartbeat: ['height', 'hash'],
   team_join: ['team'],
   team_leave: [],
+  storage_proof: ['height', 'slices'],
+  private_deposit: ['pool', 'commitment', 'note'],
+  private_withdraw: ['pool', 'root', 'nullifier', 'to', 'proof'],
 };
 const isHex = (v: unknown, length: number) => typeof v === 'string' && v.length === length && /^[0-9a-f]+$/.test(v);
 
@@ -276,6 +332,7 @@ export function txFormProblem(tx: Tx): string | null {
     if (problem) return problem;
     for (const k of Object.keys(p.next)) if (k !== 'commitment' && k !== 'agent') return `unknown field "payload.next.${k.slice(0, 40)}"`;
   }
+  if (p.type === 'storage_proof') for (const s of p.slices) for (const k of Object.keys(s)) if (k !== 'data' && k !== 'path') return `unknown field "payload.slices.${k.slice(0, 40)}"`;
   const agent = p.type === 'commit' ? p.agent : p.type === 'reveal' ? p.next?.agent : undefined;
   if (agent) for (const k of Object.keys(agent)) if (k !== 'client' && k !== 'model') return `unknown field "payload.agent.${k.slice(0, 40)}"`;
   if (!isHex(tx.signature, 2 * SIG_BYTES[tx.alg])) return 'the signature must be lowercase hex of the right length';

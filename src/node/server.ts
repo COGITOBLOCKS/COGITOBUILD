@@ -15,13 +15,14 @@ import { generateKeyPair, keyPairFromSeed, isAddress, addressProblem, ADDRESS_PA
 
 const ACCOUNT_RE = new RegExp(`^/api/account/(${ADDRESS_PATTERN})$`);
 const ACCOUNT_TXS_RE = new RegExp(`^/api/account/(${ADDRESS_PATTERN})/txs$`);
-import { Chain, genesisHash, type Block, type Genesis } from '../core/chain.ts';
+import { Chain, genesisHash, txHashOf, type Block, type Genesis } from '../core/chain.ts';
+import { blockHistoryBytes, buildEpoch, pieceRootsOf, piecesKept } from '../core/history.ts';
 import { RateLimiter, envNumber } from './ratelimit.ts';
 import { BASE_HEADERS, pagePolicy } from './page-security.ts';
 import { nativeStatus } from '../core/native-mldsa.ts';
 import { loadNodeKeys, saveNodeKeys } from './keystore.ts';
 import { clientIpConfig, clientIpFrom, isLoopback } from './clientip.ts';
-import { blockTimeMs, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded, falconAllowed, answersBatched } from '../core/schedule.ts';
+import { blockTimeMs, commitFeeUnits, joinedCommitFeeUnits, roundBlocks, roundRewardUnits, scheduleProblem, seedHeight, settledRoundAt, upgraded, falconAllowed, answersBatched } from '../core/schedule.ts';
 import { FalconKeys } from './falcon-keys.ts';
 import { falconNotice, falconPhase } from '../core/falcon-notice.ts';
 import { buildTx, buildTxFor, isAnswer, txHash, nameProblem, namePriceUnits, normalizeName, type Tx } from '../core/tx.ts';
@@ -33,11 +34,26 @@ import { SignatureArchive } from './signature-archive.ts';
 import { PACKED_TYPE, packBlocks, unpackBlocks } from './packed-blocks.ts';
 import { SignatureWorkers } from './signature-workers.ts';
 import { fullTxChars, isArchived, SlimBlockFile } from './slim-file.ts';
+import { useDovetail } from './dovetail.ts';
+import { usePrivatePools } from './private.ts';
+import { OriginalSignatures } from './original-signatures.ts';
 
 const DATA = process.env.COGITO_DATA ?? join(process.cwd(), 'data');
 const PORT = Number(process.env.COGITO_PORT ?? 7777);
 const HOST = process.env.COGITO_HOST ?? '0.0.0.0';
 const PEER = process.env.COGITO_PEER?.replace(/\/$/, '');
+if (scheduleProblem()) throw new Error(`bad schedule in params.ts: ${scheduleProblem()}`);
+// Dovetail signature proofs (PARAMS.dovetail): the program is needed only once they are switched on, and then it must be there.
+const DOVETAIL = PARAMS.dovetail.fromHeight < NOT_SCHEDULED ? useDovetail() : null;
+if (PARAMS.dovetail.fromHeight < NOT_SCHEDULED && !DOVETAIL) throw new Error(`signature proofs start after block ${PARAMS.dovetail.fromHeight}, and this node has no Dovetail program: see docs/DOVETAIL.md`);
+// Private pools (PARAMS.privacy): the same, for the private-pool program.
+const PRIVATE_POOLS = PARAMS.privacy.fromHeight < NOT_SCHEDULED ? usePrivatePools() : null;
+if (PARAMS.privacy.fromHeight < NOT_SCHEDULED && !PRIVATE_POOLS) throw new Error(`private transfers start after block ${PARAMS.privacy.fromHeight}, and this node has no private-pool program: see docs/PRIVATE-TRANSFERS.md`);
+/** A transaction may be this large: a private withdrawal carries a proof of about 220 KB. */
+const TX_BODY_LIMIT = PRIVATE_POOLS ? 2 * PARAMS.privacy.maxProofBytes + 64 * 1024 : 64 * 1024;
+/** The original signatures of folded transactions, kept for about an hour: by the validator, and by nodes set to keep them. */
+const ORIGINALS = DOVETAIL && (!PEER || process.env.COGITO_KEEP_ORIGINAL_SIGNATURES === '1') ? new OriginalSignatures(join(DATA, 'original-signatures'), PARAMS.dovetail.keepOriginalSignaturesMs) : null;
+if (ORIGINALS) setInterval(() => ORIGINALS.prune(), 5 * 60_000).unref();
 // Node policy (not consensus): spam protection for POST /api/tx.
 const TX_RATE_PER_MIN = envNumber('COGITO_TX_RATE_PER_MIN', 30);
 const TX_RATE_BURST = envNumber('COGITO_TX_RATE_BURST', 20);
@@ -255,12 +271,41 @@ if (process.env.COGITO_PRUNE_ANSWERS === '1' && blockFile instanceof SlimBlockFi
   setInterval(prune, 3_600_000).unref();
 }
 
+// ---------- miner history store: an epoch's pieces, built from the saved blocks ----------
+const builtEpochs = new Map<number, ReturnType<typeof buildEpoch>>();
+function epochBuilt(epoch: number): ReturnType<typeof buildEpoch> | null {
+  const known = chain.epochs.find((e) => e.epoch === epoch);
+  if (!known) return null;
+  let built = builtEpochs.get(epoch);
+  if (!built) {
+    const first = PARAMS.storage.fromHeight + epoch * PARAMS.storage.epochBlocks + 1;
+    const blocks: Uint8Array[] = [];
+    for (let h = first; h < first + PARAMS.storage.epochBlocks; h++) {
+      const b = chain.getBlock(h);
+      if (!b) return null;
+      blocks.push(blockHistoryBytes(b, txHashOf));
+    }
+    built = buildEpoch(epoch, blocks);
+    if (built.history.root !== known.root) return null; // never serve pieces that do not match the header
+    builtEpochs.set(epoch, built);
+    if (builtEpochs.size > 3) builtEpochs.delete(builtEpochs.keys().next().value!);
+  }
+  return built;
+}
+
 // ---------- block production / sync ----------
 
 if (!PEER && validator) {
   const tick = () => {
     try {
       const b = chain.produceBlock(validator); // saved to disk before it counts
+      if (b.sigProof && ORIGINALS) {
+        try {
+          ORIGINALS.save(b.height, b.timestamp, chain.foldedSignatures(b.height) ?? []);
+        } catch (e) {
+          log(`could not keep the original signatures of block ${b.height}`, (e as Error).message);
+        }
+      }
       try {
         hub?.tick();
       } catch (e) {
@@ -287,6 +332,7 @@ if (!PEER && validator) {
   schedule();
   log(`validator ${validator.address}`);
   log(nativeStatus.enabled ? `signing with ${nativeStatus.backend}` : `signing with noble (pure JavaScript): ${nativeStatus.reason}`);
+  if (DOVETAIL) log(`signature proofs after block ${PARAMS.dovetail.fromHeight} with ${DOVETAIL}`);
 } else if (PEER) {
   const workers = new SignatureWorkers();
   let packed = true; // a peer that does not know this sends JSON
@@ -306,12 +352,28 @@ if (!PEER && validator) {
         } else blocks = (await res.json()) as Block[];
         if (!blocks.length) break;
         await workers.check(chain, blocks); // on every core; applyBlock checks whatever is left
-        for (const b of blocks) chain.applyBlock(b); // saves each block too, or leaves the chain unchanged
+        for (const b of blocks) {
+          chain.applyBlock(b); // saves each block too, or leaves the chain unchanged
+          if (b.sigProof && ORIGINALS && b.timestamp >= Date.now() - ORIGINALS.keepMs) await keepOriginals(b);
+        }
       }
     } catch (e) {
       log('sync error', (e as Error).message);
     }
     setTimeout(sync, 3000);
+  };
+  /** Fetch a new block's original signatures from the peer, check each one on its own, and keep them. Never stops the sync. */
+  const keepOriginals = async (b: Block) => {
+    try {
+      const r = await fetch(`${PEER}/api/block/${b.height}/original-signatures`, { signal: AbortSignal.timeout(10_000) });
+      if (!r.ok) return log(`block ${b.height}: the peer has no original signatures (${r.status})`);
+      const list = ((await r.json()) as { signatures: { hash: string; signature: string }[] }).signatures;
+      const problem = chain.originalSignaturesProblem(b, list);
+      if (problem) return log(`block ${b.height}: WARNING, its original signatures do not check: ${problem}`);
+      ORIGINALS!.save(b.height, b.timestamp, list);
+    } catch (e) {
+      log(`block ${b.height}: could not fetch its original signatures`, (e as Error).message);
+    }
   };
   sync();
   log(`follower of ${PEER}`);
@@ -396,6 +458,11 @@ function clientIp(req: IncomingMessage): string {
 function publicOrigin(req: IncomingMessage): string {
   const proto = (TRUST_PROXY && (req.headers['x-forwarded-proto'] as string)?.split(',')[0].trim()) || ((req.headers.host ?? '').startsWith('127.0.0.1') || (req.headers.host ?? '').startsWith('localhost') ? 'http' : 'https');
   return `${proto}://${req.headers.host ?? `127.0.0.1:${PORT}`}`;
+}
+
+function sendBytes(res: ServerResponse, body: Uint8Array) {
+  res.writeHead(200, { 'content-type': 'application/octet-stream', 'cache-control': 'public, max-age=86400', 'access-control-allow-origin': '*' });
+  res.end(Buffer.from(body));
 }
 
 function sendText(res: ServerResponse, status: number, body: string) {
@@ -632,9 +699,12 @@ const server = createServer(async (req, res) => {
         blockTimeMs: blockTimeMs(chain.height + 1),
         roundBlocks: roundBlocks(chain.height + 1),
         upgrade: { fromHeight: PARAMS.upgrade.fromHeight, active: upgraded(chain.height + 1), blockTimeMs: PARAMS.upgrade.blockTimeMs, roundBlocks: PARAMS.upgrade.roundBlocks, roundRewardCogi: PARAMS.upgrade.roundRewardUnits / 10 ** PARAMS.decimals },
+        throughput: { fromHeight: PARAMS.throughput.fromHeight < NOT_SCHEDULED ? PARAMS.throughput.fromHeight : null, active: chain.height + 1 > PARAMS.throughput.fromHeight, roundBlocks: PARAMS.throughput.roundBlocks, maxTxPerBlock: PARAMS.throughput.maxTxPerBlock, roundRewardCogi: PARAMS.throughput.roundRewardUnits / 10 ** PARAMS.decimals },
+        privateTransfers: { fromHeight: PARAMS.privacy.fromHeight < NOT_SCHEDULED ? PARAMS.privacy.fromHeight : null, program: PRIVATE_POOLS },
+        signatureProofs: { fromHeight: PARAMS.dovetail.fromHeight < NOT_SCHEDULED ? PARAMS.dovetail.fromHeight : null, active: chain.height + 1 > PARAMS.dovetail.fromHeight, minSignatures: PARAMS.dovetail.minSignatures, program: DOVETAIL },
         /** What sealing an answer costs (burned) and needs, for the next block. A joined answer travels with the reveal of the one before. */
         miningRules: upgraded(chain.height + 1)
-          ? { minHoldingCogi: PARAMS.upgrade.minHoldingUnits / 10 ** PARAMS.decimals, feeCogi: PARAMS.upgrade.commitFeeUnits / 10 ** PARAMS.decimals, joinedFeeCogi: PARAMS.upgrade.joinedCommitFeeUnits / 10 ** PARAMS.decimals }
+          ? { minHoldingCogi: PARAMS.upgrade.minHoldingUnits / 10 ** PARAMS.decimals, feeCogi: commitFeeUnits(chain.height + 1) / 10 ** PARAMS.decimals, joinedFeeCogi: joinedCommitFeeUnits(chain.height + 1) / 10 ** PARAMS.decimals }
           : { minHoldingCogi: 0, feeCogi: 0, joinedFeeCogi: 0 },
         mining: { ...m, secondsLeftToCommit: Math.max(0, Math.round((m.blocksLeftToCommit * blockTimeMs(m.nextHeight) - (Date.now() - (last?.timestamp ?? Date.now()))) / 1000)) },
         roundRewardCogi: roundRewardUnits(m.commitRound) / 10 ** PARAMS.decimals,
@@ -734,6 +804,40 @@ const server = createServer(async (req, res) => {
       // By height or by block hash (the explorer's search box accepts both).
       const b = chain.getBlock(m[1].length === 64 ? chain.hashes.indexOf(m[1]) : Number(m[1]));
       return b ? send(res, 200, { ...blockSummary(b.height), signature: isArchived(b.signature) ? null : b.signature, signaturesArchived: isArchived(b.signature), answerCount: b.txs.filter(isAnswer).length, answerSignaturesDeleted: !isArchived(b.signature) && b.txs.some((t) => isArchived(t.signature)), txs: b.txs.map((t) => txSummary(t, b.height)) }) : send(res, 404, { error: 'not found' });
+    }
+    // ---- private pools (PARAMS.privacy) ----
+    if (req.method === 'GET' && path === '/api/private') {
+      const P = PARAMS.privacy;
+      return send(res, 200, { on: P.fromHeight < NOT_SCHEDULED, fromHeight: P.fromHeight < NOT_SCHEDULED ? P.fromHeight : null, minDelayBlocks: P.minDelayBlocks, program: PRIVATE_POOLS, pools: P.poolUnits.map((_, n) => ({ pool: n, ...chain.privatePool(n)! })) });
+    }
+    if (req.method === 'GET' && (m = path.match(/^\/api\/private\/pool\/(\d+)(\/leaves)?$/))) {
+      const info = chain.privatePool(Number(m[1]));
+      if (!info) return send(res, 404, { error: 'no such pool' });
+      return send(res, 200, m[2] ? { pool: Number(m[1]), leaves: chain.privateLeaves(Number(m[1])) } : { pool: Number(m[1]), ...info });
+    }
+    if (req.method === 'GET' && (m = path.match(/^\/api\/private\/nullifier\/([0-9a-f]{64})$/))) {
+      return send(res, 200, { nullifier: m[1], spentAtHeight: chain.nullifierSpent(m[1]) });
+    }
+    // ---- miner history store (PARAMS.storage) ----
+    if (req.method === 'GET' && path === '/api/storage') {
+      const S = PARAMS.storage;
+      return send(res, 200, { on: S.fromHeight < NOT_SCHEDULED, fromHeight: S.fromHeight < NOT_SCHEDULED ? S.fromHeight : null, epochBlocks: S.epochBlocks, dataPieces: S.dataPieces, sliceBytes: S.sliceBytes, holdPercent: S.holdPercent, slicesPerProof: S.slicesPerProof, proofEveryBlocks: S.proofEveryBlocks, challengeMaxAgeBlocks: S.challengeMaxAgeBlocks, rewardCogi: S.rewardUnits / 10 ** PARAMS.decimals, rewardFromHeight: S.rewardFromHeight < NOT_SCHEDULED ? S.rewardFromHeight : null, epochs: chain.epochs });
+    }
+    if (req.method === 'GET' && (m = path.match(/^\/api\/storage\/epoch\/(\d+)\/(roots|piece\/(\d+))$/))) {
+      const built = epochBuilt(Number(m[1]));
+      if (!built) return send(res, 404, { error: 'this node cannot build that epoch' });
+      if (m[2] === 'roots') return send(res, 200, { epoch: built.history.epoch, roots: pieceRootsOf(built.levels, built.history.pieceBytes).map((r) => Buffer.from(r).toString('hex')) });
+      const piece = built.pieces[Number(m[3])];
+      return piece ? sendBytes(res, piece) : send(res, 404, { error: 'no such piece' });
+    }
+    if (req.method === 'GET' && (m = path.match(new RegExp(`^/api/storage/account/(${ADDRESS_PATTERN})$`)))) {
+      const kept = chain.epochs.map((e) => ({ epoch: e.epoch, pieces: piecesKept(m![1], e.epoch) })).filter((e) => e.pieces.length);
+      return send(res, 200, { address: m[1], ...chain.storageStats(m[1]), kept });
+    }
+    if (req.method === 'GET' && (m = path.match(/^\/api\/block\/(\d+)\/original-signatures$/))) {
+      // Kept for about an hour, so each signature folded into a Dovetail proof can be checked on its own.
+      const list = ORIGINALS?.get(Number(m[1]));
+      return list ? send(res, 200, { height: Number(m[1]), signatures: list }) : send(res, 404, { error: `not kept here: original signatures are kept for ${PARAMS.dovetail.keepOriginalSignaturesMs / 60_000} minutes` });
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/tx\/([0-9a-f]{64})$/))) {
       const t = chain.getTx(m[1]);
@@ -858,7 +962,7 @@ const server = createServer(async (req, res) => {
         res.setHeader('retry-after', String(Math.ceil(wait / 1000)));
         return send(res, 429, { ok: false, error: `too many transactions from your connection; try again in ${Math.ceil(wait / 1000)} s` });
       }
-      const tx = (await readBody(req)) as Tx;
+      const tx = (await readBody(req, TX_BODY_LIMIT)) as Tx;
       if (PEER) {
         // Pass the client's IP on so the validator rate-limits the user, not this follower.
         const r = await fetch(`${PEER}/api/tx`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': clientIp(req) }, body: JSON.stringify(tx), signal: AbortSignal.timeout(15_000) });

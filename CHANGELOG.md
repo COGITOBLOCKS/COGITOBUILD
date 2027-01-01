@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+### Dovetail signature proofs, built and switched off
+
+- A block can carry one Dovetail proof in place of its ML-DSA-87 signatures (about 110 KB for 256 to 65,536 of them).
+  Switched off (`PARAMS.dovetail`): nothing changes until a start height is set. See [docs/DOVETAIL.md](docs/DOVETAIL.md).
+- Bigger blocks and shorter rounds, switched off (`PARAMS.throughput`): 2,500 transactions a block, 8-second blocks and
+  24-second rounds of 3 blocks, paying 60 COGITA a round so the coins made per day stay the same.
+- A fee per byte and a byte cap per block, switched off (`PARAMS.fees`): 5 thoughts a byte, burned, for everything in a
+  transaction but its signature, so the first one from an account pays for its public key. Receiving is free, there is no
+  deposit, blocks hold at most 2 MB of transactions, and memos at most 64 bytes.
+- Dovetail versions: each proof names its version, each version pins one Dovetail commit, new versions start at an
+  announced height, `untilHeight` goes back to plain signatures, and `src/tools/verify-proofs.ts` checks the whole saved
+  chain again before a switch.
+- The original signatures of folded transactions are kept for an hour by the validator and by nodes set to keep them,
+  served at `/api/block/<height>/original-signatures`, and checked one by one against their block.
+- Miner history store, switched off (`PARAMS.storage`, [docs/HISTORY-STORE.md](docs/HISTORY-STORE.md)): each day's blocks
+  become 32 erasure-coded pieces (any half rebuilds them) with their root in a header, miners keep about 1% and prove it
+  on random slices for their own reward, and `src/tools/storage-miner.ts` does it for them.
+- Private transfers, switched off (`PARAMS.privacy`, [docs/PRIVATE-TRANSFERS.md](docs/PRIVATE-TRANSFERS.md)): pools of 10, 100
+  and 1,000 COGITA, withdrawals proved with a Plonky3 STARK (about 220 KB, checked in under 0.1 s) at least an hour after the
+  root they use, fees only per byte and paid out of the pool amount, optional viewing keys (ML-KEM-768), and a wallet tool,
+  `src/tools/private.ts`.
+- `scripts/dovetail-bench.ts` measures block size and the time to make and check blocks with it off and on.
+
 ### 8-second blocks are live
 
 - **Block 103,596 came on 31 December 2026 at 20:12 UTC.** The roadmap, home page, node pages, documentation and whitepaper now

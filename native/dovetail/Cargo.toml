@@ -1,0 +1,16 @@
+# Dovetail signature aggregation for the Cogita node (PARAMS.dovetail). A small program the node runs:
+# it reads one request on stdin and answers on stdout. See docs/DOVETAIL.md.
+[package]
+name = "cogita-dovetail"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.99.1"
+license = "MIT"
+publish = false
+
+[dependencies]
+# Unaudited research release. Every node must use this same revision: proofs only check under the revision that made them.
+dovetail = { git = "https://github.com/a16z/dovetail", rev = "fe0def4a40b4dd5c42de56b6b4d7df32be4491d1", features = ["parallel"] }
+
+[profile.release]
+debug = false
