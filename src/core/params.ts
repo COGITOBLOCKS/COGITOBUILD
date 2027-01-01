@@ -130,6 +130,22 @@ export const PARAMS = {
      *  not hours, so a pause of the chain itself never removes anyone. */
     validatorMaxSilentBlocks: 21_600,
   },
+  /**
+   * More transactions and shorter rounds, for every block ABOVE fromHeight (see schedule.ts). Off: NOT_SCHEDULED. Blocks stay
+   * 8 s; a round is 3 blocks (24 s: the nearest whole number of 8 s blocks to 20 s) and pays in proportion, so the coins made
+   * per day stay the same, and so does the mining fee per day. fromHeight must be at the end of a round of the upgrade above:
+   * upgrade.fromHeight plus a multiple of upgrade.roundBlocks. Every node must run the new numbers first; never change it once reached.
+   */
+  throughput: {
+    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_THROUGHPUT_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
+    blockTimeMs: DEV_FAST ? 400 : 8_000,
+    roundBlocks: 3,
+    maxTxPerBlock: 2_500,
+    heartbeatMaxAgeBlocks: 75,
+    roundRewardUnits: 60_000_000, // 60 COGITA: 200 × 24 s / 80 s
+    commitFeeUnits: 120_000, // 0.12 COGITA
+    joinedCommitFeeUnits: 30_000, // 0.03 COGITA
+  },
   maxPendingPerAccount: 8,
   /**
    * Crypto agility: every key, address and signature carries an algorithm tag.

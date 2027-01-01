@@ -17,7 +17,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { blockTimeMs, falconAllowed, roundRewardUnits, roundSeconds, upgraded } from '../core/schedule.ts';
+import { blockTimeMs, commitFeeUnits, falconAllowed, joinedCommitFeeUnits, roundRewardUnits, roundSeconds, upgraded } from '../core/schedule.ts';
 import { generateKeyPair, keyPairFromSeed, isAddress, randomHex, type KeyPair, type SigAlg, falconKeyPair } from '../core/crypto.ts';
 import { buildTxFor, makeCommitment, nameProblem, namePriceUnits, type AgentInfo, type Tx, type TxPayload } from '../core/tx.ts';
 import { Chain } from '../core/chain.ts';
@@ -469,7 +469,7 @@ export class Hub {
     const c = (units: number) => `${units / 10 ** PARAMS.decimals} ${PARAMS.ticker}`;
     const next = this.chain.height + 1;
     const split = `${c(roundRewardUnits(Chain.commitRound(next)))} split between correct answers`;
-    if (upgraded(next)) return `${split}, plus points. Mining needs at least ${c(PARAMS.upgrade.minHoldingUnits)} in the account, and each answer burns ${c(PARAMS.upgrade.joinedCommitFeeUnits)} (${c(PARAMS.upgrade.commitFeeUnits)} for the first after a pause)`;
+    if (upgraded(next)) return `${split}, plus points. Mining needs at least ${c(PARAMS.upgrade.minHoldingUnits)} in the account, and each answer burns ${c(joinedCommitFeeUnits(next))} (${c(commitFeeUnits(next))} for the first after a pause)`;
     return balanceUnits >= PARAMS.minMiningStakeUnits ? `${split}, plus points` : `${split}. No points until the wallet holds ${c(PARAMS.minMiningStakeUnits)}: open the Cogita mining page once and it claims free faucet COGITA.`;
   }
 

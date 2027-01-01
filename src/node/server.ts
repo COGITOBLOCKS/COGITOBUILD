@@ -21,7 +21,7 @@ import { BASE_HEADERS, pagePolicy } from './page-security.ts';
 import { nativeStatus } from '../core/native-mldsa.ts';
 import { loadNodeKeys, saveNodeKeys } from './keystore.ts';
 import { clientIpConfig, clientIpFrom, isLoopback } from './clientip.ts';
-import { blockTimeMs, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded, falconAllowed, answersBatched } from '../core/schedule.ts';
+import { blockTimeMs, commitFeeUnits, joinedCommitFeeUnits, roundBlocks, roundRewardUnits, scheduleProblem, seedHeight, settledRoundAt, upgraded, falconAllowed, answersBatched } from '../core/schedule.ts';
 import { FalconKeys } from './falcon-keys.ts';
 import { falconNotice, falconPhase } from '../core/falcon-notice.ts';
 import { buildTx, buildTxFor, isAnswer, txHash, nameProblem, namePriceUnits, normalizeName, type Tx } from '../core/tx.ts';
@@ -36,6 +36,7 @@ import { fullTxChars, isArchived, SlimBlockFile } from './slim-file.ts';
 import { useDovetail } from './dovetail.ts';
 
 const DATA = process.env.COGITO_DATA ?? join(process.cwd(), 'data');
+if (scheduleProblem()) throw new Error(`bad schedule in params.ts: ${scheduleProblem()}`);
 // Dovetail signature proofs (PARAMS.dovetail): the program is needed only once they are switched on, and then it must be there.
 const DOVETAIL = PARAMS.dovetail.fromHeight < NOT_SCHEDULED ? useDovetail() : null;
 if (PARAMS.dovetail.fromHeight < NOT_SCHEDULED && !DOVETAIL) throw new Error(`signature proofs start after block ${PARAMS.dovetail.fromHeight}, and this node has no Dovetail program: see docs/DOVETAIL.md`);
@@ -637,9 +638,11 @@ const server = createServer(async (req, res) => {
         blockTimeMs: blockTimeMs(chain.height + 1),
         roundBlocks: roundBlocks(chain.height + 1),
         upgrade: { fromHeight: PARAMS.upgrade.fromHeight, active: upgraded(chain.height + 1), blockTimeMs: PARAMS.upgrade.blockTimeMs, roundBlocks: PARAMS.upgrade.roundBlocks, roundRewardCogi: PARAMS.upgrade.roundRewardUnits / 10 ** PARAMS.decimals },
+        throughput: { fromHeight: PARAMS.throughput.fromHeight < NOT_SCHEDULED ? PARAMS.throughput.fromHeight : null, active: chain.height + 1 > PARAMS.throughput.fromHeight, roundBlocks: PARAMS.throughput.roundBlocks, maxTxPerBlock: PARAMS.throughput.maxTxPerBlock, roundRewardCogi: PARAMS.throughput.roundRewardUnits / 10 ** PARAMS.decimals },
+        signatureProofs: { fromHeight: PARAMS.dovetail.fromHeight < NOT_SCHEDULED ? PARAMS.dovetail.fromHeight : null, active: chain.height + 1 > PARAMS.dovetail.fromHeight, minSignatures: PARAMS.dovetail.minSignatures, program: DOVETAIL },
         /** What sealing an answer costs (burned) and needs, for the next block. A joined answer travels with the reveal of the one before. */
         miningRules: upgraded(chain.height + 1)
-          ? { minHoldingCogi: PARAMS.upgrade.minHoldingUnits / 10 ** PARAMS.decimals, feeCogi: PARAMS.upgrade.commitFeeUnits / 10 ** PARAMS.decimals, joinedFeeCogi: PARAMS.upgrade.joinedCommitFeeUnits / 10 ** PARAMS.decimals }
+          ? { minHoldingCogi: PARAMS.upgrade.minHoldingUnits / 10 ** PARAMS.decimals, feeCogi: commitFeeUnits(chain.height + 1) / 10 ** PARAMS.decimals, joinedFeeCogi: joinedCommitFeeUnits(chain.height + 1) / 10 ** PARAMS.decimals }
           : { minHoldingCogi: 0, feeCogi: 0, joinedFeeCogi: 0 },
         mining: { ...m, secondsLeftToCommit: Math.max(0, Math.round((m.blocksLeftToCommit * blockTimeMs(m.nextHeight) - (Date.now() - (last?.timestamp ?? Date.now()))) / 1000)) },
         roundRewardCogi: roundRewardUnits(m.commitRound) / 10 ** PARAMS.decimals,

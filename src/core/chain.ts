@@ -14,7 +14,7 @@
 
 import { MemoryBlocks, type BlockStore } from './block-store.ts';
 import { PARAMS } from './params.ts';
-import { commitRoundAt, heartbeatMaxAgeBlocks, maxTxPerBlock, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded, falconAllowed, answersBatched, answerSignaturesExpired, signaturesAggregated } from './schedule.ts';
+import { commitRoundAt, heartbeatMaxAgeBlocks, maxTxPerBlock, roundBlocks, roundRewardUnits, seedHeight, settledRoundAt, upgraded, falconAllowed, answersBatched, answerSignaturesExpired, signaturesAggregated, commitFeeUnits, joinedCommitFeeUnits } from './schedule.ts';
 import { addressFromPublicKey, bytesToHex, canonicalJson, hexToBytes, isAddress, sha3Hex, sign, utf8ToBytes, verify, type KeyPair, type MlDsaAlg, type SigAlg, PUBLIC_KEY_BYTES, SIG_BYTES } from './crypto.ts';
 import { checkTxStateless, verifyTxSignature, makeCommitment, namePriceUnits, normalizeAnswer, nextCommitProblem, signerAddress, signingBytes, txFormProblem, txHash, answerId, isAnswer, SIGNATURE_GONE, SIGNATURE_AGGREGATED, txBodyId, type AgentInfo, type Tx } from './tx.ts';
 import { getAggregator, MAX_RECORDS, MAX_TOTAL_MESSAGE_BYTES, padded, paddedMessageBytes, type AggregateRecord } from './aggregate.ts';
@@ -598,8 +598,8 @@ export class Chain {
   /** COGITA burned by sealing the answer in `tx`, if it seals one, in block `height`. */
   private miningFee(tx: Tx, height: number): number {
     if (!upgraded(height)) return 0;
-    if (tx.payload.type === 'commit') return PARAMS.upgrade.commitFeeUnits;
-    return tx.payload.type === 'reveal' && tx.payload.next !== undefined ? PARAMS.upgrade.joinedCommitFeeUnits : 0;
+    if (tx.payload.type === 'commit') return commitFeeUnits(height);
+    return tx.payload.type === 'reveal' && tx.payload.next !== undefined ? joinedCommitFeeUnits(height) : 0;
   }
 
   /** Coins in the wallet and staked, on its own or with validators. Coins on their way out of a stake do not count. */
@@ -620,7 +620,7 @@ export class Chain {
 
   /** Why this account cannot seal an answer in the next block for lack of coins, or null. */
   miningProblem(address: string): string | null {
-    return this.miningFeeProblem(address, upgraded(this.height + 1) ? PARAMS.upgrade.joinedCommitFeeUnits : 0);
+    return this.miningFeeProblem(address, upgraded(this.height + 1) ? joinedCommitFeeUnits(this.height + 1) : 0);
   }
 
   private burnMiningFee(tx: Tx, height: number, key: KeyRecord | undefined, timestamp: number): void {
