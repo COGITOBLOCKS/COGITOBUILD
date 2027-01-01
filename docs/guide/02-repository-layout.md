@@ -151,7 +151,7 @@ One web app, bundled into `src/node/public/wallet.js` and packaged as the Window
 
 ## `test`
 
-43 test files run by `npm test` (`tsx --test test/*.test.ts`); `helpers.ts` holds helpers they share. Each suite is described in [Testing and CI](15-testing-and-ci.md).
+44 test files run by `npm test` (`tsx --test test/*.test.ts`); `helpers.ts` holds helpers they share. Each suite is described in [Testing and CI](15-testing-and-ci.md).
 
 ## `website`: the React home page
 

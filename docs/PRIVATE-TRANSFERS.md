@@ -1,6 +1,6 @@
 # Private transfers
 
-Switched off. `PARAMS.privacy.fromHeight` is `NOT_SCHEDULED`, and until it is set nothing changes. Testnet only: the
+**Live on the testnet after block 168,148 (planned for about 6 January 2027, 20:00 UTC: 7 January, 12 AM in Dubai).** `PARAMS.privacy.fromHeight` is 168,148: until that block deposits and withdrawals are refused. Every node needs version 0.7.0 and the private-pool program before the first upgrade height, block 124,948 ([the January 2027 upgrade](UPGRADE-2027-01.md)). Testnet only: the
 proof system is young and no one has audited this circuit.
 
 ## What it gives
@@ -24,7 +24,9 @@ stays post-quantum: the proofs are STARKs (hashes only, no elliptic curves), and
 - **Delay.** The root must be at least `minDelayBlocks` old (450 blocks, an hour of 8-second blocks), so a withdrawal
   cannot follow its deposit straight away.
 - **Fee.** Only the fee per byte (`PARAMS.fees`). A withdrawal pays it out of the pool amount, so it can come from a new
-  account with no coins. A proof is about 220 KB, which makes the fee about 2.3 COGITA at 5 thoughts a byte.
+  account with no coins. A proof is about 220 KB, which makes the fee about 2.3 COGITA at 5 thoughts a byte. The fee per
+  byte has no start height yet: until it has one, a withdrawal pays no fee and a block has no byte cap, only its limit of
+  200 transactions.
 - **Viewing keys.** A deposit may carry its note sealed for a viewing key (`note`, up to 1,300 bytes): ML-KEM-768, a
   SHAKE256 keystream and an HMAC-SHA3-256 tag. Whoever holds the key can see which deposit is whose, for example an
   auditor; no one else can.
@@ -52,7 +54,7 @@ kept up to date one leaf at a time instead.
 cargo build --release --manifest-path native/private/Cargo.toml
 ```
 
-Every node needs the program once private transfers are on. It must be built from the Plonky3 commit that
+Every node running version 0.7.0 needs the program, because private transfers have a start height (block 168,148). It must be built from the Plonky3 commit that
 `PARAMS.privacy.revision` pins, or the node refuses to start. `COGITO_PRIVATE_BIN` points to it elsewhere.
 
 The wallet tool, `src/tools/private.ts`:

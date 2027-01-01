@@ -34,6 +34,7 @@
   <url><loc>https://cogitachain.com/docs/wallets</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://cogitachain.com/docs/wallet-app</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://cogitachain.com/docs/running-a-node</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://cogitachain.com/docs/upgrade-2027-01</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
   <url><loc>https://cogitachain.com/docs/node-api</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://cogitachain.com/docs/configuration</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://cogitachain.com/docs/contributing</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>

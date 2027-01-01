@@ -78,6 +78,12 @@ else
   as_svc git clone -q --depth 1 --branch "$BRANCH" "$REPO" "$APP"
 fi
 ( cd "$APP" && as_svc npm ci --no-audit --no-fund --loglevel=error )
+# The Dovetail and private-pool programs: from version 0.7.0 the node does not start without them.
+if ! as_svc bash -lc 'command -v cargo >/dev/null || [ -x "$HOME/.cargo/bin/cargo" ]'; then
+  command -v cc >/dev/null || apt-get install -y -qq build-essential >/dev/null 2>&1 || true
+  as_svc bash -lc "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal"
+fi
+( cd "$APP" && as_svc bash -lc 'export PATH="$HOME/.cargo/bin:$PATH"; cargo build -q --release --manifest-path native/dovetail/Cargo.toml && cargo build -q --release --manifest-path native/private/Cargo.toml' )
 ( cd "$APP/website" && as_svc npm ci --no-audit --no-fund --loglevel=error && as_svc npm run build --silent )
 echo "code at $(as_svc git -C "$APP" log -1 --format='%h %s')"
 
@@ -85,7 +91,7 @@ echo "code at $(as_svc git -C "$APP" log -1 --format='%h %s')"
 # update restarts it only when something it runs has changed: src/core, src/node, the packages or the home
 # page. Tools (traffic bots, reports, key tools) are separate programs. COGITO_RESTART=1 forces a restart.
 code_changed=1
-if [ -n "$OLD_HEAD" ] && as_svc git -C "$APP" diff --quiet "$OLD_HEAD" HEAD -- src/core src/node package.json package-lock.json website; then code_changed=0; fi
+if [ -n "$OLD_HEAD" ] && as_svc git -C "$APP" diff --quiet "$OLD_HEAD" HEAD -- src/core src/node native package.json package-lock.json website; then code_changed=0; fi
 config_before=$(cat "$ETC/cogito.env" /etc/systemd/system/cogito-*.service 2>/dev/null | sha256sum)
 
 say "4/5 Settings ($ETC/cogito.env)"

@@ -48,7 +48,7 @@ The page is written as a chain of blocks, so the layout itself carries the idea 
 - The page is prerendered to static HTML and hydrated, so every word is readable with JavaScript off.
 - `prefers-reduced-motion` and the in-page **Pause motion** switch both give a designed still state: no word rises, the lattice drawn once per change.
 - No WebGL gets the 2D lattice; a failed canvas, slow devices and data saver get the static poster (16 KB WebP) or a reduced particle count.
-- Deep links (`/#roadmap`) settle again after pinned chapters and fonts lay out, unless the visitor has already scrolled.
+- Deep links (`/#architecture`, `/#roadmap`) settle again after pinned chapters and fonts lay out, unless the visitor has already scrolled.
 - Skip link, focus-visible rings, a focus-trapped index menu that returns focus, real buttons, tabs with `aria-selected`, live regions for results, 44 px targets.
 
 ## Honesty rules

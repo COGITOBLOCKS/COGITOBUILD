@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2027-01-01
+
+### Start heights for Dovetail, batching and private transfers
+
+- **Dovetail signature proofs and batched mining answers start after block 124,948**, planned for about 2 January 2027,
+  20:00 UTC (3 January, 12 AM in Dubai). **Private transfers with Plonky3 proofs start after block 168,148**, planned for
+  about 6 January 2027, 20:00 UTC (7 January, 12 AM in Dubai). The heights come from block 112,265 and the chain's
+  measured 8.00 s a block on 1 January 2027; a pause of the chain moves the switch later, never earlier. Bigger blocks,
+  the fee per byte and the history store stay switched off. See [docs/UPGRADE-2027-01.md](docs/UPGRADE-2027-01.md).
+- Every node must run 0.7.0 with the Dovetail and private-pool programs built before block 124,948. The node logs each
+  coming upgrade at start, once an hour of blocks, every 25 blocks in the last hour and when it goes live. A follower
+  compares itself with its peer every 10 minutes and logs `UPGRADE NEEDED` if the peer runs a newer version or other
+  heights. `/api/status` adds `nodeVersion`, `upgradeRelease` and `upgrades`.
+- The validator installers (Windows, Mac and Linux), the Windows server setup, the cloud setup and the Dockerfile
+  install Rust when needed and build both programs. On Windows the programs are found as `.exe`.
+- Home page: eight sections instead of twelve, a countdown to the next upgrade in the first screen (then to the second
+  once the first is live), a new Architecture chapter (post-quantum signatures, batched answers, Dovetail, private
+  transfers, each with its start block), an upgrade note for node runners in Validators, and eight questions.
+  The node's own pages show the same countdown. Home page script: 357 KB to 335 KB.
+- Documentation: a node upgrade page, and every guide, the specification (§14), the whitepaper (v0.10), the roadmap
+  and the glossary now give the start blocks.
+
 ### Useful-work router, switched off
 
 - `src/useful-work/router.ts` picks a solver and a different verifier for a future paid AI task market, by measured

@@ -25,6 +25,7 @@ import { clientIpConfig, clientIpFrom, isLoopback } from './clientip.ts';
 import { blockTimeMs, commitFeeUnits, joinedCommitFeeUnits, roundBlocks, roundRewardUnits, scheduleProblem, seedHeight, settledRoundAt, upgraded, falconAllowed, answersBatched } from '../core/schedule.ts';
 import { FalconKeys } from './falcon-keys.ts';
 import { falconNotice, falconPhase } from '../core/falcon-notice.ts';
+import { UPGRADE_RELEASE, olderVersion, remindAt, upgradeLogLine, upgradeStates } from '../core/upgrades.ts';
 import { buildTx, buildTxFor, isAnswer, txHash, nameProblem, namePriceUnits, normalizeName, type Tx } from '../core/tx.ts';
 import { Hub, cleanAnswer } from './hub.ts';
 import { diagramFile, docsPage } from './docs-pages.ts';
@@ -379,6 +380,38 @@ if (!PEER && validator) {
   log(`follower of ${PEER}`);
 }
 
+// ---------- scheduled upgrades: tell whoever runs this node, in its log ----------
+// At start, once an hour of blocks while one is coming (every 25 blocks in the last hour), and when it goes live.
+{
+  const ready = (id: string) => (id === 'privacy' ? !!PRIVATE_POOLS : !!DOVETAIL);
+  for (const u of upgradeStates(chain.height)) log(upgradeLogLine(u, blockTimeMs(chain.height + 1), ready(u.id)) ?? `upgrade: ${u.title}: live since block ${u.fromHeight + 1}`);
+  const told = new Map<string, number>();
+  const wasLive = new Map(upgradeStates(chain.height).map((u) => [u.id, u.live]));
+  setInterval(() => {
+    for (const u of upgradeStates(chain.height)) {
+      if (u.live && !wasLive.get(u.id)) log(`upgrade: ${u.title}: LIVE from block ${u.fromHeight + 1}`);
+      wasLive.set(u.id, u.live);
+      if (remindAt(chain.height, u) && told.get(u.id) !== chain.height) {
+        told.set(u.id, chain.height);
+        log(upgradeLogLine(u, blockTimeMs(chain.height + 1), ready(u.id)));
+      }
+    }
+  }, 2_000).unref();
+}
+// A follower compares itself with the node it follows: an older version, or other heights, will stop at the switch.
+if (PEER) {
+  const compare = async () => {
+    try {
+      const s = (await (await fetch(`${PEER}/api/status`, { signal: AbortSignal.timeout(10_000) })).json()) as { nodeVersion?: string; upgrades?: { id: string; fromHeight: number }[] };
+      if (s.nodeVersion && olderVersion(VERSION, s.nodeVersion)) log(`UPGRADE NEEDED: ${PEER} runs version ${s.nodeVersion}, this node runs ${VERSION}. Update this node (git pull, npm install, build the programs in docs/UPGRADE-2027-01.md) before the next upgrade height, or it stops following the chain there.`);
+      const mine = new Map(upgradeStates(chain.height).map((u) => [u.id, u.fromHeight]));
+      for (const u of s.upgrades ?? []) if (mine.get(u.id as never) !== u.fromHeight) log(`UPGRADE NEEDED: ${PEER} starts "${u.id}" after block ${u.fromHeight}, this node ${mine.has(u.id as never) ? `after block ${mine.get(u.id as never)}` : 'does not know it'}. Update this node before that block.`);
+    } catch { /* the peer is busy or away: the sync loop says so */ }
+  };
+  setTimeout(compare, 15_000).unref();
+  setInterval(compare, 10 * 60_000).unref();
+}
+
 // ---------- testnet validator node: heartbeats (follower mode) ----------
 // The node keeps its own key (a mining-role key: it can sign heartbeats but can never move coins).
 // The owner links it once from their wallet; after that, every 30 minutes the node proves it is
@@ -717,6 +750,11 @@ const server = createServer(async (req, res) => {
         burnedCogi: chain.burnedUnits / 10 ** PARAMS.decimals,
         signatureAlgs: falconAllowed(chain.height + 1) ? [...PARAMS.allowedSignatureAlgs, 'FALCON-1024'] : PARAMS.allowedSignatureAlgs,
         /** Mining answers in their own places of a block: from which height (null = not planned), and how long every node keeps their signatures. */
+        /** This node's version, and the version that carries the upgrade heights below: older nodes stop at the first of them. */
+        nodeVersion: VERSION,
+        upgradeRelease: UPGRADE_RELEASE,
+        /** Scheduled upgrades: each applies to every block ABOVE fromHeight; live once the chain has reached it. */
+        upgrades: upgradeStates(chain.height).map(({ id, title, fromHeight, plannedFor, summary, live, blocksLeft }) => ({ id, title, fromHeight, plannedFor, summary, live, blocksLeft })),
         batching: { fromHeight: PARAMS.batching.fromHeight < NOT_SCHEDULED ? PARAMS.batching.fromHeight : null, active: answersBatched(chain.height + 1), maxAnswersPerBlock: PARAMS.batching.maxAnswersPerBlock, keepSignaturesDays: PARAMS.batching.keepSignaturesMs / 86_400_000 },
         /** Falcon mining keys: where the move stands, and the words every page shows about it (null when not planned). */
         falcon: { phase: falconPhase(chain.height + 1), notice: falconNotice(chain.height + 1) },

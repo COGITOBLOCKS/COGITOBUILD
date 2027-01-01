@@ -32,7 +32,7 @@ flowchart TD
 | npm | ships with Node.js | To install packages. |
 | Disk | about 40 MB per day of normal chain growth | Stress bursts fill blocks and add more. |
 | Memory | about 200 MB | For the node process. |
-| Rust | 1.85 or newer, only later | To build the Dovetail and private-pool programs, once signature proofs or private transfers get a start height. Not needed today. |
+| Rust | 1.99.1 or newer | To build the Dovetail and private-pool programs. From version 0.7.0 every node needs both: see [the January 2027 upgrade](../UPGRADE-2027-01.md). |
 
 ```bash
 git clone https://github.com/COGITOBLOCKS/COGITOBUILD
@@ -314,9 +314,9 @@ state, so after updating it cannot load that stretch of chain and must be reset.
 For the 8-second blocks, a node on old code refuses the first new block (103,597) and stops following. Nothing is damaged:
 update it and it continues from where it stopped.
 
-### Built, not switched on yet
+### Dovetail and private transfers: two programs every node needs
 
-Dovetail signature proofs, bigger blocks, fees per byte, the miner history store and private transfers are in the code, each with no start height. A node runs them only after a release gives them one. Two of them then need a program built next to the node, from the pinned commit, or the node refuses to start:
+Version 0.7.0 switches on Dovetail signature proofs and batched answers after block 124,948 and private transfers after block 168,148 ([the January 2027 upgrade](../UPGRADE-2027-01.md)). Each needs a program built next to the node, from the pinned commit, or the node refuses to start. The validator installers build both. By hand:
 
 ```bash
 cargo build --release --manifest-path native/dovetail/Cargo.toml   # signature proofs

@@ -111,6 +111,28 @@ try {
 } finally { Pop-Location }
 Ok 'Cogita code ready'
 
+# The Dovetail and private-pool programs: from version 0.7.0 the node does not start without them.
+$cargo = Join-Path $env:USERPROFILE '.cargo\bin\cargo.exe'
+Refresh-Path
+if (Have 'cargo') { $cargo = 'cargo' }
+elseif (-not (Test-Path $cargo)) {
+  if (-not (Have 'winget')) { throw 'Rust is missing and winget is not available. Install Rust from https://rustup.rs, then run setup again.' }
+  Say 'Installing the C++ build tools and Rust (a large download, only once)'
+  winget install --id Microsoft.VisualStudio.2022.BuildTools -e --silent --accept-package-agreements --accept-source-agreements --override '--quiet --wait --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended' | Out-Host
+  winget install --id Rustlang.Rustup -e --silent --accept-package-agreements --accept-source-agreements | Out-Host
+  Refresh-Path
+  if (Have 'cargo') { $cargo = 'cargo' } elseif (-not (Test-Path $cargo)) { throw 'Rust did not install. Open a new PowerShell window and run setup again.' }
+}
+Say 'Building the Dovetail and private-pool programs (the first build takes several minutes)'
+Push-Location $Dir
+try {
+  & $cargo build --release --manifest-path native\dovetail\Cargo.toml | Out-Host
+  if ($LASTEXITCODE -ne 0) { throw 'The Dovetail program did not build. Run setup again; the messages above say what went wrong.' }
+  & $cargo build --release --manifest-path native\private\Cargo.toml | Out-Host
+  if ($LASTEXITCODE -ne 0) { throw 'The private-pool program did not build. Run setup again; the messages above say what went wrong.' }
+} finally { Pop-Location }
+Ok 'Dovetail and private-pool programs built'
+
 # The home page is built from website/. If the build fails the node keeps the classic home page.
 $web = Join-Path $Dir 'website'
 if (Test-Path (Join-Path $web 'package.json')) {

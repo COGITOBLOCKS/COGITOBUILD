@@ -101,8 +101,9 @@ testnet is never touched, because the devnet has its own chain id.
 | `private.test.ts` | 7 | Private transfers: off by default; deposits lock the pool amount; a withdrawal after the delay pays out once, to the recipient it is bound to; the fee comes out of the pool amount; viewing keys; and a real Plonky3 proof checked by a follower when the program is built. |
 
 | `useful-work-router.test.ts` | 12 | The useful-work router: off by default; even rotation; lanes and prices; independent operators and providers; new workers' start; overflow set by the caller; economy and fast workers; leases; deadlines with queueing and margin; how strong the verifier's turn is; and the chain's schedule as it expects. |
+| `upgrades.test.ts` | 4 | The upgrade schedule: the release version matches the package, versions compare by number, each upgrade is live once the chain reaches its height and the log line and reminders follow it, and the public testnet's heights (124,948 and 168,148). |
 
-The table lists the main suites. `npm test` runs 250 tests in 43 files. `cargo test --release --manifest-path native/private/Cargo.toml` runs the 4 tests of the private-pool circuit.
+The table lists the main suites. `npm test` runs 254 tests in 44 files. `cargo test --release --manifest-path native/private/Cargo.toml` runs the 4 tests of the private-pool circuit.
 
 ## Continuous integration
 

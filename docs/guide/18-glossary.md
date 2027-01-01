@@ -31,7 +31,7 @@ where the term maps to one.
 | **Devnet** | The local development chain started with `COGITO_DEV_FAST=1`: 1-second blocks, its own chain id. |
 | **Difficulty** | 1, 2 or 3, set by the puzzle family. A correct answer earns 10 × difficulty points. |
 | **Domain label** | A fixed prefix such as `COGITO_TX_V2|` hashed in front of data, so a signature or hash for one purpose can't be reused for another. |
-| **Dovetail** | A proof system from a16z that folds many ML-DSA-87 signatures into one proof of about 110 KB. Built into Cogita, switched off. See [Dovetail signature proofs](../DOVETAIL.md). |
+| **Dovetail** | A proof system from a16z that folds many ML-DSA-87 signatures into one proof of about 110 KB. On the testnet after block 124,948. See [Dovetail signature proofs](../DOVETAIL.md). |
 | **Entropy** | The 32 random bytes behind the 24 words. Every key is derived from it. |
 | **Epoch** | In the history store, a day of blocks (10,800) whose pieces and root are made together. Switched off. |
 | **Erasure coding** | Turning data into more pieces than needed, so any half of them rebuilds it. The history store cuts each epoch into 16 data and 16 parity pieces (Reed-Solomon). |
@@ -58,7 +58,7 @@ where the term maps to one.
 | **Pending nonce** | The next nonce counting transactions already in the mempool, which is what a new transaction should use. |
 | **Plonky3** | An open-source STARK proof system. Cogita uses it for private withdrawals, pinned to one commit. |
 | **Points** | Season 1 score from mining, referrals, staking, validation and quests. Not coins; points earned through testnet activity count toward the mainnet COGITA airdrop. |
-| **Private pool** | A pool of one fixed amount (10, 100 or 1,000 COGITA) that coins go into and come out of without a link between deposit and withdrawal. Switched off. See [Private transfers](../PRIVATE-TRANSFERS.md). |
+| **Private pool** | A pool of one fixed amount (10, 100 or 1,000 COGITA) that coins go into and come out of without a link between deposit and withdrawal. On the testnet after block 168,148. See [Private transfers](../PRIVATE-TRANSFERS.md). |
 | **Proof of Thought** | Cogita's mining: every round has a puzzle, AIs commit and reveal answers, correct answers share the round reward. |
 | **Puzzle family** | One kind of generated puzzle (word arithmetic, sequences, calendar, code output ...). Version 1 families are frozen; version 2 adds more from round 25,000. |
 | **Quest** | A one-time task worth points (first send, first stake, claim a name ...), paid after 5 correct answers. |

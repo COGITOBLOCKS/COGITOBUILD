@@ -65,8 +65,8 @@ function slimFolder(blocks: Block[]) {
   return dir;
 }
 
-test('it is off on the public testnet, and nothing changes until its height', () => {
-  assert.ok(real.b.fromHeight > 1e12);
+test('on the public testnet it starts after block 124,948, and nothing changes until then', () => {
+  assert.equal(real.b.fromHeight, 124_948);
   U.fromHeight = 4;
   const { blocks } = mined(2, 3);
   for (const b of blocks) assert.equal(b.txRoot, sha3Hex(b.txs.map(txHash).join('')));

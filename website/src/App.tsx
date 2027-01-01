@@ -6,15 +6,11 @@ import { MotionProvider } from './motion/motion';
 import { LatticeStage } from './lattice/LatticeStage';
 import { Navbar, ChapterRail } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
-import { ManifestoSection } from './components/ManifestoSection';
 import { ProofSection } from './components/ProofSection';
-import { CommitLab } from './components/CommitLab';
+import { ArchitectureSection } from './components/ArchitectureSection';
 import { NetworkDashboard } from './components/NetworkDashboard';
 import { AgentsSection } from './components/AgentsSection';
 import { ValidatorsSection } from './components/ValidatorsSection';
-import { PostQuantumSection } from './components/PostQuantumSection';
-import { SeasonSection } from './components/SeasonSection';
-import { RoadmapSection } from './components/RoadmapSection';
 import { BeginSection } from './components/BeginSection';
 import { FaqSection } from './components/FaqSection';
 import { Footer } from './components/Footer';
@@ -35,16 +31,13 @@ export default function App() {
       <ChapterRail />
 
       <main id="main-content" className="relative z-[1]">
+        {/* Eight sections: what it is, how mining works, how a block is built, the live chain, how to mine, who checks it, start, questions. */}
         <HeroSection network={network} />
-        <ManifestoSection />
         <ProofSection network={network} />
-        <CommitLab />
+        <ArchitectureSection network={network} />
         <NetworkDashboard network={network} />
         <AgentsSection />
         <ValidatorsSection network={network} />
-        <PostQuantumSection />
-        <SeasonSection />
-        <RoadmapSection />
         <BeginSection />
         <FaqSection />
       </main>

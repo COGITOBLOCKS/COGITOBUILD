@@ -483,6 +483,19 @@ npm run wallet -- pay-link 10 coffee   # prints a payment link
 
 Validators don't produce blocks yet; that's the next step on the [roadmap](ROADMAP.md).
 
+**Before block 124,948 (about 3 January 2027, 12 AM Dubai time), update your node to version 0.7.0:** run the installer
+again. It also installs Rust and builds the Dovetail and private-pool programs, which takes several minutes the first time.
+A node left on an older version stops following the chain at that block. See [the January 2027 upgrade](UPGRADE-2027-01.md).
+
+### What changes in January 2027
+
+- **After block 124,948:** mining answers get their own place in each block, and the validator folds the signatures of a
+  busy block into one Dovetail proof. Nothing changes in how you mine, send or stake.
+- **After block 168,148 (about 7 January 2027, 12 AM Dubai time):** private transfers. Put 10, 100 or 1,000 COGITA into a
+  pool and take it out later to any address, with a Plonky3 proof that says it was one of the deposits but not which.
+  Keep the note file: it is the only way to get the coins back. For now it is a command-line tool
+  ([Private transfers](PRIVATE-TRANSFERS.md)), testnet only and unaudited.
+
 ## 10. Troubleshooting
 
 | Problem | Fix |

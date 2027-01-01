@@ -18,7 +18,7 @@ const OP_VERIFY = 2;
  *  in place, native/dovetail for version 1 and native/dovetail-v<n> after it. */
 export const defaultDovetailBin = (version = 1): string =>
   process.env[`COGITO_DOVETAIL_BIN_V${version}`] || (version === 1 ? process.env.COGITO_DOVETAIL_BIN : undefined) ||
-  join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'native', version === 1 ? 'dovetail' : `dovetail-v${version}`, 'target', 'release', 'cogita-dovetail');
+  join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'native', version === 1 ? 'dovetail' : `dovetail-v${version}`, 'target', 'release', process.platform === 'win32' ? 'cogita-dovetail.exe' : 'cogita-dovetail');
 
 /** The Dovetail git commit the program says it is built from. */
 export function programRevision(bin: string): string | null {

@@ -186,7 +186,7 @@ flowchart LR
 
 ## Batched mining answers
 
-*Built and tested, but not scheduled on the testnet: `PARAMS.batching.fromHeight` has no height yet.*
+*Live on the testnet after block 124,948 (planned for about 2 January 2027, 20:00 UTC: 3 January, 12 AM in Dubai), with Dovetail signature proofs: `PARAMS.batching.fromHeight` is 124,948.*
 
 Nearly all transactions are mining answers. From a set height they get their own places in each block (1,000, beside the 200 for everything else), and the block's `txRoot` also covers each answer without its signature. Miners, wallets and the hosted hub send the same signed answers as before.
 
@@ -198,9 +198,9 @@ Nearly all transactions are mining answers. From a set height they get their own
 
 Setting the height is a consensus change: every node must update first.
 
-## Built, not switched on
+## Scheduled and switched-off rules
 
-The rules below are in the code and tested, each behind its own switch in `src/core/params.ts`. Until a start height is set, blocks are made and checked exactly as before. Setting a height is a consensus change: every node must update first.
+The rules below are in the code and tested, each behind its own switch in `src/core/params.ts`. Version 0.7.0 gives two of them a start height: Dovetail signature proofs after block 124,948 and private transfers after block 168,148 ([the January 2027 upgrade](../UPGRADE-2027-01.md)). Bigger blocks, the fee per byte and the history store still have none. Setting a height is a consensus change: every node must update first.
 
 ### Dovetail signature proofs (`PARAMS.dovetail`)
 
@@ -257,7 +257,7 @@ sequenceDiagram
 | Switched off: block time, round, transactions | 8 s, 3 blocks (24 s), 2,500 | `throughput.*` |
 | Switched off: fee per byte, bytes per block | 5 thoughts, 2 MB | `fees.*` |
 | Switched off: history epoch | 10,800 blocks | `storage.epochBlocks` |
-| Switched off: private withdrawal delay | 450 blocks | `privacy.minDelayBlocks` |
+| After block 168,148: private withdrawal delay | 450 blocks | `privacy.minDelayBlocks` |
 | Allowed clock drift for block timestamps | 15 s | `maxClockDriftMs` |
 | Follower sync interval | 3 s, up to 200 blocks or 16 MB per request | `server.ts` |
 | Devnet block time | 1 s | `COGITO_DEV_FAST=1` |

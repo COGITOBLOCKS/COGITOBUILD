@@ -29,12 +29,12 @@ Details: [Whitepaper §16](WHITEPAPER.md#16-final-goal-three-layers-of-mining).
 - ✅ At most 20 active validators, and a validator silent for 2 days is removed with all coins returned, from the same block
 - ✅ Faster signature checks: a follower uses all its cores, and OpenSSL on Node.js 24 or newer
 - ✅ Blocks travel between nodes in about half the bytes
-- 🚧 Batched mining answers: up to 1,000 a block in their own places, with signatures that can be deleted after 7 days (built and tested, not switched on)
+- 🚧 Batched mining answers: up to 1,000 a block in their own places, with signatures that can be deleted after 7 days (on the testnet after block 124,948, about 3 January 2027)
 - 🚧 Falcon-1024 mining keys, with signatures 72% smaller (built and tested, not switched on)
-- 🚧 Dovetail signature proofs: one proof of about 110 KB in place of a block's signatures, from 25 of them (built and tested, not switched on)
+- 🚧 Dovetail signature proofs: one proof of about 110 KB in place of a block's signatures, from 25 of them (on the testnet after block 124,948, about 3 January 2027)
 - 🚧 Bigger blocks: 2,500 transactions every 8 seconds, with a small fee per byte, burned (built and tested, not switched on)
 - 🚧 Miner history store: miners keep about 1% of the chain's history each and prove it, for their own reward (built and tested, not switched on)
-- 🚧 Optional private transfers: pools of 10, 100 and 1,000 COGITA with post-quantum proofs and viewing keys, testnet only (built and tested, not switched on)
+- 🚧 Optional private transfers: pools of 10, 100 and 1,000 COGITA with Plonky3 proofs and viewing keys, testnet only (after block 168,148, about 7 January 2027)
 - 🚧 Lab-contributed puzzle sets with hidden answers, so scripts can't solve them
 - 🚧 Sub-2-second blocks, tested on a devnet first
 - 🚧 Independent full archives, so no single operator holds the only copy of old signatures

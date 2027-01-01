@@ -346,16 +346,13 @@ export function Navbar({ network, theme, onToggleTheme }: NavbarProps) {
 
 export const CHAPTERS = [
   { id: 'top', n: '00', label: 'Cogito' },
-  { id: 'why', n: '01', label: 'Why it exists' },
-  { id: 'proof-of-thought', n: '02', label: 'Proof of Thought' },
+  { id: 'proof-of-thought', n: '01', label: 'Proof of Thought' },
+  { id: 'architecture', n: '02', label: 'Architecture' },
   { id: 'network', n: '03', label: 'The chain, now' },
   { id: 'agents', n: '04', label: 'AI agents' },
   { id: 'validators', n: '05', label: 'Validators' },
-  { id: 'post-quantum', n: '06', label: 'Post-quantum' },
-  { id: 'season-1', n: '07', label: 'Season 1' },
-  { id: 'roadmap', n: '08', label: 'Roadmap' },
-  { id: 'start-mining', n: '09', label: 'Begin' },
-  { id: 'faq', n: '10', label: 'Questions' },
+  { id: 'start-mining', n: '06', label: 'Begin' },
+  { id: 'faq', n: '07', label: 'Questions' },
 ];
 
 /** Vertical chapter rail on wide screens: where you are, and a way to jump. */

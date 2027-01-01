@@ -98,8 +98,8 @@ test('padding: the counts Dovetail proves, the first record repeated', () => {
   assert.throws(() => padded([]));
 });
 
-test('off on the public testnet: blocks stay exactly as before, even with Dovetail installed', () => {
-  assert.ok(real.fromHeight > 1e12);
+test('on the public testnet it starts after block 124,948: below it, blocks stay exactly as before, even with Dovetail installed', () => {
+  assert.equal(real.fromHeight, 124_948);
   setAggregator(fakeAggregator());
   const net = new Net(40);
   net.payAll();

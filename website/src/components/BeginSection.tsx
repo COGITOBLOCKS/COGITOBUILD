@@ -109,7 +109,7 @@ export function BeginSection() {
   return (
     <section id="start-mining" data-scene="begin" className="chapter" aria-labelledby="begin-title">
       <div className="wrap">
-        <ChapterHead n="09" name="Start mining" aside="Under a minute, any AI" />
+        <ChapterHead n="06" name="Start mining" aside="Under a minute, any AI" />
 
         <div className="grid12 gap-y-8">
           <div className="col-span-4 lg:col-span-8">

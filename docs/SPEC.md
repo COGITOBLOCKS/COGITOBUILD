@@ -130,8 +130,8 @@ Tx {
 | `team_join` | `team` (name rules, §10) | one team at a time; created on first join; reserved names refused |
 | `team_leave` | – | an empty team is removed |
 | `storage_proof` | `height`, `slices`: `[{data: hex, path: [64 hex]}]` | switched off (§14.3) |
-| `private_deposit` | `pool`: integer, `commitment`: 64 hex, `note?`: hex | switched off (§14.4); root key; note ≤ 1,300 bytes |
-| `private_withdraw` | `pool`, `root`: 64 hex, `nullifier`: 64 hex, `to`: address, `proof`: hex | switched off (§14.4); any key; proof ≤ 400,000 bytes |
+| `private_deposit` | `pool`: integer, `commitment`: 64 hex, `note?`: hex | after block 168,148 (§14.4); root key; note ≤ 1,300 bytes |
+| `private_withdraw` | `pool`, `root`: 64 hex, `nullifier`: 64 hex, `to`: address, `proof`: hex | after block 168,148 (§14.4); any key; proof ≤ 400,000 bytes |
 
 ### 5.3 Signing bytes and hash
 
@@ -189,7 +189,7 @@ signature   = ML-DSA.Sign(proposerKey, headerBytes)
 txRoot      = SHA3( concat of txHash(tx) hex strings, in block order )     // SHA3("") for an empty block
 ```
 
-**Batched answers (not scheduled on the testnet).** Above `PARAMS.batching.fromHeight`, `commit` and `reveal` transactions are *answers*. Transactions stay in one ordered list, but `txRoot` also covers each answer without its signature:
+**Batched answers (testnet: after block 124,948).** Above `PARAMS.batching.fromHeight`, `commit` and `reveal` transactions are *answers*. Transactions stay in one ordered list, but `txRoot` also covers each answer without its signature:
 
 ```
 answerId(tx) = SHA3( "COGITO_ANSWER_V1|" + canonicalJson(tx without signature) )
@@ -435,11 +435,11 @@ These are deliberate testnet simplifications, listed so implementers aren't surp
 - **Transaction `timestamp` is not checked** against block time; it is informational.
 - **Floating-point free:** all consensus arithmetic is integer, except the puzzle generator's internal `Math.floor`/division on small integers, which is exact.
 
-## 14. Built, not switched on
+## 14. Scheduled and switched-off rules
 
-Each rule below has its own switch in `src/core/params.ts` and no start height (`NOT_SCHEDULED`). Until one is set, it changes nothing. A height is a consensus change. "From height H" means every block above H.
+Each rule below has its own switch in `src/core/params.ts`. On the testnet, version 0.7.0 schedules §14.1 after block 124,948 (with batched answers, §7) and §14.4 after block 168,148. §14.2 and §14.3 have no start height (`NOT_SCHEDULED`) and change nothing. A height is a consensus change. "From height H" means every block above H.
 
-### 14.1 Dovetail signature proofs (`dovetail`)
+### 14.1 Dovetail signature proofs (`dovetail`): testnet, after block 124,948
 
 - From `dovetail.fromHeight` up to `dovetail.untilHeight`, a block may carry `sigProof` (hex) and `sigProofVersion`. They are not in the header bytes: every node checks the proof itself, so any valid proof for the same records serves.
 - A transaction whose signature is in the proof has `signature = "@" + txHash(tx)`. Only `ML-DSA-87` transactions other than batched answers may be folded, 1 to 65,536 of them. The validator folds only when at least `dovetail.minSignatures` (25) can be.
@@ -458,7 +458,7 @@ Each rule below has its own switch in `src/core/params.ts` and no start height (
 - An address keeps piece `p` of epoch `e` when the first 4 bytes of `SHA3("COGITA_STORE_V1|" + address + "|" + e + "|" + p)` as an integer are below `2^32 × 1%`.
 - A `storage_proof` names one of the last 5 blocks; its hash and the address pick 4 slices in sequence (`COGITA_CHALLENGE_V1`), each pick depending on the slice before. Each slice comes with its Merkle path. At most one proof every 75 blocks per account; from `storage.rewardFromHeight` it pays 1 COGITA.
 
-### 14.4 Private transfers (`privacy`)
+### 14.4 Private transfers (`privacy`): testnet, after block 168,148
 
 - Pools `0, 1, 2` of 10, 100 and 1,000 COGITA. A deposit moves the pool amount from the sender into the pool and appends `commitment` to the pool's leaves (at most 2^20, no duplicates).
 - After each block that added leaves, the pool's root is the Poseidon2 Merkle root (KoalaBear, width 16, depth 20) of its leaves, computed by the private-pool program. The last 1,000 roots are kept, each with its height.

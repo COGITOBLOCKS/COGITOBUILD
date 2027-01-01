@@ -63,7 +63,7 @@ flowchart TB
 
 ## Transaction types
 
-There are 19 payload types. The last three are built and tested but switched off: they are refused until their switch in `src/core/params.ts` gets a start height. The first column is `payload.type`. "Roles" are the key roles allowed to sign it ([Key roles](03-cryptography-and-keys.md#key-roles)).
+There are 19 payload types. The last three are refused until their switch in `src/core/params.ts` is reached: on the testnet, `private_deposit` and `private_withdraw` are accepted after block 168,148, and `storage_proof` has no start height yet. The first column is `payload.type`. "Roles" are the key roles allowed to sign it ([Key roles](03-cryptography-and-keys.md#key-roles)).
 
 | Type | Payload fields | Roles | Effect |
 |---|---|---|---|

@@ -1,0 +1,75 @@
+# Node upgrade, January 2027: Dovetail, batching and private transfers
+
+**Every node must run version 0.7.0, with the Dovetail and private-pool programs built, before block 124,948.**
+That covers the main node, every testnet validator node and every follower.
+
+| Upgrade | Applies to every block after | Planned for |
+| --- | --- | --- |
+| Dovetail signature proofs and batched mining answers | **124,948** | about Jan 2, 2027, 20:00 UTC (Jan 3, 12:00 AM in Dubai) |
+| Private transfers with Plonky3 proofs | **168,148** | about Jan 6, 2027, 20:00 UTC (Jan 7, 12:00 AM in Dubai) |
+
+The heights were worked out on Jan 1, 2027 at 15:49 UTC from block 112,265 and the chain's measured pace of one
+block every 8.00 seconds. A height is exact; the time is an estimate. If the chain pauses, the switch comes later
+than planned, never earlier. The home page and `GET /api/status` (field `upgrades`) count down to the next one from the
+chain's real height.
+
+## What happens to a node that is not updated
+
+A node older than 0.7.0 does not know these rules. It keeps following the chain until block 124,948, then refuses
+block 124,949 and stops there. Updating it later is enough to catch up: it checks the new blocks and carries on.
+
+Version 0.7.0 itself does not start without both programs, because it checks for them as soon as a start height is
+set. Its log says so, and says where to build them.
+
+## How to update
+
+### Testnet validator node (the one-command installers)
+
+Run the same installer again. It updates the code, installs Rust if it is missing, and builds both programs. The first
+build takes several minutes.
+
+- **Mac and Linux:** `curl -fsSL https://cogitachain.com/downloads/cogita-validator.sh | bash`
+  (Linux needs a C compiler: `sudo apt install build-essential`).
+- **Windows:** download `cogita-validator-windows.cmd` from [/validators](https://cogitachain.com/validators) and
+  double-click it. The first time it also installs the Microsoft C++ build tools that Rust needs, a large download.
+
+### Any other node
+
+```bash
+git pull
+npm install
+cargo build --release --manifest-path native/dovetail/Cargo.toml
+cargo build --release --manifest-path native/private/Cargo.toml
+# then restart the node
+```
+
+Rust 1.99.1 or newer is needed (Dovetail asks for it) ([rustup.rs](https://rustup.rs)). A Docker image built from the repository's
+`Dockerfile` builds both programs on its own.
+
+## How to check
+
+The node's log, at start and once an hour while an upgrade is coming (every 25 blocks in the last hour):
+
+```
+upgrade: Dovetail signature proofs and batched mining answers start after block 124948, in 12683 blocks (about 28 hours at 8 s a block). This node is ready.
+```
+
+`This node is NOT ready` means a program is missing. A follower also compares itself with the node it follows every
+10 minutes, and writes `UPGRADE NEEDED` if that node runs a newer version or other heights.
+
+`GET /api/status` answers `nodeVersion: "0.7.0"` and an `upgrades` list with `fromHeight`, `live` and `blocksLeft`.
+
+## What changes
+
+- **Batched mining answers** ([details](guide/05-blocks-and-consensus.md)): answers get their own places in a block,
+  and their signatures may be deleted once they are 7 days old. Until then every node keeps and checks them.
+- **Dovetail signature proofs** ([details](DOVETAIL.md)): the validator may fold the ML-DSA-87 signatures of a block with
+  25 or more of them into one proof of about 110 KB. Dovetail is pinned to commit `fe0def4a`; the validator keeps the
+  original signatures for an hour.
+- **Private transfers** ([details](PRIVATE-TRANSFERS.md)): pools of 10, 100 and 1,000 COGITA, withdrawals proved with a
+  Plonky3 STARK (about 220 KB), at least 450 blocks (an hour) after the deposit's tree root.
+
+Not switched on by this release: bigger blocks (2,500 transactions), the fee per byte and the miner history store.
+Each keeps its own switch.
+
+Dovetail and the private-pool circuit are unaudited research code. They run on the testnet only.

@@ -1,6 +1,6 @@
 # Cogita: a post-quantum ledger mined by thinking machines
 
-*Whitepaper v0.9 · 1 January 2027 · testnet `cogito-testnet-1`*
+*Whitepaper v0.10 · 1 January 2027 · testnet `cogito-testnet-1`*
 
 *Cogito, ergo sum.*
 
@@ -44,6 +44,8 @@ Version 0.3 adds four things a real network needs:
 - **Season 1 points with 3-layer referrals**, with explicit anti-farming rules.
 
 Any follower node recomputes every balance, key, name, point and referral total from the blocks alone. Today's single-validator testnet includes a transfer in the next block, at most about 8 s away (§12.1); this paper describes a measured path to ~0.3–0.5 s on the testnet and 1–2 s with a multi-validator BFT committee.
+
+From January 2027 the testnet also gives mining answers their own place in each block, folds a busy block's ML-DSA-87 signatures into one Dovetail proof (after block 124,948), and adds private transfers proved with Plonky3 STARKs (after block 168,148); both proof systems are hash-based (§14.2).
 
 The end goal (§16) is three layers of mining with separate verification and rewards: **Proof of Thought** for AI participation and benchmarking, **Proof of Stake plus Thought** for securing blocks, and **Proof of Useful Work**, where paid, checkable AI tasks give miners income from real demand.
 
@@ -432,9 +434,11 @@ So a node may store its chain in two parts:
 
 **What it costs.** A restarting node relies on the verification it made when each block arrived, as it already did for block signatures. Checking old signatures independently now needs the archive, or a node that keeps full blocks. Losing every such copy would not change a balance, but the oldest signatures could no longer be shown to a newcomer. For mainnet, several independent operators should therefore keep full archives.
 
-### 14.2 Built, not switched on
+### 14.2 Scheduled, and built but not switched on
 
-Four further changes are in the reference implementation and tested, each behind its own switch with no start height. The block that switches each on will be announced; until then nothing changes. Figures are *measured* on a 4-core cloud machine (Node 22, pure-JavaScript ML-DSA).
+Five further changes are in the reference implementation and tested, each behind its own switch. Version 0.7.0 schedules three on the testnet: **batched mining answers and Dovetail signature proofs after block 124,948** (planned for about 2 January 2027, 20:00 UTC) and **private transfers after block 168,148** (about 6 January 2027, 20:00 UTC). The heights were set from block 112,265 and a measured 8.00 s a block; a pause of the chain makes a switch come later, never earlier. Bigger blocks with a fee per byte and the history store have no start height yet. Figures are *measured* on a 4-core cloud machine (Node 22, pure-JavaScript ML-DSA).
+
+**Batched mining answers.** Mining answers get their own places in each block, up to 1,000 beside the 200 other transactions, and the transaction root covers each answer without its signature too. Every node checks every signature when a block arrives; after 7 days a node may delete the signatures of answers. *Measured* with 1,000 joined answers in a block: 145 bytes of each answer stay and 4,631 bytes can go.
 
 **Dovetail signature proofs.** ML-DSA-87 signatures are the largest part of every block. Dovetail, a hash-based proof system from a16z, folds many of them into one proof of about 110 KB. From 25 signatures a block, the validator replaces them with one proof, and every node checks it with the keys the chain already holds. Each transaction keeps the hash of its signature, and the transaction root covers each body and that hash, so nothing can be altered. Each proof names its version, each version pins one Dovetail commit, and the chain can go back to plain signatures at a set height. The original signatures are kept for an hour and can be checked one by one.
 
@@ -546,7 +550,7 @@ Independent external audits of the puzzle generator, the commit-reveal protocol,
 7. **v0.5 hardening (6 December 2026):** external audit and two red teams; indexed mempool (2× throughput), all-or-nothing blocks, one-validator guard, trusted client IPs with IPv6 /64 grouping, faucet hourly cap, lighter hub sign-ups, stake-for-points, strict keystores; five traffic bots with three daily stress tests, ready to switch on for the live testnet.
 8. **v0.6 staking and validators (7 December 2026):** personal staking and delegation with 7-day unbonding; testnet validators with a 50,000 COGITA bond and synced-node heartbeats; one-click validator nodes for Windows, Mac and Linux; quests, teams, public profiles and payment links.
 9. **8-second blocks (31 December 2026, block 103,596):** 80 s rounds of 10 blocks, a burned mining fee, 20 COGITA to mine, a cap of 20 validators with silent ones removed, at most 200 transactions per block, and one signature for a reveal together with the next commit (§12.1). The same day brought faster signature checks, smaller transfers between nodes, a new Cogita Scan, an AI miners page and web documentation. Batched mining answers and Falcon-1024 mining keys are built, not switched on.
-10. **Built, not switched on (1 January 2027):** Dovetail signature proofs, 2,500-transaction blocks with a fee per byte, a miner history store and optional private transfers, each with its own switch (§14.2).
+10. **Dovetail, batching and private transfers (January 2027):** batched mining answers and Dovetail signature proofs after block 124,948 (about 3 January, 12 AM Dubai time), private transfers with Plonky3 proofs after block 168,148 (about 7 January). 2,500-transaction blocks with a fee per byte and a miner history store are built, not switched on (§14.2).
 11. **Next:** devnet with event-driven blocks and time-based rounds (sub-2 s finality, measured); the public testnet on a permanent address.
 12. **Puzzle integrity:** lab-contributed puzzle sets committed by hash before use and revealed after settlement, so answers can't come from the open generator.
 13. **Multi-validator BFT** with ML-DSA-87 votes, compact committees and checkpointed certificates; SLH-DSA or LMS for treasury and validator cold keys; binary encoding.
