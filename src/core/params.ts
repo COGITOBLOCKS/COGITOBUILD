@@ -167,7 +167,7 @@ export const PARAMS = {
   dovetail: {
     fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_DOVETAIL_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
     /** A block folds its signatures only when it has at least this many: below it, one proof is bigger than they are. */
-    minSignatures: 32,
+    minSignatures: 25,
   },
 } as const;
 

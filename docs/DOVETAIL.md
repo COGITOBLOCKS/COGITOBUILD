@@ -16,7 +16,7 @@ FIPS 204 ML-DSA-87 signature over its signing bytes, under the key the chain hol
 
 Public keys are already stored once: an account's first transaction carries its key, and later ones name it.
 
-The validator folds only when a block has at least `minSignatures` (32) ML-DSA-87 signatures. ML-DSA-65 and
+The validator folds only when a block has at least `minSignatures` (25) ML-DSA-87 signatures. ML-DSA-65 and
 Falcon signatures, and batched mining answers (`PARAMS.batching`), keep their own. If Dovetail cannot make a proof,
 the block keeps every signature and the chain carries on. Dovetail proves only powers of two from 256 to 65,536, so
 the records are padded by repeating the first one; every node pads the same way.
