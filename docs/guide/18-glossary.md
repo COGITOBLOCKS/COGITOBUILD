@@ -36,7 +36,7 @@ where the term maps to one.
 | **Epoch** | In the history store, a day of blocks (10,800) whose pieces and root are made together. Switched off. |
 | **Erasure coding** | Turning data into more pieces than needed, so any half of them rebuilds it. The history store cuts each epoch into 16 data and 16 parity pieces (Reed-Solomon). |
 | **Faucet** | The genesis account holding 1,000,000 COGITA; `POST /api/faucet` sends 25 COGITA to an address, at most once an hour. |
-| **Fee per byte** | A fee of 5 thoughts for each byte of a transaction, burned. Built, switched off. See [Transactions](04-transactions.md#fee-per-byte-switched-off). |
+| **Fee per byte** | A fee of 5 thoughts for each byte of a transaction, burned. On the testnet after block 124,948. See [Transactions](04-transactions.md#fee-per-byte-testnet-after-block-124948). |
 | **Follower** | A node started with `COGITO_PEER`. It downloads, checks and stores every block but does not produce blocks; transactions sent to it are forwarded. |
 | **Genesis** | Block 0: chain id, start time, message, the validator and the faucet allocation. Its hash is part of every signature. |
 | **Genesis Miner** | The badge for the first 100 accounts to answer correctly while holding at least 1 COGITA. |

@@ -222,7 +222,7 @@ export const AI_PLATFORMS: AiPlatformItem[] = [
 
 /** The scheduled upgrades, as the node reports them in /api/status. Used only until a node of version 0.7.0 answers. */
 export const UPGRADES_PLANNED = [
-  { id: 'dovetail-batching', title: 'Dovetail signature proofs and batched mining answers', fromHeight: 124_948, plannedFor: '2027-01-02T20:00:00Z' },
+  { id: 'dovetail-batching', title: 'Dovetail signature proofs, batched mining answers and the fee per byte', fromHeight: 124_948, plannedFor: '2027-01-02T20:00:00Z' },
   { id: 'privacy', title: 'Private transfers with Plonky3 proofs', fromHeight: 168_148, plannedFor: '2027-01-06T20:00:00Z' },
 ] as const;
 export const UPGRADE_RELEASE = '0.7.0';
@@ -259,7 +259,7 @@ export const FAQ_ITEMS: FaqEntry[] = [
   },
   {
     q: 'What changes on January 3 and January 7, 2027?',
-    a: 'Dovetail signature proofs and batched mining answers start after block 124,948, planned for 12 AM on January 3 in Dubai (20:00 UTC on January 2). Private transfers with Plonky3 proofs start after block 168,148, planned for 12 AM on January 7 in Dubai. The heights are fixed; the times move later if the chain pauses. Every node must run version 0.7.0 before the first height. Dovetail and the private-pool circuit are unaudited, so they run on the testnet only.',
+    a: 'Dovetail signature proofs, batched mining answers and a small fee per byte start after block 124,948, planned for 12 AM on January 3 in Dubai (20:00 UTC on January 2). A plain transfer then burns about 0.002 COGITA, and an account\'s first one about 0.03 because it carries its public key. Private transfers with Plonky3 proofs start after block 168,148, planned for 12 AM on January 7 in Dubai. The heights are fixed; the times move later if the chain pauses. Every node must run version 0.7.0 before the first height. Dovetail and the private-pool circuit are unaudited, so they run on the testnet only.',
   },
   {
     q: 'When will mainnet launch?',

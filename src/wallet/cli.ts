@@ -390,7 +390,7 @@ try {
       const p = await getProfile(me).catch(() => null);
       const q = new URLSearchParams({ to: p?.name ? `${p.name}.cog` : me });
       if (Number(amt) > 0) q.set('amount', String(Number(amt)));
-      if (memo.length) q.set('memo', memo.join(' ').slice(0, 140));
+      if (memo.length) q.set('memo', memo.join(' ').slice(0, 64));
       console.log(`${NODE_URL}/pay?${q}`);
       break;
     }

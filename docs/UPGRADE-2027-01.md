@@ -5,7 +5,7 @@ That covers the main node, every testnet validator node and every follower.
 
 | Upgrade | Applies to every block after | Planned for |
 | --- | --- | --- |
-| Dovetail signature proofs and batched mining answers | **124,948** | about Jan 2, 2027, 20:00 UTC (Jan 3, 12:00 AM in Dubai) |
+| Dovetail signature proofs, batched mining answers and the fee per byte | **124,948** | about Jan 2, 2027, 20:00 UTC (Jan 3, 12:00 AM in Dubai) |
 | Private transfers with Plonky3 proofs | **168,148** | about Jan 6, 2027, 20:00 UTC (Jan 7, 12:00 AM in Dubai) |
 
 The heights were worked out on Jan 1, 2027 at 15:49 UTC from block 112,265 and the chain's measured pace of one
@@ -51,7 +51,7 @@ Rust 1.99.1 or newer is needed (Dovetail asks for it) ([rustup.rs](https://rustu
 The node's log, at start and once an hour while an upgrade is coming (every 25 blocks in the last hour):
 
 ```
-upgrade: Dovetail signature proofs and batched mining answers start after block 124948, in 12683 blocks (about 28 hours at 8 s a block). This node is ready.
+upgrade: Dovetail signature proofs, batched mining answers and the fee per byte start after block 124948, in 12683 blocks (about 28 hours at 8 s a block). This node is ready.
 ```
 
 `This node is NOT ready` means a program is missing. A follower also compares itself with the node it follows every
@@ -66,10 +66,16 @@ upgrade: Dovetail signature proofs and batched mining answers start after block 
 - **Dovetail signature proofs** ([details](DOVETAIL.md)): the validator may fold the ML-DSA-87 signatures of a block with
   25 or more of them into one proof of about 110 KB. Dovetail is pinned to commit `fe0def4a`; the validator keeps the
   original signatures for an hour.
+- **Fee per byte** ([details](guide/04-transactions.md#fee-per-byte-testnet-after-block-124948)): every transaction burns
+  5 thoughts for each byte of it but its signature. *Measured:* about 0.002 COGITA for a plain transfer, about 0.03 for an
+  account's first (it carries the public key), about 0.002 for a validator heartbeat. Blocks hold at most 2 MB of
+  transactions and a memo at most 64 bytes. It starts with the first upgrade so it can be seen working before private
+  transfers depend on it. **Validators: keep a little COGITA unstaked in your account**, because heartbeats pay the fee
+  from the spendable balance, and a validator whose heartbeats are refused is removed after 2 days of silence.
 - **Private transfers** ([details](PRIVATE-TRANSFERS.md)): pools of 10, 100 and 1,000 COGITA, withdrawals proved with a
   Plonky3 STARK (about 220 KB), at least 450 blocks (an hour) after the deposit's tree root.
 
-Not switched on by this release: bigger blocks (2,500 transactions), the fee per byte and the miner history store.
+Not switched on by this release: bigger blocks (2,500 transactions) and the miner history store.
 Each keeps its own switch.
 
 Dovetail and the private-pool circuit are unaudited research code. They run on the testnet only.

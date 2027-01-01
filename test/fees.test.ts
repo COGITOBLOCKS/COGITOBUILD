@@ -13,8 +13,8 @@ afterEach(() => Object.assign(F, real));
 
 const replay = (net: Net) => { const f = new Chain(net.genesis); for (const b of net.chain.blocks) f.applyBlock(structuredClone(b), Math.max(net.t, Date.now()) + DAY); return f; };
 
-test('off on the public testnet: no fee, no byte cap', () => {
-  assert.ok(real.fromHeight > 1e12);
+test('on the public testnet it starts after block 124,948: before that, no fee and no byte cap', () => {
+  assert.equal(real.fromHeight, 124_948);
   const net = new Net();
   const a = generateKeyPair();
   net.fund(a.address, 1_000);

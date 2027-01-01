@@ -25,8 +25,8 @@ stays post-quantum: the proofs are STARKs (hashes only, no elliptic curves), and
   cannot follow its deposit straight away.
 - **Fee.** Only the fee per byte (`PARAMS.fees`). A withdrawal pays it out of the pool amount, so it can come from a new
   account with no coins. A proof is about 220 KB, which makes the fee about 2.3 COGITA at 5 thoughts a byte. The fee per
-  byte has no start height yet: until it has one, a withdrawal pays no fee and a block has no byte cap, only its limit of
-  200 transactions.
+  byte starts on the testnet after block 124,948, before private transfers, so every withdrawal pays it and a block
+  holds at most 2 MB of transactions: about 9 withdrawals.
 - **Viewing keys.** A deposit may carry its note sealed for a viewing key (`note`, up to 1,300 bytes): ML-KEM-768, a
   SHAKE256 keystream and an HMAC-SHA3-256 tag. Whoever holds the key can see which deposit is whose, for example an
   auditor; no one else can.

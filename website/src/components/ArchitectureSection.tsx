@@ -81,7 +81,8 @@ export function ArchitectureSection({ network }: { network: NetworkState }) {
           </div>
           <p className="t-small col-span-4 max-w-[52ch] lg:col-span-4 lg:self-end">
             Post-quantum signatures make a block safe. Batching and Dovetail make it small enough to keep. Plonky3 makes a payment
-            private. Each switches on at a block height, not a date, so every node changes at the same block.
+            private. Each switches on at a block height, not a date, so every node changes at the same block. From the first upgrade, every
+            transaction also burns a small fee for its bytes: about 0.002 COGITA for a plain transfer.
           </p>
         </div>
 

@@ -55,7 +55,7 @@ export function UpgradeCountdown({ network }: { network: NetworkState }) {
     if (!status || !list.length) return null;
     return (
       <p className="blocktime" data-state="active">
-        <span>Dovetail, batched answers and private transfers are live</span>
+        <span>Dovetail, batched answers, the fee per byte and private transfers are live</span>
         <span className="t-data fg-3">since blocks {list.map((u) => fmt(u.fromHeight + 1)).join(' and ')}</span>
       </p>
     );
@@ -85,7 +85,7 @@ export function NodeUpgradeNote({ network, className = '' }: { network: NetworkS
     <p className={`t-small max-w-[62ch] border-l-2 border-[var(--accent)] pl-4 ${className}`}>
       <strong className="text-[var(--fg)]">Running a node?</strong> Update it to version {UPGRADE_RELEASE} and build the Dovetail and
       private-pool programs before block {fmt(next.fromHeight)}: run the validator installer again, and it does both. A node on an older
-      version stops following the chain at that block.{' '}
+      version stops following the chain at that block. Keep a little COGITA unstaked too: from then on, heartbeats pay a small fee.{' '}
       <a className="link" href="/docs/upgrade-2027-01">
         <span className="rule">Upgrade steps</span>
       </a>

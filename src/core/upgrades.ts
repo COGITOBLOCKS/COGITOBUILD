@@ -20,15 +20,15 @@ export const UPGRADE_RELEASE = '0.7.0';
 
 export function plannedUpgrades(): PlannedUpgrade[] {
   const list: PlannedUpgrade[] = [];
-  const first = Math.min(PARAMS.dovetail.fromHeight, PARAMS.batching.fromHeight);
+  const first = Math.min(PARAMS.dovetail.fromHeight, PARAMS.batching.fromHeight, PARAMS.fees.fromHeight);
   if (first < NOT_SCHEDULED) {
     list.push({
       id: 'dovetail-batching',
-      title: 'Dovetail signature proofs and batched mining answers',
+      title: 'Dovetail signature proofs, batched mining answers and the fee per byte',
       fromHeight: first,
       plannedFor: '2027-01-02T20:00:00Z',
       summary:
-        'The validator folds the ML-DSA-87 signatures of a busy block into one Dovetail proof, and mining answers get their own place in each block so their signatures can be dropped after 7 days.',
+        'The validator folds the ML-DSA-87 signatures of a busy block into one Dovetail proof, and mining answers get their own place in each block so their signatures can be dropped after 7 days. Every transaction burns a fee for its bytes: about 0.002 COGITA for a plain transfer.',
       needs: ['the Dovetail program (native/dovetail), built from the pinned commit'],
     });
   }

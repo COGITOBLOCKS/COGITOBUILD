@@ -6,11 +6,13 @@
 
 ### Start heights for Dovetail, batching and private transfers
 
-- **Dovetail signature proofs and batched mining answers start after block 124,948**, planned for about 2 January 2027,
+- **Dovetail signature proofs, batched mining answers and the fee per byte start after block 124,948**, planned for about 2 January 2027,
   20:00 UTC (3 January, 12 AM in Dubai). **Private transfers with Plonky3 proofs start after block 168,148**, planned for
   about 6 January 2027, 20:00 UTC (7 January, 12 AM in Dubai). The heights come from block 112,265 and the chain's
-  measured 8.00 s a block on 1 January 2027; a pause of the chain moves the switch later, never earlier. Bigger blocks,
-  the fee per byte and the history store stay switched off. See [docs/UPGRADE-2027-01.md](docs/UPGRADE-2027-01.md).
+  measured 8.00 s a block on 1 January 2027; a pause of the chain moves the switch later, never earlier. The fee per
+  byte starts with the first upgrade so it can be seen working before private transfers: about 0.002 COGITA for a plain
+  transfer (measured), memos at most 64 bytes, and the wallets, payment links and connectors now limit notes to 64.
+  Bigger blocks and the history store stay switched off. See [docs/UPGRADE-2027-01.md](docs/UPGRADE-2027-01.md).
 - Every node must run 0.7.0 with the Dovetail and private-pool programs built before block 124,948. The node logs each
   coming upgrade at start, once an hour of blocks, every 25 blocks in the last hour and when it goes live. A follower
   compares itself with its peer every 10 minutes and logs `UPGRADE NEEDED` if the peer runs a newer version or other

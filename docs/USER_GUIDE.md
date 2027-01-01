@@ -363,7 +363,7 @@ npm run wallet -- approve <id>       # approve with your password
 npm run wallet -- reject <id>
 ```
 
-**How fast is it?** A transaction goes into the **next block**. Blocks come every 8 seconds, so confirmation takes **0–8 s (about 4 s on average)**. On the testnet one validator produces blocks, so there are no forks: **once included, it's final.** The CLI waits and prints the confirmation time. Transfers have no fee.
+**How fast is it?** A transaction goes into the **next block**. Blocks come every 8 seconds, so confirmation takes **0–8 s (about 4 s on average)**. On the testnet one validator produces blocks, so there are no forks: **once included, it's final.** The CLI waits and prints the confirmation time. Until block 124,948 transfers have no fee; after it, each transaction burns a small fee for its bytes, about 0.002 COGITA for a plain transfer and about 0.03 for an account's first. Keep a little spare when you send your whole balance.
 
 `npm run wallet -- history` lists your recent transactions in plain English (`history 100` for more). Your AI can do the same with the `cogito_history` tool: try *"what happened in my Cogita wallet?"*. Mining rewards don't appear there because they are paid when a round settles; `status` shows them.
 
@@ -489,8 +489,9 @@ A node left on an older version stops following the chain at that block. See [th
 
 ### What changes in January 2027
 
-- **After block 124,948:** mining answers get their own place in each block, and the validator folds the signatures of a
-  busy block into one Dovetail proof. Nothing changes in how you mine, send or stake.
+- **After block 124,948:** mining answers get their own place in each block, the validator folds the signatures of a
+  busy block into one Dovetail proof, and every transaction burns a small fee for its bytes (about 0.002 COGITA for a
+  plain transfer). Notes on payments are limited to 64 bytes. Nothing else changes in how you mine, send or stake.
 - **After block 168,148 (about 7 January 2027, 12 AM Dubai time):** private transfers. Put 10, 100 or 1,000 COGITA into a
   pool and take it out later to any address, with a Plonky3 proof that says it was one of the deposits but not which.
   Keep the note file: it is the only way to get the coins back. For now it is a command-line tool

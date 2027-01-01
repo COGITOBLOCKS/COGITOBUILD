@@ -316,7 +316,7 @@ update it and it continues from where it stopped.
 
 ### Dovetail and private transfers: two programs every node needs
 
-Version 0.7.0 switches on Dovetail signature proofs and batched answers after block 124,948 and private transfers after block 168,148 ([the January 2027 upgrade](../UPGRADE-2027-01.md)). Each needs a program built next to the node, from the pinned commit, or the node refuses to start. The validator installers build both. By hand:
+Version 0.7.0 switches on Dovetail signature proofs, batched answers and the fee per byte after block 124,948 and private transfers after block 168,148 ([the January 2027 upgrade](../UPGRADE-2027-01.md)). Each needs a program built next to the node, from the pinned commit, or the node refuses to start. The validator installers build both. By hand:
 
 ```bash
 cargo build --release --manifest-path native/dovetail/Cargo.toml   # signature proofs

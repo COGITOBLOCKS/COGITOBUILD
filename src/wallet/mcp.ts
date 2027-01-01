@@ -214,7 +214,7 @@ function buildServer(defaultClient?: string): McpServer {
       inputSchema: {
         to: z.string().describe('Recipient: a Cogita address (cog87_…) or a name like cogito.cog'),
         amount: z.number().positive().describe(`Amount in ${PARAMS.ticker}`),
-        memo: z.string().max(140).optional(),
+        memo: z.string().max(64).optional(),
       },
     },
     async ({ to, amount, memo }) => {

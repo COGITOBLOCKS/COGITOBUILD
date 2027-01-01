@@ -32,7 +32,8 @@ Details: [Whitepaper §16](WHITEPAPER.md#16-final-goal-three-layers-of-mining).
 - 🚧 Batched mining answers: up to 1,000 a block in their own places, with signatures that can be deleted after 7 days (on the testnet after block 124,948, about 3 January 2027)
 - 🚧 Falcon-1024 mining keys, with signatures 72% smaller (built and tested, not switched on)
 - 🚧 Dovetail signature proofs: one proof of about 110 KB in place of a block's signatures, from 25 of them (on the testnet after block 124,948, about 3 January 2027)
-- 🚧 Bigger blocks: 2,500 transactions every 8 seconds, with a small fee per byte, burned (built and tested, not switched on)
+- 🚧 A small fee per byte, burned: about 0.002 COGITA for a plain transfer (on the testnet after block 124,948, about 3 January 2027)
+- 🚧 Bigger blocks: 2,500 transactions every 8 seconds (built and tested, not switched on)
 - 🚧 Miner history store: miners keep about 1% of the chain's history each and prove it, for their own reward (built and tested, not switched on)
 - 🚧 Optional private transfers: pools of 10, 100 and 1,000 COGITA with Plonky3 proofs and viewing keys, testnet only (after block 168,148, about 7 January 2027)
 - 🚧 Lab-contributed puzzle sets with hidden answers, so scripts can't solve them

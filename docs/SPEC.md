@@ -437,7 +437,7 @@ These are deliberate testnet simplifications, listed so implementers aren't surp
 
 ## 14. Scheduled and switched-off rules
 
-Each rule below has its own switch in `src/core/params.ts`. On the testnet, version 0.7.0 schedules §14.1 after block 124,948 (with batched answers, §7) and §14.4 after block 168,148. §14.2 and §14.3 have no start height (`NOT_SCHEDULED`) and change nothing. A height is a consensus change. "From height H" means every block above H.
+Each rule below has its own switch in `src/core/params.ts`. On the testnet, version 0.7.0 schedules §14.1 and the fee per byte of §14.2 (`fees`) after block 124,948 (with batched answers, §7), and §14.4 after block 168,148. Bigger blocks (`throughput`, §14.2) and §14.3 have no start height (`NOT_SCHEDULED`) and change nothing. A height is a consensus change. "From height H" means every block above H.
 
 ### 14.1 Dovetail signature proofs (`dovetail`): testnet, after block 124,948
 
@@ -447,7 +447,7 @@ Each rule below has its own switch in `src/core/params.ts`. On the testnet, vers
 - The proof is checked over the records `(publicKey the chain holds for the signer, signingBytes(tx))` in block order, padded to a power of two from 256 by repeating the first record. A wrong proof refuses the whole block.
 - `sigProofVersion` must be the version in force at that height (`dovetail.versions`, each pinned to one Dovetail commit).
 
-### 14.2 Throughput and fees (`throughput`, `fees`)
+### 14.2 Throughput and fees (`throughput`: no start height; `fees`: testnet, after block 124,948)
 
 - From `throughput.fromHeight`: 8-second blocks, rounds of 3 blocks, at most 2,500 transactions a block, 60 COGITA a round.
 - From `fees.fromHeight`: each transaction burns `5 × bytes(canonicalJson(tx without signature))` units, taken before its other rules run and given back if it fails. The transactions of a block add up to at most 2,000,000 such bytes; a memo is at most 64 bytes of UTF-8.

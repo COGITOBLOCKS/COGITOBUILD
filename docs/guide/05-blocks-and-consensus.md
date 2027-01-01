@@ -200,15 +200,15 @@ Setting the height is a consensus change: every node must update first.
 
 ## Scheduled and switched-off rules
 
-The rules below are in the code and tested, each behind its own switch in `src/core/params.ts`. Version 0.7.0 gives two of them a start height: Dovetail signature proofs after block 124,948 and private transfers after block 168,148 ([the January 2027 upgrade](../UPGRADE-2027-01.md)). Bigger blocks, the fee per byte and the history store still have none. Setting a height is a consensus change: every node must update first.
+The rules below are in the code and tested, each behind its own switch in `src/core/params.ts`. Version 0.7.0 gives three of them a start height: Dovetail signature proofs and the fee per byte after block 124,948, and private transfers after block 168,148 ([the January 2027 upgrade](../UPGRADE-2027-01.md)). Bigger blocks and the history store still have none. Setting a height is a consensus change: every node must update first.
 
 ### Dovetail signature proofs (`PARAMS.dovetail`)
 
 When a block has at least 25 ML-DSA-87 transactions, the validator can fold their signatures into one Dovetail proof (`sigProof`, about 110 KB for 256 to 65,536 signatures). Each folded transaction keeps the hash of its signature, written `@` and 64 hex, and `txRoot` covers each transaction's body and that hash. Every node checks the proof with the keys the chain holds; if it fails, the whole block is refused. Each version of the proof pins one Dovetail commit, a new version starts at an announced height, and `untilHeight` goes back to plain signatures. The original signatures are kept for an hour and served at `/api/block/<height>/original-signatures`. Details and measurements: [Dovetail signature proofs](../DOVETAIL.md).
 
-### Bigger blocks and fees per byte (`PARAMS.throughput`, `PARAMS.fees`)
+### Bigger blocks (switched off) and fees per byte (after block 124,948) (`PARAMS.throughput`, `PARAMS.fees`)
 
-2,500 transactions a block, 8-second blocks and rounds of 3 blocks that pay 60 COGITA, so the coins made a day stay the same. Every transaction burns 5 thoughts a byte, and a block holds at most 2 MB of transactions ([Transactions](04-transactions.md#fee-per-byte-switched-off)).
+2,500 transactions a block, 8-second blocks and rounds of 3 blocks that pay 60 COGITA, so the coins made a day stay the same. Every transaction burns 5 thoughts a byte, and a block holds at most 2 MB of transactions ([Transactions](04-transactions.md#fee-per-byte-testnet-after-block-124948)).
 
 ### Miner history store (`PARAMS.storage`)
 
@@ -255,7 +255,7 @@ sequenceDiagram
 | Silence that removes a validator | 21,600 blocks (2 days), counted from block 103,596 | `upgrade.validatorMaxSilentBlocks` |
 | Max pending transactions per account | 8 | `maxPendingPerAccount` |
 | Switched off: block time, round, transactions | 8 s, 3 blocks (24 s), 2,500 | `throughput.*` |
-| Switched off: fee per byte, bytes per block | 5 thoughts, 2 MB | `fees.*` |
+| After block 124,948: fee per byte, bytes per block | 5 thoughts, 2 MB | `fees.*` |
 | Switched off: history epoch | 10,800 blocks | `storage.epochBlocks` |
 | After block 168,148: private withdrawal delay | 450 blocks | `privacy.minDelayBlocks` |
 | Allowed clock drift for block timestamps | 15 s | `maxClockDriftMs` |

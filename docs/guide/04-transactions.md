@@ -122,9 +122,9 @@ Then the type's own rules:
 | `private_deposit` | private transfers are off; no such pool; balance below the pool amount; the commitment is already in the pool; the pool holds 2^20 deposits |
 | `private_withdraw` | private transfers are off; no such pool; the fee for its bytes is not less than the pool amount; the nullifier was already spent; `root` is not one of the pool's last 1,000 roots, or is less than 450 blocks old; the proof does not check against the root, the nullifier and who sends and receives it; this node has no private-pool program |
 
-### Fee per byte (switched off)
+### Fee per byte (testnet: after block 124,948)
 
-When `PARAMS.fees` is switched on, every transaction burns 5 thoughts for each byte of its canonical JSON without the signature, so the first transaction of an account (which carries the public key) pays more than later ones. The fee comes off first: a transaction the sender cannot pay for is refused. Receiving is free. A block holds at most 2 MB of transactions, and a memo at most 64 bytes. A `private_withdraw` pays its fee out of the pool amount instead, so it can come from a new account with no coins.
+From block 124,949, with Dovetail and batched answers, every transaction burns 5 thoughts for each byte of its canonical JSON without the signature, so the first transaction of an account (which carries the public key) pays more than later ones. The fee comes off first: a transaction the sender cannot pay for is refused. Receiving is free. A block holds at most 2 MB of transactions, and a memo at most 64 bytes. A `private_withdraw` pays its fee out of the pool amount instead, so it can come from a new account with no coins. *Measured:* about 0.002 COGITA for a plain transfer (376 bytes), about 0.03 for an account's first one, which carries its public key (5,575 bytes); a validator heartbeat, about 0.002. Mining answers pay it too, on top of the mining fee.
 
 A successful transaction always increases the account's nonce by 1.
 

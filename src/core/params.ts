@@ -153,7 +153,7 @@ export const PARAMS = {
    * needs no deposit. Memos are counted in bytes from then on. Every node must run the new numbers first.
    */
   fees: {
-    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_FEES_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
+    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_FEES_HEIGHT || NOT_SCHEDULED) : 124_948, // with Dovetail and batching, so fees are seen working before private transfers
     unitsPerByte: 5, // a plain transfer of ~500 bytes: 0.0025 COGITA; the first, with its public key: ~0.03
     maxBlockBytes: 2_000_000,
     maxMemoBytes: 64,
