@@ -507,3 +507,30 @@ details.qa .a { margin: 0; padding: 0 0 28px calc(2.5rem + 12px); max-width: 68c
 @media (min-width: 768px) { .mbar { display: none; } }
 @media (max-width: 767px) { body { padding-bottom: 60px; } }
 .act.act-sm { min-height: 40px; padding-inline: 16px 18px; font-size: var(--step-meta); }
+
+/* ---------- /useful-work: its own page in the same frame. Static, no script; motion only on hover. ---------- */
+.uw-nav .uw-title { display: inline-flex; align-items: center; gap: 10px; font-weight: 500; font-size: var(--step-small); color: var(--fg); }
+.uw-pill { font-family: var(--font-mono); font-size: var(--step-micro); color: var(--fg-3); border: 1px solid var(--line-2); padding: 2px 8px; }
+.uw-menu { position: relative; }
+.uw-menu > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.uw-menu > summary::-webkit-details-marker { display: none; }
+.uw-menu > nav { position: absolute; right: 0; top: calc(100% + 8px); display: grid; min-width: 220px; padding: 8px 0; background: var(--bg); border: 1px solid var(--line-2); }
+.uw-menu > nav a { padding: 10px 16px; color: var(--fg-2); font-size: var(--step-small); }
+.uw-menu > nav a:hover, .uw-menu > nav a:focus-visible { color: var(--fg); background: color-mix(in oklab, var(--fg) 5%, transparent); }
+.uw-hero { padding-top: calc(var(--nav-h) + var(--space-xl)); padding-bottom: var(--space-l); border-bottom: 1px solid var(--line); }
+.uw-pair svg { display: block; width: 100%; height: auto; }
+.uw-node rect { fill: none; stroke: var(--line-2); stroke-width: 1; }
+.uw-node text { fill: var(--fg-2); font-family: var(--font-mono); font-size: 10px; text-anchor: middle; }
+.uw-accent rect { stroke: var(--accent); }
+.uw-accent text { fill: var(--accent-text); }
+.uw-flow { fill: none; stroke: var(--fg-3); stroke-width: 1; stroke-dasharray: 3 4; }
+.uw-facts { display: grid; gap: 0; margin: 0; border-top: 1px solid var(--line-2); }
+@media (min-width: 768px) { .uw-facts { grid-template-columns: repeat(4, 1fr); } }
+.uw-facts > div { padding: 20px 20px 20px 0; border-bottom: 1px solid var(--line); }
+.uw-facts dt { font-size: clamp(2.2rem, 1.4rem + 2.6vw, 4rem); line-height: 1; color: var(--fg); }
+.uw-facts dd { margin: 10px 0 0; font-size: var(--step-small); color: var(--fg-3); max-width: 28ch; }
+.uw-rules > li { padding: 24px 0; border-top: 1px solid var(--line); }
+.uw-ledger { grid-template-columns: 1fr; }
+.uw-ledger > div { flex-direction: column; gap: 4px; }
+.uw-ledger > div:nth-child(n+2) { border-top: 1px solid var(--line); }
+.uw-ledger dd { white-space: normal; color: var(--fg-2); }

@@ -1,6 +1,6 @@
 # Cogita Chain website
 
-The cogitachain.com home page: React 19, TypeScript, Tailwind CSS v4 and Vite, with GSAP and Lenis for motion and a small hand-written WebGL renderer for the Thought Lattice. The design system and the reasoning behind it are in [DESIGN.md](DESIGN.md).
+The cogitachain.com home page: React 19, TypeScript, Tailwind CSS v4 and Vite, with CSS transitions and the Web Animations API for motion (no motion library) and a small hand-written WebGL renderer for the Thought Lattice. The design system and the reasoning behind it are in [DESIGN.md](DESIGN.md).
 
 The node serves the built page at `/` whenever `website/dist/index.html` exists (set `COGITO_NEW_SITE=0` to fall back to the classic page, which stays at `/classic`). The other pages (`/mine`, `/scan`, `/points`, `/validators`, …) live in `src/node/public` and share the same tokens and fonts through `brand.css`.
 

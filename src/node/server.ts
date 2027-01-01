@@ -649,6 +649,10 @@ const server = createServer(async (req, res) => {
       if ((clean === '/' || clean === '/index.html') && newSiteEnabled()) {
         return sendPage(res, readFileSync(join(SITE_DIR, 'index.html'), 'utf8'), { analytics: true });
       }
+      // Proof of Useful Work: its own static page, built with the new site (website/src/useful-work).
+      if (clean === '/useful-work' && newSiteEnabled() && existsSync(join(SITE_DIR, 'useful-work.html'))) {
+        return sendPage(res, readFileSync(join(SITE_DIR, 'useful-work.html'), 'utf8'), { analytics: true });
+      }
       const siteFile = newSiteEnabled() ? newSiteFile(path) : null;
       if (siteFile) {
         // Vite gives every build's scripts and styles a new hashed name, so those can cache for a year.

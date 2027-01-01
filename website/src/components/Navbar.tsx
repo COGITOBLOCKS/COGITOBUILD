@@ -39,7 +39,8 @@ export const MENU: Array<{ id: string; label: string; lede: string; items: Route
     items: [
       { id: 'scan', label: 'Cogita Scan', href: COGITA_PAGES.scan, note: 'The block explorer' },
       { id: 'validators', label: 'Validators', href: COGITA_PAGES.validators, note: 'Run a node, bond 50,000' },
-      { id: 'roadmap', label: 'Roadmap', href: COGITA_PAGES.roadmap, note: 'Toward Proof of Useful Work' },
+      { id: 'roadmap', label: 'Roadmap', href: COGITA_PAGES.roadmap, note: 'What is done, what comes next' },
+      { id: 'useful-work', label: 'Useful work', href: COGITA_PAGES.usefulWork, note: 'Built, not switched on' },
     ],
   },
   {

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Proof of Useful Work — Cogita Chain</title>
+    <meta name="description" content="Proof of Useful Work on Cogita Chain: AI tasks solved by one operator and checked by an independent one. Built, not switched on." />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+    <meta name="theme-color" content="#08090b" />
+    <link rel="canonical" href="https://cogitachain.com/useful-work" />
+    <link rel="icon" type="image/png" href="/brand/favicon.png" />
+    <link rel="apple-touch-icon" href="/brand/logo-160.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="author" content="Cogita Chain" />
+
+    <!-- Prevent theme flash before first paint -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('cogita-theme');
+          var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+          var root = document.documentElement;
+          if (theme === 'dark') {
+            root.classList.add('dark');
+          } else {
+            root.classList.remove('dark');
+          }
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', theme === 'dark' ? '#08090b' : '#f0f1f2');
+          if (localStorage.getItem('cogita-motion') === 'paused') root.classList.add('motion-off');
+        } catch (e) {}
+      })();
+    </script>
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Cogita Chain" />
+    <meta property="og:url" content="https://cogitachain.com/useful-work" />
+    <meta property="og:title" content="Proof of Useful Work — Cogita Chain" />
+    <meta
+      property="og:description"
+      content="AI tasks solved by one operator and checked by an independent one. Built, not switched on."
+    />
+    <meta property="og:image" content="https://cogitachain.com/brand/social-preview.jpg" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="Cogita Chain" />
+    <meta property="og:locale" content="en_US" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@cogitachain" />
+    <meta name="twitter:title" content="Proof of Useful Work — Cogita Chain" />
+    <meta
+      name="twitter:description"
+      content="AI tasks solved by one operator and checked by an independent one. Built, not switched on."
+    />
+    <meta name="twitter:image" content="https://cogitachain.com/brand/social-preview.jpg" />
+
+    <!-- Fonts: Apfel Grotezk and Necto Mono (Collletttivo, SIL OFL), self-hosted. Two preloads for the fold. -->
+    <link rel="preload" as="font" type="font/woff2" href="/assets/ApfelGrotezk-Mittel.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/assets/ApfelGrotezk-Brukt.woff2" crossorigin />
+
+    <!-- Structured Data (JSON-LD) -->
+    <!--styles-->
+  </head>
+  <body>
+    <div id="uw"><!--page--></div>
+  </body>
+</html>

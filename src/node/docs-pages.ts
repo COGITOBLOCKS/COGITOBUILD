@@ -66,6 +66,7 @@ export const SITE_PAGES: [string, string, string][] = [
   ['/pay', 'Payment links', 'Ask for COGITA with a link or a QR code'],
   ['/validators', 'Validators', 'Run a testnet validator node'],
   ['/roadmap', 'Roadmap', 'What is done and what comes next'],
+  ['/useful-work', 'Useful-work mining', 'Proof of Useful Work: AI tasks solved and checked by two operators (built, not switched on)'],
   ['/privacy', 'Privacy policy', 'What data exists and who can see it'],
 ];
 

@@ -9,6 +9,7 @@ export const COGITA_PAGES = {
   points: '/points',
   privacy: '/privacy',
   roadmap: '/roadmap',
+  usefulWork: '/useful-work',
   validators: '/validators',
   teams: '/teams',
   profile: '/u',
@@ -258,9 +259,6 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
     statusLabel: 'In progress',
     summary: 'Expanding multi-validator consensus and Stake + Thought block production.',
     items: [
-      'Batched mining answers (built, not switched on)',
-      'Dovetail signature proofs and 2,500-transaction blocks (built, not switched on)',
-      'Miner history store and private transfers (built, not switched on)',
       'Staked validators produce blocks',
       'Per-model AI benchmark and public round dataset',
       'Multi-validator consensus',
