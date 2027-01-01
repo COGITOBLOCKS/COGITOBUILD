@@ -104,6 +104,9 @@ export function describeTx(t: { from: string; payload: TxPayload }, me: string):
     case 'heartbeat': return `Validator node heartbeat (block ${p.height})`;
     case 'team_join': return `Joined team ${p.team}`;
     case 'team_leave': return 'Left team';
+    case 'storage_proof': return `Proved it keeps its share of the chain history (block ${p.height})`;
+    case 'private_deposit': return `Put ${cogi(PARAMS.privacy.poolUnits[p.pool] ?? 0)} into private pool ${p.pool}`;
+    case 'private_withdraw': return out ? `Withdrew from private pool ${p.pool} to ${short(p.to)}` : `Received ${cogi(PARAMS.privacy.poolUnits[p.pool] ?? 0)} from private pool ${p.pool}, less its fee`;
     default: return p.type;
   }
 }

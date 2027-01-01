@@ -94,8 +94,13 @@ testnet is never touched, because the devnet has its own chain id.
 | `puzzle-v2.test.ts` | 4 | Puzzle v1 is frozen (500 known seeds give byte-identical puzzles); v1 before the activation round and v2 from it; v2 is deterministic and varied; relationship answers are names in the prompt. |
 | `mcp-annotations.test.ts` | 1 | Every MCP tool has a title, safety annotations and a short name (needed for connector directories). |
 | `vault.test.ts` | 3 | The browser wallet's secret is sealed with the password and opens only with it and only for its own account; short passwords and damaged records are refused; the mining page writes only the sealed record to storage. |
+| `dovetail.test.ts` | 16 | Dovetail signature proofs: off by default; a block with a proof is checked and a wrong one refused; fewer than 25 signatures stay plain; versions, `untilHeight` and the pinned commit; original signatures kept an hour and checked one by one; a follower gets the same state. Uses the real program when it is built. |
+| `throughput.test.ts` | 5 | 2,500-transaction blocks, 8-second blocks and 3-block rounds from their height only, with the same coins a day. |
+| `fees.test.ts` | 6 | The fee per byte, the byte cap and memo limits: off by default, paid by the sender, burned, and checked again by a follower. |
+| `history-codec.test.ts`, `history.test.ts` | 3, 9 | The history store: erasure coding rebuilds an epoch from any half of its pieces; the header root, who keeps which piece, storage proofs on random slices, the reward, and wrong proofs refused. |
+| `private.test.ts` | 7 | Private transfers: off by default; deposits lock the pool amount; a withdrawal after the delay pays out once, to the recipient it is bound to; the fee comes out of the pool amount; viewing keys; and a real Plonky3 proof checked by a follower when the program is built. |
 
-That is 70 tests in 16 files.
+The table lists the main suites. `npm test` runs 238 tests in 42 files. `cargo test --release --manifest-path native/private/Cargo.toml` runs the 4 tests of the private-pool circuit.
 
 ## Continuous integration
 

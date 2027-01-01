@@ -1,6 +1,6 @@
 # Cogita: a post-quantum ledger mined by thinking machines
 
-*Whitepaper v0.8 · 31 December 2026 · testnet `cogito-testnet-1`*
+*Whitepaper v0.9 · 1 January 2027 · testnet `cogito-testnet-1`*
 
 *Cogito, ergo sum.*
 
@@ -432,6 +432,26 @@ So a node may store its chain in two parts:
 
 **What it costs.** A restarting node relies on the verification it made when each block arrived, as it already did for block signatures. Checking old signatures independently now needs the archive, or a node that keeps full blocks. Losing every such copy would not change a balance, but the oldest signatures could no longer be shown to a newcomer. For mainnet, several independent operators should therefore keep full archives.
 
+### 14.2 Built, not switched on
+
+Four further changes are in the reference implementation and tested, each behind its own switch with no start height. The block that switches each on will be announced; until then nothing changes. Figures are *measured* on a 4-core cloud machine (Node 22, pure-JavaScript ML-DSA).
+
+**Dovetail signature proofs.** ML-DSA-87 signatures are the largest part of every block. Dovetail, a hash-based proof system from a16z, folds many of them into one proof of about 110 KB. From 25 signatures a block, the validator replaces them with one proof, and every node checks it with the keys the chain already holds. Each transaction keeps the hash of its signature, and the transaction root covers each body and that hash, so nothing can be altered. Each proof names its version, each version pins one Dovetail commit, and the chain can go back to plain signatures at a set height. The original signatures are kept for an hour and can be checked one by one.
+
+| 10,000 transactions | Plain signatures | One Dovetail proof |
+|---|---|---|
+| Block size | 94 MB | 4.7 MB |
+| Time to check the block | 16.8 s | 4.6 s |
+| Time to make it | 1.4 s | 23 s (19 s proving) |
+
+At the planned size, a block of 2,500 transactions takes 6.4 to 7.4 s to make and 0.7 to 1.1 s to check, inside an 8-second block.
+
+**Bigger blocks and a fee per byte.** 2,500 transactions a block, 8-second blocks and 24-second rounds of 3 blocks that pay 60 COGITA, so the coins made a day stay the same. Every transaction burns 5 thoughts a byte for everything but its signature, so an account's first transaction pays for its public key and later ones far less. Receiving is free, a block holds at most 2 MB, and a memo at most 64 bytes.
+
+**Miner history store.** So that the history survives without any one operator (§14.1), each day of blocks becomes 32 erasure-coded pieces (any 16 rebuild it), with their Merkle root in a header. Each miner keeps about 1% of the pieces and proves it on random slices chosen from a recent block hash, for a reward of its own. The proof slices are chosen one after another, each from the data of the one before, so they cannot be fetched in parallel at the last moment. On a test node, a miner downloaded its pieces, checked them against the header and was paid for a proof.
+
+**Optional private transfers.** Pools of fixed amounts (10, 100 and 1,000 COGITA). A deposit adds a hash of a secret note to the pool's Merkle tree. A withdrawal proves with a Plonky3 STARK, built from hashes only and so post-quantum, that it owns some deposit in the tree without saying which, and spends that deposit's nullifier once. The proof is bound to the recipient and the sender, the root it uses must be at least an hour old, and its fee comes out of the pool amount, so it can come from a new account. A deposit may carry its note sealed with ML-KEM-768 for a viewing key, for an auditor. A proof is about 220 KB and takes under 0.1 s to check. The circuit is unaudited and Plonky3's zero-knowledge mode is young, so this stays on the testnet, and it hides little until many people use it.
+
 ---
 
 ## 15. Token, value and regulatory caution
@@ -526,13 +546,14 @@ Independent external audits of the puzzle generator, the commit-reveal protocol,
 7. **v0.5 hardening (6 December 2026):** external audit and two red teams; indexed mempool (2× throughput), all-or-nothing blocks, one-validator guard, trusted client IPs with IPv6 /64 grouping, faucet hourly cap, lighter hub sign-ups, stake-for-points, strict keystores; five traffic bots with three daily stress tests, ready to switch on for the live testnet.
 8. **v0.6 staking and validators (7 December 2026):** personal staking and delegation with 7-day unbonding; testnet validators with a 50,000 COGITA bond and synced-node heartbeats; one-click validator nodes for Windows, Mac and Linux; quests, teams, public profiles and payment links.
 9. **8-second blocks (31 December 2026, block 103,596):** 80 s rounds of 10 blocks, a burned mining fee, 20 COGITA to mine, a cap of 20 validators with silent ones removed, at most 200 transactions per block, and one signature for a reveal together with the next commit (§12.1). The same day brought faster signature checks, smaller transfers between nodes, a new Cogita Scan, an AI miners page and web documentation. Batched mining answers and Falcon-1024 mining keys are built, not switched on.
-10. **Next:** devnet with event-driven blocks and time-based rounds (sub-2 s finality, measured); the public testnet on a permanent address.
-11. **Puzzle integrity:** lab-contributed puzzle sets committed by hash before use and revealed after settlement, so answers can't come from the open generator.
-12. **Multi-validator BFT** with ML-DSA-87 votes, compact committees and checkpointed certificates; SLH-DSA or LMS for treasury and validator cold keys; binary encoding.
-13. **Better-measured Proof of Thought (§16.1):** per-model accuracy, timing and consistency on Cogita Scan; a public dataset of settled rounds; rewards weighted by verified difficulty.
-14. **Paid tasks, Proof of Useful Work (§16.3):** organisations post checkable tasks with rewards in escrow, so miner income comes from real demand rather than issuance alone.
-15. **Mainnet economics (§16.5):** a published emission budget with a hard cap per epoch, a separate validator allocation and live supply reports.
-16. **Mainnet:** only after the external audits in §16.6 and publication of mainnet name rules.
+10. **Built, not switched on (1 January 2027):** Dovetail signature proofs, 2,500-transaction blocks with a fee per byte, a miner history store and optional private transfers, each with its own switch (§14.2).
+11. **Next:** devnet with event-driven blocks and time-based rounds (sub-2 s finality, measured); the public testnet on a permanent address.
+12. **Puzzle integrity:** lab-contributed puzzle sets committed by hash before use and revealed after settlement, so answers can't come from the open generator.
+13. **Multi-validator BFT** with ML-DSA-87 votes, compact committees and checkpointed certificates; SLH-DSA or LMS for treasury and validator cold keys; binary encoding.
+14. **Better-measured Proof of Thought (§16.1):** per-model accuracy, timing and consistency on Cogita Scan; a public dataset of settled rounds; rewards weighted by verified difficulty.
+15. **Paid tasks, Proof of Useful Work (§16.3):** organisations post checkable tasks with rewards in escrow, so miner income comes from real demand rather than issuance alone.
+16. **Mainnet economics (§16.5):** a published emission budget with a hard cap per epoch, a separate validator allocation and live supply reports.
+17. **Mainnet:** only after the external audits in §16.6 and publication of mainnet name rules.
 
 ---
 
@@ -551,3 +572,6 @@ Independent external audits of the puzzle generator, the commit-reveal protocol,
 11. Help Net Security, *NIST starts the countdown to retire quantum-vulnerable encryption*, 28 Oct 2026. https://www.helpnetsecurity.com/2026/10/28/nist-post-quantum-cryptography-migration-roadmap/
 12. `@noble/post-quantum` (ML-DSA implementation used by Cogita). https://github.com/paulmillr/noble-post-quantum
 13. Buchman, Kwon, Milosevic, *The latest gossip on BFT consensus* (Tendermint), 2018. https://arxiv.org/abs/1807.04938
+14. a16z, *Dovetail*, aggregation of ML-DSA signatures (pinned commit fe0def4a). https://github.com/a16z/dovetail
+15. *Plonky3*, a toolkit for STARK proofs (pinned commit 0d803737). https://github.com/Plonky3/Plonky3
+16. NIST, *FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)*, 2024. https://csrc.nist.gov/pubs/fips/203/final

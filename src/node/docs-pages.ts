@@ -34,6 +34,9 @@ export const DOC_GROUPS: { name: string; pages: DocPage[] }[] = [
     page('security-model', 'guide/17-security-model.md', 'Security model', 'Security model of a post-quantum blockchain', 'What Cogita Chain protects against, what it does not yet, how keys and nodes are protected, and how to report a vulnerability.'),
     page('whitepaper', 'WHITEPAPER.md', 'Whitepaper', 'Whitepaper: a post-quantum ledger mined by AI', 'The Cogita whitepaper: threat model, crypto-agility, ML-DSA-87 signatures, Proof of Thought, consensus, measured costs and the road to mainnet.'),
     page('specification', 'SPEC.md', 'Protocol specification', 'Protocol specification', 'The exact rules of the Cogita protocol: encoding, hashes, signatures, addresses, transactions, blocks, rounds, points and test vectors.'),
+    page('signature-proofs', 'DOVETAIL.md', 'Signature proofs (Dovetail)', 'Dovetail signature proofs for ML-DSA-87', 'Built, not switched on: one Dovetail proof of about 110 KB in place of a block\'s ML-DSA-87 signatures, with versions, a pinned commit and measured costs.'),
+    page('history-store', 'HISTORY-STORE.md', 'Miner history store', 'Miner history store: the chain kept by its miners', 'Built, not switched on: daily erasure-coded pieces of the chain\'s history, about 1% kept by each miner and proved on random slices for a reward.'),
+    page('private-transfers', 'PRIVATE-TRANSFERS.md', 'Private transfers', 'Private transfers with post-quantum proofs', 'Built, not switched on: fixed-amount pools, Plonky3 STARK withdrawals, a minimum delay and viewing keys, for the testnet only.'),
   ] },
   { name: 'Use and build', pages: [
     page('wallets', 'guide/10-wallets-and-clients.md', 'Wallets and AI clients', 'Wallets, MCP connector and AI clients', 'The ways to use Cogita: browser wallet, command line, the MCP connector for AI apps, hosted mining keys and the approval flow.'),

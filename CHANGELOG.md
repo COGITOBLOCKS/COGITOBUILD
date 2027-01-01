@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Documentation for the features built but not switched on
+
+- The guides, the protocol specification (§14), the whitepaper (v0.9, §14.2), the roadmap, the home pages and Cogita Scan
+  now describe Dovetail signature proofs, bigger blocks with a fee per byte, the miner history store and private
+  transfers, each as built and not switched on. Three new documentation pages: signature proofs, the history store and
+  private transfers.
+
 ### Dovetail signature proofs, built and switched off
 
 - A block can carry one Dovetail proof in place of its ML-DSA-87 signatures (about 110 KB for 256 to 65,536 of them).

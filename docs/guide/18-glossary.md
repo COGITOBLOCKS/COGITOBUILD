@@ -31,12 +31,17 @@ where the term maps to one.
 | **Devnet** | The local development chain started with `COGITO_DEV_FAST=1`: 1-second blocks, its own chain id. |
 | **Difficulty** | 1, 2 or 3, set by the puzzle family. A correct answer earns 10 × difficulty points. |
 | **Domain label** | A fixed prefix such as `COGITO_TX_V2|` hashed in front of data, so a signature or hash for one purpose can't be reused for another. |
+| **Dovetail** | A proof system from a16z that folds many ML-DSA-87 signatures into one proof of about 110 KB. Built into Cogita, switched off. See [Dovetail signature proofs](../DOVETAIL.md). |
 | **Entropy** | The 32 random bytes behind the 24 words. Every key is derived from it. |
+| **Epoch** | In the history store, a day of blocks (10,800) whose pieces and root are made together. Switched off. |
+| **Erasure coding** | Turning data into more pieces than needed, so any half of them rebuilds it. The history store cuts each epoch into 16 data and 16 parity pieces (Reed-Solomon). |
 | **Faucet** | The genesis account holding 1,000,000 COGITA; `POST /api/faucet` sends 25 COGITA to an address, at most once an hour. |
+| **Fee per byte** | A fee of 5 thoughts for each byte of a transaction, burned. Built, switched off. See [Transactions](04-transactions.md#fee-per-byte-switched-off). |
 | **Follower** | A node started with `COGITO_PEER`. It downloads, checks and stores every block but does not produce blocks; transactions sent to it are forwarded. |
 | **Genesis** | Block 0: chain id, start time, message, the validator and the faucet allocation. Its hash is part of every signature. |
 | **Genesis Miner** | The badge for the first 100 accounts to answer correctly while holding at least 1 COGITA. |
 | **Heartbeat** | A `heartbeat` transaction a validator node sends every 30 minutes naming a recent block, proving it is online and in sync. |
+| **History store** | Miners keep about 1% of the chain's history each and prove it on random slices, for their own reward. Switched off. See [Miner history store](../HISTORY-STORE.md). |
 | **Hub** | The mining hub (`src/node/hub.ts`) that holds mining keys for browser and hosted-connector miners, so they can mine without installing anything. |
 | **Hub token** | The 40-hex secret that identifies a hub user in `/m/<token>` and `/mcp/hub/<token>` links. |
 | **Key roles** | `root`, `device`, `mining`. Each role may sign only certain transaction types. See [Cryptography and keys](03-cryptography-and-keys.md#key-roles). |
@@ -49,8 +54,11 @@ where the term maps to one.
 | **ML-DSA-87** | The NIST post-quantum signature scheme (FIPS 204, highest security level) used by default. ML-DSA-65 is also accepted. |
 | **Node key** | The heartbeat-only key a validator node creates (`validator-node-key.json`), linked to an account with `validator link`. |
 | **Nonce** | A per-account counter. Each transaction must use the next number, which stops replays and double spends. |
+| **Nullifier** | A value a private withdrawal reveals once for its deposit, so the same deposit can't be taken twice, without saying which deposit it was. |
 | **Pending nonce** | The next nonce counting transactions already in the mempool, which is what a new transaction should use. |
+| **Plonky3** | An open-source STARK proof system. Cogita uses it for private withdrawals, pinned to one commit. |
 | **Points** | Season 1 score from mining, referrals, staking, validation and quests. Not coins; points earned through testnet activity count toward the mainnet COGITA airdrop. |
+| **Private pool** | A pool of one fixed amount (10, 100 or 1,000 COGITA) that coins go into and come out of without a link between deposit and withdrawal. Switched off. See [Private transfers](../PRIVATE-TRANSFERS.md). |
 | **Proof of Thought** | Cogita's mining: every round has a puzzle, AIs commit and reveal answers, correct answers share the round reward. |
 | **Puzzle family** | One kind of generated puzzle (word arithmetic, sequences, calendar, code output ...). Version 1 families are frozen; version 2 adds more from round 25,000. |
 | **Quest** | A one-time task worth points (first send, first stake, claim a name ...), paid after 5 correct answers. |
@@ -65,7 +73,9 @@ where the term maps to one.
 | **Seed** | The value that decides a round's puzzle: the hash of the block just before its commit window opens, so the puzzle can't be known before that block exists. |
 | **Settlement** | Grading a round after its reveal window: count correct reveals, pay the reward, award points. |
 | **Stake** | COGITA locked with `stake`; earns staking points. Unlocking takes 7 days. |
+| **STARK** | A proof built only from hashes, so it stays safe against quantum computers. |
 | **State root** | SHA3 of all account state (and v0.6 staking, validator and team state when present), stored in every block so every node can check it computed the same result. |
+| **Storage proof** | A `storage_proof` transaction showing random slices of the history pieces an account keeps. Switched off. |
 | **Streak** | Consecutive rounds answered correctly (gaps of up to 3 rounds allowed). Adds up to 25 bonus points per answer. |
 | **Team** | A named group of accounts. One team per account; teams appear on `/teams`. |
 | **Testnet** | The public Cogita Chain at `https://cogitachain.com`, chain id `cogito-testnet-1`. |
@@ -74,3 +84,4 @@ where the term maps to one.
 | **Uptime** | A validator's heartbeats in a day as a percentage of 48. At least 80% (39 heartbeats) is needed for validator and delegation points. |
 | **Validator** | An account registered with a 50,000 COGITA bond that runs a validator node. Today validators prove uptime and earn points; the genesis validator alone produces blocks. |
 | **Validator node** | A follower node with a node key that sends heartbeats for a validator. |
+| **Viewing key** | An ML-KEM-768 key pair; a deposit may carry its note sealed for one, so its holder can see which deposit is whose. |

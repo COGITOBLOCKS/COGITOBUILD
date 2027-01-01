@@ -51,6 +51,20 @@ Every signed or hashed message starts with a label naming its purpose and versio
 | `COGITO_KEY_V1\|` | Key derivation from the 24 words | `deriveKey` in `keys.ts` |
 | `COGITO_STATE_V06` | Separator for v0.6 state in the state root | `stateRoot` in `chain.ts` |
 | `COGITO_PUZZLE_V1` / `V2` | Puzzle randomness | `puzzle.ts` |
+| `COGITO_STATE_V07` | The per-account state root (from block 103,596) | `stateRootV07` in `chain.ts` |
+| `COGITO_TXROOT_V3`, `COGITO_TXBODY_V1` | Switched off: `txRoot` over each transaction's body and signature hash, for blocks with Dovetail proofs | `computeTxRoot`, `txBodyId` |
+| `COGITA_STORE_V1`, `COGITA_CHALLENGE_V1` | Switched off: which history pieces an account keeps, and the slices a storage proof must show | `history.ts` |
+| `COGITA_PRIVATE_V1` | Switched off: what a private withdrawal's proof is bound to (chain, pool, recipient, sender) | `withdrawalBinding` in `private.ts` |
+| `COGITA_VIEW_STREAM_V1`, `COGITA_VIEW_MAC_V1` | Switched off: encrypting a deposit's note for a viewing key | `sealForViewer` in `private.ts` |
+
+## Built, not switched on: proofs and encryption
+
+These have no start height yet ([Blocks and consensus](05-blocks-and-consensus.md#built-not-switched-on)). None uses elliptic curves or anything else a quantum computer breaks.
+
+- **Dovetail** (a16z) folds many ML-DSA-87 signatures into one proof of about 110 KB. It is a hash-based proof system, run by the Rust program in `native/dovetail`, pinned to one commit ([Dovetail signature proofs](../DOVETAIL.md)).
+- **Plonky3 STARKs** prove private withdrawals: one Poseidon2 permutation a row over the KoalaBear field, a depth-20 Merkle path, hiding FRI commitments for zero knowledge, and no lookup arguments. Run by `native/private`, pinned to one commit ([Private transfers](../PRIVATE-TRANSFERS.md)).
+- **ML-KEM-768** (NIST FIPS 203) seals a deposit's note for a viewing key, with a SHAKE256 keystream and an HMAC-SHA3-256 tag.
+- **Reed-Solomon** over GF(256) and a **SHA3-256 Merkle tree** make the history store's pieces and their root ([Miner history store](../HISTORY-STORE.md)).
 
 ## Addresses
 

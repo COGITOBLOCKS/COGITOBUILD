@@ -260,6 +260,7 @@ const TYPES = {
   key_add: ['Key added', 'acct'], key_remove: ['Key removed', 'acct'], set_referrer: ['Referral', 'acct'],
   name_claim: ['Name claimed', 'acct'], name_transfer: ['Name moved', 'acct'], name_release: ['Name released', 'acct'],
   validator_register: ['New validator', 'acct'], validator_exit: ['Validator left', 'acct'], team_join: ['Team joined', 'acct'], team_leave: ['Team left', 'acct'],
+  storage_proof: ['History kept'], private_deposit: ['Private deposit', 'pay'], private_withdraw: ['Private withdrawal', 'pay'],
 };
 const typeChip = (t) => { const [label, kind] = TYPES[t.payload.type] ?? [t.payload.type]; return `<span class="cg-chip ${kind ?? ''}">${esc(label)}</span>`; };
 const addrLink = (a, name) => a ? `<a class="lnk mono" href="#/address/${esc(a)}">${name ? `<b style="color:var(--accent-text)">${esc(name)}.cog</b> ` : ''}${esc(a)}</a>` : '–';
@@ -287,6 +288,8 @@ function txSummaryLine(t, me) {
     case 'heartbeat': return `at block ${blockLink(p.height)}`;
     case 'team_join': return p.team ? `<b>${esc(p.team)}</b>` : '';
     case 'team_leave': case 'validator_register': case 'validator_exit': return '';
+    case 'storage_proof': return `for block ${blockLink(p.height)}`;
+    case 'private_deposit': case 'private_withdraw': return `pool ${Number(p.pool)}${p.type === 'private_withdraw' ? ` → ${addrShort(p.to)}` : ''}`;
     default: return esc(p.type);
   }
 }

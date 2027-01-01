@@ -32,6 +32,7 @@ flowchart TD
 | npm | ships with Node.js | To install packages. |
 | Disk | about 40 MB per day of normal chain growth | Stress bursts fill blocks and add more. |
 | Memory | about 200 MB | For the node process. |
+| Rust | 1.85 or newer, only later | To build the Dovetail and private-pool programs, once signature proofs or private transfers get a start height. Not needed today. |
 
 ```bash
 git clone https://github.com/COGITOBLOCKS/COGITOBUILD
@@ -312,6 +313,17 @@ state, so after updating it cannot load that stretch of chain and must be reset.
 
 For the 8-second blocks, a node on old code refuses the first new block (103,597) and stops following. Nothing is damaged:
 update it and it continues from where it stopped.
+
+### Built, not switched on yet
+
+Dovetail signature proofs, bigger blocks, fees per byte, the miner history store and private transfers are in the code, each with no start height. A node runs them only after a release gives them one. Two of them then need a program built next to the node, from the pinned commit, or the node refuses to start:
+
+```bash
+cargo build --release --manifest-path native/dovetail/Cargo.toml   # signature proofs
+cargo build --release --manifest-path native/private/Cargo.toml    # private transfers
+```
+
+Before a switch to signature proofs, `npx tsx src/tools/verify-proofs.ts` checks every proof in the saved chain again. A miner who wants the history store's reward runs `src/tools/storage-miner.ts` ([Miner history store](../HISTORY-STORE.md)).
 
 The newest version checks incoming signatures on all cores (with OpenSSL on Node.js 24 or newer) and downloads blocks in about
 half the bytes from a node that offers it. Neither changes a rule, so a node can update for them at any time.

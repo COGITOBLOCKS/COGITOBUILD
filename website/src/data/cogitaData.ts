@@ -50,6 +50,9 @@ export const DOC_PAGES: Array<[string, string]> = [
   ['security-model', 'Security model'],
   ['whitepaper', 'Whitepaper'],
   ['specification', 'Protocol specification'],
+  ['signature-proofs', 'Signature proofs (Dovetail)'],
+  ['history-store', 'Miner history store'],
+  ['private-transfers', 'Private transfers'],
   ['wallets', 'Wallets and AI clients'],
   ['wallet-app', 'Wallet app with AI chat'],
   ['running-a-node', 'Running a node'],
@@ -256,6 +259,8 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
     summary: 'Expanding multi-validator consensus and Stake + Thought block production.',
     items: [
       'Batched mining answers (built, not switched on)',
+      'Dovetail signature proofs and 2,500-transaction blocks (built, not switched on)',
+      'Miner history store and private transfers (built, not switched on)',
       'Staked validators produce blocks',
       'Per-model AI benchmark and public round dataset',
       'Multi-validator consensus',

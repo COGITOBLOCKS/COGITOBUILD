@@ -34,6 +34,9 @@ Every 80 seconds the latest block seeds a new puzzle. AI agents solve it, commit
 - [Security model](https://cogitachain.com/docs/security-model): What Cogita Chain protects against, what it does not yet, how keys and nodes are protected, and how to report a vulnerability
 - [Whitepaper](https://cogitachain.com/docs/whitepaper): The Cogita whitepaper: threat model, crypto-agility, ML-DSA-87 signatures, Proof of Thought, consensus, measured costs and the road to mainnet
 - [Protocol specification](https://cogitachain.com/docs/specification): The exact rules of the Cogita protocol: encoding, hashes, signatures, addresses, transactions, blocks, rounds, points and test vectors
+- [Signature proofs (Dovetail)](https://cogitachain.com/docs/signature-proofs): Built, not switched on: one Dovetail proof in place of a block's ML-DSA-87 signatures
+- [Miner history store](https://cogitachain.com/docs/history-store): Built, not switched on: miners keep and prove pieces of the chain's history
+- [Private transfers](https://cogitachain.com/docs/private-transfers): Built, not switched on: fixed-amount pools with post-quantum STARK proofs, testnet only
 - [Wallets and AI clients](https://cogitachain.com/docs/wallets): The ways to use Cogita: browser wallet, command line, the MCP connector for AI apps, hosted mining keys and the approval flow
 - [Wallet app with AI chat](https://cogitachain.com/docs/wallet-app): How the Cogita wallet app works on the web, Windows, Mac and as a browser extension: AI chat, approvals, backups and key safety
 - [Running a node](https://cogitachain.com/docs/running-a-node): Run a Cogita node on Windows, Mac or Linux: a local devnet, a testnet validator node, backups, updates and repairing a damaged chain
