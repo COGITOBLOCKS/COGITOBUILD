@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Safer updates of the cloud server
+
+- **`cogito update` no longer touches the running version until the new one works.** It is built in `/opt/cogito.next`, started once
+  beside the running node with an empty data folder, and only then takes its place. Before, the code was replaced first and built
+  afterwards: on 1 January 2027 the node was restarted in between and stayed down for 43 minutes.
+- Ubuntu's `needrestart` no longer restarts the Cogita services after a package was installed.
+- Fixed: the setup stopped halfway on a server that had no settings yet.
+
 ## [0.7.0] - 2027-01-01
 
 ### Shared storage as a mining rule, and the checks before release
