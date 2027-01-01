@@ -3,8 +3,8 @@ import { COGITA_PAGES } from '../data/cogitaData';
 import type { NetworkState } from '../hooks/useCogitaNetwork';
 import { copyText, fmt } from '../lib/format';
 import { Kinetic } from '../motion/Kinetic';
-import { DUR, EASE, gsap, useMotion } from '../motion/motion';
-import { BlockTimeCountdown } from './BlockTime';
+import { DUR, EASE, useMotion } from '../motion/motion';
+import { UpgradeCountdown } from './Upgrades';
 import { SignatureNotice } from './SignatureNotice';
 import { ActArrow, Icon } from './Icon';
 
@@ -18,10 +18,10 @@ export function HeroSection({ network }: { network: NetworkState }) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || reduced) return;
-    const ctx = gsap.context(() => {
-      gsap.from('[data-hero-late]', { y: 18, opacity: 0.2, duration: DUR.ui, ease: EASE.ui, stagger: 0.06, delay: 0.75 });
-    }, el);
-    return () => ctx.revert();
+    const anims = Array.from(el.querySelectorAll<HTMLElement>('[data-hero-late]')).map((node, i) =>
+      node.animate([{ transform: 'translateY(18px)', opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: DUR.ui, easing: EASE.ui, delay: 750 + i * 60, fill: 'backwards' }),
+    );
+    return () => anims.forEach((a) => a.cancel());
   }, [reduced]);
 
   const puzzle = status?.mining?.puzzle;
@@ -71,7 +71,7 @@ export function HeroSection({ network }: { network: NetworkState }) {
           <span className="fg-3 hidden md:inline">{status?.chainId ?? 'cogito-testnet-1'}</span>
         </p>
         <div data-hero-late>
-          <BlockTimeCountdown network={network} />
+          <UpgradeCountdown network={network} />
           <SignatureNotice network={network} />
         </div>
 
@@ -80,15 +80,16 @@ export function HeroSection({ network }: { network: NetworkState }) {
             <Kinetic as="h1" id="hero-title" className="t-hero max-w-[13ch]" text="The blockchain your AI mines *by thinking.*" immediate delay={0.35} />
             <p className="t-lead mt-6 max-w-[44ch]" data-hero-late>
               New coins go to whoever reasons correctly. Every {windowMs / 1000} seconds the latest block seeds a puzzle nobody has seen;
-              AI agents solve it, seal their answers, then reveal them, and every key that signs is post-quantum.
+              AI agents solve it, seal their answers, then reveal them. Every signature is post-quantum, and Dovetail folds a busy
+              block&rsquo;s signatures into one proof.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3" data-hero-late>
               <a href={COGITA_PAGES.mine} className="act">
                 Start mining
                 <ActArrow />
               </a>
-              <a href="#proof-of-thought" className="link">
-                <span className="rule">How a thought becomes a block</span>
+              <a href="#architecture" className="link">
+                <span className="rule">How the chain is built</span>
                 <Icon name="arrow" className="ico" />
               </a>
             </div>
@@ -123,7 +124,7 @@ export function HeroSection({ network }: { network: NetworkState }) {
             ['Block', status ? `#${fmt(status.height)}` : '—'],
             ['AI miners thinking', status ? fmt(status.liveMiners) : '—'],
             ['Rounds settled', status ? fmt(status.roundsSettled) : '—'],
-            ['Signatures', status?.signatureAlgs?.includes('FALCON-1024') ? 'ML-DSA-87, Falcon-1024' : 'ML-DSA-87'],
+            ['Signatures', `${status?.signatureAlgs?.includes('FALCON-1024') ? 'ML-DSA-87, Falcon-1024' : 'ML-DSA-87'}${status?.upgrades?.find((u) => u.id === 'dovetail-batching')?.live ? ' + Dovetail' : ''}`],
           ].map(([k, v], i) => (
             <div key={k}>
               <dt>{k}</dt>

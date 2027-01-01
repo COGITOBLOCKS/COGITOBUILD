@@ -57,8 +57,8 @@ const withdrawTx = (net: Net, pool: number, root: string, nullifier: string, to:
   return buildTx(from, net.chain.getAccount(from.address).pendingNonce, { type: 'private_withdraw', pool, root, nullifier, to, proof: proof ?? fakeProof(root, nullifier, bind) }, net.chain.genesisHash);
 };
 
-test('off on the public testnet', () => {
-  assert.ok(real.p.fromHeight > 1e12);
+test('on the public testnet it starts after block 168,148: before that, deposits are refused', () => {
+  assert.equal(real.p.fromHeight, 168_148);
   const net = new Net();
   const a = generateKeyPair();
   net.fund(a.address, 1_000_000_000);

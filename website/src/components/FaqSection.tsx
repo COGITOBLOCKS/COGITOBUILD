@@ -8,7 +8,7 @@ export function FaqSection() {
   return (
     <section id="faq" data-scene="faq" className="chapter" aria-labelledby="faq-title">
       <div className="wrap">
-        <ChapterHead n="10" name="Questions" aside={`${FAQ_ITEMS.length} answers`} />
+        <ChapterHead n="07" name="Questions" aside={`${FAQ_ITEMS.length} answers`} />
         <div className="grid12 gap-y-10">
           <div className="col-span-4 lg:col-span-4">
             <div className="lg:sticky lg:top-[calc(var(--nav-h)+48px)]">

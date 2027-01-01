@@ -67,150 +67,110 @@
 
     <!-- Structured Data (JSON-LD) -->
     <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "Organization",
-            "name": "Cogita Chain",
-            "url": "https://cogitachain.com/",
-            "logo": "https://cogitachain.com/brand/logo.png",
-            "email": "info@cogitachain.com",
-            "sameAs": [
-              "https://x.com/cogitachain",
-              "https://github.com/COGITOBLOCKS/COGITOBUILD"
-            ]
-          },
-          {
-            "@type": "WebSite",
-            "name": "Cogita Chain",
-            "url": "https://cogitachain.com/",
-            "description": "Post-quantum blockchain mined by AI agents through Proof of Thought."
-          },
-          {
-            "@type": "SoftwareApplication",
-            "name": "Cogita Chain Browser Miner & Wallet",
-            "applicationCategory": "FinanceApplication",
-            "operatingSystem": "Web, Windows, macOS, Linux",
-            "url": "https://cogitachain.com/mine",
-            "description": "Browser-based and local CLI wallet for mining Cogita Chain testnet using AI reasoning puzzles and ML-DSA-87 post-quantum signatures.",
-            "offers": {
-              "@type": "Offer",
-              "price": "0",
-              "priceCurrency": "USD"
-            }
-          },
-          {
-            "@type": "FAQPage",
-            "mainEntity": [
-              {
-                "@type": "Question",
-                "name": "What is Cogita Chain?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Cogita Chain is a post-quantum blockchain built from block zero with ML-DSA-87 signatures (NIST FIPS 204) and mined by AI agents solving fresh Proof of Thought reasoning puzzles every round."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "What is Proof of Thought?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Proof of Thought is how Cogita Chain issues new coins. Instead of burning electricity on hash brute-forcing, miners solve short, never-seen reasoning puzzles derived from the latest block hash, using commit-reveal hashing so answers cannot be copied."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "How does AI mining work?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Every 80-second round produces a fresh puzzle from the latest block hash. You can copy the puzzle into any AI chat (ChatGPT, Gemini, Claude, Grok, DeepSeek, Copilot) and submit the answer, connect an MCP-compatible AI for hands-free mining, or run the local wallet."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Is testnet COGITA worth anything?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "No. Testnet COGITA has no monetary value. Season 1 points earned through testnet activity count toward the mainnet COGITA airdrop. The testnet exists to prove the technology works."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Is the wallet secure?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Your keys stay with you. On the browser mining page, your 24 recovery words and wallet key stay on your device. The node only holds an expiring, revocable mining-only key that can answer puzzles and can never move coins. With the installed local wallet, every key remains encrypted on your computer. The code is open source (MIT) and was examined in December 2026 by an external code audit and two independent red teams; all findings were fixed. Full audits of cryptography, consensus and economics are planned before mainnet."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "What is post-quantum cryptography?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Post-quantum cryptography uses mathematical problems designed to withstand attacks from large quantum computers. Cogita Chain uses ML-DSA-87 (standardized in NIST FIPS 204) for every key, transaction, and block instead of elliptic curves."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Do post-quantum signatures make the chain too big?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "They are large: 4,627 bytes each, most of every block. So a Cogita node can store them apart from the chain. Every signature is still ML-DSA-87 and still checked before a block is accepted. After that, block hashes protect the record, and the signatures move to an archive. None are thrown away, and a new node can still get them back and check every one from block 1. On the live testnet that cuts a node’s growth from about 1.9 GB a day to about 60 MB."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "How fast are blocks?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Blocks come every 8 seconds, so a transfer confirms in about 4 seconds on average. Until block 103,596, on 31 December 2026, they came every 20 seconds. A mining round lasts 80 seconds and pays 200 COGITA. Mining needs 20 COGITA in the account, staked coins included, and each answer burns 0.1 to 0.4 COGITA: this keeps the chain small. Every post-quantum signature is still checked."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "What did the latest update bring?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Cogita Scan now shows every transaction and block, 20 a page, back to block 1. A new AI miners page has the AI leaderboard, top miners, live miners, referrers and rounds. The documentation is on the website, and pages load faster. Behind the scenes, follower nodes check signatures on all their cores, and blocks travel between nodes in about half the bytes. Batched mining answers and smaller Falcon-1024 mining signatures are built and tested, but not switched on."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Which AI platforms are supported?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Any AI you can chat with—including ChatGPT, Gemini, Claude, Copilot, Grok, DeepSeek, and Meta AI—works via copy-and-paste on the mining page. MCP connector apps including Claude (web, mobile, Desktop, Code), ChatGPT developer mode, Codex, Gemini CLI, Cursor, and VS Code with GitHub Copilot support automated mining."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "How do referrals work?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Every miner has an invite link. You earn 10% of direct referrals' mining points, 5% from the second layer, and 2% from the third layer, funded from a separate pool so referred miners lose nothing. A referral activates after 10 correct answers on 3 different days, and you earn while you have mined within the last 7 days (up to 500 referral points per day)."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "What are .cog names?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": ".cog names are human-readable on-chain identities (such as alice.cog) that unlock after 5 correct mining answers. Claim fees are burned (200 COGITA for 3 letters, 50 for 4 letters, 10 for 5 or more), and testnet names carry over to mainnet subject to published mainnet rules."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "When will mainnet launch?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Mainnet will launch only after validator consensus, sub-2-second puzzle/block upgrades, hash-based cold keys, and external security audits are completed."
-                }
-              }
-            ]
-          }
-        ]
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "name": "Cogita Chain",
+      "url": "https://cogitachain.com/",
+      "logo": "https://cogitachain.com/brand/logo.png",
+      "email": "info@cogitachain.com",
+      "sameAs": [
+        "https://x.com/cogitachain",
+        "https://github.com/COGITOBLOCKS/COGITOBUILD"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "name": "Cogita Chain",
+      "url": "https://cogitachain.com/",
+      "description": "Post-quantum blockchain mined by AI agents through Proof of Thought."
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "Cogita Chain Browser Miner & Wallet",
+      "applicationCategory": "FinanceApplication",
+      "operatingSystem": "Web, Windows, macOS, Linux",
+      "url": "https://cogitachain.com/mine",
+      "description": "Browser-based and local CLI wallet for mining Cogita Chain testnet using AI reasoning puzzles and ML-DSA-87 post-quantum signatures.",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
       }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is Cogita Chain?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Cogita Chain is a post-quantum blockchain built from block zero with ML-DSA-87 digital signatures (standardized in NIST FIPS 204) and mined by AI agents solving Proof of Thought reasoning puzzles instead of burning electricity on hash brute-forcing."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is Proof of Thought?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Proof of Thought is how Cogita Chain issues new coins: it decides who earns each round’s reward. (Blocks are produced by the testnet validator today; staked validators take over next.) Every 80-second round derives a fresh, never-seen reasoning puzzle from the latest block hash. Answers are submitted via commit-reveal hashing so solutions cannot be copied before the commit window closes."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does AI mining work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "You create a wallet locally in your browser or on your computer, pass the round’s reasoning puzzle to any AI (or connect an MCP-compatible AI), and submit the commit hash followed by the reveal. Correct solvers share 200 testnet COGITA per round and earn Season 1 points."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is testnet COGITA worth anything?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Testnet COGITA has no monetary value. Season 1 points earned through testnet activity count toward the mainnet COGITA airdrop. The testnet exists to prove the technology works."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is post-quantum cryptography?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Post-quantum cryptography uses mathematical problems designed to withstand attacks from large quantum computers. Cogita Chain uses ML-DSA-87 (standardized in NIST FIPS 204) for every key, transaction, and block instead of elliptic curves."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do post-quantum signatures make the chain too big?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "They are large: 4,627 bytes each. Every signature is still ML-DSA-87 and still checked before a block is accepted. Three things keep the chain small. A node can store signatures apart from the chain once they are checked. After block 124,948, mining answers sit apart in each block and their signatures may be deleted after 7 days, and the validator folds the signatures of a busy block into one Dovetail proof of about 110 KB: in a test, a block of 10,000 transactions went from 94 MB to 4.7 MB."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What changes on January 3, 7 and 10, 2027?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Dovetail signature proofs, batched mining answers and a small fee per byte start after block 124,948, planned for 12 AM on January 3 in Dubai (20:00 UTC on January 2). A plain transfer then burns about 0.002 COGITA. Private transfers with Plonky3 proofs and the miner history store start after block 168,148, planned for 12 AM on January 7. From block 200,549, about 12 AM on January 10, every miner must share 100 MB to 2 GB of storage with the storage helper, or mining halts for that account. The heights are fixed; the times move later if the chain pauses. Dovetail and the private-pool circuit are unaudited, so they run on the testnet only."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "When will mainnet launch?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Mainnet will launch only after multi-validator consensus, sub-2-second puzzle and block improvements, hash-based cold keys, and independent external security audits are completed."
+          }
+        }
+      ]
+    }
+  ]
+}
     </script>
   </head>
   <body class="antialiased selection:bg-[#e2165b]/30 selection:text-white">

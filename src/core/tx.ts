@@ -42,7 +42,7 @@ export type TxPayload =
   | { type: 'team_join'; team: string }
   | { type: 'team_leave' }
   /** Proof of keeping history pieces (PARAMS.storage): the slices that block `height`'s challenge picks. Any key of the account. */
-  | { type: 'storage_proof'; height: number; slices: { data: string; path: string[] }[] }
+  | { type: 'storage_proof'; height: number; slices: { data: string; path: string[] }[]; pledge?: number }
   /** Put a pool's fixed amount into the pool, behind a commitment (PARAMS.privacy). `note`: the note sealed for a viewing key. Root key only. */
   | { type: 'private_deposit'; pool: number; commitment: string; note?: string }
   /** Take a pool's amount out to `to`, with a proof that it owns some deposit in the tree with `root`. Any key of any account. */
@@ -277,6 +277,7 @@ export function checkTxStateless(tx: Tx, opts: { verifySignature?: boolean } = {
       break;
     case 'storage_proof':
       if (!Number.isSafeInteger(p.height) || p.height < 1) return 'bad challenge height';
+      if (p.pledge !== undefined && (!Number.isSafeInteger(p.pledge) || p.pledge < 1)) return 'bad pledge';
       if (!Array.isArray(p.slices) || p.slices.length !== PARAMS.storage.slicesPerProof) return `a storage proof has ${PARAMS.storage.slicesPerProof} slices`;
       for (const s of p.slices) {
         if (!s || typeof s !== 'object' || typeof s.data !== 'string' || s.data.length !== 2 * PARAMS.storage.sliceBytes || !/^[0-9a-f]+$/.test(s.data)) return 'bad slice data';
@@ -309,7 +310,7 @@ const PAYLOAD_FIELDS: Record<TxPayload['type'], string[]> = {
   heartbeat: ['height', 'hash'],
   team_join: ['team'],
   team_leave: [],
-  storage_proof: ['height', 'slices'],
+  storage_proof: ['height', 'slices', 'pledge'],
   private_deposit: ['pool', 'commitment', 'note'],
   private_withdraw: ['pool', 'root', 'nullifier', 'to', 'proof'],
 };

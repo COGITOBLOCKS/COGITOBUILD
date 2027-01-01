@@ -1,6 +1,6 @@
 # Cogita Chain website
 
-The cogitachain.com home page: React 19, TypeScript, Tailwind CSS v4 and Vite, with GSAP and Lenis for motion and a small hand-written WebGL renderer for the Thought Lattice. The design system and the reasoning behind it are in [DESIGN.md](DESIGN.md).
+The cogitachain.com home page: React 19, TypeScript, Tailwind CSS v4 and Vite, with CSS transitions and the Web Animations API for motion (no motion library) and a small hand-written WebGL renderer for the Thought Lattice. The design system and the reasoning behind it are in [DESIGN.md](DESIGN.md).
 
 The node serves the built page at `/` whenever `website/dist/index.html` exists (set `COGITO_NEW_SITE=0` to fall back to the classic page, which stays at `/classic`). The other pages (`/mine`, `/scan`, `/points`, `/validators`, …) live in `src/node/public` and share the same tokens and fonts through `brand.css`.
 
@@ -25,7 +25,7 @@ For development with hot reload: `npm run dev`.
 ## What's in it
 
 - **Thought Lattice**: a WebGL particle mind grown from the live tip hash, driven by the Proof of Thought story as you scroll (seed, think, seal, chain). Clipped to its own chapters; a static poster stands in without WebGL or JavaScript.
-- Eleven chapters: live puzzle hero, manifesto, Proof of Thought, a commit-reveal lab (runs only in your browser, labelled as such), the live network, AI agents, validators and staking, post-quantum with real signature sizes, Season 1, roadmap, start mining (faucet, `.cog` names, downloads), FAQ, and a footer coda.
+- Eight sections: the live puzzle hero with a countdown to the next scheduled upgrade, Proof of Thought, the architecture (post-quantum signatures, batched answers, Dovetail signature proofs and Plonky3 private transfers, each with its start block), the live network, AI agents, validators (with the node upgrade note), start mining, and questions. The countdown reads the node's `/api/status` `upgrades` list, and falls back to the planned heights in `src/data/cogitaData.ts` while a node older than 0.7.0 answers.
 - Every number comes from the node's `/api/*` or `src/core/params.ts`; when the node can't be reached, numbers stop and say so.
 - Prerendered HTML (`scripts/prerender.mjs`) hydrated by React, so the page reads with JavaScript off and search engines see all of it.
 - Dark and light editions with no flash on load; `prefers-reduced-motion` and an in-page Pause motion switch.

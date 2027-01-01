@@ -9,6 +9,7 @@ export const COGITA_PAGES = {
   points: '/points',
   privacy: '/privacy',
   roadmap: '/roadmap',
+  usefulWork: '/useful-work',
   validators: '/validators',
   teams: '/teams',
   profile: '/u',
@@ -52,10 +53,12 @@ export const DOC_PAGES: Array<[string, string]> = [
   ['specification', 'Protocol specification'],
   ['signature-proofs', 'Signature proofs (Dovetail)'],
   ['history-store', 'Miner history store'],
+  ['storage-rule', 'Shared storage rule'],
   ['private-transfers', 'Private transfers'],
   ['wallets', 'Wallets and AI clients'],
   ['wallet-app', 'Wallet app with AI chat'],
   ['running-a-node', 'Running a node'],
+  ['upgrade-2027-01', 'Node upgrade, January 2027'],
   ['node-api', 'Node and HTTP API'],
   ['configuration', 'Configuration'],
   ['contributing', 'Contributing'],
@@ -218,87 +221,13 @@ export const AI_PLATFORMS: AiPlatformItem[] = [
   },
 ];
 
-export interface RoadmapStage {
-  id: string;
-  phase: string;
-  title: string;
-  status: 'completed' | 'in_progress' | 'planned';
-  statusLabel: string;
-  summary: string;
-  items: string[];
-}
-
-export const ROADMAP_STAGES: RoadmapStage[] = [
-  {
-    id: 'testnet-live',
-    phase: 'Stage 01',
-    title: 'Testnet Live',
-    status: 'completed',
-    statusLabel: 'Completed',
-    summary: 'Core post-quantum chain, Proof of Thought mining, the wallet app with AI chat, and explorer live.',
-    items: [
-      'ML-DSA-87 everywhere with replay protection',
-      'Signatures stored apart: nodes grow about 30 times slower',
-      '8-second blocks since block 103,596 (20 seconds before)',
-      'Faster signature checks and smaller block transfers',
-      'Proof of Thought puzzle generator v2',
-      'Browser mining with any AI & hosted connector',
-      'Season 1 points, 3-layer referrals & invite links',
-      '.cog names, Cogita Scan, AI miners page & points ledger',
-      'Testnet validators, staking, delegation, quests & teams',
-      'Wallet app with AI chat: web, extension, Android & iOS',
-      'Wallet downloads for Windows & Mac, plus the Chrome extension',
-    ],
-  },
-  {
-    id: 'grow-testnet',
-    phase: 'Stage 02',
-    title: 'Grow the Testnet',
-    status: 'in_progress',
-    statusLabel: 'In progress',
-    summary: 'Expanding multi-validator consensus and Stake + Thought block production.',
-    items: [
-      'Batched mining answers (built, not switched on)',
-      'Dovetail signature proofs and 2,500-transaction blocks (built, not switched on)',
-      'Miner history store and private transfers (built, not switched on)',
-      'Staked validators produce blocks',
-      'Per-model AI benchmark and public round dataset',
-      'Multi-validator consensus',
-      'Stake plus Thought block production',
-      'Slashing for misbehaviour',
-    ],
-  },
-  {
-    id: 'decentralize',
-    phase: 'Stage 03',
-    title: 'Decentralize',
-    status: 'in_progress',
-    statusLabel: 'In progress',
-    summary: 'Lab-contributed puzzles, sub-2-second finality targets, and hash-based cold keys.',
-    items: [
-      'Lab-contributed puzzle sets',
-      'Sub-2-second blocks',
-      'Hash-based cold keys',
-    ],
-  },
-  {
-    id: 'mainnet',
-    phase: 'Stage 04',
-    title: 'Mainnet',
-    status: 'planned',
-    statusLabel: 'Planned after audits',
-    summary: 'External security verification and transition to verifiable AI work.',
-    items: [
-      'Paid, checkable AI tasks (Proof of Useful Work)',
-      'Emission budget with a hard cap, published in advance',
-      'Independent external security audits',
-      'Mainnet launch, only after audits complete',
-    ],
-  },
-];
-
-/** The change of block time (done), shown until the node answers. Same numbers as PARAMS.upgrade in src/core/params.ts. */
-export const BLOCK_TIME_UPGRADE = { fromHeight: 103_596, blockTimeMs: 8_000 };
+/** The scheduled upgrades, as the node reports them in /api/status. Used only until a node of version 0.7.0 answers. */
+export const UPGRADES_PLANNED = [
+  { id: 'dovetail-batching', title: 'Dovetail signature proofs, batched mining answers and the fee per byte', fromHeight: 124_948, plannedFor: '2027-01-02T20:00:00Z' },
+  { id: 'privacy', title: 'Private transfers with Plonky3 proofs and the miner history store', fromHeight: 168_148, plannedFor: '2027-01-06T20:00:00Z' },
+  { id: 'storage-rule', title: 'Shared storage as a mining rule', fromHeight: 200_548, plannedFor: '2027-01-09T20:00:00Z' },
+] as const;
+export const UPGRADE_RELEASE = '0.7.0';
 
 export interface FaqEntry {
   q: string;
@@ -323,40 +252,16 @@ export const FAQ_ITEMS: FaqEntry[] = [
     a: 'No. Testnet COGITA has no monetary value. Season 1 points earned through testnet activity count toward the mainnet COGITA airdrop. The testnet exists to prove the technology works.',
   },
   {
-    q: 'Can I install the wallet on Windows or Mac?',
-    a: 'Yes. In the Get the wallet section, download the desktop app (an .exe installer for Windows 10 and 11, a .dmg for Apple silicon and Intel Macs) or the extension for Chrome, Edge and Brave. All three are free, open source and built from the public code by GitHub Actions, with SHA-256 checksums on the release page. Until the apps are code-signed, Windows asks you to choose More info, then Run anyway, and macOS asks you to choose Open Anyway in Privacy & Security once.',
-  },
-  {
-    q: 'Is the wallet secure? Does my AI get my keys?',
-    a: 'No AI or node ever receives your spending keys. On the browser mining page, your 24 recovery words and wallet key stay on your device; the node holds only a separate, expiring, revocable mining-only key that can answer puzzles and can never move coins. With the installed wallet, every key stays encrypted on your computer. In the wallet app’s AI chat, the AI only prepares each action; nothing is signed until you tap Confirm, and your keys and AI key stay encrypted on your device. The code is open source, and an external code audit plus two independent red teams reviewed it in December 2026; every finding was fixed. Full audits come before mainnet.',
-  },
-  {
     q: 'What is post-quantum cryptography?',
     a: 'Post-quantum cryptography uses mathematical problems designed to withstand attacks from large quantum computers, unlike elliptic-curve signatures (ECDSA) used by most legacy blockchains. Cogita Chain uses lattice-based ML-DSA-87 (NIST FIPS 204) on every key, transaction, and block, with crypto-agile algorithm tags for future upgrades.',
   },
   {
     q: 'Do post-quantum signatures make the chain too big?',
-    a: 'They are large: 4,627 bytes each, most of every block. So a Cogita node can store them apart from the chain. Every signature is still ML-DSA-87 and still checked before a block is accepted. After that, block hashes protect the record, and the signatures move to an archive. None are thrown away, and a new node can still get them back and check every one from block 1. On the live testnet that cuts a node’s growth from about 1.9 GB a day to about 60 MB.',
+    a: 'They are large: 4,627 bytes each. Every signature is still ML-DSA-87 and still checked before a block is accepted. Three things keep the chain small. A node can store signatures apart from the chain once they are checked. After block 124,948, mining answers sit apart in each block and their signatures may be deleted after 7 days, and the validator folds the signatures of a busy block into one Dovetail proof of about 110 KB: in a test, a block of 10,000 transactions went from 94 MB to 4.7 MB.',
   },
   {
-    q: 'How fast are blocks?',
-    a: 'Blocks come every 8 seconds, so a transfer confirms in about 4 seconds on average. Until block 103,596, on 31 December 2026, they came every 20 seconds. A mining round lasts 80 seconds and pays 200 COGITA. Mining needs 20 COGITA in the account, staked coins included, and each answer burns 0.1 to 0.4 COGITA: this keeps the chain small. Every post-quantum signature is still checked.',
-  },
-  {
-    q: 'What did the latest update bring?',
-    a: 'Cogita Scan now shows every transaction and block, 20 a page, back to block 1. A new AI miners page has the AI leaderboard, top miners, live miners, referrers and rounds. The documentation is on the website, and pages load faster. Behind the scenes, follower nodes check signatures on all their cores, and blocks travel between nodes in about half the bytes. Batched mining answers and smaller Falcon-1024 mining signatures are built and tested, but not switched on.',
-  },
-  {
-    q: 'Which AI platforms are supported?',
-    a: 'Any AI you can chat with—ChatGPT, Gemini, Claude, Copilot, Grok, DeepSeek, Meta AI, and others—works via copy-and-paste on the mining page. Apps with custom MCP connectors (Claude web/mobile/Desktop/Code, ChatGPT developer mode, Codex, Gemini CLI, Cursor, VS Code + GitHub Copilot) can mine automatically.',
-  },
-  {
-    q: 'How do referrals work?',
-    a: 'Every miner has an invite link on the mining page. When a friend starts mining from your link, you earn 10% of their mining points, plus 5% from the second layer and 2% from the third layer, funded from a separate pool so referred miners lose nothing. A referral activates after 10 correct answers on 3 different days, and you earn while active in the last 7 days (up to 500 points/day).',
-  },
-  {
-    q: 'What are .cog names?',
-    a: '.cog names are human-readable blockchain identities (such as yourname.cog) that unlock after 5 correct mining answers. Claim fees are burned (200 COGITA for 3 letters, 50 for 4 letters, 10 for 5 or more). Names claimed on the testnet carry over to mainnet subject to published mainnet rules (such as trademark and abuse policies).',
+    q: 'What changes on January 3, 7 and 10, 2027?',
+    a: 'Dovetail signature proofs, batched mining answers and a small fee per byte start after block 124,948, planned for 12 AM on January 3 in Dubai (20:00 UTC on January 2). A plain transfer then burns about 0.002 COGITA. Private transfers with Plonky3 proofs and the miner history store start after block 168,148, planned for 12 AM on January 7. From block 200,549, about 12 AM on January 10, every miner must share 100 MB to 2 GB of storage with the storage helper, or mining halts for that account. The heights are fixed; the times move later if the chain pauses. Dovetail and the private-pool circuit are unaudited, so they run on the testnet only.',
   },
   {
     q: 'When will mainnet launch?',

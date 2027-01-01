@@ -87,7 +87,7 @@ The one call a client needs to orient itself.
 
 `signing` reads `noble (pure JavaScript)` when the OpenSSL backend is not in use. `mode` is `validator` or `follower`.
 
-It also has `throughput`, `signatureProofs` (`fromHeight`, `active`, `minSignatures`, `program`) and `privateTransfers` (`fromHeight`, `program`) for the features that are built but switched off; `fromHeight` is `null` while a feature has no start height.
+It also has `throughput`, `signatureProofs` (`fromHeight`, `active`, `minSignatures`, `program`), `privateTransfers` (`fromHeight`, `program`) and `batching`; `fromHeight` is `null` while a feature has no start height. From version 0.7.0 it adds `nodeVersion`, `upgradeRelease` (the version that carries the scheduled heights) and `upgrades`: one entry per scheduled upgrade with `id`, `title`, `fromHeight` (the last block under the old rules), `plannedFor` (the UTC time the height was picked for), `summary`, `live` and `blocksLeft`. The website counts down from it. `GET /api/storage` also gives `pledge` (the storage rule's numbers) and `historyBytes`; `GET /api/storage/account/<address>` gives the account's `pledge` and `rule`: `{ruleFromHeight, pledge, lastProofHeight, ready, notice}`.
 
 #### `GET /api/genesis`
 
@@ -107,7 +107,7 @@ On a follower: `{ mode: "follower", peer, height, nodeKeyAddress, nodePublicKey,
 | `GET /api/block/:heightOrHash` | One block summary plus `signature`, `signaturesArchived` and `txs` (each a tx summary). `signature` is `null` while archived |
 | `GET /api/tx/:hash` | A tx summary plus `status: "confirmed"` with `height` and `time`, or `status: "pending"`; 404 if unknown |
 
-| `GET /api/block/:height/original-signatures` | Switched off until Dovetail proofs are on. The original signatures of the transactions folded into that block's proof, kept for about an hour: `{height, signatures: [{hash, signature}]}`; 404 once gone |
+| `GET /api/block/:height/original-signatures` | From block 124,949, when Dovetail proofs start. The original signatures of the transactions folded into that block's proof, kept for about an hour: `{height, signatures: [{hash, signature}]}`; 404 once gone |
 
 A **tx summary** is `{hash, height, from, type, nonce, alg, timestamp, payload, bytes}`.
 
@@ -156,7 +156,7 @@ Accounts that have never been used return zero balances, not 404.
 | `GET /api/team/:name` | One team with members; 404 if none |
 | `GET /api/validators` | `{rules, producesBlocks: false, validators}` |
 
-### History store and private pools (switched off)
+### History store and private pools (after block 168,148)
 
 These answer on every node, and show empty lists until their feature has a start height.
 

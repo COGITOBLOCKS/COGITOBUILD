@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { COGITA_DOCS, COGITA_PAGES } from '../data/cogitaData';
 import type { NetworkState } from '../hooks/useCogitaNetwork';
 import type { ThemeMode } from '../hooks/useTheme';
-import { DUR, EASE, gsap, useMotion } from '../motion/motion';
+import { DUR, EASE, useMotion } from '../motion/motion';
 import { blockTimeLabel } from './BlockTime';
 import { HashGlyph } from './HashGlyph';
 import { ActArrow, Icon } from './Icon';
@@ -39,7 +39,8 @@ export const MENU: Array<{ id: string; label: string; lede: string; items: Route
     items: [
       { id: 'scan', label: 'Cogita Scan', href: COGITA_PAGES.scan, note: 'The block explorer' },
       { id: 'validators', label: 'Validators', href: COGITA_PAGES.validators, note: 'Run a node, bond 50,000' },
-      { id: 'roadmap', label: 'Roadmap', href: COGITA_PAGES.roadmap, note: 'Toward Proof of Useful Work' },
+      { id: 'roadmap', label: 'Roadmap', href: COGITA_PAGES.roadmap, note: 'What is done, what comes next' },
+      { id: 'useful-work', label: 'Useful work', href: COGITA_PAGES.usefulWork, note: 'Built, not switched on' },
     ],
   },
   {
@@ -144,28 +145,31 @@ export function Navbar({ network, theme, onToggleTheme }: NavbarProps) {
   const [drop, setDrop] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const { reduced, paused, setPaused, lenis } = useMotion();
-  // Read through refs so that toggling a preference inside the open index
-  // (which swaps the Lenis instance) never replays the opening or moves focus.
-  const lenisRef = useRef(lenis);
+  const { reduced, paused, setPaused } = useMotion();
+  // Read through a ref so that toggling a preference inside the open index never replays the opening or moves focus.
   const reducedRef = useRef(reduced);
   useEffect(() => {
-    lenisRef.current = lenis;
-    reducedRef.current = reduced;
-  }, [lenis, reduced]);
+    reducedRef.current = reduced || paused;
+  }, [reduced, paused]);
 
+  // The bar turns solid once the page has moved: one observer on a marker at the top, no scroll handler.
   useEffect(() => {
-    const onScroll = () => setSolid(window.scrollY > 24);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    const mark = document.createElement('div');
+    mark.setAttribute('aria-hidden', 'true');
+    mark.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:24px;pointer-events:none';
+    document.body.prepend(mark);
+    const io = new IntersectionObserver(([e]) => setSolid(!e.isIntersecting));
+    io.observe(mark);
+    return () => {
+      io.disconnect();
+      mark.remove();
+    };
   }, []);
 
   // Menu: grows out of its trigger, locks scroll, traps focus, closes on Esc and returns focus.
   useEffect(() => {
     const panel = panelRef.current;
     if (!open || !panel) return;
-    lenisRef.current?.stop();
     document.body.style.overflow = 'hidden';
     const focusables = () => Array.from(panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled])'));
     focusables()[0]?.focus();
@@ -185,28 +189,24 @@ export function Navbar({ network, theme, onToggleTheme }: NavbarProps) {
       }
     };
     document.addEventListener('keydown', onKey);
-    let tl: gsap.core.Timeline | null = null;
+    const anims: Animation[] = [];
     if (!reducedRef.current) {
       const r = triggerRef.current?.getBoundingClientRect();
       const ox = r ? r.left + r.width / 2 : window.innerWidth;
       const oy = r ? r.top + r.height / 2 : 0;
-      tl = gsap.timeline();
-      tl.fromTo(panel, { clipPath: `circle(0px at ${ox}px ${oy}px)` }, { clipPath: `circle(${Math.hypot(window.innerWidth, window.innerHeight)}px at ${ox}px ${oy}px)`, duration: DUR.ui * 1.4, ease: EASE.inOut });
-      tl.from(panel.querySelectorAll('.idx-link'), { yPercent: 40, opacity: 0.3, duration: DUR.ui, ease: EASE.out, stagger: 0.035 }, 0.25);
+      const far = Math.hypot(window.innerWidth, window.innerHeight);
+      anims.push(panel.animate([{ clipPath: `circle(0px at ${ox}px ${oy}px)` }, { clipPath: `circle(${far}px at ${ox}px ${oy}px)` }], { duration: DUR.ui * 1.4, easing: EASE.inOut }));
+      panel.querySelectorAll('.idx-link').forEach((link, i) =>
+        anims.push(link.animate([{ transform: 'translateY(40%)', opacity: 0.3 }, { transform: 'none', opacity: 1 }], { duration: DUR.ui, easing: EASE.out, delay: 250 + i * 35, fill: 'backwards' })),
+      );
     }
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
-      lenisRef.current?.start();
-      tl?.kill();
+      anims.forEach((a) => a.cancel());
       triggerRef.current?.focus();
     };
   }, [open]);
-
-  // A Lenis instance created while the index is open (motion switched back on) stays stopped until it closes.
-  useEffect(() => {
-    if (open) lenis?.stop();
-  }, [open, lenis]);
 
   const live = !loading && !offline && status;
   return (
@@ -269,7 +269,7 @@ export function Navbar({ network, theme, onToggleTheme }: NavbarProps) {
       </header>
 
       {open && (
-        <div id="site-index" ref={panelRef} className="menu-panel" data-lenis-prevent role="dialog" aria-modal="true" aria-label="Site index">
+        <div id="site-index" ref={panelRef} className="menu-panel" role="dialog" aria-modal="true" aria-label="Site index">
           <div className="wrap flex min-h-full flex-col pb-10">
             <div className="flex h-[var(--nav-h)] items-center justify-between">
               <span className="t-label">Index · four ways in</span>
@@ -346,16 +346,13 @@ export function Navbar({ network, theme, onToggleTheme }: NavbarProps) {
 
 export const CHAPTERS = [
   { id: 'top', n: '00', label: 'Cogito' },
-  { id: 'why', n: '01', label: 'Why it exists' },
-  { id: 'proof-of-thought', n: '02', label: 'Proof of Thought' },
+  { id: 'proof-of-thought', n: '01', label: 'Proof of Thought' },
+  { id: 'architecture', n: '02', label: 'Architecture' },
   { id: 'network', n: '03', label: 'The chain, now' },
   { id: 'agents', n: '04', label: 'AI agents' },
   { id: 'validators', n: '05', label: 'Validators' },
-  { id: 'post-quantum', n: '06', label: 'Post-quantum' },
-  { id: 'season-1', n: '07', label: 'Season 1' },
-  { id: 'roadmap', n: '08', label: 'Roadmap' },
-  { id: 'start-mining', n: '09', label: 'Begin' },
-  { id: 'faq', n: '10', label: 'Questions' },
+  { id: 'start-mining', n: '06', label: 'Begin' },
+  { id: 'faq', n: '07', label: 'Questions' },
 ];
 
 /** Vertical chapter rail on wide screens: where you are, and a way to jump. */

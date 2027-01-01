@@ -1,6 +1,6 @@
 {
   "name": "cogito-wallet",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "mcpName": "io.github.COGITOBLOCKS/cogita-chain",
   "description": "Cogita wallet and MCP connector: mine the post-quantum (ML-DSA-87) Cogita testnet with your AI through Proof of Thought. Keys stay on your computer.",
   "bin": {

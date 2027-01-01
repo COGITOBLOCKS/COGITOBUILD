@@ -1,6 +1,6 @@
 # Dovetail signature proofs
 
-Switched off. `PARAMS.dovetail.fromHeight` is `NOT_SCHEDULED`, and until it is set the chain works exactly as before.
+**Live on the testnet after block 124,948 (planned for about 2 January 2027, 20:00 UTC: 3 January, 12 AM in Dubai).** `PARAMS.dovetail.fromHeight` is 124,948: up to that block the chain works exactly as before. Every node needs version 0.7.0 and this program before then ([the January 2027 upgrade](UPGRADE-2027-01.md)). Unaudited research code: testnet only.
 
 ## What it does
 

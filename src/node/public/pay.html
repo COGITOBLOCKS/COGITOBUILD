@@ -55,7 +55,7 @@
     <p class="lead">Make a link or QR code that anyone can open to pay you testnet COGITA. Handy for tips, bets with friends, or showing someone how sending works.</p>
     <div class="box2">
       <label class="lbl">Your address or name.cog</label><input id="mTo" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="alice.cog" />
-      <div class="grid2"><div><label class="lbl">Amount (optional)</label><input id="mAmt" inputmode="decimal" placeholder="10" /></div><div><label class="lbl">Note (optional)</label><input id="mMemo" maxlength="140" placeholder="coffee" /></div></div>
+      <div class="grid2"><div><label class="lbl">Amount (optional)</label><input id="mAmt" inputmode="decimal" placeholder="10" /></div><div><label class="lbl">Note (optional)</label><input id="mMemo" maxlength="64" placeholder="coffee" /></div></div>
       <div class="btns" style="margin-top:14px"><button class="btn pri" id="mGo">Make link</button></div>
     </div>
   </div>
@@ -68,7 +68,7 @@ const $ = (id) => document.getElementById(id);
 const q = new URLSearchParams(location.search);
 const to = (q.get('to') || '').trim().slice(0, 120);
 const amount = Number(q.get('amount')) > 0 ? String(Number(q.get('amount'))) : '';
-const memo = (q.get('memo') || '').slice(0, 140);
+const memo = (q.get('memo') || '').slice(0, 64);
 async function request() {
   $('make').hidden = true;
   $('request').hidden = false;

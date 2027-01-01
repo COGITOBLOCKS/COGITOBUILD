@@ -2,6 +2,52 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2027-01-01
+
+### Shared storage as a mining rule, and the checks before release
+
+- **From block 200,549 (about 10 January 2027, 12 AM in Dubai) every miner shares storage.** A storage proof may carry a
+  pledge of 100 MB to 2 GB; the account keeps 70% of it in pieces of the history (all of it while the history is
+  smaller), and a mining answer is refused unless the account's last proof with a pledge is at most 450 blocks old. The
+  history store starts after block 168,148 so there are pieces to keep. Before the rule, every answer sent through the
+  hosted connector, the mining link or the wallet connector says what to do. See [docs/STORAGE-RULE.md](docs/STORAGE-RULE.md).
+- The storage helper (`src/tools/storage-miner.ts`) makes its own key that can only prove storage, takes the pledge,
+  keeps and checks its pieces, drops the ones it no longer keeps as the history grows, and proves about every 50 minutes.
+- Validator heartbeats pay no fee for their bytes, so a validator with everything bonded is not removed for silence.
+- The Sybil report no longer links accounts by timing when neither sent an agent name.
+- New checks: `test/stakeholder-safety.test.ts` (every switch on across both heights with the real Dovetail and
+  private-pool programs, an old node stopping at the first new block, smuggled "@" signatures, replay, forged proofs)
+  and `test/storage-rule.test.ts`; `scripts/stress-all-on.ts` measures full blocks with everything on.
+
+### Start heights for Dovetail, batching and private transfers
+
+- **Dovetail signature proofs, batched mining answers and the fee per byte start after block 124,948**, planned for about 2 January 2027,
+  20:00 UTC (3 January, 12 AM in Dubai). **Private transfers with Plonky3 proofs start after block 168,148**, planned for
+  about 6 January 2027, 20:00 UTC (7 January, 12 AM in Dubai). The heights come from block 112,265 and the chain's
+  measured 8.00 s a block on 1 January 2027; a pause of the chain moves the switch later, never earlier. The fee per
+  byte starts with the first upgrade so it can be seen working before private transfers: about 0.002 COGITA for a plain
+  transfer (measured), memos at most 64 bytes, and the wallets, payment links and connectors now limit notes to 64.
+  Bigger blocks and the history store stay switched off. See [docs/UPGRADE-2027-01.md](docs/UPGRADE-2027-01.md).
+- Every node must run 0.7.0 with the Dovetail and private-pool programs built before block 124,948. The node logs each
+  coming upgrade at start, once an hour of blocks, every 25 blocks in the last hour and when it goes live. A follower
+  compares itself with its peer every 10 minutes and logs `UPGRADE NEEDED` if the peer runs a newer version or other
+  heights. `/api/status` adds `nodeVersion`, `upgradeRelease` and `upgrades`.
+- The validator installers (Windows, Mac and Linux), the Windows server setup, the cloud setup and the Dockerfile
+  install Rust when needed and build both programs. On Windows the programs are found as `.exe`.
+- Home page: eight sections instead of twelve, a countdown to the next upgrade in the first screen (then to the second
+  once the first is live), a new Architecture chapter (post-quantum signatures, batched answers, Dovetail, private
+  transfers, each with its start block), an upgrade note for node runners in Validators, and eight questions.
+  The node's own pages show the same countdown. Home page script: 357 KB to 335 KB.
+- Documentation: a node upgrade page, and every guide, the specification (§14), the whitepaper (v0.10), the roadmap
+  and the glossary now give the start blocks.
+
+### Useful-work router, switched off
+
+- `src/useful-work/router.ts` picks a solver and a different verifier for a future paid AI task market, by measured
+  speed, fairness and deadline, with leases and a shadow ledger. Off (`COGITO_USEFUL_WORK`), shadow accounting only, and
+  nothing calls it: no change to blocks, fees, rewards or Proof of Thought. See
+  [docs/USEFUL-WORK-ROUTER.md](docs/USEFUL-WORK-ROUTER.md).
+
 ### Documentation for the features built but not switched on
 
 - The guides, the protocol specification (§14), the whitepaper (v0.9, §14.2), the roadmap, the home pages and Cogita Scan

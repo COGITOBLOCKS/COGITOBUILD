@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { LatticeRenderer, type LatticeState, type LatticeTheme } from './renderer';
 import { LatticeRenderer2D } from './canvas2d';
-import { ScrollTrigger, useMotion } from '../motion/motion';
+import { useMotion } from '../motion/motion';
 
 /**
  * The fixed canvas behind the page. Each chapter declares a scene with data-scene="…";
  * the Proof of Thought story declares data-scene-scrub and drives stages 1 → 4 with scroll.
+ * Chapters without data-lattice have an opaque ground and cover it, so nothing clips the canvas while scrolling;
+ * observers start it only while a data-lattice chapter is on screen, and stop it otherwise.
  * The canvas is decorative (aria-hidden): every idea it shows is also written in the page.
  */
 
@@ -66,7 +68,7 @@ export function LatticeStage({ theme, tipHash, pulseKey, lowPower }: Props) {
     }
     const small = window.innerWidth < 768;
     const count =
-      mode === '2d' ? (lowPower || small ? 1600 : 3200) : lowPower ? 2600 : small ? 4600 : 9000;
+      mode === '2d' ? (lowPower || small ? 1200 : 2400) : lowPower ? 2000 : small ? 3000 : 6000;
     let r: LatticeRenderer | LatticeRenderer2D;
     try {
       r = mode === 'webgl' ? new LatticeRenderer(canvas, count, theme, tipHash) : new LatticeRenderer2D(canvas, count, theme, tipHash);
@@ -90,54 +92,33 @@ export function LatticeStage({ theme, tipHash, pulseKey, lowPower }: Props) {
       return;
     }
 
-    // The canvas belongs to the chapters marked data-lattice and ends where they end.
-    let clipRaf = 0;
-    const clip = () => {
-      clipRaf = 0;
-      const vh = window.innerHeight;
-      let top = vh;
-      let bottom = 0;
-      document.querySelectorAll<HTMLElement>('[data-lattice]').forEach((el) => {
-        const b = el.getBoundingClientRect();
-        if (b.bottom <= 0 || b.top >= vh) return;
-        top = Math.min(top, Math.max(0, b.top));
-        bottom = Math.max(bottom, Math.min(vh, b.bottom));
-      });
-      const visible = bottom > top;
-      canvas.style.clipPath = visible ? `inset(${top.toFixed(1)}px 0 ${(vh - bottom).toFixed(1)}px 0)` : 'inset(0 0 100% 0)';
+    // Run only while a chapter marked data-lattice is on screen; the other chapters cover the canvas.
+    canvas.style.clipPath = 'none';
+    const showing = new Set<Element>();
+    const update = () => {
       if (r.still) return;
-      if (visible && !document.hidden) r.start();
+      if (showing.size && !document.hidden) r.start();
       else r.stop();
     };
-    const queueClip = () => {
-      if (!clipRaf) clipRaf = requestAnimationFrame(clip);
-    };
-    clip();
+    const seen = new IntersectionObserver((list) => {
+      for (const e of list) e.isIntersecting ? showing.add(e.target) : showing.delete(e.target);
+      update();
+    });
+    document.querySelectorAll('[data-lattice]').forEach((el) => seen.observe(el));
 
-    const onResize = () => {
-      r.resize();
-      queueClip();
-    };
-    const onVisibility = () => {
-      if (document.hidden) r.stop();
-      else queueClip();
-    };
+    const onResize = () => r.resize();
+    const onVisibility = () => update();
     const onLost = (e: Event) => {
       e.preventDefault();
       r.stop();
       setMode('2d');
     };
     window.addEventListener('resize', onResize);
-    window.addEventListener('scroll', queueClip, { passive: true });
-    const ro = new ResizeObserver(queueClip);
-    ro.observe(document.body);
     document.addEventListener('visibilitychange', onVisibility);
     canvas.addEventListener('webglcontextlost', onLost);
     return () => {
       window.removeEventListener('resize', onResize);
-      window.removeEventListener('scroll', queueClip);
-      ro.disconnect();
-      cancelAnimationFrame(clipRaf);
+      seen.disconnect();
       document.documentElement.classList.remove('has-webgl', 'has-lattice');
       document.removeEventListener('visibilitychange', onVisibility);
       canvas.removeEventListener('webglcontextlost', onLost);
@@ -156,8 +137,8 @@ export function LatticeStage({ theme, tipHash, pulseKey, lowPower }: Props) {
       r.stop();
       r.snap();
     } else {
-      r.start();
-      window.dispatchEvent(new Event('scroll')); // re-evaluate visibility
+      // The visibility observer starts it again when a lattice chapter is on screen.
+      if (document.querySelector('[data-lattice]') && Array.from(document.querySelectorAll('[data-lattice]')).some((el) => { const b = el.getBoundingClientRect(); return b.bottom > 0 && b.top < window.innerHeight; })) r.start();
     }
   }, [still, mode]);
 
@@ -186,59 +167,58 @@ export function LatticeStage({ theme, tipHash, pulseKey, lowPower }: Props) {
     };
   }, [still]);
 
-  // Scenes from the page's chapters.
+  // Scenes from the page's chapters: the one crossing the line at 55% of the screen is active. No scroll handler,
+  // except inside the Proof of Thought story while it is on screen, where scroll drives the stages.
   useEffect(() => {
     if (failed) return;
-    const triggers: ScrollTrigger[] = [];
     const apply = (name: string) => {
       const r = rendererRef.current;
       const scene = SCENES[name];
       if (location.hash === '#lattice-poster') return;
       if (!r || !scene) return;
-      const next = scene[isDesktop() ? 'desktop' : 'mobile'];
-      // Keep the scrubbed stage while inside the story.
-      r.target = { ...next };
+      r.target = { ...scene[isDesktop() ? 'desktop' : 'mobile'] };
       if (r.still) r.snap();
     };
-    // Let the DOM settle (sections mount in one pass, fonts may shift layout).
-    const id = window.setTimeout(() => {
-      document.querySelectorAll<HTMLElement>('[data-scene]').forEach((el) => {
-        const name = el.dataset.scene!;
-        triggers.push(
-          ScrollTrigger.create({
-            trigger: el,
-            start: 'top 55%',
-            end: 'bottom 55%',
-            onToggle: (self) => self.isActive && apply(name),
-          }),
-        );
-      });
-      const story = document.querySelector<HTMLElement>('[data-scene-scrub]');
-      if (story) {
-        triggers.push(
-          ScrollTrigger.create({
-            trigger: story,
-            start: 'top 50%',
-            end: 'bottom 50%',
-            onUpdate: (self) => {
-              const r = rendererRef.current;
-              if (!r) return;
-              // Hold each stage, then travel: 1 seed, 2 think, 3 seal, 4 chain.
-              const s = self.progress * 3.999;
-              const k = Math.floor(s);
-              const f = s - k;
-              const travel = f < 0.5 ? 0 : (f - 0.5) / 0.5;
-              r.target.stage = 1 + k + travel * travel * (3 - 2 * travel);
-              if (r.still) r.snap();
-            },
-          }),
-        );
-      }
-      ScrollTrigger.refresh();
-    }, 60);
+    const scenes = new IntersectionObserver(
+      (list) => {
+        for (const e of list) if (e.isIntersecting) apply((e.target as HTMLElement).dataset.scene!);
+      },
+      { rootMargin: '-55% 0px -45% 0px' },
+    );
+    document.querySelectorAll<HTMLElement>('[data-scene]').forEach((el) => scenes.observe(el));
+    const story = document.querySelector<HTMLElement>('[data-scene-scrub]');
+    let raf = 0;
+    const scrub = () => {
+      raf = 0;
+      const r = rendererRef.current;
+      if (!r || !story) return;
+      const b = story.getBoundingClientRect();
+      const mid = window.innerHeight / 2;
+      const progress = Math.min(1, Math.max(0, (mid - b.top) / Math.max(b.height, 1)));
+      if (progress <= 0 || progress >= 1) return;
+      // Hold each stage, then travel: 1 seed, 2 think, 3 seal, 4 chain.
+      const st = progress * 3.999;
+      const k = Math.floor(st);
+      const f = st - k;
+      const travel = f < 0.5 ? 0 : (f - 0.5) / 0.5;
+      r.target.stage = 1 + k + travel * travel * (3 - 2 * travel);
+      if (r.still) r.snap();
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(scrub);
+    };
+    const storyWatch = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) {
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+      } else window.removeEventListener('scroll', onScroll);
+    });
+    if (story) storyWatch.observe(story);
     return () => {
-      window.clearTimeout(id);
-      triggers.forEach((t) => t.kill());
+      scenes.disconnect();
+      storyWatch.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(raf);
     };
   }, [mode]);
 

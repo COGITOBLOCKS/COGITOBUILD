@@ -142,13 +142,36 @@ export function rebuildEpoch(pieces: (Uint8Array | undefined)[], history: EpochH
 
 const u32 = (b: Uint8Array, at: number) => ((b[at] << 24) | (b[at + 1] << 16) | (b[at + 2] << 8) | b[at + 3]) >>> 0;
 
-/** Does `address` keep piece `piece` of `epoch`? About holdPercent of all pieces. */
-export function keepsPiece(address: string, epoch: number, piece: number): boolean {
-  return u32(sha3Bytes(`COGITA_STORE_V1|${address}|${epoch}|${piece}`), 0) < (2 ** 32 * S().holdPercent) / 100;
+/**
+ * Does `address` keep piece `piece` of `epoch`? It keeps each piece whose hash of (address, epoch, piece) falls below
+ * `fraction` of all hashes: holdPercent by default, or keptFraction of its pledge. The same pieces stay kept while the
+ * fraction only shrinks, so a growing history drops some old pieces and adds new ones, and moves nothing else.
+ */
+export function keepsPiece(address: string, epoch: number, piece: number, fraction = S().holdPercent / 100): boolean {
+  return u32(sha3Bytes(`COGITA_STORE_V1|${address}|${epoch}|${piece}`), 0) < 2 ** 32 * Math.min(1, fraction);
 }
 
 /** The pieces `address` keeps of `epoch`. */
-export const piecesKept = (address: string, epoch: number): number[] => Array.from({ length: totalPieces() }, (_, p) => p).filter((p) => keepsPiece(address, epoch, p));
+export const piecesKept = (address: string, epoch: number, fraction?: number): number[] => Array.from({ length: totalPieces() }, (_, p) => p).filter((p) => keepsPiece(address, epoch, p, fraction));
+
+/** Bytes of every piece of `epochs`, parity included: what the whole stored history takes. */
+export const historyBytes = (epochs: EpochHistory[]): number => epochs.reduce((n, e) => n + totalPieces() * e.pieceBytes, 0);
+
+/**
+ * The share of the history a pledge of `pledgeBytes` keeps: fillPercent of the pledge (70%), so the rest (30%) is room for
+ * the history to grow before pieces move. While the whole history is smaller than that, the account keeps all of it: the
+ * history is then held as many times over as the pledges allow.
+ */
+export function keptFraction(pledgeBytes: number, epochs: EpochHistory[]): number {
+  const total = historyBytes(epochs);
+  return total ? Math.min(1, (pledgeBytes * S().pledge.fillPercent) / 100 / total) : 1;
+}
+
+/** Why a pledge is not allowed, or null. */
+export function pledgeProblem(bytes: unknown): string | null {
+  const P = S().pledge;
+  return Number.isSafeInteger(bytes) && (bytes as number) >= P.minBytes && (bytes as number) <= P.maxBytes ? null : `a storage pledge is ${P.minBytes / 1e6} MB to ${P.maxBytes / 1e9} GB, in bytes`;
+}
 
 export interface SlicePick {
   epoch: number;
@@ -164,7 +187,7 @@ const MAX_ATTEMPTS = 5_000;
  * known, oldest first). Each pick depends on the data of the slice before: `dataOf` gives it (the miner reads its pieces,
  * a node takes the slices sent). Null if the address keeps nothing that could be picked.
  */
-export function pickSlices(seed: string, address: string, epochs: EpochHistory[], dataOf: (pick: SlicePick, j: number) => Uint8Array | null): SlicePick[] | null {
+export function pickSlices(seed: string, address: string, epochs: EpochHistory[], dataOf: (pick: SlicePick, j: number) => Uint8Array | null, fraction?: number): SlicePick[] | null {
   if (!epochs.length) return null;
   const picks: SlicePick[] = [];
   let prev = seed;
@@ -174,7 +197,7 @@ export function pickSlices(seed: string, address: string, epochs: EpochHistory[]
       const x = sha3Bytes(`COGITA_CHALLENGE_V1|${prev}|${address}|${j}|${attempt}`);
       const h = epochs[u32(x, 0) % epochs.length];
       const piece = u32(x, 4) % totalPieces();
-      if (keepsPiece(address, h.epoch, piece)) pick = { epoch: h.epoch, piece, slice: u32(x, 8) % slicesOf(h.pieceBytes) };
+      if (keepsPiece(address, h.epoch, piece, fraction)) pick = { epoch: h.epoch, piece, slice: u32(x, 8) % slicesOf(h.pieceBytes) };
     }
     if (!pick) return null;
     const data = dataOf(pick, j);
@@ -189,7 +212,7 @@ export function pickSlices(seed: string, address: string, epochs: EpochHistory[]
  * The proof a miner sends, from the pieces it keeps: `piece(epoch, piece)` gives a kept piece, or null, and
  * `rootsOf(epoch)` every piece's root of that epoch (the node serves them; check them with rootFromPieceRoots).
  */
-export function makeStorageProof(seed: string, address: string, epochs: EpochHistory[], piece: (epoch: number, piece: number) => Uint8Array | null, rootsOf: (epoch: number) => Uint8Array[] | null): StorageSlice[] | null {
+export function makeStorageProof(seed: string, address: string, epochs: EpochHistory[], piece: (epoch: number, piece: number) => Uint8Array | null, rootsOf: (epoch: number) => Uint8Array[] | null, fraction?: number): StorageSlice[] | null {
   const out: StorageSlice[] = [];
   const picks = pickSlices(seed, address, epochs, (pick) => {
     const p = piece(pick.epoch, pick.piece);
@@ -198,12 +221,12 @@ export function makeStorageProof(seed: string, address: string, epochs: EpochHis
     const data = p.subarray(pick.slice * S().sliceBytes, (pick.slice + 1) * S().sliceBytes);
     out.push({ data: bytesToHex(data), path: slicePath(p, pick.piece, pick.slice, roots).map(bytesToHex) });
     return data;
-  });
+  }, fraction);
   return picks ? out : null;
 }
 
 /** Why this storage proof does not hold, or null. `epochs`: every epoch whose root is known, oldest first. */
-export function storageProofProblem(seed: string, address: string, epochs: EpochHistory[], slices: StorageSlice[]): string | null {
+export function storageProofProblem(seed: string, address: string, epochs: EpochHistory[], slices: StorageSlice[], fraction?: number): string | null {
   if (!Array.isArray(slices) || slices.length !== S().slicesPerProof) return `a storage proof has ${S().slicesPerProof} slices`;
   let problem: string | null = null;
   const picks = pickSlices(seed, address, epochs, (pick, j) => {
@@ -217,7 +240,7 @@ export function storageProofProblem(seed: string, address: string, epochs: Epoch
       return null;
     }
     return data;
-  });
+  }, fraction);
   if (problem) return problem;
   return picks ? null : 'this address keeps no pieces of the history yet';
 }

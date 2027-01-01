@@ -5,3 +5,5 @@ import App from './App';
 export function render(): string {
   return renderToString(<App />);
 }
+
+export { renderUsefulWork } from './useful-work/entry';

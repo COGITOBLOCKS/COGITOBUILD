@@ -34,14 +34,16 @@ export const DOC_GROUPS: { name: string; pages: DocPage[] }[] = [
     page('security-model', 'guide/17-security-model.md', 'Security model', 'Security model of a post-quantum blockchain', 'What Cogita Chain protects against, what it does not yet, how keys and nodes are protected, and how to report a vulnerability.'),
     page('whitepaper', 'WHITEPAPER.md', 'Whitepaper', 'Whitepaper: a post-quantum ledger mined by AI', 'The Cogita whitepaper: threat model, crypto-agility, ML-DSA-87 signatures, Proof of Thought, consensus, measured costs and the road to mainnet.'),
     page('specification', 'SPEC.md', 'Protocol specification', 'Protocol specification', 'The exact rules of the Cogita protocol: encoding, hashes, signatures, addresses, transactions, blocks, rounds, points and test vectors.'),
-    page('signature-proofs', 'DOVETAIL.md', 'Signature proofs (Dovetail)', 'Dovetail signature proofs for ML-DSA-87', 'Built, not switched on: one Dovetail proof of about 110 KB in place of a block\'s ML-DSA-87 signatures, with versions, a pinned commit and measured costs.'),
-    page('history-store', 'HISTORY-STORE.md', 'Miner history store', 'Miner history store: the chain kept by its miners', 'Built, not switched on: daily erasure-coded pieces of the chain\'s history, about 1% kept by each miner and proved on random slices for a reward.'),
-    page('private-transfers', 'PRIVATE-TRANSFERS.md', 'Private transfers', 'Private transfers with post-quantum proofs', 'Built, not switched on: fixed-amount pools, Plonky3 STARK withdrawals, a minimum delay and viewing keys, for the testnet only.'),
+    page('signature-proofs', 'DOVETAIL.md', 'Signature proofs (Dovetail)', 'Dovetail signature proofs for ML-DSA-87', 'Live after block 124,948 on the testnet: one Dovetail proof of about 110 KB in place of a block\'s ML-DSA-87 signatures, pinned and measured.'),
+    page('history-store', 'HISTORY-STORE.md', 'Miner history store', 'Miner history store: the chain kept by its miners', 'Live after block 168,148 on the testnet: daily erasure-coded pieces of the chain\'s history, about 1% kept by each miner and proved on random slices for a reward.'),
+    page('storage-rule', 'STORAGE-RULE.md', 'Shared storage rule', 'Shared storage: a mining rule for every miner', 'From block 200,549 (about 10 January 2027) every miner shares 100 MB to 2 GB, 70% filled with verified history, and proves it hourly.'),
+    page('private-transfers', 'PRIVATE-TRANSFERS.md', 'Private transfers', 'Private transfers with post-quantum proofs', 'Live after block 168,148 on the testnet: fixed-amount pools, Plonky3 STARK withdrawals, a minimum delay and viewing keys.'),
   ] },
   { name: 'Use and build', pages: [
     page('wallets', 'guide/10-wallets-and-clients.md', 'Wallets and AI clients', 'Wallets, MCP connector and AI clients', 'The ways to use Cogita: browser wallet, command line, the MCP connector for AI apps, hosted mining keys and the approval flow.'),
     page('wallet-app', 'guide/20-wallet-app.md', 'Wallet app with AI chat', 'Wallet app with AI chat', 'How the Cogita wallet app works on the web, Windows, Mac and as a browser extension: AI chat, approvals, backups and key safety.'),
     page('running-a-node', 'guide/13-running-a-node.md', 'Running a node', 'How to run a post-quantum blockchain node', 'Run a Cogita node on Windows, Mac or Linux: a local devnet, a testnet validator node, backups, updates and repairing a damaged chain.'),
+    page('upgrade-2027-01', 'UPGRADE-2027-01.md', 'Node upgrade, January 2027', 'Node upgrade for Dovetail, batching and private transfers', 'Version 0.7.0: update every node and build the Dovetail and private-pool programs before block 124,948.'),
     page('node-api', 'guide/11-node-and-api.md', 'Node and HTTP API', 'Node internals and HTTP API', 'The Cogita node from the inside and its HTTP API: every endpoint, limits and request handling, for building wallets, bots and explorers.'),
     page('configuration', 'guide/12-configuration.md', 'Configuration', 'Configuration reference', 'Every setting of a Cogita node, wallet and connector: environment variables, network parameters, key protection and traffic bots.'),
   ] },
@@ -66,6 +68,7 @@ export const SITE_PAGES: [string, string, string][] = [
   ['/pay', 'Payment links', 'Ask for COGITA with a link or a QR code'],
   ['/validators', 'Validators', 'Run a testnet validator node'],
   ['/roadmap', 'Roadmap', 'What is done and what comes next'],
+  ['/useful-work', 'Useful-work mining', 'Proof of Useful Work: AI tasks solved and checked by two operators (built, not switched on)'],
   ['/privacy', 'Privacy policy', 'What data exists and who can see it'],
 ];
 

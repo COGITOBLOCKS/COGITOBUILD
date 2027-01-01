@@ -63,7 +63,7 @@ flowchart TB
 
 ## Transaction types
 
-There are 19 payload types. The last three are built and tested but switched off: they are refused until their switch in `src/core/params.ts` gets a start height. The first column is `payload.type`. "Roles" are the key roles allowed to sign it ([Key roles](03-cryptography-and-keys.md#key-roles)).
+There are 19 payload types. The last three are refused until their switch in `src/core/params.ts` is reached: on the testnet, `private_deposit` and `private_withdraw` are accepted after block 168,148, and `storage_proof` after block 168,148 (from block 200,549 every miner needs one: [Shared storage rule](../STORAGE-RULE.md)). The first column is `payload.type`. "Roles" are the key roles allowed to sign it ([Key roles](03-cryptography-and-keys.md#key-roles)).
 
 | Type | Payload fields | Roles | Effect |
 |---|---|---|---|
@@ -83,7 +83,7 @@ There are 19 payload types. The last three are built and tested but switched off
 | `heartbeat` | `height`, `hash` (a recent block) | root, device, mining | Proves a validator's node is online and synced |
 | `team_join` | `team` | root, device | Joins (or creates) a mining team |
 | `team_leave` | (none) | root, device | Leaves the team |
-| `storage_proof` | `height` (a recent block), `slices` (`{data, path}`, one per challenge) | root, device, mining | Proves the account keeps its share of the history store; may pay a reward ([Miner history store](../HISTORY-STORE.md)). Switched off |
+| `storage_proof` | `height` (a recent block), `slices` (`{data, path}`, one per challenge), `pledge?` (bytes, 100 MB to 2 GB) | root, device, mining | Proves the account keeps its share of the history store; may pay a reward ([Miner history store](../HISTORY-STORE.md)). Switched off |
 | `private_deposit` | `pool`, `commitment` (64 hex), `note?` (sealed for a viewing key, ≤ 1,300 bytes) | root | Puts the pool's fixed amount into a private pool ([Private transfers](../PRIVATE-TRANSFERS.md)). Switched off |
 | `private_withdraw` | `pool`, `root`, `nullifier`, `to`, `proof` | root, device, mining | Takes the pool's amount out to `to`, with a proof that it owns some deposit without saying which. Switched off |
 
@@ -103,7 +103,7 @@ Then the type's own rules:
 | Type | Refused when |
 |---|---|
 | `transfer` | `to` is not a valid address; `amount` ≤ 0; balance too low; a device key would go over its daily limit (`device key daily limit reached`; stakes and name claims count toward it too) |
-| `commit` | `round` is not the round whose commit window is open at this height; the account already committed this round; less than 20 COGITA in the account (staked coins count), or not enough balance for the 0.4 COGITA fee |
+| `commit` | `round` is not the round whose commit window is open at this height; the account already committed this round; less than 20 COGITA in the account (staked coins count), or not enough balance for the 0.4 COGITA fee; after block 200,548, the account has no storage proof with a pledge from the last 450 blocks ([Shared storage rule](../STORAGE-RULE.md)) |
 | `reveal` | `round` is not the round whose reveal window is open; no commit for this round; already revealed; `SHA3(round, answer, address, salt)` does not match the commitment; with `next`: the same coin rule, with a 0.1 COGITA fee |
 | `key_add` | the key is the root key; already registered; 16 keys already; `expiresAt` is in the past; role is not `device` or `mining` |
 | `key_remove` | the key is not registered; a non-root key tries to remove a different key |
@@ -122,9 +122,9 @@ Then the type's own rules:
 | `private_deposit` | private transfers are off; no such pool; balance below the pool amount; the commitment is already in the pool; the pool holds 2^20 deposits |
 | `private_withdraw` | private transfers are off; no such pool; the fee for its bytes is not less than the pool amount; the nullifier was already spent; `root` is not one of the pool's last 1,000 roots, or is less than 450 blocks old; the proof does not check against the root, the nullifier and who sends and receives it; this node has no private-pool program |
 
-### Fee per byte (switched off)
+### Fee per byte (testnet: after block 124,948)
 
-When `PARAMS.fees` is switched on, every transaction burns 5 thoughts for each byte of its canonical JSON without the signature, so the first transaction of an account (which carries the public key) pays more than later ones. The fee comes off first: a transaction the sender cannot pay for is refused. Receiving is free. A block holds at most 2 MB of transactions, and a memo at most 64 bytes. A `private_withdraw` pays its fee out of the pool amount instead, so it can come from a new account with no coins.
+From block 124,949, with Dovetail and batched answers, every transaction burns 5 thoughts for each byte of its canonical JSON without the signature, so the first transaction of an account (which carries the public key) pays more than later ones. The fee comes off first: a transaction the sender cannot pay for is refused. Receiving is free. A block holds at most 2 MB of transactions, and a memo at most 64 bytes. A `private_withdraw` pays its fee out of the pool amount instead, so it can come from a new account with no coins. *Measured:* about 0.002 COGITA for a plain transfer (376 bytes), about 0.03 for an account's first one, which carries its public key (5,575 bytes); a validator heartbeat, about 0.002. Mining answers pay it too, on top of the mining fee.
 
 A successful transaction always increases the account's nonce by 1.
 

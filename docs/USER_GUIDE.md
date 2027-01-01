@@ -363,7 +363,7 @@ npm run wallet -- approve <id>       # approve with your password
 npm run wallet -- reject <id>
 ```
 
-**How fast is it?** A transaction goes into the **next block**. Blocks come every 8 seconds, so confirmation takes **0–8 s (about 4 s on average)**. On the testnet one validator produces blocks, so there are no forks: **once included, it's final.** The CLI waits and prints the confirmation time. Transfers have no fee.
+**How fast is it?** A transaction goes into the **next block**. Blocks come every 8 seconds, so confirmation takes **0–8 s (about 4 s on average)**. On the testnet one validator produces blocks, so there are no forks: **once included, it's final.** The CLI waits and prints the confirmation time. Until block 124,948 transfers have no fee; after it, each transaction burns a small fee for its bytes, about 0.002 COGITA for a plain transfer and about 0.03 for an account's first. Keep a little spare when you send your whole balance.
 
 `npm run wallet -- history` lists your recent transactions in plain English (`history 100` for more). Your AI can do the same with the `cogito_history` tool: try *"what happened in my Cogita wallet?"*. Mining rewards don't appear there because they are paid when a round settles; `status` shows them.
 
@@ -482,6 +482,23 @@ npm run wallet -- pay-link 10 coffee   # prints a payment link
 5. Your node sends a heartbeat every 30 minutes and shows as online at `/validators`. 80% uptime in a day earns 100 points. To stop: `validator exit` (bond unlocks after 7 days).
 
 Validators don't produce blocks yet; that's the next step on the [roadmap](ROADMAP.md).
+
+**Before block 124,948 (about 3 January 2027, 12 AM Dubai time), update your node to version 0.7.0:** run the installer
+again. It also installs Rust and builds the Dovetail and private-pool programs, which takes several minutes the first time.
+A node left on an older version stops following the chain at that block. See [the January 2027 upgrade](UPGRADE-2027-01.md).
+
+### What changes in January 2027
+
+- **After block 124,948:** mining answers get their own place in each block, the validator folds the signatures of a
+  busy block into one Dovetail proof, and every transaction burns a small fee for its bytes (about 0.002 COGITA for a
+  plain transfer). Notes on payments are limited to 64 bytes. Nothing else changes in how you mine, send or stake.
+- **From block 200,549 (about 10 January 2027, 12 AM Dubai time): every miner shares storage.** Pledge 100 MB to 2 GB and
+  keep the storage helper running on any computer that stays on, or mining halts for your account. Chat miners too.
+  Setup takes a few minutes: [Shared storage rule](STORAGE-RULE.md).
+- **After block 168,148 (about 7 January 2027, 12 AM Dubai time):** private transfers. Put 10, 100 or 1,000 COGITA into a
+  pool and take it out later to any address, with a Plonky3 proof that says it was one of the deposits but not which.
+  Keep the note file: it is the only way to get the coins back. For now it is a command-line tool
+  ([Private transfers](PRIVATE-TRANSFERS.md)), testnet only and unaudited.
 
 ## 10. Troubleshooting
 

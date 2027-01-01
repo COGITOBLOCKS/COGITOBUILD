@@ -3,6 +3,7 @@ import type { NetworkState } from '../hooks/useCogitaNetwork';
 import { fmt } from '../lib/format';
 import { Kinetic } from '../motion/Kinetic';
 import { ChapterHead } from './ChapterHead';
+import { NodeUpgradeNote } from './Upgrades';
 import { Icon } from './Icon';
 
 interface Entry {
@@ -133,6 +134,7 @@ export function ValidatorsSection({ network }: { network: NetworkState }) {
                 Mining earns COGITA. Staking, delegating and running a validator put those coins to work keeping blocks
                 coming, and each earns Season 1 points.
               </p>
+              <NodeUpgradeNote network={network} className="mt-6" />
               <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-[var(--line-2)] pt-6">
                 <div>
                   <dt className="t-label">Active validators</dt>

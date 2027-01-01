@@ -50,6 +50,18 @@ else
 fi
 (cd "$DIR" && npm install --no-fund --no-audit)
 ok 'Code ready'
+
+# ---- 2b. the Dovetail and private-pool programs (every node needs them from version 0.7.0) ----
+[ -x "$HOME/.cargo/bin/cargo" ] && export PATH="$HOME/.cargo/bin:$PATH"
+if ! have cargo; then
+  have cc || warn 'A C compiler is needed to build Rust programs: on Mac run xcode-select --install, on Linux install build-essential (or gcc).'
+  say 'Installing Rust (rustup), which builds the two programs...'
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+  export PATH="$HOME/.cargo/bin:$PATH"
+fi
+say 'Building the Dovetail and private-pool programs (the first build takes several minutes)...'
+(cd "$DIR" && cargo build --release --manifest-path native/dovetail/Cargo.toml && cargo build --release --manifest-path native/private/Cargo.toml)
+ok 'Dovetail and private-pool programs built'
 mkdir -p "$DATA"
 
 # ---- 3. start now and at every log-in ----

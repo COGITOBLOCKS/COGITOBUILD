@@ -1,6 +1,6 @@
 # Miner history store
 
-Switched off. `PARAMS.storage.fromHeight` is `NOT_SCHEDULED`, and until it is set nothing changes.
+**Live on the testnet after block 168,148** (about 7 January 2027, 12 AM in Dubai), with private transfers. From block 200,549 (about 10 January) keeping a share of it is **a mining rule for every miner**: a pledge of 100 MB to 2 GB, 70% filled, proved every hour ([Shared storage rule](STORAGE-RULE.md)). The paid storage reward (`rewardFromHeight`) stays off.
 
 ## Why
 

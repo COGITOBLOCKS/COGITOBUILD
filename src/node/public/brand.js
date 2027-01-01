@@ -31,13 +31,18 @@
     const two = (n) => String(n).padStart(2, '0');
     const draw = () => {
       if (!s) return;
+      // The next scheduled upgrade (src/core/upgrades.ts), or the old block-time change on nodes older than 0.7.0.
+      const next = (s.upgrades || []).find((u) => !u.live);
       const up = s.upgrade;
-      const show = !!up && !up.active && up.fromHeight - s.height < 1e6;
-      strip.hidden = !show;
-      if (!show) return;
+      const old = !next && !!up && !up.active && up.fromHeight - s.height < 1e6;
+      const to = next ? next.fromHeight : old ? up.fromHeight : null;
+      strip.hidden = to === null;
+      if (to === null) return;
       const since = Math.min(s.blockTimeMs, Math.max(0, at - s.lastBlockTime));
-      const left = Math.ceil(Math.max(0, (up.fromHeight - s.height) * s.blockTimeMs - since - (Date.now() - at)) / 1000);
-      const line = `Blocks go from ${s.blockTimeMs / 1000} to ${up.blockTimeMs / 1000} seconds at block ${Number(up.fromHeight).toLocaleString('en-US')}`;
+      const left = Math.ceil(Math.max(0, (to - s.height) * s.blockTimeMs - since - (Date.now() - at)) / 1000);
+      const n = Number(to).toLocaleString('en-US');
+      const nodes = (document.getElementById('cg-header') || {}).dataset?.page === 'validators' ? `. Node runners: update to version ${s.upgradeRelease} first` : '';
+      const line = next ? `${next.title} go live after block ${n}${nodes}` : `Blocks go from ${s.blockTimeMs / 1000} to ${up.blockTimeMs / 1000} seconds at block ${n}`;
       if (line !== text) { text = line; strip.innerHTML = `<span>${esc(line)}</span><b role="timer"></b>`; }
       strip.lastChild.textContent = left > 0 ? `${Math.floor(left / 86400)}d ${two(Math.floor(left / 3600) % 24)}h ${two(Math.floor(left / 60) % 60)}m ${two(left % 60)}s` : 'switching now';
     };

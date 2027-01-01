@@ -24,6 +24,11 @@ export interface CogitaStatus {
   upgrade?: { fromHeight: number; active: boolean; blockTimeMs: number; roundBlocks: number; roundRewardCogi?: number };
   /** The move of mining keys to Falcon-1024 and back (missing on older nodes). The node writes the words. */
   falcon?: { phase: 'off' | 'scheduled' | 'active' | 'returning' | 'returned'; notice: { headline: string; text: string } | null };
+  /** This node's version and the one that carries the upgrade heights (missing on nodes older than 0.7.0). */
+  nodeVersion?: string;
+  upgradeRelease?: string;
+  /** Scheduled upgrades: each applies to every block above fromHeight (missing on nodes older than 0.7.0). */
+  upgrades?: Array<{ id: string; title: string; fromHeight: number; plannedFor: string; summary: string; live: boolean; blocksLeft: number }>;
   mining: {
     nextHeight: number;
     commitRound: number;

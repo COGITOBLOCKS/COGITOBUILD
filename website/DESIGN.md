@@ -40,17 +40,24 @@ The page is written as a chain of blocks, so the layout itself carries the idea 
 - **Colour.** One file, `assets/design-tokens.json`, feeds the home page, the node's pages and the wallet; `npm run build:tokens` writes it into the stylesheets and a test fails if they differ. Dark: ground `#08090b`, raised `#0d0f12`, ink `#ecedef` with 78 / 64 / 55 % steps (the quietest still reads at 4.5:1), hairlines at 12 % and 22 % ink. Input borders are `#656668`, at least 3:1 on every ground. Accent `#e2165b`, used for the one primary action, the live/next marker and about 4 % of lattice points, never for labels or decoration; pink text is always `#ff5a91` (6.8:1). Status colours (good / warn / bad) only for status. Light edition: ground `#f0f1f2`, ink `#0b0d10`, accent `#d1114f`.
 - **Type.** Apfel Grotezk Regular and Mittel; Apfel Grotezk Brukt (dot-perforated, so it reads as lattice points) for one word per headline; Necto Mono for hashes, heights and numbers only. Self-hosted WOFF2, two preloads, about 100 KB in total. Scale: hero 42–76 px, chapter 52–152 px, h2 40–88 px, h3 22–34 px, lead 18–24 px, body 16–18 px.
 - **Space and grid.** 12 columns (4 under 768 px), max 1480 px, margin 20–44 px; spacing steps S 12–18, M 24–44, L 48–96, XL 96–200 px.
-- **Motion.** `expo.out` for entrances, `expo.inOut` for travel, `power3.out` for UI. Headline words rise from a clipped line; content is visible by default and only hidden by JavaScript in the frame its animation starts. Hover changes ink or fill, never moves the box.
+- **Motion.** Exponential out for entrances (`cubic-bezier(.16, 1, .3, 1)`), exponential in-out for travel, cubic out for UI. Headline words rise from a clipped line; content is visible by default and a script hides it only when it is still below the screen. Hover changes ink or fill, never moves the box. Native scrolling, no motion library: one IntersectionObserver starts each reveal once, and CSS transitions or the Web Animations API run it on transform and opacity alone. Nothing listens to scroll events except the Proof of Thought story, and only while it is on screen. Chapters without the lattice have an opaque ground that covers the fixed canvas, so nothing clips it while scrolling, and it draws only while a lattice chapter is on screen (6,000 points on desktop, 3,000 on phones, pixel ratio at most 1.5).
 - **Components.** `.act` (the chamfered primary action, one per view), `.link` (words with a static rule), `.ctl` (square hairline control), `.plate` (registration-mark corners), `.tabs`, `.dtable`, `.term`, `details.qa`, `.wordmark`.
 
 ## Accessibility and resilience
 
 - The page is prerendered to static HTML and hydrated, so every word is readable with JavaScript off.
-- `prefers-reduced-motion` and the in-page **Pause motion** switch both give a designed still state: no smooth scroll, no word rises, the lattice drawn once per change.
+- `prefers-reduced-motion` and the in-page **Pause motion** switch both give a designed still state: no word rises, the lattice drawn once per change.
 - No WebGL gets the 2D lattice; a failed canvas, slow devices and data saver get the static poster (16 KB WebP) or a reduced particle count.
-- Deep links (`/#roadmap`) settle again after pinned chapters and fonts lay out, unless the visitor has already scrolled.
+- Deep links (`/#architecture`, `/#roadmap`) settle again after pinned chapters and fonts lay out, unless the visitor has already scrolled.
 - Skip link, focus-visible rings, a focus-trapped index menu that returns focus, real buttons, tabs with `aria-selected`, live regions for results, 44 px targets.
 
 ## Honesty rules
 
 Every figure is read from the testnet node (`/api/status`, `/api/blocks`, `/api/rounds`, `/api/miners/live`, `/api/leaderboard`) or taken from `src/core/params.ts` and NIST FIPS 204. When the node can't be reached, numbers stop and say so. The commit lab runs only in the browser and is labelled as not live mining. Nothing in the redesign changes protocol behaviour.
+
+## Proof of Useful Work page
+
+`/useful-work` (`src/useful-work/`) is a page of its own: the same frame (ground, ink, accent, type, header and footer
+style), its own menu, content and documentation, all about useful-work mining and worded as built, not switched on. It is
+prerendered to static HTML with the home page's stylesheet and ships no script beyond the theme line in its head: the menu
+is a `<details>`, the questions are `<details>`, and the one figure is an SVG. About 22 KB of HTML.

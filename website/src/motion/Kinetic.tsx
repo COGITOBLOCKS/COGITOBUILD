@@ -1,11 +1,11 @@
-import { createElement, Fragment, useLayoutEffect, useRef, type ReactNode } from 'react';
-import { DUR, EASE, gsap, useMotion } from './motion';
+import { createElement, Fragment, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { onceVisible, onScreen, useMotion } from './motion';
 
 /**
  * Headline text that rises word by word out of a mask as it enters the viewport.
- * The words are real DOM text, always present (crawlers, screen readers, no-JS all read it);
- * JavaScript only offsets them before the reveal. Wrap a phrase in *asterisks* to set it in the
- * serif italic voice: in this system the serif is the human thought, the grotesk is the machine.
+ * The words are real DOM text, always present (crawlers, screen readers, no-JS all read it). A script only arms a
+ * headline that is still below the screen; CSS moves the words (transform only), started once by an observer.
+ * Wrap a phrase in *asterisks* to set it in the perforated Brukt face.
  */
 type Tag = 'h1' | 'h2' | 'h3' | 'p' | 'span';
 
@@ -39,30 +39,29 @@ export function Kinetic({ as = 'h2', text, className, id, delay = 0, immediate =
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || reduced) return;
-    const words = el.querySelectorAll<HTMLElement>('.kw-i');
-    const ctx = gsap.context(() => {
-      gsap.from(words, {
-        yPercent: 140,
-        rotate: 2.5,
-        duration: DUR.reveal,
-        ease: EASE.out,
-        stagger: Math.min(0.05, 0.6 / Math.max(words.length, 1)),
-        delay,
-        scrollTrigger: immediate ? undefined : { trigger: el, start: 'top 88%', once: true },
-      });
-    }, el);
-    return () => ctx.revert();
-  }, [reduced, delay, immediate, text]);
+    // Already on screen and not the hero: leave it still rather than hide what the visitor is reading.
+    if (!immediate && onScreen(el)) return;
+    el.classList.add('kin-armed');
+    const go = () => requestAnimationFrame(() => el.classList.add('kin-in'));
+    const stop = immediate ? (go(), () => {}) : onceVisible(el, go, '0px 0px -12% 0px');
+    return () => {
+      stop();
+      el.classList.remove('kin-armed', 'kin-in');
+    };
+  }, [reduced, immediate, text]);
 
   const words = parse(text);
+  const stagger = Math.min(0.05, 0.6 / Math.max(words.length, 1));
   return createElement(
     as,
-    { ref, className, id },
+    { ref, className: `${className ?? ''} kin`.trim(), id, style: { '--kd': `${delay}s`, '--ks': `${stagger}s` } as CSSProperties },
     <>
       {words.map((w, i) => (
         <Fragment key={i}>
           <span className="kw">
-            <span className={`kw-i${w.serif ? ' serif' : ''}`}>{w.word}</span>
+            <span className={`kw-i${w.serif ? ' serif' : ''}`} style={{ '--i': i } as CSSProperties}>
+              {w.word}
+            </span>
           </span>
           {i < words.length - 1 ? ' ' : ''}
         </Fragment>
@@ -72,25 +71,23 @@ export function Kinetic({ as = 'h2', text, className, id, delay = 0, immediate =
   );
 }
 
-/** Fades and lifts a block slightly as it enters. Starts from a visible state, never from nothing. */
+/** Fades and lifts each [data-rise] block slightly as it enters, once. Starts from a visible state, never from nothing. */
 export function useRise<T extends HTMLElement>(selector = '[data-rise]') {
   const ref = useRef<T>(null);
   const { reduced } = useMotion();
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || reduced) return;
-    const ctx = gsap.context(() => {
-      el.querySelectorAll<HTMLElement>(selector).forEach((node) => {
-        gsap.from(node, {
-          y: 36,
-          opacity: 0.25,
-          duration: DUR.reveal,
-          ease: EASE.out,
-          scrollTrigger: { trigger: node, start: 'top 90%', once: true },
-        });
-      });
-    }, el);
-    return () => ctx.revert();
+    const stops: Array<() => void> = [];
+    el.querySelectorAll<HTMLElement>(selector).forEach((node) => {
+      if (onScreen(node)) return;
+      node.classList.add('rise-armed');
+      stops.push(onceVisible(node, () => requestAnimationFrame(() => node.classList.add('rise-in'))));
+    });
+    return () => {
+      stops.forEach((s) => s());
+      el.querySelectorAll<HTMLElement>(selector).forEach((n) => n.classList.remove('rise-armed', 'rise-in'));
+    };
   }, [reduced, selector]);
   return ref;
 }

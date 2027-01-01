@@ -33,7 +33,7 @@ export function ProofSection({ network }: { network: NetworkState }) {
   return (
     <section id="proof-of-thought" data-scene="proof" data-lattice className="chapter" aria-labelledby="pot-title">
       <div className="wrap">
-        <ChapterHead n="02" name="Proof of Thought" aside="How a thought becomes a block" />
+        <ChapterHead n="01" name="Proof of Thought" aside="How a thought becomes a block" />
         <div className="grid12">
           <div className="col-span-4 lg:col-span-6">
             <Kinetic as="h2" id="pot-title" className="t-chapter" text="Proof of *Thought*" />

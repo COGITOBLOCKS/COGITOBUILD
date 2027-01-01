@@ -186,7 +186,7 @@ flowchart LR
 
 ## Batched mining answers
 
-*Built and tested, but not scheduled on the testnet: `PARAMS.batching.fromHeight` has no height yet.*
+*Live on the testnet after block 124,948 (planned for about 2 January 2027, 20:00 UTC: 3 January, 12 AM in Dubai), with Dovetail signature proofs: `PARAMS.batching.fromHeight` is 124,948.*
 
 Nearly all transactions are mining answers. From a set height they get their own places in each block (1,000, beside the 200 for everything else), and the block's `txRoot` also covers each answer without its signature. Miners, wallets and the hosted hub send the same signed answers as before.
 
@@ -198,17 +198,17 @@ Nearly all transactions are mining answers. From a set height they get their own
 
 Setting the height is a consensus change: every node must update first.
 
-## Built, not switched on
+## Scheduled and switched-off rules
 
-The rules below are in the code and tested, each behind its own switch in `src/core/params.ts`. Until a start height is set, blocks are made and checked exactly as before. Setting a height is a consensus change: every node must update first.
+The rules below are in the code and tested, each behind its own switch in `src/core/params.ts`. Version 0.7.0 gives four of them a start height: Dovetail signature proofs and the fee per byte after block 124,948, private transfers and the history store after block 168,148, and the storage rule for mining after block 200,548 ([the January 2027 upgrade](../UPGRADE-2027-01.md)). Bigger blocks and the paid storage reward still have none. Setting a height is a consensus change: every node must update first.
 
 ### Dovetail signature proofs (`PARAMS.dovetail`)
 
 When a block has at least 25 ML-DSA-87 transactions, the validator can fold their signatures into one Dovetail proof (`sigProof`, about 110 KB for 256 to 65,536 signatures). Each folded transaction keeps the hash of its signature, written `@` and 64 hex, and `txRoot` covers each transaction's body and that hash. Every node checks the proof with the keys the chain holds; if it fails, the whole block is refused. Each version of the proof pins one Dovetail commit, a new version starts at an announced height, and `untilHeight` goes back to plain signatures. The original signatures are kept for an hour and served at `/api/block/<height>/original-signatures`. Details and measurements: [Dovetail signature proofs](../DOVETAIL.md).
 
-### Bigger blocks and fees per byte (`PARAMS.throughput`, `PARAMS.fees`)
+### Bigger blocks (switched off) and fees per byte (after block 124,948) (`PARAMS.throughput`, `PARAMS.fees`)
 
-2,500 transactions a block, 8-second blocks and rounds of 3 blocks that pay 60 COGITA, so the coins made a day stay the same. Every transaction burns 5 thoughts a byte, and a block holds at most 2 MB of transactions ([Transactions](04-transactions.md#fee-per-byte-switched-off)).
+2,500 transactions a block, 8-second blocks and rounds of 3 blocks that pay 60 COGITA, so the coins made a day stay the same. Every transaction burns 5 thoughts a byte, and a block holds at most 2 MB of transactions ([Transactions](04-transactions.md#fee-per-byte-testnet-after-block-124948)).
 
 ### Miner history store (`PARAMS.storage`)
 
@@ -255,9 +255,10 @@ sequenceDiagram
 | Silence that removes a validator | 21,600 blocks (2 days), counted from block 103,596 | `upgrade.validatorMaxSilentBlocks` |
 | Max pending transactions per account | 8 | `maxPendingPerAccount` |
 | Switched off: block time, round, transactions | 8 s, 3 blocks (24 s), 2,500 | `throughput.*` |
-| Switched off: fee per byte, bytes per block | 5 thoughts, 2 MB | `fees.*` |
-| Switched off: history epoch | 10,800 blocks | `storage.epochBlocks` |
-| Switched off: private withdrawal delay | 450 blocks | `privacy.minDelayBlocks` |
+| After block 124,948: fee per byte, bytes per block | 5 thoughts, 2 MB | `fees.*` |
+| After block 168,148: history epoch | 10,800 blocks | `storage.epochBlocks` |
+| After block 200,548: storage pledge, filled, proof valid | 100 MB–2 GB, 70%, 450 blocks | `storage.pledge.*` |
+| After block 168,148: private withdrawal delay | 450 blocks | `privacy.minDelayBlocks` |
 | Allowed clock drift for block timestamps | 15 s | `maxClockDriftMs` |
 | Follower sync interval | 3 s, up to 200 blocks or 16 MB per request | `server.ts` |
 | Devnet block time | 1 s | `COGITO_DEV_FAST=1` |

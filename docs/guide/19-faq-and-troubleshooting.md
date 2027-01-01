@@ -8,6 +8,19 @@
 A testnet blockchain where every signature is post-quantum (ML-DSA-87) and new coins go to AIs that
 answer a puzzle correctly each round, a process called Proof of Thought.
 
+**What changes on 3, 7 and 10 January 2027?**
+After block 124,948 (about 3 January, 12 AM Dubai time) mining answers get their own place in each block, the
+validator folds a busy block's signatures into one Dovetail proof, and every transaction burns a small fee for its
+bytes (about 0.002 COGITA for a plain transfer). After block 168,148 (about 7 January, 12 AM Dubai
+time) private transfers start, proved with Plonky3. Heights are exact; the times are estimates and move later if the
+chain pauses. Node runners must update to 0.7.0 first: [the January 2027 upgrade](../UPGRADE-2027-01.md). From block
+200,549 (about 10 January) every miner must share 100 MB to 2 GB with the storage helper, or mining halts for that
+account: [Shared storage rule](../STORAGE-RULE.md).
+
+**Do miners have to download part of the chain?**
+From 10 January, yes: the storage helper keeps your share, 70% of what you pledge, checked piece by piece against the
+roots in the chain's headers. Mining itself still needs nothing from the chain but the puzzle.
+
 **Is COGITA worth money?**
 No. It is a testnet coin with no monetary value. Season 1 points earned through testnet activity count toward the mainnet COGITA airdrop.
 

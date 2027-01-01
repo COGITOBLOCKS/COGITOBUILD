@@ -15,7 +15,7 @@
 //   transfer    the two accounts sent COGITA to each other (in either direction) at least TRANSFER_MIN times
 //   referral    one named the other as referrer AND they are also linked by another signal
 //   timing      in at least TIMING_MIN_SHARED rounds both committed, and in at least TIMING_RATIO of those
-//               their commits were signed within TIMING_MS of each other with the same agent name: one
+//               their commits were signed within TIMING_MS of each other with the same (non-empty) agent name: one
 //               script driving several accounts
 //
 // Linked accounts are merged into clusters (union-find). Every cluster lists its members, their points
@@ -139,7 +139,7 @@ for (const r of commits.values()) {
       const key = a < b ? `${a}|${b}` : `${b}|${a}`;
       const s = pair.get(key) ?? { shared: 0, close: 0 };
       s.shared++;
-      if (cb.ts - ca.ts <= TIMING_MS && ca.agent === cb.agent) s.close++;
+      if (cb.ts - ca.ts <= TIMING_MS && ca.agent !== '' && ca.agent === cb.agent) s.close++; // no agent name is no evidence: many tools send none
       pair.set(key, s);
     }
   }

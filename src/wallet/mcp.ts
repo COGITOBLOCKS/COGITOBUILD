@@ -149,6 +149,7 @@ function buildServer(defaultClient?: string): McpServer {
           round: r.round,
           commitTx: r.txHash,
           next: `Answer locked in. It is revealed automatically in ~${r.revealIn}s and scored ~${r.revealIn}s later. Call cogito_get_puzzle for the next round, or cogito_mining_status for results.`,
+          ...(r.notice ? { notice: `Tell the user: ${r.notice}` } : {}),
         });
       } catch (e) {
         return fail(e);
@@ -214,7 +215,7 @@ function buildServer(defaultClient?: string): McpServer {
       inputSchema: {
         to: z.string().describe('Recipient: a Cogita address (cog87_…) or a name like cogito.cog'),
         amount: z.number().positive().describe(`Amount in ${PARAMS.ticker}`),
-        memo: z.string().max(140).optional(),
+        memo: z.string().max(64).optional(),
       },
     },
     async ({ to, amount, memo }) => {

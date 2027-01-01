@@ -10,6 +10,7 @@ COGITOBUILD/
 │   ├── wallet/        the wallet library, CLI, local MCP server and AI-app set-up
 │   ├── web/           browser code, bundled into src/node/public/*.js
 │   ├── wallet-app/    the wallet app with AI chat (/wallet, Windows, Mac, extension, Android, iOS)
+│   ├── useful-work/   the useful-work router: solver and verifier picks for paid AI tasks (switched off, shadow only)
 │   └── tools/         operator tools: node key backup, traffic bots, proof checks, storage miner, private transfers
 ├── bin/               npm entry points (cogito-wallet, cogito, cogito-mcp)
 ├── test/              node:test test suites
@@ -150,7 +151,7 @@ One web app, bundled into `src/node/public/wallet.js` and packaged as the Window
 
 ## `test`
 
-42 test files run by `npm test` (`tsx --test test/*.test.ts`); `helpers.ts` holds helpers they share. Each suite is described in [Testing and CI](15-testing-and-ci.md).
+46 test files run by `npm test` (`tsx --test test/*.test.ts`); `helpers.ts` holds helpers they share. Each suite is described in [Testing and CI](15-testing-and-ci.md).
 
 ## `website`: the React home page
 

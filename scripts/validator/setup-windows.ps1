@@ -61,6 +61,28 @@ Push-Location $Dir
 try { npm.cmd install --no-fund --no-audit | Out-Host } finally { Pop-Location }
 Ok 'Code ready'
 
+# ---- 2b. the Dovetail and private-pool programs (every node needs them from version 0.7.0) ----
+$cargo = Join-Path $env:USERPROFILE '.cargo\bin\cargo.exe'
+Refresh-Path
+if (Have 'cargo') { $cargo = 'cargo' }
+elseif (-not (Test-Path $cargo)) {
+  if (-not (Have 'winget')) { throw 'Rust is missing and winget is not available. Install Rust from https://rustup.rs, then run this again.' }
+  Say 'Installing the C++ build tools and Rust, which build the two programs (a large download, only once)...'
+  winget install --id Microsoft.VisualStudio.2022.BuildTools -e --silent --accept-package-agreements --accept-source-agreements --override '--quiet --wait --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended' | Out-Host
+  winget install --id Rustlang.Rustup -e --silent --accept-package-agreements --accept-source-agreements | Out-Host
+  Refresh-Path
+  if (Have 'cargo') { $cargo = 'cargo' } elseif (-not (Test-Path $cargo)) { throw 'Rust did not install. Close this window, open a new one and run the setup again.' }
+}
+Say 'Building the Dovetail and private-pool programs (the first build takes several minutes)...'
+Push-Location $Dir
+try {
+  & $cargo build --release --manifest-path native\dovetail\Cargo.toml | Out-Host
+  if ($LASTEXITCODE) { throw 'The Dovetail program did not build. Run the setup again; if it fails again, send node.log to info@cogitachain.com.' }
+  & $cargo build --release --manifest-path native\private\Cargo.toml | Out-Host
+  if ($LASTEXITCODE) { throw 'The private-pool program did not build. Run the setup again; if it fails again, send node.log to info@cogitachain.com.' }
+} finally { Pop-Location }
+Ok 'Dovetail and private-pool programs built'
+
 # ---- 3. settings ----
 New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 @{ Peer = $Peer; Dir = $Dir; DataDir = $DataDir; Port = $Port } | ConvertTo-Json | Set-Content -Path (Join-Path $DataDir 'validator-settings.json') -Encoding UTF8

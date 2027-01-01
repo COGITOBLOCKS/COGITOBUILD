@@ -69,7 +69,7 @@ function buildServer(hub: Hub, token: string, version: string, origin: string): 
       try {
         guard();
         const r = hub.answer(token, answer, { client: clientName(), model }, round);
-        return text({ ok: true, round: r.round, commitTx: r.txHash, next: `Locked in. Revealed automatically in ~${r.revealIn}s and scored ~${r.revealIn}s later. Call cogito_get_puzzle for the next round now.` });
+        return text({ ok: true, round: r.round, commitTx: r.txHash, next: `Locked in. Revealed automatically in ~${r.revealIn}s and scored ~${r.revealIn}s later. Call cogito_get_puzzle for the next round now.`, ...(r.notice ? { notice: `Tell the user: ${r.notice}` } : {}) });
       } catch (e) {
         return fail(e);
       }
@@ -106,7 +106,7 @@ function buildServer(hub: Hub, token: string, version: string, origin: string): 
     title: 'Ask to send COGITA',
     annotations: { title: 'Ask to send COGITA', ...WRITE },
     description: `Ask the user to send COGITA to a name.cog or a full address. ${ASK}`,
-    inputSchema: { to: z.string().min(3).max(120).describe('name.cog or full cog87_… address'), amount, memo: z.string().max(140).optional().describe('Optional public note') },
+    inputSchema: { to: z.string().min(3).max(120).describe('name.cog or full cog87_… address'), amount, memo: z.string().max(64).optional().describe('Optional public note') },
   }, ({ to, amount: a, memo }) => ask('send', { to, amount: a, memo }));
 
   server.registerTool('cogito_request_stake', {
@@ -162,7 +162,7 @@ function buildServer(hub: Hub, token: string, version: string, origin: string): 
     title: 'Payment link with QR code',
     annotations: { title: 'Payment link with QR code', ...READ },
     description: 'A link to pay this wallet. Opening it shows a QR code that anyone can scan.',
-    inputSchema: { amount: z.union([z.string(), z.number()]).optional().describe('Amount in COGITA (optional)'), memo: z.string().max(140).optional() },
+    inputSchema: { amount: z.union([z.string(), z.number()]).optional().describe('Amount in COGITA (optional)'), memo: z.string().max(64).optional() },
   }, async ({ amount: a, memo }) => {
     try {
       guard();

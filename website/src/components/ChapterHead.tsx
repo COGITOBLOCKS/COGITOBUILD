@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { ScrollTrigger, useMotion } from '../motion/motion';
+import { onceVisible, onScreen, useMotion } from '../motion/motion';
 import { CHAPTERS } from './Navbar';
 
 /** FNV-1a, 32 bits, as 8 hex digits: a short, stable stand-in for a block hash. */
@@ -41,16 +41,14 @@ export function ChapterHead({ n, name, aside }: { n: string; name: string; aside
   // Without JavaScript, or with motion reduced, everything is simply already there.
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || reduced || paused || !s) return;
+    if (!el || reduced || paused || !s || onScreen(el)) return;
     const out = el.querySelector<HTMLElement>('.seal .h');
     const target = split(s.seal);
     el.classList.add('chain-armed');
     let raf = 0;
-    const st = ScrollTrigger.create({
-      trigger: el,
-      start: 'top 82%',
-      once: true,
-      onEnter: () => {
+    const stop = onceVisible(
+      el,
+      () => {
         el.classList.add('is-linked');
         if (!out) return;
         const t0 = performance.now();
@@ -68,9 +66,10 @@ export function ChapterHead({ n, name, aside }: { n: string; name: string; aside
         };
         raf = requestAnimationFrame(tick);
       },
-    });
+      '0px 0px -18% 0px',
+    );
     return () => {
-      st.kill();
+      stop();
       cancelAnimationFrame(raf);
       el.classList.remove('chain-armed', 'is-linked');
       if (out) out.textContent = target;

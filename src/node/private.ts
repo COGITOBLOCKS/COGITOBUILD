@@ -18,7 +18,7 @@ const OP_PROVE = 3;
 const OP_VERIFY = 4;
 
 export const defaultPrivateBin = (): string =>
-  process.env.COGITO_PRIVATE_BIN || join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'native', 'private', 'target', 'release', 'cogita-private');
+  process.env.COGITO_PRIVATE_BIN || join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'native', 'private', 'target', 'release', process.platform === 'win32' ? 'cogita-private.exe' : 'cogita-private');
 
 const u32 = (n: number) => {
   const b = Buffer.alloc(4);

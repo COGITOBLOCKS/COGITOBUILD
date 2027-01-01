@@ -66,7 +66,7 @@ Read in `src/node/server.ts`, `src/node/clientip.ts`, `src/node/keystore.ts` and
 | `COGITO_KEEP_ORIGINAL_SIGNATURES` | off on followers | `1`: a follower also keeps the original signatures of folded transactions for an hour. The validator always does. |
 | `COGITO_PRIVATE_BIN` | `native/private/target/release/cogita-private` | The private-pool program. Needed only once private transfers are switched on. |
 
-With `COGITO_DEV_FAST=1`, these give a feature that is switched off a start height on a local devnet: `COGITO_DEV_DOVETAIL_HEIGHT` (and `COGITO_DEV_DOVETAIL_UNTIL`), `COGITO_DEV_THROUGHPUT_HEIGHT`, `COGITO_DEV_FEES_HEIGHT`, `COGITO_DEV_STORAGE_HEIGHT`, `COGITO_DEV_STORAGE_REWARD_HEIGHT`, `COGITO_DEV_PRIVACY_HEIGHT`. `COGITO_DEV_STORAGE_HOLD` sets the percentage of the history each account keeps there.
+With `COGITO_DEV_FAST=1`, these give a feature that is switched off a start height on a local devnet: `COGITO_DEV_DOVETAIL_HEIGHT` (and `COGITO_DEV_DOVETAIL_UNTIL`), `COGITO_DEV_THROUGHPUT_HEIGHT`, `COGITO_DEV_FEES_HEIGHT`, `COGITO_DEV_STORAGE_HEIGHT`, `COGITO_DEV_STORAGE_REWARD_HEIGHT`, `COGITO_DEV_STORAGE_RULE_HEIGHT` (the storage rule for mining), `COGITO_DEV_PRIVACY_HEIGHT`. `COGITO_DEV_STORAGE_HOLD` sets the percentage of the history each account keeps there.
 
 ### How the client IP is decided
 
@@ -203,15 +203,16 @@ them, not so you can change them.
 | `upgrade.blockTimeMs` | 8 000 (8 s) | 400 (0.4 s) |
 | `puzzleV2FromRound` | 25 000 | 0 |
 | `faucetCooldownMs` | 1 hour | 2 seconds |
-| `dovetail.fromHeight`, `untilHeight` | not set (off) | `COGITO_DEV_DOVETAIL_HEIGHT`, `COGITO_DEV_DOVETAIL_UNTIL` |
+| `dovetail.fromHeight`, `untilHeight` | 124,948 on the testnet; `untilHeight` not set | `COGITO_DEV_DOVETAIL_HEIGHT`, `COGITO_DEV_DOVETAIL_UNTIL` |
 | `dovetail.minSignatures` | 25 | 25 |
 | `throughput.fromHeight` | not set (off) | `COGITO_DEV_THROUGHPUT_HEIGHT` |
 | `throughput.blockTimeMs`, `maxTxPerBlock` | 8 000, 2 500 | 400, 2 500 |
-| `fees.fromHeight` | not set (off) | `COGITO_DEV_FEES_HEIGHT` |
+| `fees.fromHeight` | 124,948 on the testnet | `COGITO_DEV_FEES_HEIGHT` |
 | `fees.unitsPerByte`, `maxBlockBytes`, `maxMemoBytes` | 5, 2 000 000, 64 | same |
-| `storage.fromHeight` | not set (off) | `COGITO_DEV_STORAGE_HEIGHT` |
+| `storage.fromHeight` | 168,148 on the testnet | `COGITO_DEV_STORAGE_HEIGHT` |
+| `storage.pledge.ruleFromHeight` | 200,548 on the testnet | `COGITO_DEV_STORAGE_RULE_HEIGHT` |
 | `storage.epochBlocks` | 10 800 | 20 |
-| `privacy.fromHeight` | not set (off) | `COGITO_DEV_PRIVACY_HEIGHT` |
+| `privacy.fromHeight` | 168,148 on the testnet | `COGITO_DEV_PRIVACY_HEIGHT` |
 | `privacy.poolUnits` | 10, 100, 1 000 COGITA | same |
 | `privacy.minDelayBlocks` | 450 | 3 |
 

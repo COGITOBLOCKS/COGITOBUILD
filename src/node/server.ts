@@ -16,7 +16,7 @@ import { generateKeyPair, keyPairFromSeed, isAddress, addressProblem, ADDRESS_PA
 const ACCOUNT_RE = new RegExp(`^/api/account/(${ADDRESS_PATTERN})$`);
 const ACCOUNT_TXS_RE = new RegExp(`^/api/account/(${ADDRESS_PATTERN})/txs$`);
 import { Chain, genesisHash, txHashOf, type Block, type Genesis } from '../core/chain.ts';
-import { blockHistoryBytes, buildEpoch, pieceRootsOf, piecesKept } from '../core/history.ts';
+import { blockHistoryBytes, buildEpoch, historyBytes, keptFraction, pieceRootsOf, piecesKept } from '../core/history.ts';
 import { RateLimiter, envNumber } from './ratelimit.ts';
 import { BASE_HEADERS, pagePolicy } from './page-security.ts';
 import { nativeStatus } from '../core/native-mldsa.ts';
@@ -25,6 +25,7 @@ import { clientIpConfig, clientIpFrom, isLoopback } from './clientip.ts';
 import { blockTimeMs, commitFeeUnits, joinedCommitFeeUnits, roundBlocks, roundRewardUnits, scheduleProblem, seedHeight, settledRoundAt, upgraded, falconAllowed, answersBatched } from '../core/schedule.ts';
 import { FalconKeys } from './falcon-keys.ts';
 import { falconNotice, falconPhase } from '../core/falcon-notice.ts';
+import { UPGRADE_RELEASE, olderVersion, remindAt, upgradeLogLine, upgradeStates } from '../core/upgrades.ts';
 import { buildTx, buildTxFor, isAnswer, txHash, nameProblem, namePriceUnits, normalizeName, type Tx } from '../core/tx.ts';
 import { Hub, cleanAnswer } from './hub.ts';
 import { diagramFile, docsPage } from './docs-pages.ts';
@@ -379,6 +380,38 @@ if (!PEER && validator) {
   log(`follower of ${PEER}`);
 }
 
+// ---------- scheduled upgrades: tell whoever runs this node, in its log ----------
+// At start, once an hour of blocks while one is coming (every 25 blocks in the last hour), and when it goes live.
+{
+  const ready = (id: string) => (id === 'privacy' ? !!PRIVATE_POOLS : !!DOVETAIL);
+  for (const u of upgradeStates(chain.height)) log(upgradeLogLine(u, blockTimeMs(chain.height + 1), ready(u.id)) ?? `upgrade: ${u.title}: live since block ${u.fromHeight + 1}`);
+  const told = new Map<string, number>();
+  const wasLive = new Map(upgradeStates(chain.height).map((u) => [u.id, u.live]));
+  setInterval(() => {
+    for (const u of upgradeStates(chain.height)) {
+      if (u.live && !wasLive.get(u.id)) log(`upgrade: ${u.title}: LIVE from block ${u.fromHeight + 1}`);
+      wasLive.set(u.id, u.live);
+      if (remindAt(chain.height, u) && told.get(u.id) !== chain.height) {
+        told.set(u.id, chain.height);
+        log(upgradeLogLine(u, blockTimeMs(chain.height + 1), ready(u.id)));
+      }
+    }
+  }, 2_000).unref();
+}
+// A follower compares itself with the node it follows: an older version, or other heights, will stop at the switch.
+if (PEER) {
+  const compare = async () => {
+    try {
+      const s = (await (await fetch(`${PEER}/api/status`, { signal: AbortSignal.timeout(10_000) })).json()) as { nodeVersion?: string; upgrades?: { id: string; fromHeight: number }[] };
+      if (s.nodeVersion && olderVersion(VERSION, s.nodeVersion)) log(`UPGRADE NEEDED: ${PEER} runs version ${s.nodeVersion}, this node runs ${VERSION}. Update this node (git pull, npm install, build the programs in docs/UPGRADE-2027-01.md) before the next upgrade height, or it stops following the chain there.`);
+      const mine = new Map(upgradeStates(chain.height).map((u) => [u.id, u.fromHeight]));
+      for (const u of s.upgrades ?? []) if (mine.get(u.id as never) !== u.fromHeight) log(`UPGRADE NEEDED: ${PEER} starts "${u.id}" after block ${u.fromHeight}, this node ${mine.has(u.id as never) ? `after block ${mine.get(u.id as never)}` : 'does not know it'}. Update this node before that block.`);
+    } catch { /* the peer is busy or away: the sync loop says so */ }
+  };
+  setTimeout(compare, 15_000).unref();
+  setInterval(compare, 10 * 60_000).unref();
+}
+
 // ---------- testnet validator node: heartbeats (follower mode) ----------
 // The node keeps its own key (a mining-role key: it can sign heartbeats but can never move coins).
 // The owner links it once from their wallet; after that, every 30 minutes the node proves it is
@@ -606,7 +639,7 @@ const server = createServer(async (req, res) => {
           }
           try {
             const r = hub.answer(token, answer, { client: 'cogito-mining-link', model: url.searchParams.get('model') ?? undefined }, Number(hm[2]));
-            return sendText(res, 200, `COGITA: answer "${answer}" locked in for round ${r.round}.\nIt is revealed and scored automatically.\n\nNEXT: open ${base} for the next puzzle (a new one opens every ${hub.roundSeconds()} seconds) and keep going.`);
+            return sendText(res, 200, `COGITA: answer "${answer}" locked in for round ${r.round}.\nIt is revealed and scored automatically.${r.notice ? `\n\nTELL THE USER: ${r.notice}` : ''}\n\nNEXT: open ${base} for the next puzzle (a new one opens every ${hub.roundSeconds()} seconds) and keep going.`);
           } catch (e) {
             return sendText(res, 200, `COGITA: not accepted: ${(e as Error).message}\n\nNEXT: open ${base} to get the current puzzle.`);
           }
@@ -648,6 +681,10 @@ const server = createServer(async (req, res) => {
       const clean = path.replace(/\/+$/, '') || '/';
       if ((clean === '/' || clean === '/index.html') && newSiteEnabled()) {
         return sendPage(res, readFileSync(join(SITE_DIR, 'index.html'), 'utf8'), { analytics: true });
+      }
+      // Proof of Useful Work: its own static page, built with the new site (website/src/useful-work).
+      if (clean === '/useful-work' && newSiteEnabled() && existsSync(join(SITE_DIR, 'useful-work.html'))) {
+        return sendPage(res, readFileSync(join(SITE_DIR, 'useful-work.html'), 'utf8'), { analytics: true });
       }
       const siteFile = newSiteEnabled() ? newSiteFile(path) : null;
       if (siteFile) {
@@ -713,6 +750,11 @@ const server = createServer(async (req, res) => {
         burnedCogi: chain.burnedUnits / 10 ** PARAMS.decimals,
         signatureAlgs: falconAllowed(chain.height + 1) ? [...PARAMS.allowedSignatureAlgs, 'FALCON-1024'] : PARAMS.allowedSignatureAlgs,
         /** Mining answers in their own places of a block: from which height (null = not planned), and how long every node keeps their signatures. */
+        /** This node's version, and the version that carries the upgrade heights below: older nodes stop at the first of them. */
+        nodeVersion: VERSION,
+        upgradeRelease: UPGRADE_RELEASE,
+        /** Scheduled upgrades: each applies to every block ABOVE fromHeight; live once the chain has reached it. */
+        upgrades: upgradeStates(chain.height).map(({ id, title, fromHeight, plannedFor, summary, live, blocksLeft }) => ({ id, title, fromHeight, plannedFor, summary, live, blocksLeft })),
         batching: { fromHeight: PARAMS.batching.fromHeight < NOT_SCHEDULED ? PARAMS.batching.fromHeight : null, active: answersBatched(chain.height + 1), maxAnswersPerBlock: PARAMS.batching.maxAnswersPerBlock, keepSignaturesDays: PARAMS.batching.keepSignaturesMs / 86_400_000 },
         /** Falcon mining keys: where the move stands, and the words every page shows about it (null when not planned). */
         falcon: { phase: falconPhase(chain.height + 1), notice: falconNotice(chain.height + 1) },
@@ -821,7 +863,7 @@ const server = createServer(async (req, res) => {
     // ---- miner history store (PARAMS.storage) ----
     if (req.method === 'GET' && path === '/api/storage') {
       const S = PARAMS.storage;
-      return send(res, 200, { on: S.fromHeight < NOT_SCHEDULED, fromHeight: S.fromHeight < NOT_SCHEDULED ? S.fromHeight : null, epochBlocks: S.epochBlocks, dataPieces: S.dataPieces, sliceBytes: S.sliceBytes, holdPercent: S.holdPercent, slicesPerProof: S.slicesPerProof, proofEveryBlocks: S.proofEveryBlocks, challengeMaxAgeBlocks: S.challengeMaxAgeBlocks, rewardCogi: S.rewardUnits / 10 ** PARAMS.decimals, rewardFromHeight: S.rewardFromHeight < NOT_SCHEDULED ? S.rewardFromHeight : null, epochs: chain.epochs });
+      return send(res, 200, { on: S.fromHeight < NOT_SCHEDULED, fromHeight: S.fromHeight < NOT_SCHEDULED ? S.fromHeight : null, epochBlocks: S.epochBlocks, dataPieces: S.dataPieces, sliceBytes: S.sliceBytes, holdPercent: S.holdPercent, slicesPerProof: S.slicesPerProof, proofEveryBlocks: S.proofEveryBlocks, challengeMaxAgeBlocks: S.challengeMaxAgeBlocks, rewardCogi: S.rewardUnits / 10 ** PARAMS.decimals, rewardFromHeight: S.rewardFromHeight < NOT_SCHEDULED ? S.rewardFromHeight : null, pledge: { ...S.pledge, ruleFromHeight: S.pledge.ruleFromHeight < NOT_SCHEDULED ? S.pledge.ruleFromHeight : null }, historyBytes: historyBytes(chain.epochs), epochs: chain.epochs });
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/storage\/epoch\/(\d+)\/(roots|piece\/(\d+))$/))) {
       const built = epochBuilt(Number(m[1]));
@@ -831,8 +873,10 @@ const server = createServer(async (req, res) => {
       return piece ? sendBytes(res, piece) : send(res, 404, { error: 'no such piece' });
     }
     if (req.method === 'GET' && (m = path.match(new RegExp(`^/api/storage/account/(${ADDRESS_PATTERN})$`)))) {
-      const kept = chain.epochs.map((e) => ({ epoch: e.epoch, pieces: piecesKept(m![1], e.epoch) })).filter((e) => e.pieces.length);
-      return send(res, 200, { address: m[1], ...chain.storageStats(m[1]), kept });
+      const pledge = chain.storageStats(m[1]).pledge;
+      const fraction = pledge ? keptFraction(pledge, chain.epochs) : undefined;
+      const kept = chain.epochs.map((e) => ({ epoch: e.epoch, pieces: piecesKept(m![1], e.epoch, fraction) })).filter((e) => e.pieces.length);
+      return send(res, 200, { address: m[1], ...chain.storageStats(m[1]), kept, rule: chain.storageRuleStatus(m[1]) });
     }
     if (req.method === 'GET' && (m = path.match(/^\/api\/block\/(\d+)\/original-signatures$/))) {
       // Kept for about an hour, so each signature folded into a Dovetail proof can be checked on its own.

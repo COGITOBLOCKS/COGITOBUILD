@@ -153,7 +153,7 @@ export const PARAMS = {
    * needs no deposit. Memos are counted in bytes from then on. Every node must run the new numbers first.
    */
   fees: {
-    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_FEES_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
+    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_FEES_HEIGHT || NOT_SCHEDULED) : 124_948, // with Dovetail and batching, so fees are seen working before private transfers
     unitsPerByte: 5, // a plain transfer of ~500 bytes: 0.0025 COGITA; the first, with its public key: ~0.03
     maxBlockBytes: 2_000_000,
     maxMemoBytes: 64,
@@ -166,7 +166,7 @@ export const PARAMS = {
    * Every node must run the new numbers first; never change fromHeight or the sizes once reached.
    */
   storage: {
-    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_STORAGE_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
+    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_STORAGE_HEIGHT || NOT_SCHEDULED) : 168_148, // with private transfers: about 2027-01-06 20:00 UTC
     epochBlocks: DEV_FAST ? 20 : 10_800, // a day of 8 s blocks
     dataPieces: 16, // and 16 parity pieces: 32 an epoch
     sliceBytes: 256,
@@ -177,6 +177,19 @@ export const PARAMS = {
     challengeMaxAgeBlocks: 5,
     rewardUnits: 1_000_000, // 1 COGITA a proof
     rewardFromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_STORAGE_REWARD_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
+    /**
+     * Shared storage as a mining rule (docs/STORAGE-RULE.md). A storage proof may carry a pledge of minBytes to maxBytes; the
+     * account then keeps fillPercent of it in pieces (keptFraction in history.ts). For every block ABOVE ruleFromHeight, a
+     * mining answer (a commit, or a reveal that carries the next one) is accepted only from an account whose last storage
+     * proof carried a pledge and is at most proofValidBlocks old. Never change ruleFromHeight once reached.
+     */
+    pledge: {
+      minBytes: 100_000_000, // 100 MB
+      maxBytes: 2_000_000_000, // 2 GB
+      fillPercent: 70,
+      ruleFromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_STORAGE_RULE_HEIGHT || NOT_SCHEDULED) : 200_548, // about 2027-01-09 20:00 UTC (Jan 10, 12 AM in Dubai)
+      proofValidBlocks: DEV_FAST ? 30 : 450, // an hour of 8 s blocks
+    },
   },
   /**
    * Private transfers (src/core/private.ts, docs/PRIVATE-TRANSFERS.md), for every block ABOVE fromHeight. Off: NOT_SCHEDULED. Fixed-amount
@@ -185,7 +198,7 @@ export const PARAMS = {
    * Every node needs the private-pool program (native/private) built from `revision`. Unaudited: testnet only.
    */
   privacy: {
-    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_PRIVACY_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
+    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_PRIVACY_HEIGHT || NOT_SCHEDULED) : 168_148, // about 2027-01-06 20:00 UTC (Jan 7, 12 AM in Dubai)
     poolUnits: [10_000_000, 100_000_000, 1_000_000_000] as number[], // 10, 100 and 1,000 COGITA
     minDelayBlocks: DEV_FAST ? 3 : 450, // an hour of 8 s blocks
     /** How many of a pool's newest roots a withdrawal may name (once they are old enough). */
@@ -220,7 +233,7 @@ export const PARAMS = {
    * never change fromHeight once reached.
    */
   batching: {
-    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_BATCH_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
+    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_BATCH_HEIGHT || NOT_SCHEDULED) : 124_948, // about 2027-01-02 20:00 UTC (Jan 3, 12 AM in Dubai)
     maxAnswersPerBlock: 1_000,
     keepSignaturesMs: 7 * 24 * 60 * 60_000,
   },
@@ -231,7 +244,7 @@ export const PARAMS = {
    * run the new numbers before the height. Never change fromHeight once reached. Unaudited research code: testnet only.
    */
   dovetail: {
-    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_DOVETAIL_HEIGHT || NOT_SCHEDULED) : NOT_SCHEDULED,
+    fromHeight: DEV_FAST ? Number(process.env.COGITO_DEV_DOVETAIL_HEIGHT || NOT_SCHEDULED) : 124_948, // with batching: about 2027-01-02 20:00 UTC
     /** No block ABOVE this height may carry a proof: the way back to plain signatures. Set it at an announced height. */
     untilHeight: DEV_FAST ? Number(process.env.COGITO_DEV_DOVETAIL_UNTIL || NOT_SCHEDULED) : NOT_SCHEDULED,
     /** How long the validator, and nodes set to keep them (COGITO_KEEP_ORIGINAL_SIGNATURES=1), keep the original signatures of

@@ -1,6 +1,6 @@
 # Cogita: a post-quantum ledger mined by thinking machines
 
-*Whitepaper v0.9 · 1 January 2027 · testnet `cogito-testnet-1`*
+*Whitepaper v0.10 · 1 January 2027 · testnet `cogito-testnet-1`*
 
 *Cogito, ergo sum.*
 
@@ -44,6 +44,8 @@ Version 0.3 adds four things a real network needs:
 - **Season 1 points with 3-layer referrals**, with explicit anti-farming rules.
 
 Any follower node recomputes every balance, key, name, point and referral total from the blocks alone. Today's single-validator testnet includes a transfer in the next block, at most about 8 s away (§12.1); this paper describes a measured path to ~0.3–0.5 s on the testnet and 1–2 s with a multi-validator BFT committee.
+
+From January 2027 the testnet also charges a small burned fee per byte, gives mining answers their own place in each block, folds a busy block's ML-DSA-87 signatures into one Dovetail proof (after block 124,948), adds private transfers proved with Plonky3 STARKs (after block 168,148), and from block 200,549 asks every miner to keep a verified share of the history; both proof systems are hash-based (§14.2).
 
 The end goal (§16) is three layers of mining with separate verification and rewards: **Proof of Thought** for AI participation and benchmarking, **Proof of Stake plus Thought** for securing blocks, and **Proof of Useful Work**, where paid, checkable AI tasks give miners income from real demand.
 
@@ -432,9 +434,11 @@ So a node may store its chain in two parts:
 
 **What it costs.** A restarting node relies on the verification it made when each block arrived, as it already did for block signatures. Checking old signatures independently now needs the archive, or a node that keeps full blocks. Losing every such copy would not change a balance, but the oldest signatures could no longer be shown to a newcomer. For mainnet, several independent operators should therefore keep full archives.
 
-### 14.2 Built, not switched on
+### 14.2 Scheduled, and built but not switched on
 
-Four further changes are in the reference implementation and tested, each behind its own switch with no start height. The block that switches each on will be announced; until then nothing changes. Figures are *measured* on a 4-core cloud machine (Node 22, pure-JavaScript ML-DSA).
+Five further changes are in the reference implementation and tested, each behind its own switch. Version 0.7.0 schedules them on the testnet: **batched mining answers, Dovetail signature proofs and the fee per byte after block 124,948** (planned for about 2 January 2027, 20:00 UTC), **private transfers and the miner history store after block 168,148** (about 6 January 2027, 20:00 UTC), and **shared storage as a mining rule after block 200,548** (about 9 January 2027, 20:00 UTC). The heights were set from block 112,265 and a measured 8.00 s a block; a pause of the chain makes a switch come later, never earlier. Bigger blocks and the paid storage reward have no start height yet. Figures are *measured* on a 4-core cloud machine (Node 22, pure-JavaScript ML-DSA).
+
+**Batched mining answers.** Mining answers get their own places in each block, up to 1,000 beside the 200 other transactions, and the transaction root covers each answer without its signature too. Every node checks every signature when a block arrives; after 7 days a node may delete the signatures of answers. *Measured* with 1,000 joined answers in a block: 145 bytes of each answer stay and 4,631 bytes can go.
 
 **Dovetail signature proofs.** ML-DSA-87 signatures are the largest part of every block. Dovetail, a hash-based proof system from a16z, folds many of them into one proof of about 110 KB. From 25 signatures a block, the validator replaces them with one proof, and every node checks it with the keys the chain already holds. Each transaction keeps the hash of its signature, and the transaction root covers each body and that hash, so nothing can be altered. Each proof names its version, each version pins one Dovetail commit, and the chain can go back to plain signatures at a set height. The original signatures are kept for an hour and can be checked one by one.
 
@@ -446,9 +450,11 @@ Four further changes are in the reference implementation and tested, each behind
 
 At the planned size, a block of 2,500 transactions takes 6.4 to 7.4 s to make and 0.7 to 1.1 s to check, inside an 8-second block.
 
-**Bigger blocks and a fee per byte.** 2,500 transactions a block, 8-second blocks and 24-second rounds of 3 blocks that pay 60 COGITA, so the coins made a day stay the same. Every transaction burns 5 thoughts a byte for everything but its signature, so an account's first transaction pays for its public key and later ones far less. Receiving is free, a block holds at most 2 MB, and a memo at most 64 bytes.
+**A fee per byte (after block 124,948), and bigger blocks (not switched on).** Bigger blocks mean 2,500 transactions a block, 8-second blocks and 24-second rounds of 3 blocks that pay 60 COGITA, so the coins made a day stay the same. The fee starts first, so it can be watched before private transfers and bigger blocks depend on it: every transaction burns 5 thoughts a byte for everything but its signature, so an account's first transaction pays for its public key and later ones far less. Receiving is free, a block holds at most 2 MB, and a memo at most 64 bytes. *Measured:* about 0.002 COGITA for a plain transfer and about 0.03 for an account's first.
 
-**Miner history store.** So that the history survives without any one operator (§14.1), each day of blocks becomes 32 erasure-coded pieces (any 16 rebuild it), with their Merkle root in a header. Each miner keeps about 1% of the pieces and proves it on random slices chosen from a recent block hash, for a reward of its own. The proof slices are chosen one after another, each from the data of the one before, so they cannot be fetched in parallel at the last moment. On a test node, a miner downloaded its pieces, checked them against the header and was paid for a proof.
+**Miner history store.** So that the history survives without any one operator (§14.1), each day of blocks becomes 32 erasure-coded pieces (any 16 rebuild it), with their Merkle root in a header. Each miner keeps a share of the pieces (set by its pledge, below) and proves it on random slices chosen from a recent block hash. The proof slices are chosen one after another, each from the data of the one before, so they cannot be fetched in parallel at the last moment. On a test node, a miner downloaded its pieces, checked them against the header and was paid for a proof.
+
+**Shared storage as a mining rule.** From block 200,549 every miner, chat miners included, pledges 100 MB to 2 GB and keeps 70% of it filled with pieces: an account keeps each piece whose hash with its address falls below 70% of its pledge divided by the whole stored history, at most all of it. While the history is small every miner keeps all of it, so it is held as many times over as there are miners; as it grows, each miner drops some old pieces and adds new ones, and nothing else moves. A mining answer is accepted only from an account whose last storage proof, with its pledge, is at most 450 blocks (an hour) old. A storage helper does this on any computer that stays on. Slice proofs show the data can be produced when asked, not where it is stored: an account could fetch its slices from someone else in time, and the chained picks make that slow, not impossible. The history from before the store starts stays with full nodes and the signature archive for now.
 
 **Optional private transfers.** Pools of fixed amounts (10, 100 and 1,000 COGITA). A deposit adds a hash of a secret note to the pool's Merkle tree. A withdrawal proves with a Plonky3 STARK, built from hashes only and so post-quantum, that it owns some deposit in the tree without saying which, and spends that deposit's nullifier once. The proof is bound to the recipient and the sender, the root it uses must be at least an hour old, and its fee comes out of the pool amount, so it can come from a new account. A deposit may carry its note sealed with ML-KEM-768 for a viewing key, for an auditor. A proof is about 220 KB and takes under 0.1 s to check. The circuit is unaudited and Plonky3's zero-knowledge mode is young, so this stays on the testnet, and it hides little until many people use it.
 
@@ -546,7 +552,7 @@ Independent external audits of the puzzle generator, the commit-reveal protocol,
 7. **v0.5 hardening (6 December 2026):** external audit and two red teams; indexed mempool (2× throughput), all-or-nothing blocks, one-validator guard, trusted client IPs with IPv6 /64 grouping, faucet hourly cap, lighter hub sign-ups, stake-for-points, strict keystores; five traffic bots with three daily stress tests, ready to switch on for the live testnet.
 8. **v0.6 staking and validators (7 December 2026):** personal staking and delegation with 7-day unbonding; testnet validators with a 50,000 COGITA bond and synced-node heartbeats; one-click validator nodes for Windows, Mac and Linux; quests, teams, public profiles and payment links.
 9. **8-second blocks (31 December 2026, block 103,596):** 80 s rounds of 10 blocks, a burned mining fee, 20 COGITA to mine, a cap of 20 validators with silent ones removed, at most 200 transactions per block, and one signature for a reveal together with the next commit (§12.1). The same day brought faster signature checks, smaller transfers between nodes, a new Cogita Scan, an AI miners page and web documentation. Batched mining answers and Falcon-1024 mining keys are built, not switched on.
-10. **Built, not switched on (1 January 2027):** Dovetail signature proofs, 2,500-transaction blocks with a fee per byte, a miner history store and optional private transfers, each with its own switch (§14.2).
+10. **Dovetail, batching, fees, private transfers and shared storage (January 2027):** batched mining answers, Dovetail signature proofs and a fee per byte after block 124,948 (about 3 January, 12 AM Dubai time), private transfers with Plonky3 proofs and the miner history store after block 168,148 (about 7 January), and shared storage as a mining rule after block 200,548 (about 10 January). 2,500-transaction blocks are built, not switched on (§14.2).
 11. **Next:** devnet with event-driven blocks and time-based rounds (sub-2 s finality, measured); the public testnet on a permanent address.
 12. **Puzzle integrity:** lab-contributed puzzle sets committed by hash before use and revealed after settlement, so answers can't come from the open generator.
 13. **Multi-validator BFT** with ML-DSA-87 votes, compact committees and checkpointed certificates; SLH-DSA or LMS for treasury and validator cold keys; binary encoding.
