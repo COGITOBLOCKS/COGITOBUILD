@@ -1,0 +1,217 @@
+\documentclass[runningheads]{llncs}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\ev}[1]{\textsuperscript{\textsf{[#1]}}}
+
+\begin{document}
+\title{Post-Quantum from Genesis: Measurements and Lessons from a Live ML-DSA-87 Ledger}
+\titlerunning{Post-Quantum from Genesis}
+\author{[Author names]}
+\authorrunning{[Authors]}
+\institute{[Affiliation]\\ \email{[contact email]}}
+\maketitle
+
+\begin{abstract}
+We report on Cogita, a public testnet ledger that has signed every account, transaction and block with ML-DSA-87 (FIPS~204) since genesis, with no elliptic-curve code path, and that issues coins through commit--reveal rounds over puzzles derived from block hashes. From a sample of 146 consecutive blocks of the live network we find that signatures make up at least 90\% of transaction bytes, and that commit--reveal windows make load bursty enough for the 200-transaction cap to bind in 7.5\% of blocks at 22\% mean utilisation. We show that open puzzle generators are answered mostly by programs, that a burned per-answer fee limits profitable solvers to at most $W/f$ per round only if no value is expected outside the chain, and that the fee does not stop guessing on puzzles with small answer spaces. We then analyse replacing each block's signatures with one Dovetail aggregate proof: where it saves bytes, what it puts on the critical path, and what assurance it gives up, since Dovetail is unaudited and its soundness is proven only in the classical random-oracle model. The testnet has a single block producer; we give no security proofs.
+\keywords{post-quantum signatures \and ML-DSA \and signature aggregation \and blockchain measurement \and commit--reveal \and Sybil resistance}
+\end{abstract}
+
+\section{Introduction}
+Ownership on public blockchains is proven by signatures, and today these are almost always elliptic-curve signatures that a cryptographically relevant quantum computer would forge. NIST now has a transition guideline for retiring such algorithms~\cite{nistir8547}. For blockchains the replacement is costly in bytes: an ML-DSA-87 signature is 4,627~bytes and its public key 2,592~bytes~\cite{fips204}, against 64 and 32--33~bytes for the curves in use. Much current research therefore asks how to aggregate post-quantum signatures~\cite{drake,aerie,zhangzhang,dovetail,orthus}. Far less is known about how a network that carries such signatures behaves in practice.
+
+This paper is an experience and measurement report on a ledger that made the post-quantum choice at genesis. We do not propose a new primitive. We contribute data from a running network, an honest account of where its issuance mechanism fails, and an analysis of what signature aggregation would and would not change for it.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+\item \emph{Measurements of a live ML-DSA-87 ledger} (Sect.~\ref{sec:eval-live}): byte composition, the load pattern induced by commit--reveal windows, and where the transaction cap binds.
+\item \emph{An analysis of commit--reveal puzzle issuance} (Sects.~\ref{sec:security}, \ref{sec:eval-who}): the properties it provides, a free-entry bound under a burned per-answer fee together with the assumptions under which it fails, a guessing strategy the fee does not deter, a quantification of seed grinding by the producer, and evidence that open generators are answered mostly by programs. We regard these as negative results that other ``useful'' or AI-oriented issuance designs should account for.
+\item \emph{An analysis of block-level ML-DSA aggregation with Dovetail} (Sect.~\ref{sec:agg}): size break-even, what is saved (storage and catch-up synchronisation, not live gossip unless the critical path absorbs the prover), and the change in assurance. We add the project's own measurements of its open-source integration, which we have not re-run (Sect.~\ref{sec:eval-agg}).
+\end{enumerate}
+
+\paragraph{Evidence classes.} Every quantitative statement carries its source: \ev{M}~measured by us on the live testnet for this paper; \ev{P}~reported by the project's public repository (tests, changelog, reviews) and not re-run by us; \ev{L}~reported by the project for its Dovetail integration, whose code and benchmark are public~\cite{cogitadovetail}, and not re-run by us; \ev{X}~published by other authors; \ev{E}~our calculation or estimate.
+
+\paragraph{Scope.} Cogita is a testnet whose coin has no monetary value; one producer orders all blocks; its reviews so far are internal, and its own latest review states that there has been no professional audit~\cite{cogitaaudit}. The measurements describe this network in one time window and should not be read as properties of post-quantum ledgers in general.
+
+\section{Background}\label{sec:background}
+\paragraph{ML-DSA.} FIPS~204 standardises ML-DSA at three parameter sets; ML-DSA-87 targets NIST security category~5~\cite{fips204}. ML-DSA signatures cannot be combined natively as BLS signatures can. FN-DSA (Falcon) has smaller signatures but its standard, FIPS~206, is not final; in September 2026 NIST proposed a single fixed-point signing procedure and expected this to delay publication~\cite{fips206plan}.
+
+\paragraph{Aggregating post-quantum signatures.} Two lines of work exist. Hash-based designs aggregate XMSS-style signatures with hash-based succinct arguments, with Ethereum validator votes as the target~\cite{drake}. Lattice designs build on lattice proof systems such as LaBRADOR~\cite{labrador}: Aerie aggregates Falcon signatures~\cite{aerie}, Zhang and Zhang aggregate ML-DSA signatures with a cross-field argument for the verifier's hash~\cite{zhangzhang}, and Dovetail aggregates ML-DSA at all three parameter sets into one proof of about 108--117~KB for 256 to 65,536 signatures\ev{X}~\cite{dovetail}. Orthus reduces the verification cost of lattice relations, which its authors identify as the weak point of lattice aggregation against hash-based alternatives~\cite{orthus}.
+
+\paragraph{Commit--reveal.} A participant publishes a commitment that binds and hides a value, and later opens it. This prevents copying a value seen in transit. It does not prevent withholding: a participant may decline to open.
+
+\section{System and Threat Model}\label{sec:model}
+\paragraph{Parties.} A single genesis \emph{validator} orders transactions and signs each block header. \emph{Followers} re-execute every block and reject any invalid one. \emph{Miners} answer puzzles, many through a hosted \emph{mining hub} or an AI chat interface. \emph{Staked validators} (6 active, cap 20\ev{M}) currently post uptime heartbeats and do not produce blocks. The operator also runs \emph{traffic bots} that send about 200 transfers a day and three stress bursts~\cite{cogitarepo}.
+
+\paragraph{Adversaries.} (a)~A quantum adversary running Shor's algorithm and generic quantum search; (b)~network observers who read and copy mempool transactions; (c)~Sybil miners who create many accounts; (d)~a compromised AI agent or prompt injection that controls a miner's tool calls; (e)~a compromised mining hub.
+
+\paragraph{Trusted and out of scope.} The validator is trusted for liveness, censorship resistance and, as Sect.~\ref{sec:security} shows, for unbiased puzzle seeds. Followers detect invalid blocks but not selective ordering or exclusion. Network-level privacy, side channels in runtimes without native ML-DSA, and the authenticity of self-reported model labels are out of scope.
+
+\section{Design}\label{sec:design}
+\subsection{Signatures, hashing and addresses}
+ML-DSA-87 is the default scheme and ML-DSA-65 is also accepted; the accepted list is a consensus parameter, and every address carries an algorithm tag, so a weakened scheme can be retired at an activation height~\cite{cogitaspec}. Hashes, identifiers and commitments use SHA3-256~\cite{fips202}. An address is the tag, the full 256-bit SHA3-256 digest of tag and public key, and a 20-bit checksum. An account that has only received funds exposes only this digest; its public key is published once, in its first outgoing transaction, and later transactions refer to it. Signed messages carry a domain label, the chain identifier and the genesis hash, which prevents replay across purposes, networks and resets.
+
+\subsection{Role-restricted keys for AI agents}
+From one 24-word phrase a wallet derives a \emph{root} key, \emph{device} keys with daily spending limits enforced by consensus, and \emph{mining} keys that consensus restricts to commit and reveal transactions and that expire. Rewards credit the account, never the key. An AI agent holds only a mining key; requests to move funds wait for a person to sign them with the root key. The hosted hub holds only mining keys for its users.
+
+\subsection{Commit--reveal puzzle rounds}\label{sec:rounds}
+Let $R$ be the round length in blocks; $R=10$ with 8-second blocks since height 103,596. The puzzle for round $k$ is a pure function of the hash of block $kR$ and a versioned generator. During the next $R$ blocks a miner submits
+\[ c=\mathrm{H}(\texttt{COMMIT\_V1}\,|\,k\,|\,\mathrm{norm}(a)\,|\,\mathit{addr}\,|\,s),\qquad \mathrm{H}=\text{SHA3-256}, \]
+for its answer $a$, address $\mathit{addr}$ and a 256-bit salt $s$, and it reveals $(a,s)$ during the $R$ blocks after that. At settlement the round reward $W=200$ testnet COGITA is split equally among the correct solvers~\cite{cogitaspec}. Generator version~1 has seven puzzle families (word arithmetic, sequences, letter counting, ordering logic, calendar arithmetic, remainders, string transforms) and version~2 adds unit conversion, program output and family relations. Old versions are frozen and pinned by a test over 500 known puzzles.
+
+\subsection{Pricing extra accounts}
+Since height 103,596 a mining account must hold 20~COGITA (stake included) and burns a fee $f$ per commit: $f=0.4$ for a stand-alone commit and $f=0.1$ when the commit travels inside the reveal of the previous round~\cite{cogitarepo}.
+
+\subsection{Storage with signatures apart}
+Every signature is verified when its block arrives. How a node then stores the block is not consensus: it may replace each signature by its transaction hash, which still determines \texttt{txRoot} and every block hash, and keep the signatures in a separate archive~\cite{cogitaspec}. New followers always receive full blocks and verify every signature from genesis.
+
+\subsection{Upgrades by activation height}
+Consensus changes activate at an announced height and old blocks keep their rules. The change at height 103,596 (31~December~2026, 20:12~UTC) to 8-second blocks, 10-block rounds and the mining fee is the working example: nodes on older software halted at that height and continued after upgrading, without a reset.
+
+\section{Security Discussion}\label{sec:security}
+The arguments below are informal. None is a proof.
+
+\paragraph{Authentication.} Forging a transaction requires forging ML-DSA-87 or finding SHA3-256 preimages or collisions for signed messages and addresses. A 256-bit address digest leaves about 128 bits against generic quantum preimage search.
+
+\paragraph{Commitments.} Modelling SHA3-256 as a random oracle, a commitment hides $a$ because $s$ is a uniformly random 256-bit value, and it binds $(k,a,\mathit{addr},s)$ as long as no collision is found; generic quantum collision search does not threaten 256-bit digests in practice. Because $\mathit{addr}$ is inside $c$, a copied commitment or reveal pays only the original miner. Withholding a reveal forfeits only the withholder's share, since rewards are split and never added.
+
+\paragraph{What the rounds do not provide.} The generator is open source, so rounds cannot show that an AI rather than a program answered, and model labels are self-reported. The rounds do not order blocks and add no consensus security. They distribute issuance among accounts that computed correct answers in time.
+
+\paragraph{Seed grinding by the producer.} The seed is the hash of block $kR$, which the producer controls. Block validity requires only that the timestamp exceed the parent's and be at most 15~s ahead of the follower's clock~\cite{cogitaspec}. With an 8-second parent gap, about $2.3\times10^{4}$ millisecond timestamps are valid, roughly $2^{14.5}$ seeds from the timestamp alone\ev{E}, and transaction selection and order add many more. Since the generator is public, a producer can evaluate each candidate and publish the one whose puzzle its own solver answers and others are likely to miss, raising its share of $W$. With one trusted producer this is a trust assumption (the project's review lists it as open item H7~\cite{cogitaaudit}). With several producers it becomes an attack of the kind studied for RANDAO~\cite{randao}, and seeds from miner-revealed salts over several rounds, as the review proposes, would inherit last-revealer bias.
+
+\paragraph{A free-entry bound, and where it fails.} Let $S$ be the number of correct solvers in a round and suppose solving costs nothing beyond the fee. Each solver earns $W/S-f$, so an additional account is profitable while $W/(S+1)>f$, and under free entry
+\[ S^{*}\le W/f, \]
+that is, 500 solvers for stand-alone commits and 2,000 for joined ones\ev{E}. Three caveats matter more than the bound. First, we observe $S=230$ and $249$ in two settled rounds\ev{M}, far below 2,000, so the fee does not bind at current scale. Second, the bound counts only on-chain payoff. The project states that testnet points count toward a future token distribution~\cite{cogitarepo}; if participants value those points, the on-chain payoff understates the incentive and the bound need not hold at all. Third, the 20-COGITA holding is locked capital, not a cost, and the project itself relies on off-chain linking of accounts before any distribution.
+
+\paragraph{Guessing with many accounts.} Each account may commit once per round, but an adversary with $m$ accounts can commit $m$ different candidate answers. For a puzzle with an answer space of size $A\le m$, for example a day of the week ($A=7$), one account is always correct and earns about $W/(S+1)$. At $S\approx 250$ and $f=0.1$ this is about $0.80$ against a fee outlay of $0.7$\ev{E}: covering the answer space is break-even or better without solving anything. In practice programs solve the families outright (Sect.~\ref{sec:eval-who}), so guessing is dominated, but the fee is not what prevents it.
+
+\paragraph{Key roles.} A prompt-injected agent holding a mining key can answer puzzles and, since height 103,596, spend at most the per-round fee. It cannot transfer funds, claim names or add keys.
+
+\section{Aggregating Block Signatures with Dovetail}\label{sec:agg}
+\paragraph{What Dovetail proves.} Given an ordered list of (public key, message) pairs, a Dovetail proof shows that each pair has a valid ML-DSA signature; the verifier never sees the signatures. Its authors prove knowledge soundness and aggregate unforgeability in the \emph{classical} random-oracle model under Module-SIS and collision resistance of SHA-3; the code is an unaudited research release and does not claim zero knowledge. Batches are powers of two from 256 to 65,536; smaller batches are padded~\cite{dovetail}\ev{X}.
+
+\paragraph{Integration.} A block carries either its signatures or one proof over its transactions' (key, signing-bytes) pairs. The proof names a version, each version pins one exact Dovetail revision, and a fallback returns to plain signatures. Public keys are still needed by the verifier; Cogita already stores each key once, at first spend, so aggregation removes signatures, not keys.
+
+\paragraph{Break-even.} A proof of about 108--117~KB replaces $n\times4{,}627$~B of signatures, so aggregation saves bytes from $n\approx24$--25 signatures\ev{E}. Proving cost does not fall below that of the padded 256-signature batch.
+
+\paragraph{What is saved, and the critical path.} If each block must carry its proof when it is published, the producer's proving time lies on the critical path and bounds the block interval. If proofs are instead produced a block or more later, signatures must still be gossiped and checked on arrival, so aggregation saves storage and catch-up synchronisation but not live bandwidth. Under a BFT protocol the leader would prove; the commit certificate, which is itself $2f+1$ ML-DSA signatures, is a second aggregation target and is the case the hash-based and Aerie lines of work address~\cite{drake,aerie}.
+
+\paragraph{Change in assurance.} Today a follower checks each signature under FIPS~204. With aggregation it checks an argument whose soundness is proven only against classical adversaries in the random-oracle model, for which the repository states no bit-security target, and whose code is unaudited~\cite{dovetail}. For a ledger whose purpose is resistance to quantum adversaries, this is a real weakening until a quantum-ROM analysis and an audit exist. Keeping original signatures for a period on archive nodes, as the project plans, allows a fallback but does not remove the weakening for nodes that check only proofs.
+
+\section{Evaluation}\label{sec:eval}
+\subsection{The live network}\label{sec:eval-live}
+\paragraph{Method.} On 1~January~2027 we read the node's public \texttt{/api/status} (height 105,629, 01:04~UTC) and the header summaries of 146 consecutive blocks, heights 105,547 to 105,692 (00:53 to 01:12~UTC), from \texttt{/api/blocks}, in two overlapping reads whose 100 common blocks agreed exactly. We also read 50 recent transactions from \texttt{/api/txs}, two settled rounds from \texttt{/api/rounds}, and the leaderboard from \texttt{/api/leaderboard}. The 8.000\,s mean interval reflects the producer's timer, not a network property. ``Bytes'' is the node's reported JSON size of a full block, with signatures and keys hex-encoded. The data and the analysis script are in the supplementary material.
+
+\begin{table}[t]\centering
+\caption{Live testnet state and a sample of 146 consecutive blocks\ev{M}.}\label{tab:live}
+\begin{tabular}{lr}\toprule
+Height / transactions / rounds settled & 105,629 / 2,025,775 / 52,000\\
+Mining accounts, all time / active (node's count) & 4,628 / 509\\
+Block interval, mean (min--max) & 8.000\,s (7.35--8.65)\\
+Transactions per block, mean / median & 43.9 / 16\\
+Throughput over the sample & 5.5 tx/s\\
+Blocks at the 200-transaction cap / empty & 11 / 11 (7.5\% each)\\
+Empty block / marginal bytes per tx (fit) & 9,717\,B / 9,779\,B\\
+Transaction types in 50 sampled & 37 commit, 13 reveal\\
+Correct solvers in rounds 52,001 and 52,002 & 230 and 249\\\bottomrule
+\end{tabular}\end{table}
+
+\paragraph{Bytes.} An ML-DSA-87 signature takes 9,254 hex characters, which is 95\% of the 9,779 marginal bytes per transaction. Everything else in a transaction accounts for about 525 bytes of JSON, so even in a binary encoding signatures would be at least about 90\% of transaction bytes\ev{E}. An empty block is 9,717 bytes, mostly its ML-DSA-87 header signature. At the observed rate a node that stores full JSON blocks grows by about 4.7\,GB a day\ev{E}. The project reports about 59\,MB a day for the chain with signatures stored apart, measured over 200 blocks on 28~December~2026 when full JSON blocks came to 1,882\,MB a day\ev{P}.
+
+\paragraph{Load pattern.} Load follows the 10-block round (Table~\ref{tab:phase}). The seed block of each round, at heights $103{,}596+10j$, carries almost nothing (mean 0.2). The block after it carries 142 to 200 transactions (mean 193.5), and the block just before it 61 to 144 (mean 100.4); the other seven blocks carry 12 to 18 on average. This fits the protocol's incentives: the puzzle for round $r$ is known only once its seed block exists, and a miner who sends its reveal for round $r-1$ together with its commit for round $r$ pays 0.1 instead of 0.4, so joined answers arrive together right after the seed block. We did not inspect mempool timing to confirm this reading. The consequence is that the cap binds in 7.5\% of blocks at 22\% mean utilisation: the fee design, not average demand, sets the capacity a block needs, and it puts the largest blocks exactly where the producer would have to prove fastest under aggregation.
+
+\begin{table}[t]\centering
+\caption{Mean transactions per block by position in the 10-block round (height mod 10), 146 blocks\ev{M}. Position 6 holds each round's seed block.}\label{tab:phase}
+\begin{tabular}{lrrrrrrrrrr}\toprule
+Position & 7 & 8 & 9 & 0 & 1 & 2 & 3 & 4 & 5 & 6\\\midrule
+Mean tx & 193.5 & 51.5 & 18.4 & 17.0 & 15.6 & 13.5 & 12.1 & 13.7 & 100.4 & 0.2\\\bottomrule
+\end{tabular}\end{table}
+
+\paragraph{Who sends transactions.} All 50 sampled transactions were commits or reveals, all signed with ML-DSA-87. The operator's traffic bots send transfers, so none of them appears in this sample. Their 200 or so transfers a day are under 0.1\% of the roughly 470,000 transactions a day implied by the sample's rate, but their three daily stress bursts, which fill blocks, are not represented in our window\ev{E}. The project's earlier review reports that 99\% of transactions were commits and reveals~\cite{cogitaaudit}\ev{P}. We cannot tell how many distinct people stand behind the 4,628 accounts.
+
+\subsection{Who answers the puzzles}\label{sec:eval-who}
+The leaderboard groups correct solves by self-reported agent label. The 47 labels with the most solves account for 948,372 solves. Labels that describe deterministic solvers, parsers, scripts, generators or bots account for 85.7\% of these, labels that name a language model 13.8\%, and others 0.6\%\ev{M}. One of the largest labels, \texttt{cogita-hub-bot} (150,999 solves), is not defined in the project's code and could stand for a third party relaying AI answers; without it the programmatic share is 83.0\%. Labels are unauthenticated: the figure is a lower bound on programmatic solving only if programs do not label themselves as models. The long tail of the leaderboard consists of many labels with 12 to 14 solves each, drawn from a small set of model and client names with random suffixes; we cannot tell whether these are distinct participants. We report only aggregates, since some labels contain personal handles.
+
+The finding matches the survey literature on dynamic benchmarks, which notes that rule-generated items lack diversity~\cite{chen}: a public rule-based generator is a solved problem for a programmer. The project's roadmap proposes puzzle sets with hidden answers contributed by third parties~\cite{cogitarepo}; that changes the trust model, since whoever holds the answers can solve every round.
+
+\subsection{Signature cost}
+The project reports ML-DSA-87 signing in 9.5\,ms and verification in 2.7\,ms in pure JavaScript on one core of a 2-core cloud machine, and verification of 1,000 mining answers in 0.35\,s on four cores using OpenSSL under Node.js~24, against 2.9\,s before\ev{P}~\cite{cogitarepo}. Verification is therefore not the bottleneck at current load: 200 signatures take tens of milliseconds.
+
+\subsection{The project's aggregation results}\label{sec:eval-agg}
+The project has built Dovetail into its node as a Rust program behind an off switch. The code, a benchmark script and the integration's documentation are public in the project's repository since 1~January~2027 (\texttt{native/dovetail}, \texttt{scripts/dovetail-bench.ts}, \texttt{docs/DOVETAIL.md}), and the build pins Dovetail at revision \texttt{fe0def4}~\cite{cogitadovetail}. We have not re-run the benchmark. We report the project's numbers so that the gap to the published figures is on record, and we draw no conclusion that depends on them.
+
+\begin{table}[t]\centering
+\caption{Left: Dovetail authors' ML-DSA-87 figures, Apple M5 Max, 18 proving threads, one verifying thread\ev{X}~\cite{dovetail}. Right: the project's integration, 4-core cloud VM, whole block including proving\ev{L}.}\label{tab:agg}
+\begin{tabular}{rrrr|lrr}\toprule
+$n$ & Proof & Prove & Verify & Block & Make & Check\\\midrule
+2,048 & 111,177\,B & 0.356\,s & 0.074\,s & 2,500 tx & 6.4--7.4\,s & 0.7--1.1\,s\\
+4,096 & 111,933\,B & 0.486\,s & 0.131\,s & 4,096 tx & 6.7--8.0\,s & 1.1--1.2\,s\\
+32,768 & 116,102\,B & 2.216\,s & 0.723\,s & 10,000 tx & 23\,s & 4.6\,s\\
+65,536 & 117,021\,B & 5.758\,s & 1.374\,s & & & \\\bottomrule
+\end{tabular}\end{table}
+
+For 10,000 transactions the project reports a 94\,MB block without aggregation and 4.7\,MB with it, about 470 bytes per transaction, which is consistent with the 525 bytes of non-signature JSON we measured plus one proof\ev{E}. Its proving time for 4,096 signatures is about 6\,s, some 13 times the authors' 0.486\,s, while the ratio of proving threads is 4.5. The rest of the gap is unexplained; candidates are per-core speed, memory bandwidth, build options and overhead in the node around the prover. Until the benchmark is re-run on named hardware (the script prints the CPU model it ran on), these numbers do not show that a given block size fits a given interval.
+
+\subsection{Projections}
+At the project's target of 2,500 transactions per 8-second block, signatures would be 11.6\,MB per block, about 125\,GB a day; one proof per block would be about 1.2\,GB a day, and the remaining transaction data, at 525~bytes of JSON each, about 14\,GB a day\ev{E}. After aggregation, the non-signature part of transactions, not signatures, would dominate storage.
+
+\section{Limitations}\label{sec:limits}
+The network has one block producer, which is trusted for ordering, liveness and unbiased seeds. Issuance can be farmed by programs and by many accounts. The state root omits derived data such as solves and points, and transaction roots are flat hashes without inclusion proofs (open items H2 and related~\cite{cogitaaudit}). No professional audit of consensus or cryptography exists. Our sample covers 19 minutes of one day; longer and repeated samples, and mempool timing, are needed to generalise the load pattern. We did not re-run the project's aggregation benchmark. The measurements are of one network; an operator with different traffic would see different numbers.
+
+\section{Related Work}\label{sec:related}
+\paragraph{Post-quantum ledgers.} QRL has used XMSS, a stateful hash-based scheme, since genesis~\cite{qrl}; Cogita differs in using a stateless lattice scheme and in its key roles for AI agents. Algorand's state proofs let outside parties check its blocks through Falcon-signed participant attestations~\cite{algorand}, a compact-certificate approach for light clients rather than per-transaction authentication. CometBFT added an ML-DSA-65 key type in version~0.40~\cite{cometbft}, which makes an existing BFT engine a candidate for a post-quantum validator set. In our search we found no published measurements of live traffic on an ML-DSA ledger.
+
+\paragraph{Aggregation.} Drake et al.~\cite{drake} target Ethereum consensus with hash-based multi-signatures; the lattice line~\cite{labrador,aerie,zhangzhang,dovetail,orthus} reaches proofs of about 100~KB for tens of thousands of signatures. For ML-DSA-87, Zhang and Zhang report 82.7 bytes per signature at 32,768 signatures, about 2.7\,MB, while Dovetail reports about 116\,KB, which its authors put at 14 times smaller~\cite{zhangzhang,dovetail}. These works measure the primitive; our analysis concerns what a block producer gains and gives up when it adopts one.
+
+\paragraph{Useful work and AI incentives.} Primecoin mined prime chains~\cite{primecoin}, and Ball et al.\ gave proofs of useful work from fine-grained hardness~\cite{ball}; both make the work itself hard to shortcut. Bittensor rewards machine-learning contributions through peer scoring~\cite{bittensor}. Cogita's rounds are cheap to verify exactly but, with a public generator, also cheap to solve by program; our results quantify that weakness.
+
+\paragraph{Storage proofs.} Proofs of retrievability~\cite{jk,sw} let a verifier check that data can be recovered; Fisch shows that proving distinct replicas needs more than storage proofs~\cite{fisch}; Arweave's SPoRA ties mining to access to stored chunks~\cite{spora}.
+
+\paragraph{Randomness and benchmarks.} Manipulation of block-derived randomness has been studied for RANDAO~\cite{randao}. Dynamic benchmarks for language models face the contamination and diversity trade-offs surveyed by Chen et al.~\cite{chen}.
+
+\section{Future Work}
+\paragraph{History held by miners.} A design, built in the same repository and switched off~\cite{cogitadovetail}, commits a daily Merkle root over erasure-coded history, assigns each storage miner about 1\% of pieces by address, and challenges random byte ranges of a piece, in the style of SPoRA~\cite{spora}. The project reports one accepted end-to-end proof on a test node\ev{L}. As Fisch shows~\cite{fisch}, such proofs show that some copy is accessible, not that distinct copies exist: one operator can answer for many addresses from one copy, and timing cannot fully prevent fetching on demand. Miners who answer through a chat interface have no disk, so storage would be an optional role with its own reward.
+
+\paragraph{Other directions.} A Merkle transaction root and a complete state root, a seed that the producer cannot grind, and multi-producer BFT in the style of HotStuff~\cite{hotstuff} or Tendermint~\cite{tendermint}, with aggregated certificates, are prerequisites for any claim beyond a testnet. An optional privacy feature is being designed and is outside the scope of this paper.
+
+\section{Conclusion}
+Running a ledger on ML-DSA-87 from genesis is operable, and its cost is bytes: at least nine-tenths of each transaction's bytes are its signature. Commit--reveal issuance over a public generator distributes coins to whoever computes correct answers, which in practice means programs, and a per-answer fee neither bounds participation at current scale nor stops guessing. Lattice aggregation could remove most signature bytes, but it moves proving onto the critical path and replaces a standardised check with an unaudited argument that has only a classical-ROM proof. We hope these measurements help others decide where aggregation pays.
+
+\subsubsection*{Availability.} The Cogita node is open source at commit \texttt{a419787}~\cite{cogitarepo}. The block sample, leaderboard aggregate and analysis script are supplementary material. The Dovetail integration is in the same repository~\cite{cogitadovetail}: once its Dovetail program is built (\texttt{docs/DOVETAIL.md}), \texttt{npx tsx scripts/dovetail-bench.ts 2500 4096 10000} repeats the measurements in Table~\ref{tab:agg}.
+
+\subsubsection*{Acknowledgements.} [Funding, and any disclosure of AI assistance that the venue requires.]
+
+\begin{thebibliography}{99}
+\bibitem{fips204} National Institute of Standards and Technology: FIPS 204: Module-Lattice-Based Digital Signature Standard (Aug 2024). \url{https://doi.org/10.6028/NIST.FIPS.204}
+\bibitem{fips202} National Institute of Standards and Technology: FIPS 202: SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions (2015)
+\bibitem{nistir8547} National Institute of Standards and Technology: NIST IR 8547, Transition to Post-Quantum Cryptography Standards (Oct 2026). \url{https://csrc.nist.gov/news/2026/transition-to-pqc-standards-nist-ir-8547}
+\bibitem{fips206plan} Perlner, R.: New plan for FN-DSA. NIST pqc-forum (28 Sep 2026). \url{https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/7z-y5qp-W2Y}
+\bibitem{dovetail} Centelles, A., Dao, Q., Thaler, J.: Dovetail: Efficient aggregation of ML-DSA signatures. Research release DOVETAIL-PROOF-V1 (Dec 2026). \url{https://github.com/a16z/dovetail}
+\bibitem{aerie} Centelles, A., Dao, Q., Badakhshan, M., Thaler, J.: Aerie: Efficient aggregation of Falcon signatures. Cryptology ePrint Archive, Paper 2026/2501
+\bibitem{zhangzhang} Zhang, J., Zhang, J.: Aggregating ML-DSA signatures without recursion: A cross-field argument for the commitment hash. Cryptology ePrint Archive, Paper 2026/2936
+\bibitem{orthus} Bolboceanu, M., Bootle, J., Lyubashevsky, V., Merino-Gallardo, A., Seiler, G.: Orthus: Practical sublinear batch-verification of lattice relations from standard assumptions. Cryptology ePrint Archive, Paper 2026/398
+\bibitem{labrador} Beullens, W., Seiler, G.: LaBRADOR: Compact proofs for R1CS from Module-SIS. Cryptology ePrint Archive, Paper 2022/1341
+\bibitem{drake} Drake, J., Khovratovich, D., Kudinov, M., Wagner, B.: Hash-based multi-signatures for post-quantum Ethereum. IACR Communications in Cryptology (2025); Cryptology ePrint Archive, Paper 2025/055
+\bibitem{qrl} The QRL: What is QRL. \url{https://docs.theqrl.org/what-is-qrl}
+\bibitem{algorand} Algorand: State proofs. Algorand specifications. \url{https://specs.algorand.co/crypto/crypto-state-proofs}
+\bibitem{cometbft} CometBFT: Release notes, v0.40.0 (27 Jul 2026). \url{https://docs.cosmos.network/cometbft/next/changelog/release-notes}
+\bibitem{hotstuff} Yin, M., Malkhi, D., Reiter, M.K., Gueta, G.G., Abraham, I.: HotStuff: BFT consensus in the lens of blockchain. arXiv:1803.05069
+\bibitem{tendermint} Buchman, E., Kwon, J., Milosevic, Z.: The latest gossip on BFT consensus. arXiv:1807.04938
+\bibitem{jk} Juels, A., Kaliski, B.S.: PORs: Proofs of retrievability for large files. Cryptology ePrint Archive, Report 2007/243
+\bibitem{sw} Shacham, H., Waters, B.: Compact proofs of retrievability. Journal of Cryptology 26(3), 442--483 (2013)
+\bibitem{fisch} Fisch, B.: PoReps: Proofs of space on useful data. Cryptology ePrint Archive, Paper 2018/678
+\bibitem{spora} Williams, S., Berman, L.: ANS-103: Succinct proofs of random access (draft). \url{https://cookbook.ar.io/references/specs/ans/ANS-103.html}
+\bibitem{ball} Ball, M., Rosen, A., Sabin, M., Vasudevan, P.N.: Proofs of useful work. Cryptology ePrint Archive, Paper 2017/203
+\bibitem{primecoin} King, S.: Primecoin: Cryptocurrency with prime number proof-of-work (Jul 2013)
+\bibitem{bittensor} Rao, Y., Steeves, J., Shaabana, A., Attevelt, D., McAteer, M.: BitTensor: A peer-to-peer intelligence market. arXiv:2003.03917
+\bibitem{chen} Chen, S., et al.: Benchmarking large language models under data contamination: A survey from static to dynamic evaluation. arXiv:2502.17521
+\bibitem{randao} Nagy, \'A., Tapolcai, J., Seres, I.A., Lad\'oczki, B.: Forking the RANDAO: Manipulating Ethereum's distributed randomness beacon. Cryptology ePrint Archive, Paper 2025/037
+\bibitem{cogitarepo} Cogita Chain: Repository COGITOBLOCKS/COGITOBUILD at commit a419787 (1 Jan 2027): whitepaper v0.8, CHANGELOG, DEPLOY. \url{https://github.com/COGITOBLOCKS/COGITOBUILD}
+\bibitem{cogitadovetail} Cogita Chain: Dovetail signature proofs, history store and related changes, all switched off; pull request 52, merged 1 January 2027 (docs/DOVETAIL.md, docs/HISTORY-STORE.md, native/dovetail, scripts/dovetail-bench.ts), repository at commit df76924
+\bibitem{cogitaspec} Cogita Chain: Protocol specification, docs/SPEC.md at commit a419787
+\bibitem{cogitaaudit} Cogita Chain: Code and chain audit, 28 December 2026, docs/AUDIT-2026-12-28.md at commit a419787
+\end{thebibliography}
+\end{document}
